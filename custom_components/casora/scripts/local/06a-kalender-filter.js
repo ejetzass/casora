@@ -5,7 +5,7 @@
   if (window.casoraCalendarAllows) return;
   // Timed first (Studio switch in calendar_options, off by default): the Agenda tile ranks a timed event above an all-day one.
   window.casoraCalendarTimedFirst = function (settings) {
-    var saved = settings || (window.casoraSettings ? window.casoraSettings() : {});
+    var saved = settings || (window.casoraSettings ? window.casoraSettings() : (window.CASORA_SETTINGS || {}));
     return !!(saved && saved.calendar_options && saved.calendar_options.timed_first === true);
   };
   // The calendar popup keeps every event. settings: the object to read the words from (the Studio passes
@@ -30,7 +30,7 @@
   };
   // The entries (word lists) that hold at least one word; the Studio uses the count for its "filter on" summary.
   window.casoraCalendarFilterEntries = function (settings) {
-    var saved = settings || (window.casoraSettings ? window.casoraSettings() : {});
+    var saved = settings || (window.casoraSettings ? window.casoraSettings() : (window.CASORA_SETTINGS || {}));
     return String((saved && saved.calendar_filter) || '').split(',').map(words).filter(function (e) { return e.length; });
   };
   window.casoraCalendarAllows = function (title, settings, attrs, uid) {
@@ -40,7 +40,7 @@
     if (decision && !Array.isArray(decision.matches)) decision = null;
     var known = decision && Array.isArray(meta.entries) ? meta.entries.map(function (e) { return String(e).trim().toLowerCase(); }) : null;
     var text = words(title);
-    var saved = settings || (window.casoraSettings ? window.casoraSettings() : {});
+    var saved = settings || (window.casoraSettings ? window.casoraSettings() : (window.CASORA_SETTINGS || {}));
     return !String((saved && saved.calendar_filter) || '').split(',').some(function (raw) {
       var entry = raw.trim().toLowerCase();
       if (!entry) return false;
