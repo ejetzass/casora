@@ -71,8 +71,8 @@
   var calOf = function (cals, id) { for (var i = 0; i < cals.length; i++) if (cals[i].entity === id) return cals[i]; return { entity: id, name: id, color: '#8E8E93' }; };
 
   // The calendar popup keeps every event; the Agenda tile skips filtered titles (rule in 06a-kalender-filter.js).
-  K.allowsTitle = function (title) {
-    return window.casoraCalendarAllows ? window.casoraCalendarAllows(title) : true;
+  K.allowsTitle = function (title, attrs) {
+    return window.casoraCalendarAllows ? window.casoraCalendarAllows(title, null, attrs) : true;
   };
   // The Agenda tile's pick: the shared event cache when it is ready for a calendar, else the calendar states
   // (Upstream's rule, casoraCalendarNext in 06a). The order is casoraCalendarBest's in 06a: default a running event
@@ -84,8 +84,8 @@
     var now = at ? new Date(at) : new Date(), events = [];
     var ha = document.querySelector('home-assistant');
     var cache = loadCache(ha && ha.hass, variables);
-    var consider = function (ev) {
-      if (isNaN(ev.start) || !K.allowsTitle(ev.name) || (!ev.on && ev.end < now)) return;
+    var consider = function (ev, attrs) {
+      if (isNaN(ev.start) || !K.allowsTitle(ev.name, attrs) || (!ev.on && ev.end < now)) return;
       if (skip && skip(ev)) return;
       events.push(ev);
     };
@@ -105,7 +105,7 @@
       if (isNaN(st)) return;
       // Inside the fetched window the cache answers; the state covers only distant events.
       if (authoritative && st < cache.end && en > cache.start) return;
-      consider({ name: a.message, start: st, end: en, allDay: !!a.all_day, on: s.state === 'on', cal: c });
+      consider({ name: a.message, start: st, end: en, allDay: !!a.all_day, on: s.state === 'on', cal: c }, a);
     });
     // Startup gap: until the shared rule file has loaded, the tile shows no event rather than throwing.
     return window.casoraCalendarBest ? window.casoraCalendarBest(events, now, timedFirst) : null;

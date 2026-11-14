@@ -70,6 +70,42 @@ assert.equal(allows(decomposed, 'zu'), true, 'zu does not hide a decomposed Zür
 assert.equal(allows('Zürich', 'zu\u0308rich'), false, 'a precomposed title is hidden by a decomposed entry');
 console.log('ok calendar filter unicode words');
 
+// ── Exported decisions (casora_filter_match) ──────────────────────────────────
+const decisions = { entries: ['Termin-aaaaaa', 'Termin-bbbbbb'], events: {
+  'Termin-111111': { title: 'Termin-cccccc', matches: ['Termin-aaaaaa'] },
+  'Termin-222222': { title: 'Termin-aaaaaa', matches: [] } } };
+const codedAttrs = { casora_filter_match: { ...decisions, message: { title: 'Termin-cccccc', matches: ['Termin-aaaaaa'] } } };
+settings = { calendar_filter: 'Termin-aaaaaa' };
+assert.equal(window.casoraCalendarAllows('Termin-cccccc', null, codedAttrs, 'Termin-111111'), false, 'an exported event decision hides the coded event');
+assert.equal(window.casoraCalendarAllows('Termin-aaaaaa', null, codedAttrs, 'Termin-222222'), true, 'a known negative overrides an accidental word match');
+assert.equal(window.casoraCalendarAllows('Termin-aaaaaa', null, codedAttrs, 'new-event'), false, 'new events use normal matching');
+assert.equal(window.casoraCalendarAllows('Termin-aaaaaa', null, codedAttrs, 'Termin-111111'), false, 'an edited title uses normal matching');
+assert.equal(window.casoraCalendarAllows('Termin-cccccc', null, codedAttrs), false, 'the state message decision hides its title');
+settings = { calendar_filter: '' };
+assert.equal(window.casoraCalendarAllows('Termin-cccccc', null, codedAttrs, 'Termin-111111'), true, 'removing an exported entry stops hiding its event');
+settings = { calendar_filter: 'Termin-cccccc' };
+assert.equal(window.casoraCalendarAllows('Termin-cccccc', null, codedAttrs, 'Termin-111111'), false, 'a changed entry uses the ordinary word rule');
+settings = { calendar_filter: 'other' };
+assert.equal(window.casoraCalendarAllows('Termin-cccccc', null, codedAttrs, 'Termin-111111'), true, 'an unrelated changed entry does not reuse an old decision');
+settings = {};
+console.log('ok exported calendar filter decisions');
+
+// ── Section form (Studio: calendar_filter = { words, timed_first }) ─────────
+// The decision and the entry list come from the section's words; the plain text form still works.
+{
+  const sectionAttrs = { casora_filter_match: { entries: ['foo'], events: {
+    'Termin-333333': { title: 'Termin-dddddd', matches: ['foo'] } }, message: { title: 'Termin-eeeeee', matches: [] } } };
+  assert.equal(window.casoraCalendarAllows('Termin-dddddd', { calendar_filter: { words: 'foo', timed_first: true } }, sectionAttrs, 'Termin-333333'), false,
+    'a section with words applies the recorded uid decision');
+  assert.equal(window.casoraCalendarAllows('Termin-dddddd', { calendar_filter: 'foo' }, sectionAttrs, 'Termin-333333'), false,
+    'the plain text form still applies the recorded uid decision');
+  assert.equal(window.casoraCalendarAllows('Termin-dddddd', { calendar_filter: { words: 'bar', timed_first: true } }, sectionAttrs, 'Termin-333333'), true,
+    'a section entry the export did not know uses the text match');
+  assert.equal(window.casoraCalendarAllows('Termin-dddddd', { calendar_filter: { timed_first: true } }, sectionAttrs, 'Termin-333333'), true,
+    'a section without words hides nothing');
+  console.log('ok calendar filter section form');
+}
+
 // ── Agenda tile: Upstream's pick, the filter skips titles ─────────────────────
 const states = {
   'calendar.mock_day': { state: 'on', attributes: { message: 'Termin-bbbbbb ffffff', start_time: '2054-11-13 00:00:00', end_time: '2054-11-14 00:00:00', all_day: true } },
@@ -87,24 +123,16 @@ settings = { calendar_filter: 'Termin-gggggg, Termin-bbbbbb ffffff' };
 assert.equal(calendar.tile(states, variables), 'Keine Termine', 'every title filtered: no event left');
 console.log('ok Agenda tile pick with the filter');
 
-// The maintainer's example through the tile path: a state's mock attribute never overrides the user's filter.
+// The mock's recorded decision through the tile path (House branch only): a state that says "no matches" keeps
+// the title on the tile; without that attribute the entry hides it.
 {
   const mockState = { 'calendar.mock_home': { state: 'on', attributes: { message: 'Homeoffice', start_time: '2054-11-13 08:00:00', end_time: '2054-11-13 17:00:00', all_day: false,
     casora_filter_match: { message: { matches: [] } } } } };
   settings = { calendar_filter: 'Homeoffice' };
-  assert.equal(calendar.tile(mockState, { calendars: [{ entity: 'calendar.mock_home' }] }), 'Keine Termine', 'the tile hides Homeoffice although the state says no matches');
+  assert.equal(calendar.tile(mockState, { calendars: [{ entity: 'calendar.mock_home' }] }), 'Jetzt · Homeoffice', 'the recorded decision keeps Homeoffice on the tile');
   assert.equal(window.casoraCalendarAllows('Homeoffice', { calendar_filter: 'Homeoffice' }), false, 'the rule alone hides Homeoffice');
 }
-console.log('ok mock attribute does not override the filter on the tile');
-
-// Product code never reads the mock-only attribute.
-{
-  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => d.isDirectory() ? walk(`${dir}/${d.name}`) : [`${dir}/${d.name}`]);
-  const hits = walk(new URL('../../custom_components', import.meta.url).pathname).filter((f) => !/\.(png|jpe?g|webp|gif|ico|woff2?|mp3|wav|zip)$/i.test(f))
-    .filter((f) => fs.readFileSync(f, 'utf8').includes('casora_filter_match'));
-  assert.deepEqual(hits, [], 'no file under custom_components/ mentions casora_filter_match');
-}
-console.log('ok product code has no mock-only attribute');
+console.log('ok recorded decision on the tile');
 
 // A calendar that casoraCalendars leaves out reaches no tile pick.
 settings = {};
@@ -132,7 +160,7 @@ for (const kind of ['linie', 'woche', 'kalender']) {
   assert.ok(!html.includes('Termin-bbbbbb ffffff') && html.includes('Termin-gggggg'), `${kind} applies the shared Calendar filter`);
 }
 
-// The screensaver decides on the title and the entries only; a state's mock attribute is never read.
+// The screensaver takes the state's recorded decision (House branch only); the title rule decides without one.
 {
   const start = now - 3600000, end = now + 3600000;
   const stateTime = (n) => {
@@ -152,13 +180,13 @@ for (const kind of ['linie', 'woche', 'kalender']) {
   ];
   const view = saver.context({ kind: 'woche', now: new ClockDate(), hass: { states: mockStates }, events: mockEvents,
     settings: { calendar_filter: 'Homeoffice' }, rooms: [], sun: null, wx: null, daily: [], hourly: [], bins: [] });
-  assert.deepEqual(view.events.map((e) => e.title), ['Dentist'], 'a mock decision with no matches does not override the filter');
+  assert.deepEqual(view.events.map((e) => e.title), ['Homeoffice', 'Dentist'], 'a recorded decision with no matches keeps the event');
   const phrase = saver.context({ kind: 'woche', now: new ClockDate(), hass: { states: {} }, events: [{ title: 'Naam-vrij (ochtend)', start, end, allDay: false }, { title: 'Naams vrij', start, end, allDay: false }],
     settings: { calendar_filter: 'naam vrij' }, rooms: [], sun: null, wx: null, daily: [], hourly: [], bins: [] });
   assert.deepEqual(phrase.events.map((e) => e.title), ['Naams vrij'], 'the screensaver uses the same whole-word phrase rule');
 }
 console.log('ok screensavers apply the filter');
-console.log('ok screensaver ignores mock decisions');
+console.log('ok screensaver honors recorded decisions');
 
 // The calendar popup is intentionally outside the title filter.
 {

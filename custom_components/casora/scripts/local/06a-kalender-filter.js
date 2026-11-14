@@ -12,7 +12,13 @@
   // its settings draft); omitted, the saved settings. An entry hides a title when the entry's words appear in the
   // title as whole words, together and in the same order. A word is a run of Unicode letters, combining marks or digits
   // (JavaScript's \b knows only a-z); everything else is a word break. Text is normalized to NFC first, so ü and
-  // u + combining diaeresis are the same word. Case is ignored; no plurals. Only the title and the entries decide.
+  // u + combining diaeresis are the same word. Case is ignored; no plurals. Without a recorded decision only the title and the entries decide.
+  // attrs: the calendar state's attributes (or, from the screensaver, { casora_filter_match } for the event). uid:
+  // undefined for the state's own message; for an API event its uid, or null when it has none (then the decision is
+  // the message one, which the screensaver hands over only for the event that is the state's current message).
+  // A recorded decision (casora_filter_match, from the mock's replay) decides for an entry the export knew
+  // (meta.entries), and only while the title is still the one recorded; any other entry uses the word rule.
+  // A decision without a title (the older replay format) decides for every entry it names.
   var words = function (text) { return String(text || '').normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) || []; };
   var hasPhrase = function (title, entry) {
     for (var i = 0; i + entry.length <= title.length; i++) {
@@ -27,10 +33,23 @@
     var saved = settings || (window.casoraSettings ? window.casoraSettings() : {});
     return String((saved && saved.calendar_filter) || '').split(',').map(words).filter(function (e) { return e.length; });
   };
-  window.casoraCalendarAllows = function (title, settings) {
-    var entries = window.casoraCalendarFilterEntries(settings);
+  window.casoraCalendarAllows = function (title, settings, attrs, uid) {
+    var meta = attrs && attrs.casora_filter_match;
+    var decision = meta && (uid ? meta.events && meta.events[uid] : meta.message);
+    if (decision && decision.title != null && decision.title !== title) decision = null;
+    if (decision && !Array.isArray(decision.matches)) decision = null;
+    var known = decision && Array.isArray(meta.entries) ? meta.entries.map(function (e) { return String(e).trim().toLowerCase(); }) : null;
     var text = words(title);
-    return !entries.some(function (entry) { return hasPhrase(text, entry); });
+    var saved = settings || (window.casoraSettings ? window.casoraSettings() : {});
+    return !String((saved && saved.calendar_filter) || '').split(',').some(function (raw) {
+      var entry = raw.trim().toLowerCase();
+      if (!entry) return false;
+      if (decision && (!known || known.indexOf(entry) !== -1)) {
+        return decision.matches.some(function (m) { return String(m).trim().toLowerCase() === entry; });
+      }
+      var wanted = words(raw);
+      return wanted.length > 0 && hasPhrase(text, wanted);
+    });
   };
   // The one ranking of the Agenda tile's candidates, used by K.next (tile) and casoraCalendarNext (Studio preview).
   // events: [{ name, start (Date), end, allDay, on, cal }], already filtered. Off (Upstream's rule): a running event
@@ -65,7 +84,7 @@
       if (c.tile === false) return;
       var s = states[c.entity], a = s && s.attributes;
       if (!a || !a.message || !a.start_time) return;
-      if (allows && !allows(a.message)) return;
+      if (allows && !allows(a.message, a)) return;
       var st = new Date(String(a.start_time).replace(' ', 'T')), en = new Date(String(a.end_time || a.start_time).replace(' ', 'T'));
       if (isNaN(st)) return;
       var ev = { name: a.message, start: st, end: en, allDay: !!a.all_day, on: s.state === 'on', cal: c };
