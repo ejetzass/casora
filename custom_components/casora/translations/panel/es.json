@@ -3212,7 +3212,6 @@
     "FlightRadar24 is missing a part Casora needs: {name}": "A FlightRadar24 le falta una parte que Casora necesita: {name}",
     "source sensor": "sensor de origen",
     "Manage flights": "Gestionar vuelos",
-    "The FlightRadar24 source that every flight display on this dashboard reads.": "La fuente de FlightRadar24 de la que leen todas las pantallas de vuelos de este panel.",
     "Appears once FlightRadar24 is installed.": "Aparece cuando FlightRadar24 está instalado.",
     "Only on tablets. Closes an open popup after a while without use. With “Return to Home when idle” on too, it then goes back to Home.": "Solo en tabletas. Cierra una ventana abierta tras un rato sin uso. Si «Volver a Casa sin actividad» también está activado, vuelve después a Casa.",
     "Flights": "Vuelos",
