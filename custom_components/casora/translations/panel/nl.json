@@ -3212,7 +3212,6 @@
     "FlightRadar24 is missing a part Casora needs: {name}": "FlightRadar24 mist een onderdeel dat Casora nodig heeft: {name}",
     "source sensor": "bronsensor",
     "Manage flights": "Vluchten beheren",
-    "The FlightRadar24 source that every flight display on this dashboard reads.": "De FlightRadar24-bron waaruit alle vluchtweergaven van dit dashboard lezen.",
     "Appears once FlightRadar24 is installed.": "Verschijnt zodra FlightRadar24 is geïnstalleerd.",
     "Only on tablets. Closes an open popup after a while without use. With “Return to Home when idle” on too, it then goes back to Home.": "Alleen op tablets. Sluit een open venster als de tablet een tijdje niet wordt gebruikt. Staat “Automatisch terug naar Thuis” ook aan, dan gaat de tablet daarna terug naar Thuis.",
     "Flights": "Vluchten",
