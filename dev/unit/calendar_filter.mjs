@@ -88,6 +88,20 @@ assert.equal(window.casoraCalendarAllows('Termin-cccccc', null, codedAttrs, 'Ter
 settings = { calendar_filter: 'other' };
 assert.equal(window.casoraCalendarAllows('Termin-cccccc', null, codedAttrs, 'Termin-111111'), true, 'an unrelated changed entry does not reuse an old decision');
 settings = {};
+
+// Contract gaps: a uid without its own decision, title-less decisions, and entries the export did not know.
+settings = { calendar_filter: 'foo' };
+const messageOnly = { casora_filter_match: { entries: ['foo'], message: { matches: [] } } };
+assert.equal(window.casoraCalendarAllows('foo bar', null, messageOnly, 'u1'), true,
+  'a uid missing from the events map takes the message decision (as the state message, like uid null)');
+assert.equal(window.casoraCalendarAllows('foo bar', null, messageOnly), true, 'the same with no uid');
+assert.equal(window.casoraCalendarAllows('zzz', null, { casora_filter_match: { events: { u1: { matches: ['foo'] } } } }, 'u1'), true,
+  'a title-less event decision does not hide an edited title');
+settings = { calendar_filter: 't' };
+assert.equal(window.casoraCalendarAllows('t', null, { casora_filter_match: { message: { title: 't', matches: ['foo'] } } }), false,
+  'without the export list, a decision speaks only for the entries it names; a new entry uses normal matching');
+settings = {};
+console.log('ok calendar filter contract gaps');
 console.log('ok exported calendar filter decisions');
 
 // ── Section form (Studio: calendar_filter = { words, timed_first }) ─────────
@@ -127,7 +141,7 @@ console.log('ok Agenda tile pick with the filter');
 // the title on the tile; without that attribute the entry hides it.
 {
   const mockState = { 'calendar.mock_home': { state: 'on', attributes: { message: 'Homeoffice', start_time: '2054-11-13 08:00:00', end_time: '2054-11-13 17:00:00', all_day: false,
-    casora_filter_match: { message: { matches: [] } } } } };
+    casora_filter_match: { entries: ['Homeoffice'], message: { matches: [] } } } } };
   settings = { calendar_filter: 'Homeoffice' };
   assert.equal(calendar.tile(mockState, { calendars: [{ entity: 'calendar.mock_home' }] }), 'Jetzt · Homeoffice', 'the recorded decision keeps Homeoffice on the tile');
   assert.equal(window.casoraCalendarAllows('Homeoffice', { calendar_filter: 'Homeoffice' }), false, 'the rule alone hides Homeoffice');
@@ -171,7 +185,7 @@ for (const kind of ['linie', 'woche', 'kalender']) {
   const mockStates = {
     'calendar.mock': { state: 'on', attributes: {
       message: 'Homeoffice', start_time: stateTime(start), end_time: stateTime(end), all_day: false,
-      casora_filter_match: { message: { matches: [] } },
+      casora_filter_match: { entries: ['Homeoffice'], message: { matches: [] } },
     } },
   };
   const mockEvents = [
