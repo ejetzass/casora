@@ -87,6 +87,8 @@
     w.duty_months = Array.isArray(w.duty_months) ? w.duty_months : [];
     s.calendars = Array.isArray(s.calendars) ? s.calendars : [];
     s.calendar_options = s.calendar_options && typeof s.calendar_options === "object" ? s.calendar_options : {};
+    // Bin types: absent = the ready-made list. Only a stored list gets an array; { list: [] } (all deleted) is kept by prune.
+    s.bin_types = s.bin_types && Array.isArray(s.bin_types.list) ? { list: s.bin_types.list } : {};
     const n = s.notify = s.notify || {};
     n.zone_phrases = n.zone_phrases || {};
     n.battery_exclude = Array.isArray(n.battery_exclude) ? n.battery_exclude : [];
