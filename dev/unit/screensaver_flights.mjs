@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#kindAt,pool,has,offered,context,html,sample,mount,vars,flightPick,flightColumnHtml,arrivalHtml custom_components/casora/scripts/local/49-flights.js#estimateOf,timeRows,timeHtml,pairs,moment
+// @deckt: custom_components/casora/scripts/local/46-screensaver.js#kindAt,pool,has,offered,context,html,sample,mount,vars,flightPick,flightColumnHtml,arrivalHtml custom_components/casora/scripts/local/49-flights.js#estimateOf,timeHtml,pairs,moment
 // The Flights screensaver kind (46-screensaver.js with the shared rule of 49-flights.js): eligibility and native fallback,
 // the native five-minute turns of „mix“ (every flight takes its turn, no timer of its own), a single
 // Flights kind (one flight per native turn, in a fixed order, always the one map layout; the next start moves on too). Covered: updates that do not reset the turn, removal and reconnection, flights joining and leaving
@@ -72,7 +72,7 @@ const at = (R, ms) => { R.clock.t = ms; R.api.update(); return R.host.innerHTML;
 const warm = (R, kind = 'flights') => { R.vars = { kind }; at(R, SLOT0); };
 const kindOf = (html) => (html.match(/data-kind="([a-z]+)"/) || [])[1];
 const flightOf = (html) => (html.match(/XY(\d+)/) || [])[1];
-const layoutOf = (html) => (/cs-meta/.test(html) ? 'map' : /cs-fl-row/.test(html) ? 'detail' : '?');
+const layoutOf = (html) => (/cs-meta/.test(html) ? 'map' : '?');
 // ── Eligibility and the native fallback ─────────────────────────────────────────────────────────────────────────────
 {
   const R = runtime(), { S } = R;
@@ -122,7 +122,7 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
 }
 
 // ── One layout: the Flights screensaver never draws the detail rows ────────────────────────────────────────────────
-// Alone and in the mix, over several rounds: each screen has the text column (cs-meta) and no detail rows (cs-fl-rows).
+// Alone and in the mix, over several rounds: each screen has the text column (cs-meta) and no detail rows (cs-fl-row).
 {
   const R = runtime();
   R.vars = { kind: 'flights' };
@@ -268,7 +268,7 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
   move(R, 2, three(2));
   at(R, SLOT0 + TURN + 1000); // flight 456, map
   move(R, 3, three(3));
-  assert.equal(layoutOf(at(R, SLOT0 + 2 * TURN + 1000)), 'map', 'flight 789 on the map: the last of the round');
+  assert.equal(layoutOf(at(R, SLOT0 + 2 * TURN + 1000)), 'map', 'flight 789 on the map: the last of the list');
   const restart = (ms) => {
     const host = { innerHTML: '', getRootNode: () => R.host.getRootNode() };
     R.S.mount(host, null, { every: 3600000, kind: () => 'flights', context: () => ({ hass: R.hass, vars: R.vars, now: new Date(ms) }) });
