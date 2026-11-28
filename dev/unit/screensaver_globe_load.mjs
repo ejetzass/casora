@@ -14,11 +14,11 @@ const ERROR_TEXT = /error|fehler|failed|could not|konnte/i;
   const R = page(all); R.start();
   assert.ok(!/cs-gl-svg/.test(R.host.innerHTML) && /cs-meta/.test(R.host.innerHTML), 'until the files are there: the text column, no globe');
   await settle();
-  assert.deepEqual(R.box.requests, ['d3-array.min.js', 'd3-geo.min.js', 'topojson-client.min.js', 'land-110m.json', 'countries-110m.json'].map((n) => '/casora_assets/globe/' + n));
+  assert.deepEqual(R.box.requests, ['d3-array.min.js', 'd3-geo.min.js', 'topojson-client.min.js', 'land-110m.json', 'countries-110m.json', 'land-50m.json', 'countries-50m.json'].map((n) => '/casora_assets/globe/' + n)); // the fixture route is under 3,000 km: the 50 m files are asked for (they are missing here: the 110 m globe stays)
   assert.ok(R.box.requests.every((u) => u.startsWith('/casora_assets/globe/')), 'nothing comes from the internet');
   assert.equal(R.S.globeReady(), true, 'the files are ready');
   R.api.update(); await settle();
-  assert.equal(R.box.requests.length, 5, 'ready once: no second load');
+  assert.equal(R.box.requests.length, 7, 'ready once: no second load');
 }
 
 // Not loaded while the saver shows no flight (the kind is another).

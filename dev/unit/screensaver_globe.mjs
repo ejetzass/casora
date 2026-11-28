@@ -1,5 +1,5 @@
-// The globe of the Flights saver (files loaded): a full disc as large as its box, orthographic, zoom 1.25, centered on the aircraft's
-// position, north up, matte, in Casora's colours.
+// The globe of the Flights saver (files loaded): a full disc as large as its box, orthographic, north up, matte, in Casora's colours.
+// Without a map view the aircraft is the centre at zoom 1.25 (globeProjection); the Route view is tested in screensaver_globe_route.
 //   node dev/unit/screensaver_globe.mjs
 // @deckt: custom_components/casora/scripts/local/46-screensaver.js#globeProjection,globeSvg,DRAW,html
 import assert from 'node:assert/strict';
@@ -47,11 +47,11 @@ assert.ok(!/casora-flight-map/.test(globe), 'no second map over the globe');
 assert.ok(!/<filter|Gradient|blur|shadow|glow|opacity/i.test(globe.slice(globe.indexOf('cs-gl-svg'), globe.indexOf('</svg>'))), 'no glow, no lighting');
 assert.ok(!/https?:|url\(|<img|<image|<link|<script/i.test(globe), 'nothing external');
 
-// The land moves with the aircraft: the same flight a little east draws another path.
-R.clock += 20000; R.hass.states['sensor.fr24'].attributes.flights = [{ ...R.hass.states['sensor.fr24'].attributes.flights[0], longitude: 30, latitude: 5 }];
+// The map stays still while the aircraft moves across it (Route view; a new route glides to its fit: screensaver_globe_route).
+R.clock += 20000; R.hass.states['sensor.fr24'].attributes.flights = [{ ...R.hass.states['sensor.fr24'].attributes.flights[0], longitude: 12, latitude: 50.5 }];
 R.api.update();
 const moved = R.host.innerHTML.match(/<path class="cs-gl-land" d="([^"]+)"/);
-assert.ok(moved && moved[1] !== land[1], 'the land follows the aircraft');
+assert.ok(moved && moved[1] === land[1], 'the land stays where it was when the aircraft moves');
 
 // The colours of the decision.
 const css = R.S.CSS;

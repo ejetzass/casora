@@ -11,6 +11,11 @@ laden nur, wenn der Flights-Bildschirmschoner einen Flug zeigt, und nur von hier
 - `countries-110m.json` – Länder 1:110m aus world-atlas 2.0.2 (https://github.com/topojson/world-atlas), ISC. Die Daten
   sind Natural Earth (https://www.naturalearthdata.com), public domain. Die Karte zeichnet daraus nur die Grenzen zwischen
   Ländern.
+- `land-50m.json` – Land 1:50m aus world-atlas 2.0.2 (https://github.com/topojson/world-atlas), ISC. Die Daten sind
+  Natural Earth (https://www.naturalearthdata.com), public domain. Sie laden nur, wenn die Karte weniger als 3000 km breit ist.
+- `countries-50m.json` – Länder 1:50m aus world-atlas 2.0.2 (https://github.com/topojson/world-atlas), ISC. Die Daten
+  sind Natural Earth (https://www.naturalearthdata.com), public domain. Wie `land-50m.json`; die Karte zeichnet daraus nur die
+  Grenzen zwischen Ländern.
 
 Die minimierten Dateien sind unverändert aus den npm-Paketen (Prüfsumme gegen `npm pack` verglichen). Ihre
 Kopfzeile mit dem Copyright bleibt.

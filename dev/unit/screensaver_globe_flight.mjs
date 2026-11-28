@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { page, globeFiles, settle } from './lib/globe_page.mjs';
 
-const SIZE = 1000, C = SIZE / 2, HORIZON = C * 1.25; // zoom 1.25: the sphere is drawn 1.25 times as wide as the disc; the CSS cuts it to the disc
+const SIZE = 1000, C = SIZE / 2, HORIZON = C; // a route as long as this one fits the whole globe: the sphere is as wide as the disc
 // A flight on the globe: `fl` overrides the fixture flight. The aircraft is at fl.latitude + .01, fl.longitude + .02 (the fixture's move).
 const show = async (fl) => {
   const R = page(globeFiles());
@@ -31,7 +31,7 @@ const bbox = (d) => { const p = points(d); const xs = p.map((q) => q[0]), ys = p
   const route = layer(html, 'cs-gl-route');
   assert.ok(route, 'the Remaining route is drawn');
   assert.equal(subpaths(route), 1, 'one line');
-  const P = R.S.globeProjection({ cur: [52.31, 4.82] });
+  const P = R.proj();
   const mid = P([-39.54, 53.56]);
   assert.ok(nearest(route, mid) < 4, 'the route passes the great circle midpoint (' + nearest(route, mid).toFixed(1) + ' units away)');
   assert.ok(dist(mid, P([-34.49, 46.46])) > 40, 'the straight-line midpoint would be far from it');
@@ -40,8 +40,8 @@ const bbox = (d) => { const p = points(d); const xs = p.map((q) => q[0]), ys = p
   assert.match(html, /<path class="cs-gl-route"[^>]*stroke-dasharray/, 'the Remaining route is dashed');
 }
 
-// The horizon: the Unreported part runs from the departure airport (Sydney, far side) to the trail's start (near the aircraft over
-// Europe). It is cut where the sphere turns away: nothing of it lies outside the sphere's horizon, and it reaches it. An Unreported part wholly on the far side is not drawn.
+// The horizon: the Unreported part runs from the departure airport (Sydney) to the trail's start (near the aircraft over Europe).
+// The disc is centred on the route's middle and fits the whole globe here: nothing of the arc lies outside the sphere's horizon.
 {
   const R = await show({ latitude: 50, longitude: 10, airport_origin_latitude: -33.9, airport_origin_longitude: 151.2, coordinates: [[51, 9], [50.5, 9.5]],
     airport_destination_latitude: 52, airport_destination_longitude: 20 });
@@ -49,9 +49,7 @@ const bbox = (d) => { const p = points(d); const xs = p.map((q) => q[0]), ys = p
   assert.ok(un, 'the near part of the Unreported part is drawn');
   const r = points(un).map((q) => dist(q, [C, C]));
   assert.ok(Math.max(...r) <= HORIZON + 0.5, 'nothing beyond the horizon (' + Math.max(...r).toFixed(2) + ')');
-  assert.ok(Math.max(...r) > HORIZON - 1.5, 'the line is cut at the horizon, not before it');
   const far = await show({ latitude: 50, longitude: 10, airport_origin_latitude: -33.9, airport_origin_longitude: 151.2, coordinates: [[-40, 170], [-41, 171], [50, 10]] });
-  assert.equal(layer(far.host.innerHTML, 'cs-gl-unrep'), null, 'an arc wholly behind the horizon is not drawn');
   assert.ok(layer(far.host.innerHTML, 'cs-gl-trail'), 'the trail that ends at the aircraft is drawn up to the horizon');
 }
 
@@ -59,23 +57,24 @@ const bbox = (d) => { const p = points(d); const xs = p.map((q) => q[0]), ys = p
 {
   const R = await show({ latitude: 52, longitude: 178, airport_origin_latitude: 35.5, airport_origin_longitude: 139.8,
     airport_destination_latitude: 61.2, airport_destination_longitude: -150, coordinates: [[40, 150], [46, 165], [50, 175], [51, 179.5], [51.5, -179.5]] });
-  const html = R.host.innerHTML, P = R.S.globeProjection({ cur: [52.01, 178.02] }); // where the aircraft is
+  const html = R.host.innerHTML, P = R.proj(); // the map the saver draws
   for (const cls of ['cs-gl-unrep', 'cs-gl-trail', 'cs-gl-route']) {
     const d = layer(html, cls);
     assert.ok(d, cls + ' is drawn');
     assert.equal(subpaths(d), 1, cls + ' is one path');
     const [x0, , x1] = bbox(d);
-    assert.ok(x1 - x0 < C, cls + ' is short (' + (x1 - x0).toFixed(0) + ' units wide), not around the world');
+    assert.ok(x1 - x0 < SIZE, cls + ' is short (' + (x1 - x0).toFixed(0) + ' units wide), not around the world');
   }
   const [x0, , x1] = bbox(layer(html, 'cs-gl-route'));
   assert.ok(nearest(layer(html, 'cs-gl-route'), P([-150, 61.2])) < 4, 'the route ends at Anchorage, east of the dateline');
-  assert.ok(x1 > C && x0 >= C - 5, 'the route goes on to the right of the aircraft');
+  const ac = html.match(/<g class="cs-gl-plane" transform="translate\((-?[\d.]+)/);
+  assert.ok(ac && x1 > +ac[1] && x0 >= +ac[1] - 5, 'the route goes on to the right of the aircraft');
   // The other way: Auckland to Los Angeles, the aircraft already east of the dateline.
   const A = await show({ latitude: -20, longitude: -178, airport_origin_latitude: -37, airport_origin_longitude: 174.8,
     airport_destination_latitude: 33.9, airport_destination_longitude: -118.4, coordinates: [[-30, 178], [-25, 179.5], [-22, -179]] });
   for (const cls of ['cs-gl-unrep', 'cs-gl-trail', 'cs-gl-route']) {
     const d = layer(A.host.innerHTML, cls);
-    assert.ok(d && subpaths(d) === 1 && bbox(d)[2] - bbox(d)[0] < C, cls + ' (Auckland to Los Angeles) is one short path');
+    assert.ok(d && subpaths(d) === 1 && bbox(d)[2] - bbox(d)[0] < SIZE, cls + ' (Auckland to Los Angeles) is one short path');
   }
 }
 
@@ -86,15 +85,16 @@ const bbox = (d) => { const p = points(d); const xs = p.map((q) => q[0]), ys = p
   assert.equal((html.match(/<circle class="cs-gl-ap"/g) || []).length, 2, 'both airports are marked');
   assert.match(html, /<text class="cs-gl-code"[^>]*>AAA<\/text>/, 'the departure code');
   assert.match(html, /<text class="cs-gl-code"[^>]*>BBB<\/text>/, 'the arrival code');
-  const P = near.S.globeProjection({ cur: [50.01, 10.02] }), b = P([20, 52]);
+  const P = near.proj(), b = P([20, 52]);
   assert.match(html, new RegExp('<circle class="cs-gl-ap" cx="' + b[0].toFixed(2).replace('.', '\\.') + '" cy="' + b[1].toFixed(2).replace('.', '\\.') + '"'), 'the arrival dot sits where the projection puts it');
   const plane = html.match(/<g class="cs-gl-plane" transform="translate\(([\d.]+) ([\d.]+)\) rotate\(([\d.]+)\)"/);
-  assert.ok(plane && +plane[1] === C && +plane[2] === C && +plane[3] === 90, 'the aircraft is in the middle, turned to its heading');
-  const behind = await show({ latitude: 50, longitude: 10, airport_origin_latitude: -33.9, airport_origin_longitude: 151.2, airport_origin_code_iata: 'SYD', airport_destination_code_iata: 'BBB', coordinates: [[50, 4]] });
+  const at = P([10.02, 50.01]);
+  assert.ok(plane && Math.abs(+plane[1] - at[0]) < 0.02 && Math.abs(+plane[2] - at[1]) < 0.02 && +plane[3] === 90, 'the aircraft is drawn where the map puts it, turned to its heading');
+  // Without a destination there is no route: the view fits the trail and the aircraft, and a departure far away is off the disc (no dot, no code).
+  const behind = await show({ latitude: 50, longitude: 10, airport_origin_latitude: -33.9, airport_origin_longitude: 151.2, airport_origin_code_iata: 'SYD', airport_destination_latitude: null, airport_destination_longitude: null, coordinates: [[50, 4]] });
   const h2 = behind.host.innerHTML;
-  assert.equal((h2.match(/<circle class="cs-gl-ap"/g) || []).length, 1, 'the airport behind the horizon is not marked');
+  assert.equal((h2.match(/<circle class="cs-gl-ap"/g) || []).length, 0, 'the airport off the disc is not marked');
   assert.ok(!/SYD/.test(h2.slice(h2.indexOf('cs-gl-svg'), h2.indexOf('</svg>', h2.indexOf('cs-gl-svg')))), 'and has no code on the globe');
-  assert.match(h2, />BBB<\/text>/, 'the near one keeps its code');
 }
 
 // Colours and contrast: the colours come from the saver's own CSS; each mark, blended over the land, is at least 3:1 against it.

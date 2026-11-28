@@ -74,13 +74,14 @@ for (const v of [undefined, '', 'globe', 'flat', 'junk']) {
   }
 }
 
-// Airports: only those the disc shows. The sphere is drawn 1.25 times as wide, so the disc ends asin(1/1.25) = 53.13 degrees from
-// the aircraft; one farther out gets no dot and no code, one nearer does.
+// Airports: only those the disc shows. A route fits both airports on it; with no destination the view fits the trail and the aircraft
+// (at least 800 km wide), so a departure far away gets no dot and no code, one near the aircraft does.
 {
-  const R = await show({ flight: { airport_origin_latitude: 10.2, airport_origin_longitude: 10.1, airport_origin_code_iata: 'NEA', airport_destination_latitude: -8, airport_destination_longitude: 10.1, airport_destination_code_iata: 'FAR' } });
-  const dots = R.host.innerHTML.match(/class="cs-gl-ap"/g) || [];
-  assert.equal(dots.length, 1, 'the airport 40 degrees away has its dot, the one 58 degrees away has none: ' + dots.length);
-  assert.ok(/>NEA<\/text>/.test(R.host.innerHTML) && !/>FAR<\/text>/.test(R.host.innerHTML), 'the near code is there, the far code is not');
+  const R = await show({ flight: { airport_origin_latitude: 50.4, airport_origin_longitude: 10.1, airport_origin_code_iata: 'NEA', airport_destination_latitude: null, airport_destination_longitude: null } });
+  assert.ok(/>NEA<\/text>/.test(R.host.innerHTML), 'the near airport has its dot and code');
+  const F = await show({ flight: { airport_origin_latitude: -8, airport_origin_longitude: 10.1, airport_origin_code_iata: 'FAR', airport_destination_latitude: null, airport_destination_longitude: null } });
+  assert.equal((F.host.innerHTML.match(/class="cs-gl-ap"/g) || []).length, 0, 'the far airport has no dot');
+  assert.ok(!/>FAR<\/text>/.test(F.host.innerHTML), 'and no code');
 }
 
 // Layout like the music saver: the globe square on the left, the text column on the right, clock and date top right.

@@ -50,6 +50,9 @@ export const page = (files) => {
   R.host = { isConnected: true, firstElementChild: null, getRootNode: () => doc, innerHTML: '' };
   R.start = () => { R.api = S.mount(R.host, null, { every: 3600000, kind: () => 'flights', context: () => ({ hass: R.hass, vars: R.vars, now: new Date(R.clock) }) }); R.api.update(); // the first sight of a flight is a baseline; it shows once it has moved
     R.clock += 1000; R.hass.states[SRC] = { state: '1', attributes: { flights: [{ ...R.flight, latitude: R.flight.latitude + 0.01, longitude: R.flight.longitude + 0.02 }] } }; R.api.update(); return R; };
+  // The projection the saver draws the flight on now: the Route view fitted to the flight as the page last saw it.
+  R.proj = () => { const F = box._casoraFlights, row = F.airborne(R.hass, SRC, R.clock)[0];
+    return S.globeProjection(S.withFit(F.mapView(R.hass, SRC, row && row.key, R.clock))); };
   return R;
 };
 export const globeFiles = () => Object.fromEntries(['d3-array.min.js', 'd3-geo.min.js', 'topojson-client.min.js', 'land-110m.json', 'countries-110m.json'].map((n) => [n, read(ASSETS + n)]));
