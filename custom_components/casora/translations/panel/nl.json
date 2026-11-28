@@ -3226,7 +3226,7 @@
     "Miles per hour": "Mijl per uur",
     "Feet per minute": "Voet per minuut",
     "Meters per second": "Meter per seconde",
-    "The FlightRadar24 source that every flight display on this dashboard reads, and the units its tile and popups show.": "De FlightRadar24-bron die elke vluchtweergave op dit dashboard leest, en de eenheden die de tegel en pop-ups tonen.",
+    "The FlightRadar24 source that every flight display on this dashboard reads, and the units its tile and popups show.": "De FlightRadar24-bron die elke vluchtweergave op dit dashboard leest, en de eenheden die de tegel en de vensters tonen.",
     "Show timezones": "Tijdzones tonen",
     "More outdoor sensors": "Meer buitensensoren",
     "Add a temperature sensor": "Temperatuursensor toevoegen",
