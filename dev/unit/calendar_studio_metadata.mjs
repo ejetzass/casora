@@ -35,5 +35,5 @@ const preview = () => panel._paintTile(tile, 0, { tiles: [tile] }).querySelector
 assert.equal(preview(), 'Keine Termine', 'positive exported match hides a differently coded message');
 states[id].attributes.message = 'Termin-aaaaaa';
 states[id].attributes.casora_filter_match.message = { title: 'Termin-aaaaaa', matches: [] };
-assert.equal(preview(), 'Termin-aaaaaa', 'negative exported match overrides an accidental coded substring');
+assert.equal(preview(), 'Termin-aaaaaa', 'negative exported match overrides an accidental coded word match');
 console.log('ok integrated Studio calendar message metadata');

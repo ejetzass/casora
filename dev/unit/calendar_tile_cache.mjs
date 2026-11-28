@@ -147,7 +147,7 @@ console.log('ok the fallbacks never show a filtered title');
 }
 console.log('ok the popup keeps its events while a new fetch runs');
 
-// 4. Exported decisions on cache events: the event's uid decides with the calendar state's casora_filter_match.
+// 6. Exported decisions on cache events: the event's uid decides with the calendar state's casora_filter_match.
 // The state carries no message here, so only the uid decision can apply to the cache event.
 {
   const codedStates = (matches) => ({ 'calendar.mock_a': { state: 'off', attributes: { casora_filter_match: {
@@ -159,6 +159,6 @@ console.log('ok the popup keeps its events while a new fetch runs');
   const match = setup({ states: codedStates(['lunch']), events, settings });
   assert.equal(await warm(match), null, 'a recorded match decision hides the cache event');
   const plain = setup({ states: { 'calendar.mock_a': { state: 'off', attributes: {} } }, events, settings });
-  assert.equal(await warm(plain), null, 'without match data the plain substring rule hides the cache event');
+  assert.equal(await warm(plain), null, 'without match data the plain word rule hides the cache event');
 }
 console.log('ok cache events take exported decisions by uid');
