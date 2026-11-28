@@ -1,5 +1,5 @@
 // The Flights screensaver's map view function (49-flights.js F.mapViewFor): pure, inputs to view. The Route view fits the
-// whole route to the disc (about 80% of it), centred on the middle of the great circle; at least 800 km wide; no route: fit
+// whole route to the disc (about 80% of it), centred on the middle of the great circle; at least 460 km wide; no route: fit
 // the trail and the aircraft (or 2,000 km around the aircraft). A diversion is the new fit, reached by a glide of about 1 s
 // (F.viewGlide). Synthetic coordinates, no browser.
 //   node dev/unit/flights_map_view.mjs
@@ -56,22 +56,40 @@ const share = (v, p) => {
   assert.ok(v.widthKm <= 2 * R + 1, 'not wider than the globe: ' + v.widthKm);
   near(v.widthKm, 2 * R, 1, 'the whole globe');
 }
-// A short hop is not zoomed in beyond 800 km; AMS-LHR (about 370 km) is a short route too.
+// A short hop is not zoomed in beyond 460 km; AMS-LHR (about 370 km) fills about 80% of the disc like AMS-SIN.
 {
-  assert.equal(view({ origin: AMS, destination: [53.57, 4.76], cur: AMS }).widthKm, 800, '150 km hop');
-  assert.equal(view({ origin: AMS, destination: LHR, cur: [52, 2] }).widthKm, 800, 'AMS-LHR');
+  assert.equal(view({ origin: AMS, destination: [53.57, 4.76], cur: AMS }).widthKm, 460, '150 km hop');
+  const v = view({ origin: AMS, destination: LHR, cur: [52, 2] });
+  near(v.widthKm, 462, 10, 'AMS-LHR width'); near(share(v, AMS), 0.8, 0.02, 'AMS-LHR AMS'); near(share(v, LHR), 0.8, 0.02, 'AMS-LHR LHR');
 }
-// No route: the trail and the aircraft fit (at least 800 km); without a trail 2,000 km around the aircraft.
+// No route: the trail and the aircraft fit (at least 460 km); without a trail 2,000 km around the aircraft.
 {
   const trail = [[40, 0], [45, 10], [50, 20]], cur = [55, 30];
   const v = view({ origin: null, destination: null, cur, trail });
   assert.equal(v.kind, 'route');
   for (const p of trail.concat([cur])) assert.ok(share(v, p) <= 0.81, 'fits: ' + p);
   assert.ok(Math.max(...trail.concat([cur]).map((p) => share(v, p))) > 0.75, 'fills about 80%');
-  same(view({ origin: null, destination: null, cur: [50, 10], trail: [[50, 10.1]] }).widthKm, 800, 'a tiny trail: the minimum');
+  same(view({ origin: null, destination: null, cur: [50, 10], trail: [[50, 10.1]] }).widthKm, 460, 'a tiny trail: the minimum');
   const bare = view({ origin: null, destination: null, cur: [50, 10] });
   same(bare.center, [50, 10]); assert.equal(bare.widthKm, 2000);
   assert.equal(view({ origin: AMS, destination: null, cur: [50, 10] }).widthKm, 2000, 'a departure alone is no route');
+}
+// No route: fit once, then keep that view until the aircraft leaves 90% of the disc radius; a route flight ignores `previous`.
+{
+  const trail = [[40, 0], [45, 10]], first = view({ origin: null, destination: null, cur: [47, 14], trail });
+  // A growing trail that stays inside 90% of the current view: the same view.
+  const grown = view({ origin: null, destination: null, cur: [46, 8], trail: trail.concat([[47, 14]]), previous: first });
+  assert.ok(share(first, [46, 8]) < 0.9, 'test setup: inside 90%');
+  same(grown, first, 'kept');
+  // Crossing 90%: a new fit (the 80% fit of the whole trail).
+  const out = [55, 35], trail2 = trail.concat([[47, 14], [50, 25]]);
+  assert.ok(share(first, out) > 0.9, 'test setup: outside 90%');
+  const refit = view({ origin: null, destination: null, cur: out, trail: trail2, previous: first });
+  same(refit, view({ origin: null, destination: null, cur: out, trail: trail2 }), 'fit again');
+  assert.notEqual(JSON.stringify(refit), JSON.stringify(first));
+  // A route flight: the aircraft far off the route and a `previous` change nothing.
+  const prev = view({ origin: AMS, destination: ATH, cur: AMS });
+  same(view({ origin: AMS, destination: LHR, cur: [-30, 100], previous: prev }), view({ origin: AMS, destination: LHR, cur: AMS }), 'route ignores previous');
 }
 // A diversion gives the new fit: the same as the flight had if it had left for the new destination.
 {

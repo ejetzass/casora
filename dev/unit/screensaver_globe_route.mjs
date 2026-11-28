@@ -111,4 +111,13 @@ for (const [what, fl] of [['a short route', SHORT], ['a long route', LONG]]) {
   assert.ok(maxStep < pathLen * 0.5, 'no single step covers most of the way: it glides (' + maxStep.toFixed(0) + ' of ' + pathLen.toFixed(0) + ')');
   assert.ok(!R.frames.some(Boolean), 'the frames stop when the glide ends');
 }
+// No route: the saver passes the held view on, so a growing trail inside 90% keeps the view (S.fitOf(v, previous)).
+{
+  const R = page(files());
+  const v0 = { origin: null, destination: null, cur: [47, 14], trail: [[40, 0], [45, 10]] };
+  const first = R.S.fitOf(v0, null);
+  const grown = R.S.fitOf({ ...v0, cur: [46, 8], trail: [[40, 0], [45, 10], [47, 14]] }, first);
+  assert.equal(JSON.stringify(grown), JSON.stringify(first), 'kept inside 90%');
+  assert.notEqual(JSON.stringify(R.S.fitOf({ ...v0, cur: [55, 35] }, first)), JSON.stringify(first), 'a new fit outside 90%');
+}
 console.log('screensaver_globe_route: ok');

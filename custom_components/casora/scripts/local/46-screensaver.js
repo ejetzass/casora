@@ -1521,9 +1521,10 @@
     try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
   };
   // The Route view fitted to a flight's view (the reported fix), globe, the disc as the box.
-  S.fitOf = function (v) {
+  // `previous` is the view held for this flight (a flight without a route keeps it until the aircraft nears the rim).
+  S.fitOf = function (v, previous) {
     var F = FL();
-    return F.mapViewFor({ origin: v.origin, destination: v.destination, cur: v.cur, trail: v.trail, box: { width: GLOBE_SIZE, height: GLOBE_SIZE }, flat: false, previous: null });
+    return F.mapViewFor({ origin: v.origin, destination: v.destination, cur: v.cur, trail: v.trail, box: { width: GLOBE_SIZE, height: GLOBE_SIZE }, flat: false, previous: previous || null });
   };
   // The view with its map view, for a picture without a glide (the Studio preview).
   S.withFit = function (v) {
@@ -1544,8 +1545,9 @@
     }
     // The map view: fitted to the reported fix (not the glided one, so the map stays still), and glided to a new fit (a diversion).
     // Another flight starts again without a glide.
-    var target = S.fitOf(v);
-    var vs = gt.viewState && gt.viewState.ident === ident ? gt.viewState.state : null, vr = F.viewGlide(vs, target, gt.now, reducedMotion());
+    var vs = gt.viewState && gt.viewState.ident === ident ? gt.viewState.state : null;
+    var target = S.fitOf(v, vs && vs.target);
+    var vr = F.viewGlide(vs, target, gt.now, reducedMotion());
     gt.out = { state: r.state, base: { v: v, ident: ident }, gliding: r.gliding || vr.gliding, viewState: { ident: ident, state: vr.state } };
     return Object.assign({}, view, { mapView: vr.view });
   };
