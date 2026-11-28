@@ -128,7 +128,7 @@ for (const [what, fl] of [['a short route', SHORT], ['a long route', LONG]]) {
   R.S.globeStep(gt, fl([47, 14], [[40, 0], [45, 10]]), 'X');
   const a = gt.out.viewState.state.target;
   Object.assign(gt, { state: gt.out.state, viewState: gt.out.viewState, now: 2000 });
-  R.S.globeStep(gt, fl([46, 8], [[40, 0], [45, 10], [47, 14]]), 'X');
+  R.S.globeStep(gt, fl([47.5, 14.5], [[40, 0], [45, 10], [47, 14]]), 'X');
   assert.equal(JSON.stringify(gt.out.viewState.state.target), JSON.stringify(a), 'the held view survives the next step');
   assert.equal(gt.out.gliding, false, 'no glide: no new fit');
 }
