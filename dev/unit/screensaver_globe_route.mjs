@@ -120,4 +120,16 @@ for (const [what, fl] of [['a short route', SHORT], ['a long route', LONG]]) {
   assert.equal(JSON.stringify(grown), JSON.stringify(first), 'kept inside 90%');
   assert.notEqual(JSON.stringify(R.S.fitOf({ ...v0, cur: [55, 35] }, first)), JSON.stringify(first), 'a new fit outside 90%');
 }
+// The saver's glide step passes its held view on: two steps with a growing no-route trail inside 90% give the same map view.
+{
+  const R = page(files());
+  const fl = (cur, trail) => ({ origin: null, destination: null, cur, trail, heading: 0 });
+  const gt = { state: null, viewState: null, now: 1000 };
+  R.S.globeStep(gt, fl([47, 14], [[40, 0], [45, 10]]), 'X');
+  const a = gt.out.viewState.state.target;
+  Object.assign(gt, { state: gt.out.state, viewState: gt.out.viewState, now: 2000 });
+  R.S.globeStep(gt, fl([46, 8], [[40, 0], [45, 10], [47, 14]]), 'X');
+  assert.equal(JSON.stringify(gt.out.viewState.state.target), JSON.stringify(a), 'the held view survives the next step');
+  assert.equal(gt.out.gliding, false, 'no glide: no new fit');
+}
 console.log('screensaver_globe_route: ok');

@@ -75,7 +75,7 @@ for (const v of [undefined, '', 'globe', 'flat', 'junk']) {
 }
 
 // Airports: only those the disc shows. A route fits both airports on it; with no destination the view fits the trail and the aircraft
-// (at least 800 km wide), so a departure far away gets no dot and no code, one near the aircraft does.
+// (at least 460 km wide), so a departure far away gets no dot and no code, one near the aircraft does.
 {
   const R = await show({ flight: { airport_origin_latitude: 50.4, airport_origin_longitude: 10.1, airport_origin_code_iata: 'NEA', airport_destination_latitude: null, airport_destination_longitude: null } });
   assert.ok(/>NEA<\/text>/.test(R.host.innerHTML), 'the near airport has its dot and code');

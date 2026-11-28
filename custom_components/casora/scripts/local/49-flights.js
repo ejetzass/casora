@@ -1237,8 +1237,8 @@
   // F.mapViewFor(o) → {kind, center: [lat, lon], widthKm}. Pure: the same input gives the same view, nothing is read from the page.
   // o = {origin, destination, cur, trail, box: {width, height}, flat, previous}: points are [lat, lon] (or null), trail is the Flown
   // trail oldest first, box the map's size in pixels, flat true for the flat map, previous the view last returned (for the Airport
-  // view, which keeps its own state through it). Today the only kind is the Route view; box, flat and previous do not change it, so
-  // the globe and the flat map get the same answer.
+  // view, which keeps its own state through it). Today the only kind is the Route view; box and flat do not change it, so the globe
+  // and the flat map get the same answer. previous holds a no-route view until the aircraft leaves 90% of its radius.
   // Route view: centred on the middle of the great circle origin to destination. widthKm is the diameter of the disc measured flat
   // across it (an orthographic picture: a place at angle a from the centre lies R sin(a) from it), so the whole globe is 2R wide.
   // The route fills VIEW_FILL of the disc, the width is at least VIEW_MIN_KM, never more than the globe. No route: the trail and the
@@ -1266,17 +1266,14 @@
     var trail = (isList(o.trail) ? o.trail : []).map(wrap).filter(pointOk);
     if (!cur) cur = trail.length ? trail[trail.length - 1] : org || dst || [0, 0.0001];
     var center, width;
-    var held = function () { // the previous view, while the aircraft is still well inside its disc
-      var pv = o.previous;
-      return pv && isList(pv.center) && pointOk(pv.center) && pv.widthKm > 0 && flatKm(pv.center, cur) <= VIEW_KEEP * pv.widthKm / 2 ? pv : null;
-    };
+    // the previous view, while the aircraft is still well inside its disc
+    var prev = o.previous, held = prev && isList(prev.center) && pointOk(prev.center) && prev.widthKm > 0 && flatKm(prev.center, cur) <= VIEW_KEEP * prev.widthKm / 2 ? prev : null;
     if (org && dst && F.distanceKm(org, dst) >= MIN_ROUTE_KM) {
       var a = vecOf(org), b = vecOf(dst), m = [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
       center = Math.hypot(m[0], m[1], m[2]) > 1e-9 ? fromVec(m) : org; // opposite places have no single middle: the departure
       width = fitWidth(center, [org, dst]);
-    } else if (held()) {
-      var pv = held();
-      return { kind: pv.kind, center: pv.center.slice(), widthKm: pv.widthKm };
+    } else if (held) {
+      return { kind: held.kind, center: held.center.slice(), widthKm: held.widthKm };
     } else if (trail.length) {
       var pts = trail.concat([cur]), lons = pts.map(function (p) { return lonNear(cur[1], p[1]); }), lats = pts.map(function (p) { return p[0]; });
       center = [(Math.min.apply(null, lats) + Math.max.apply(null, lats)) / 2, lonNear(0, (Math.min.apply(null, lons) + Math.max.apply(null, lons)) / 2)];

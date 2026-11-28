@@ -1,7 +1,7 @@
 // The Flights screensaver's map view function (49-flights.js F.mapViewFor): pure, inputs to view. The Route view fits the
 // whole route to the disc (about 80% of it), centred on the middle of the great circle; at least 460 km wide; no route: fit
 // the trail and the aircraft (or 2,000 km around the aircraft). A diversion is the new fit, reached by a glide of about 1 s
-// (F.viewGlide). Synthetic coordinates, no browser.
+// (F.viewGlide). No route: the fit is made once and `previous` is kept until the aircraft leaves 90% of the disc radius. Synthetic coordinates, no browser.
 //   node dev/unit/flights_map_view.mjs
 // @deckt: custom_components/casora/scripts/local/49-flights.js#mapViewFor,viewGlide,viewAtGlide
 import fs from 'node:fs';
@@ -60,6 +60,8 @@ const share = (v, p) => {
 {
   assert.equal(view({ origin: AMS, destination: [53.57, 4.76], cur: AMS }).widthKm, 460, '150 km hop');
   const v = view({ origin: AMS, destination: LHR, cur: [52, 2] });
+  const sin = view({ origin: AMS, destination: SIN, cur: AMS });
+  near(share(sin, AMS), 0.8, 0.02, 'AMS-SIN AMS'); near(share(sin, SIN), 0.8, 0.02, 'AMS-SIN SIN');
   near(v.widthKm, 462, 10, 'AMS-LHR width'); near(share(v, AMS), 0.8, 0.02, 'AMS-LHR AMS'); near(share(v, LHR), 0.8, 0.02, 'AMS-LHR LHR');
 }
 // No route: the trail and the aircraft fit (at least 460 km); without a trail 2,000 km around the aircraft.
