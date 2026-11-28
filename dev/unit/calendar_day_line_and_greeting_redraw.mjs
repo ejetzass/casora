@@ -63,6 +63,27 @@ const timedList = [{ title: 'Tandarts', start: new Date(2054, 10, 13, 15).getTim
 }
 console.log('ok the day line leads with the next timed event (all-day and filtered ones do not lead)');
 
+// 1d. A recorded "no match" decision wins over the word rule on the headline, as on the tile: "Lunch Termin" is a
+// known entry's non-match, so it leads although the saved filter "lunch" would hide it by words.
+{
+  const states = { 'calendar.mock_a': { state: 'off', attributes: { casora_filter_match: { entries: ['lunch'],
+    events: { 'uid-1': { title: 'Lunch Termin', matches: [] } } } } } };
+  const events = [{ summary: 'Lunch Termin', uid: 'uid-1', start: { dateTime: '2054-11-13T15:00:00' }, end: { dateTime: '2054-11-13T16:00:00' } }];
+  const hass = { states, locale: { language: 'de' }, callApi: () => Promise.resolve(events) };
+  const settings = { calendar_filter: 'lunch' };
+  const win = { casoraSettings: () => settings, addEventListener() {}, casoraKickAll() {} };
+  loadCalendars(win);
+  const ctx = vm.createContext({ window: win, document: { querySelector: () => ({ hass, shadowRoot: { querySelectorAll: () => [] } }) }, Date: ClockDate, setTimeout: () => 0, console });
+  vm.runInContext(read('06a-kalender-filter.js'), ctx);
+  vm.runInContext(read('06-kalender.js'), ctx);
+  vm.runInContext(read('46-screensaver.js'), ctx);
+  win._casoraCalendar.next(states, { calendars: [{ entity: 'calendar.mock_a' }] });
+  await settle();
+  const m = win._casoraSaver.dayLine([], now, { hass, cals: ['calendar.mock_a'], settings });
+  assert.equal(m.lead && m.lead.title, 'Lunch Termin', 'the recorded no-match decision applies to the headline');
+}
+console.log('ok the day-line headline follows recorded decisions');
+
 // 2. The greeting drawn before the cache is ready is redrawn when the cache arrives.
 {
   const p = page('Naam vrij', { calendar_filter: 'naam vrij' });

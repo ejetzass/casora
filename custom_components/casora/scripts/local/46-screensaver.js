@@ -1004,6 +1004,8 @@
   // room), the evening shows tomorrow morning. Cropping 6–24 to now–24 instead would change the scale every hour and
   // end at midnight. S.dayLine is the model: { from, to, now (%), running, next, lead, items: [{ e, x, x2, past, lead }] }.
   var endOf = function (e) { return e.end && e.end > e.start ? e.end : e.start; };
+  // The calendar state's recorded filter decision for an event; none on a page without the rule's helper.
+  var attrsOf = function (hass, event) { return window.casoraFilterAttrsForEvent ? window.casoraFilterAttrsForEvent(hass, event) : null; };
   S.dayLine = function (events, now, cal) {
     var t = +now, h = 3600000, from = t - LINE.back * h, to = t + LINE.ahead * h;
     var pos = function (x) { return (x - from) / (to - from) * 100; };
@@ -1017,7 +1019,8 @@
     if (viaRule) {
       // All-day events and titles the line's own settings filter out do not lead; the pick then names the next timed one.
       var pick = calRule.next(cal.hass.states || {}, { calendars: cal.cals.map(function (id) { return { entity: id }; }) }, function (ev) {
-        return ev.allDay || (window.casoraCalendarAllows && !window.casoraCalendarAllows(ev.name, cal.settings));
+        return ev.allDay || (window.casoraCalendarAllows && !window.casoraCalendarAllows(ev.name, cal.settings, attrsOf(cal.hass, {
+          title: ev.name, uid: ev.uid, cal: ev.cal && ev.cal.entity, start: +ev.start, end: +ev.end, allDay: ev.allDay }), ev.uid || null));
       }, t);
       var pickEv = pick ? (timed.filter(function (e) { return e.start === +pick.start && e.title === pick.name; })[0]
         || { title: pick.name, start: +pick.start, end: +pick.end, allDay: false, on: pick.on, cal: pick.cal && pick.cal.entity }) : null;
@@ -1323,7 +1326,7 @@
     // The calendar asks for its whole grid (the month, or two weeks), the others for the coming eight days.
     var grid = kind === 'kalender' ? S.calGrid(now, hass, vars) : null;
     var events = (o.events !== undefined ? o.events : !cals.length ? [] : grid ? S.events(hass, cals, grid.weeks * 7, grid.start) : S.events(hass, cals, 8)).filter(function (e) {
-      return !window.casoraCalendarAllows || window.casoraCalendarAllows(e.title, o.settings, window.casoraFilterAttrsForEvent(hass, e), e.uid || null);
+      return !window.casoraCalendarAllows || window.casoraCalendarAllows(e.title, o.settings, attrsOf(hass, e), e.uid || null);
     });
     // Collapse duplicates only after filtering: distinct coded events can have the same title.
     if (o.events === undefined) {
