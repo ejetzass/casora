@@ -174,7 +174,6 @@ studio(DRAFT, SAVED);
 hass = house();
 moving(hass, fl());
 listHtml(hass);
-F.timeRows(hass, fl(), true);
 F.times(hass, fl(), true);
 F.units();
 F.tz();

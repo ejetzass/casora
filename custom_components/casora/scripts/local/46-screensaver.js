@@ -4,8 +4,8 @@
 // casora_screensaver_kind (which one, „mix“ = one after the other) and the ones listed below. Like
 // casora_idle_home they ride in the hero card of each view.
 // Thirteen screensavers: sky, drawn landscapes, room photos, word clock, weather, day line, week, music, energy flow,
-// the house at rest, cameras, a month calendar and the tracked flights (a globe and the details, one flight per turn in
-// „mix“; alone, one flight per turn on the globe; only with FlightRadar24, the shared rule of 49-flights.js). Every one is
+// the house at rest, cameras, a month calendar and the tracked flights (a globe, one flight per turn in
+// „mix“ and alone; only with FlightRadar24, the shared rule of 49-flights.js). Every one is
 // drawn from what the house knows (time, sun, weather and its forecast, calendars, waste dates, the playing media player, the energy settings, the bell, the dashboard's room photos); nothing is
 // loaded from another server. One that has nothing to show (no music playing, energy not set up) shows the sky; in the
 // alternation („mix“, the kinds picked in casora_screensaver_mix) it is skipped instead. The same drawing serves the Studio's preview (mount into any box): all sizes are
@@ -594,11 +594,9 @@
   // A single Flights kind: one flight per native turn (TURN_MS), in a fixed order (scheduled departure, then the flight
   // ID), round and round. The page keeps the last flight it showed: the next turn moves on from it (wherever it sits now
   // in the list), an earlier-landed flight takes the rest of its turn, and a fresh start of the saver moves on too.
-  // The layout (detail: false = the globe, true = the detail rows) flips when the pick wraps from the last flight back to the
-  // first, so each full round is either all globe or all detail. If flights come or go mid-round, the round ends at the end of the
-  // current list. Returns { row, detail } for the flight to draw, or null with none. peek: the choice only, nothing
-  // kept, always the globe layout (the Studio preview).
-  var FLIGHT_TURN = { slot: null, key: null, pos: 0, detail: false };
+  // The layout is always the globe. Returns { row } for the flight to draw, or null with none. peek: the choice only, nothing
+  // kept (the Studio preview).
+  var FLIGHT_TURN = { slot: null, key: null, pos: 0 };
   var flightOrder = function (a, b) {
     var da = Number(a.entry.time_scheduled_departure) || Infinity, db = Number(b.entry.time_scheduled_departure) || Infinity;
     if (da !== db) return da < db ? -1 : 1;
@@ -616,12 +614,8 @@
     else if (!moveOn && at > -1) pos = at;
     else if (!moveOn) pos = before;
     else pos = at > -1 ? (at + 1) % n : before;
-    // Wrapped: the pick moves on from the last flight, or the flight that has gone sat past the new end (it counts from
-    // its old place, even within its turn).
-    var wrapped = st.key !== null && (at > -1 ? moveOn && at === n - 1 : st.pos >= n);
-    var detail = !peek && (wrapped ? !st.detail : st.detail);
-    if (!peek) { FLIGHT_TURN.slot = slot; FLIGHT_TURN.key = order[pos].key; FLIGHT_TURN.pos = pos; FLIGHT_TURN.detail = detail; }
-    return { row: order[pos], detail: detail };
+    if (!peek) { FLIGHT_TURN.slot = slot; FLIGHT_TURN.key = order[pos].key; FLIGHT_TURN.pos = pos; }
+    return { row: order[pos] };
   };
   // The kinds that take turns: the picked ones the house has something for; never empty (then the sky).
   S.pool = function (vars, has) {
@@ -870,7 +864,7 @@
     + '.cs-sv .cs-kl{display:flex;flex-direction:column;gap:' + u(3) + ';min-width:0;}'
     + '.cs-sv .cs-ke{display:flex;align-items:center;gap:' + u(8) + ';min-width:0;font-size:' + u(19.5) + ';font-weight:600;line-height:1.2;}'
     + '.cs-sv .cs-ke i{flex:none;width:' + u(10) + ';height:' + u(10) + ';border-radius:50%;background:var(--cs-c);}'
-    // Flights: the globe on the left and the text column on the right, as the music saver has its cover and meta; the details as two columns of rows.
+    // Flights: the globe on the left and the text column on the right, as the music saver has its cover and meta.
     + '.cs-sv.cs-flights{background:radial-gradient(90% 90% at 88% 6%, #1D3A47 0%, #070D1A 62%);}'
     // The globe: matte, no glow, no lighting. Its box is the music cover's (shared rule above), the disc fills it.
     + '.cs-sv.cs-flights.cs-globe{background:radial-gradient(90% 90% at 88% 6%, #1D1A17 0%, #191613 62%);}'
@@ -893,9 +887,6 @@
     + '.cs-sv .cs-fl-arr{margin-top:' + u(36) + ';}'
     + '.cs-sv .cs-fl-arrval{font-size:' + u(30) + ';font-weight:600;}'
     + '.cs-sv .cs-fl-arrsub{font-size:' + u(22) + ';font-weight:500;color:var(--ink2);}'
-    + '.cs-sv .cs-fl-rows{position:absolute;left:' + u(72) + ';right:' + u(72) + ';top:' + u(230) + ';display:grid;grid-template-columns:1fr 1fr;gap:' + u(10) + ' ' + u(40) + ';}'
-    + '.cs-sv .cs-fl-row{display:flex;justify-content:space-between;align-items:baseline;gap:' + u(16) + ';font-size:' + u(22) + ';padding-top:' + u(10) + ';border-top:1px solid rgba(246,239,230,.18);}'
-    + '.cs-sv .cs-fl-lbl{opacity:.7;flex:none;}.cs-sv .cs-fl-val{font-weight:600;text-align:right;min-width:0;overflow-wrap:anywhere;}'
     + '.cs-sv .cs-ke em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}'
     + '.cs-sv .cs-kmore{font-size:' + u(19) + ';font-weight:700;color:var(--ink3);padding-left:' + u(18) + ';}'
     // Two weeks: the span as the big thing, as large as its length leaves room beside the clock (--cs-res: what the
@@ -1380,10 +1371,9 @@
     }
     return html + '</div></div>';
   };
-  // ── Flights: the globe and the details, one flight per turn ─────────────────────────────────────────────────────────────
-  // In „mix“, turn t (see S.turnOf) shows flight t mod n; the layout changes once every n turns, so each flight gets the
-  // globe and the details in turn. A single Flights kind gets its one flight and its layout from S.flightPick (ctx.flights
-  // holds only that one, ctx.flightDetail the layout), so turn 0 here. No timer or count of its own: the native turns and
+  // ── Flights: the globe, one flight per turn ─────────────────────────────────────────────────────────────────────────────
+  // In „mix“, turn t (see S.turnOf) shows flight t mod n. A single Flights kind gets its one flight from S.flightPick
+  // (ctx.flights holds only that one), so turn 0 here. No timer or count of its own: the native turns and
   // the native update do the rest.
   // The globe layout is the music saver's: the globe on the left, the text column on the right (route, flight number, altitude
   // and speed, progress, time left, arrival), clock and date top right. The route is plain shapes from the view's points
@@ -1410,25 +1400,15 @@
   };
   DRAW.flights = function (ctx) {
     var F = FL(), rows = ctx.flights || [], n = rows.length, t = ctx.turn || 0;
-    var r = rows[((t % n) + n) % n], detail = ctx.flightDetail != null ? !!ctx.flightDetail : Math.floor(t / n) % 2 === 1;
-    var f = r.entry, v = F ? F.mapView(ctx.hass, r.src, r.key, +ctx.now) : null;
-    var tzOn = S.on(ctx.vars && ctx.vars.casora_flights_timezones), d = F ? F.details(f) : {};
-    if (!detail) {
-      var eta = F ? F.estimateOf(ctx.hass, f, +ctx.now, tzOn) : null;
-      if (eta && !eta.air) eta = null;
-      // While the aircraft's position glides (ctx.globeTrack, kept by the mount), the disc is drawn at the glided position.
-      // Until the globe's files are there (S.globeLoad) the text column stands alone.
-      var globeHtml = v && S.globeReady() ? S.globeSvg(ctx.globeTrack ? S.globeStep(ctx.globeTrack, v, r.src + '|' + r.key) : v) : '';
-      if (globeHtml) ctx.globeDrawn = true;
-      return '<div class="cs-in">' + (globeHtml ? '<div class="cs-fl-live cs-fl-globe">' + globeHtml + '</div>' : '') + cornerHtml(ctx) + S.flightColumnHtml(r, v, eta, +ctx.now) + '</div>';
-    }
-    // The shared row helper (49-flights.js F.pairs, saver style) translates the labels and leaves out a row without a value;
-    // the timestamps (F.timeRows) are rows too: the label names side and kind, the value is the time lines.
-    var items = [['Fluggesellschaft', d.airline], ['Flugzeugmodell', d.model], ['Registrierung', d.registration], ['Rufzeichen', d.callsign],
-      ['Kurs über Grund', r.heading], ['Vertikalgeschwindigkeit', r.vspeed], ['Abflug', d.origin], ['Ankunft', d.destination]];
-    items = items.concat(F ? F.timeRows(ctx.hass, f, tzOn, +ctx.now) : []);
-    var rowsHtml = F ? F.pairs(items, true) : '';
-    return '<div class="cs-in">' + head(ctx, r.label, r.route) + '<div class="cs-fl-rows">' + rowsHtml + '</div></div>';
+    var r = rows[((t % n) + n) % n], f = r.entry, v = F ? F.mapView(ctx.hass, r.src, r.key, +ctx.now) : null;
+    var tzOn = S.on(ctx.vars && ctx.vars.casora_flights_timezones);
+    var eta = F ? F.estimateOf(ctx.hass, f, +ctx.now, tzOn) : null;
+    if (eta && !eta.air) eta = null;
+    // While the aircraft's position glides (ctx.globeTrack, kept by the mount), the disc is drawn at the glided position.
+    // Until the globe's files are there (S.globeLoad) the text column stands alone.
+    var globeHtml = v && S.globeReady() ? S.globeSvg(ctx.globeTrack ? S.globeStep(ctx.globeTrack, v, r.src + '|' + r.key) : v) : '';
+    if (globeHtml) ctx.globeDrawn = true;
+    return '<div class="cs-in">' + (globeHtml ? '<div class="cs-fl-live cs-fl-globe">' + globeHtml + '</div>' : '') + cornerHtml(ctx) + S.flightColumnHtml(r, v, eta, +ctx.now) + '</div>';
   };
   // ── Globe view: the files load late ──────────────────────────────────────────────────────────────────────────────────
   // Only with a flight on show are the files of assets/globe/ asked for (d3-array, then d3-geo, which needs it;
@@ -1696,7 +1676,6 @@
         var pick = S.flightPick(ctx.flights, now, fresh && !o.sample, !!o.sample);
         ctx.flights = pick ? [pick.row] : [];
         if (pick) {
-          ctx.flightDetail = pick.detail;
           if (!o.sample) fresh = false;
         }
       }

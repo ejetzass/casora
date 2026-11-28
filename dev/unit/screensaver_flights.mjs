@@ -1,8 +1,7 @@
 // @deckt: custom_components/casora/scripts/local/46-screensaver.js#kindAt,pool,has,offered,context,html,sample,mount,vars,flightPick,flightColumnHtml,arrivalHtml custom_components/casora/scripts/local/49-flights.js#estimateOf,timeRows,timeHtml,pairs,moment
 // The Flights screensaver kind (46-screensaver.js with the shared rule of 49-flights.js): eligibility and native fallback,
-// the native five-minute turns of „mix“ (every flight and both layouts take their turn, no timer of its own), a single
-// Flights kind (one flight per native turn, in a fixed order; the map and the details alternate per round, and the next
-// start moves on too). Covered: updates that do not reset the turn, removal and reconnection, flights joining and leaving
+// the native five-minute turns of „mix“ (every flight takes its turn, no timer of its own), a single
+// Flights kind (one flight per native turn, in a fixed order, always the one map layout; the next start moves on too). Covered: updates that do not reset the turn, removal and reconnection, flights joining and leaving
 // (also within a turn), an empty list that comes back, a fresh start at the wrap (also with one flight), the preview with
 // its own choice, the local route picture (no tiles, no links), the preview with nothing to show (the sky, no invented
 // flight), mount and unmount. Controlled clock; synthetic flights; no browser.
@@ -73,22 +72,7 @@ const at = (R, ms) => { R.clock.t = ms; R.api.update(); return R.host.innerHTML;
 const warm = (R, kind = 'flights') => { R.vars = { kind }; at(R, SLOT0); };
 const kindOf = (html) => (html.match(/data-kind="([a-z]+)"/) || [])[1];
 const flightOf = (html) => (html.match(/XY(\d+)/) || [])[1];
-const layoutOf = (html) => (/cs-meta/.test(html) ? 'map' : /cs-fl-rows/.test(html) ? 'detail' : '?');
-// „mix“ with Flights and wort: Flights takes every other turn, and its map and details alternate between those turns.
-// Returns the first Flights screen in the details layout (flightsOf(step) gives the flights of each step, each a movement).
-const mixDetail = (flightsOf, loc) => {
-  const R = runtime();
-  if (loc) R.box.casoraLocale = () => loc;
-  R.vars = { casora_screensaver_mix: ['flights', 'wort'] };
-  at(R, SLOT0); // the first sight is a baseline
-  for (let i = 0; i < 6; i++) {
-    move(R, 1 + i, flightsOf(1 + i));
-    const h = at(R, SLOT0 + i * TURN + 1000);
-    if (kindOf(h) === 'flights' && /cs-fl-rows/.test(h)) return { html: h, R };
-  }
-  throw new Error('no details turn for Flights in the mix');
-};
-
+const layoutOf = (html) => (/cs-meta/.test(html) ? 'map' : /cs-fl-row/.test(html) ? 'detail' : '?');
 // ── Eligibility and the native fallback ─────────────────────────────────────────────────────────────────────────────
 {
   const R = runtime(), { S } = R;
@@ -137,7 +121,36 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
     'default mix: Flights takes its turn after the house at rest, by its place in the list');
 }
 
-// ── The native turns: every flight and both layouts, one per five-minute turn, no timer of its own ──────────────────
+// ── One layout: the Flights screensaver never draws the detail rows ────────────────────────────────────────────────
+// Alone and in the mix, over several rounds: each screen has the text column (cs-meta) and no detail rows (cs-fl-rows).
+{
+  const R = runtime();
+  R.vars = { kind: 'flights' };
+  move(R, 0);
+  at(R, SLOT0);
+  for (let i = 0; i < 6; i++) {
+    move(R, 1 + i);
+    const h = at(R, SLOT0 + i * TURN + 1000);
+    assert.equal(kindOf(h), 'flights', 'alone, turn ' + i + ': the Flights saver');
+    assert.match(h, /cs-meta/, 'alone, turn ' + i + ': the text column of the one layout');
+    assert.doesNotMatch(h, /cs-fl-row/, 'alone, turn ' + i + ': no detail rows');
+  }
+  const mix = runtime();
+  mix.vars = { casora_screensaver_mix: ['flights', 'wort'] };
+  at(mix, SLOT0);
+  let flightsTurns = 0;
+  for (let i = 0; i < 12; i++) {
+    move(mix, 1 + i);
+    const h = at(mix, SLOT0 + i * TURN + 1000);
+    if (kindOf(h) !== 'flights') continue;
+    flightsTurns++;
+    assert.match(h, /cs-meta/, 'mix, turn ' + i + ': the text column of the one layout');
+    assert.doesNotMatch(h, /cs-fl-row/, 'mix, turn ' + i + ': no detail rows');
+  }
+  assert.equal(flightsTurns, 6, 'the mix gave Flights its six turns');
+}
+
+// ── The native turns: every flight, one per five-minute turn, no timer of its own ──────────────────
 {
   const R = runtime();
   R.vars = { casora_screensaver_mix: ['flights', 'wort'] };
@@ -149,15 +162,15 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
     else assert.equal(kindOf(h), 'wort', 'the other turn shows its own kind');
   }
   assert.deepEqual(seen, [
-    { flight: '1', layout: 'map' }, { flight: '456', layout: 'map' }, { flight: '1', layout: 'detail' }, { flight: '456', layout: 'detail' },
-  ], 'flight 1 and 456 on the map, then both in detail: fair over the native turns');
+    { flight: '1', layout: 'map' }, { flight: '456', layout: 'map' }, { flight: '1', layout: 'map' }, { flight: '456', layout: 'map' },
+  ], 'flight 1 and 456, round and round, always on the map: fair over the native turns');
   assert.notEqual(R.S.turnOf('mix', SLOT0 + 3 * TURN, ['flights', 'wort']), R.S.turnOf('mix', SLOT0, ['flights', 'wort']),
     'in mix the turn counts the five minutes');
   assert.equal(R.timers.filter((t) => t.live).length, 1, 'only the screensaver\'s own update timer (no flight timer)');
 }
 
 // A single Flights kind: one flight per native five-minute turn, in a fixed order (scheduled departure, then the flight ID),
-// round and round. A full round on the map, then a full round in detail, and so on. No timer of its own: the native turn
+// round and round, always on the map. No timer of its own: the native turn
 // (TURN_MS) moves it on.
 {
   const R = runtime();
@@ -172,8 +185,7 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
     seen.push({ kind: kindOf(h), flight: flightOf(h), layout: layoutOf(h) });
   }
   assert.deepEqual(seen.map((x) => x.flight), ['1', '456', '789', '1', '456', '789', '1', '456'], 'one flight per turn, in order, wrapping round');
-  assert.deepEqual(seen.map((x) => x.layout), ['map', 'map', 'map', 'detail', 'detail', 'detail', 'map', 'map'],
-    'a full round on the map (3 turns), then a full round in detail, then the map again');
+  assert.deepEqual(seen.map((x) => x.layout), Array(8).fill('map'), 'every turn of every round is on the map');
   assert.ok(seen.every((x) => x.kind === 'flights'), 'every turn is the Flights saver');
   assert.equal(R.S.turnOf('flights', SLOT0), R.S.turnOf('flights', SLOT0 + 3 * TURN), 'a single kind has no turn of its own');
   assert.equal(R.timers.filter((t) => t.live).length, 1, 'only the screensaver\'s own update timer (no flight timer)');
@@ -195,7 +207,7 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
   assert.deepEqual(seen, ['456', '1', '789', '456'], 'departure first, then ID, then round again');
 }
 
-// One flight in the list: it stays, and its layout alternates turn by turn (a round is one flight).
+// One flight in the list: it stays, and every turn is on the map.
 {
   const R = runtime();
   R.vars = { kind: 'flights' };
@@ -208,10 +220,10 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
     assert.equal(flightOf(h), '1', 'turn ' + i + ': the only flight stays');
     layouts.push(layoutOf(h));
   }
-  assert.deepEqual(layouts, ['map', 'detail', 'map', 'detail'], 'one flight: map and details alternate, one turn each');
+  assert.deepEqual(layouts, ['map', 'map', 'map', 'map'], 'one flight: the map, every turn');
 }
 
-// Two flights: each gets the map for one round (two turns) and then the details for one round.
+// Two flights: each turn is on the map, the flights take turns.
 {
   const R = runtime();
   R.vars = { kind: 'flights' };
@@ -223,10 +235,10 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
     const h = at(R, SLOT0 + i * TURN + 1000);
     seen.push(flightOf(h) + ' ' + layoutOf(h));
   }
-  assert.deepEqual(seen, ['1 map', '456 map', '1 detail', '456 detail', '1 map'], 'both flights on the map, then both in detail');
+  assert.deepEqual(seen, ['1 map', '456 map', '1 map', '456 map', '1 map'], 'both flights take turns, always on the map');
 }
 
-// A fresh start of the saver moves on to the next flight and keeps the layout (no reset to the map).
+// A fresh start of the saver moves on to the next flight, on the map.
 {
   const R = runtime();
   R.vars = { kind: 'flights' };
@@ -241,10 +253,10 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
   };
   const second = restart(SLOT0 + 2000);
   assert.equal(flightOf(second), '456', 'a fresh start shows the next flight');
-  assert.match(second, /cs-meta/, 'and keeps the layout of the round: the map, mid-round');
+  assert.match(second, /cs-meta/, 'and is on the map');
 }
 
-// A fresh start that wraps (it starts on the last flight's place, so it moves on to the first) flips the layout too.
+// A fresh start that wraps (it starts on the last flight's place, so it moves on to the first) is on the map too.
 {
   const R = runtime();
   R.vars = { kind: 'flights' };
@@ -264,10 +276,10 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
   };
   const wrapped = restart(SLOT0 + 2 * TURN + 2000);
   assert.equal(flightOf(wrapped), '1', 'the fresh start moves on from 789 to flight 1');
-  assert.equal(layoutOf(wrapped), 'detail', 'the wrap flips the layout: the details');
+  assert.equal(layoutOf(wrapped), 'map', 'the wrap keeps the map');
 }
 
-// A fresh start with one flight in the list flips the layout at every start: the one flight is its own round.
+// A fresh start with one flight in the list is on the map at every start.
 {
   const R = runtime();
   R.vars = { kind: 'flights' };
@@ -281,11 +293,11 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
     return host.innerHTML;
   };
   const layouts = [restart(SLOT0 + 2000), restart(SLOT0 + 3000), restart(SLOT0 + 4000)].map((h) => layoutOf(h));
-  assert.deepEqual(layouts, ['detail', 'map', 'detail'], 'each start flips: the only flight is its own round');
+  assert.deepEqual(layouts, ['map', 'map', 'map'], 'each start is on the map');
   assert.equal(flightOf(restart(SLOT0 + 5000)), '1', 'and it stays flight 1');
 }
 
-// The list empties and comes back: the layout survives, and flips only when the old flight was the last one of the round.
+// The list empties and comes back: the next flight is shown on the map.
 {
   const R = runtime();
   R.vars = { kind: 'flights' };
@@ -301,10 +313,10 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
   move(R, 4, three(4));
   const back = at(R, SLOT0 + 2 * TURN + 2000);
   assert.equal(flightOf(back), '456', 'back and moving: the next flight, flight 456 (1 was not the last)');
-  assert.equal(layoutOf(back), 'map', 'the layout survives the empty list');
+  assert.equal(layoutOf(back), 'map', 'the map after the empty list');
 }
 
-// The same, but the old flight was the last one of the round: it comes back and the round ends there.
+// The same, but the old flight was the last one of the list: it comes back and the pick wraps to the first.
 {
   const R = runtime();
   R.vars = { kind: 'flights' };
@@ -324,7 +336,7 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
   move(R, 6, three(6));
   const back = at(R, SLOT0 + 4 * TURN + 1000);
   assert.equal(flightOf(back), '1', 'back: the round wraps to flight 1');
-  assert.equal(layoutOf(back), 'detail', 'the old flight was last: the layout flips');
+  assert.equal(layoutOf(back), 'map', 'and still the map');
 }
 
 // The Studio preview reads the choice and keeps nothing: it shows the map, and the saver's own turn is not moved by it.
@@ -338,18 +350,18 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
   move(R, 2);
   at(R, SLOT0 + TURN + 1000); // flight 456, map
   move(R, 3);
-  at(R, SLOT0 + 2 * TURN + 1000); // flight 1, details: a round has gone by
+  at(R, SLOT0 + 2 * TURN + 1000); // flight 1
   const sample = { host: { innerHTML: '', getRootNode: () => R.host.getRootNode() } };
   sample.api = R.S.mount(sample.host, null, { sample: true, every: 3600000, kind: () => 'flights',
     context: () => ({ hass: R.hass, vars: R.vars, now: new Date(SLOT0 + 3 * TURN + 1000) }) });
   assert.equal(flightOf(sample.host.innerHTML), '456', 'the preview shows the flight the next turn would');
   assert.match(sample.host.innerHTML, /cs-meta/, 'the preview stays on the map');
   sample.api.destroy();
-  assert.match(at(R, SLOT0 + 3 * TURN + 2000), /cs-fl-rows/, 'the saver is in detail on its next turn: the preview kept nothing');
+  assert.match(at(R, SLOT0 + 3 * TURN + 2000), /cs-meta/, 'the saver is on the map on its next turn');
   assert.equal(flightOf(at(R, SLOT0 + 3 * TURN + 2000)), '456', 'and it is flight 456');
 }
 
-// A flight that leaves at the round boundary ends the round at the end of the list: 789 was last on the map, so the details start.
+// A flight that leaves at the end of the list: the pick wraps to flight 1, on the map.
 {
   const R = runtime();
   R.vars = { kind: 'flights' };
@@ -366,11 +378,10 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
   seen.push(shown(SLOT0 + 2 * TURN + 1000));
   move(R, 4, three(4, ['1', '456']));
   seen.push(shown(SLOT0 + 3 * TURN + 1000));
-  assert.deepEqual(seen, ['1 map', '456 map', '789 map', '1 detail'], '789 left: the round ends, the next flight is in detail');
+  assert.deepEqual(seen, ['1 map', '456 map', '789 map', '1 map'], '789 left: the pick wraps to flight 1, on the map');
 }
 
-// A flight that leaves within its own turn: 789 was last on the map, flight 1 takes its place in that turn, and the round
-// ends there too, so flight 1 starts the details (no fourth map turn).
+// A flight that leaves within its own turn: 789 was last, flight 1 takes its place in that turn, on the map.
 {
   const R = runtime();
   R.vars = { kind: 'flights' };
@@ -386,14 +397,14 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
   move(R, 4, [entry('1', 4), f456(4)]);
   const leftInTurn = at(R, SLOT0 + 2 * TURN + 2000);
   assert.equal(flightOf(leftInTurn), '1', 'same turn: 789 left, flight 1 takes its place');
-  assert.equal(layoutOf(leftInTurn), 'detail', 'the round ended at the end of the list: the details start');
+  assert.equal(layoutOf(leftInTurn), 'map', 'on the map');
   move(R, 5, [entry('1', 5), f456(5)]);
-  assert.equal(layoutOf(at(R, SLOT0 + 3 * TURN + 1000)), 'detail', 'turn 3: flight 456 in detail');
+  assert.equal(layoutOf(at(R, SLOT0 + 3 * TURN + 1000)), 'map', 'turn 3: flight 456 on the map');
   move(R, 6, [entry('1', 6), f456(6)]);
-  assert.equal(layoutOf(at(R, SLOT0 + 4 * TURN + 1000)), 'map', 'turn 4: the next round starts on the map');
+  assert.equal(layoutOf(at(R, SLOT0 + 4 * TURN + 1000)), 'map', 'turn 4: still the map');
 }
 
-// A flight that comes in mid-round joins the round in its place: no early flip.
+// A flight that comes in mid-round joins the round in its place.
 {
   const R = runtime();
   R.vars = { kind: 'flights' };
@@ -404,7 +415,7 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
   move(R, 2, [entry('1', 2), f456(2), entry('789', 2)]);
   const h1 = at(R, SLOT0 + TURN + 1000);
   assert.equal(flightOf(h1), '456', 'turn 1: flight 456');
-  assert.match(h1, /cs-meta/, 'still the map: 789 joined the round');
+  assert.match(h1, /cs-meta/, 'the map: 789 joined the round');
   move(R, 3, [entry('1', 3), f456(3), entry('789', 3)]);
   const h2 = at(R, SLOT0 + 2 * TURN + 1000);
   assert.equal(flightOf(h2), '789', 'turn 2: flight 789');
@@ -412,7 +423,7 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
   move(R, 4, [entry('1', 4), f456(4), entry('789', 4)]);
   const h3 = at(R, SLOT0 + 3 * TURN + 1000);
   assert.equal(flightOf(h3), '1', 'turn 3: the round wraps to flight 1');
-  assert.match(h3, /cs-fl-rows/, 'and the round has ended: the details');
+  assert.match(h3, /cs-meta/, 'and the map again');
 }
 
 // No flight: the sky, every turn. When one comes back, it shows at its next turn with no empty turn in between.
@@ -549,8 +560,7 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
   assert.equal(kindOf(at(R, SLOT0 + 1000 + 601000)), 'himmel', 'after ten minutes without movement: gone');
 }
 
-// Layouts: the map shows identity and route, altitude, ground speed, progress and the estimated arrival; the detail shows the
-// aircraft, airports, heading, vertical speed and times. Units follow the saved units. Missing details are left out.
+// Layout: the map shows identity and route, altitude, ground speed, progress and the estimated arrival; units follow the saved units. Missing details are left out.
 {
   const R = runtime();
   warm(R);
@@ -559,29 +569,8 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
   const map = at(R, SLOT0 + 2000);
   assert.match(map, /XY1\b/); assert.match(map, /35,000\u00a0ft/); assert.match(map, /450\u00a0kn/);
   assert.match(map, /<span>\d+(?:\u202f| )?%<\/span>/); assert.match(map, /<div class="cs-cap">Voraussichtliche Ankunft<\/div>/);
-  const { html: detail } = mixDetail((s) => [entry('1', s)]); // the details come in the mix, on Flights' own turns
-  assert.match(detail, /cs-fl-rows/);
-  assert.match(detail, /Example Air/); assert.match(detail, /AB-CDE/); assert.match(detail, /XYZ1/); assert.match(detail, /90°/);
-  assert.match(detail, /<div class="cs-fl-lbl">Kurs über Grund<\/div><div class="cs-fl-val">90°<\/div>/); // the heading value is the ground track, labelled so
-  assert.match(detail, /-500\u00a0ft\/min/); assert.match(detail, /Airport A/); assert.match(detail, /Airport B/); assert.match(detail, /T1/);
-  assert.match(detail, /<div class="cs-fl-lbl">Voraussichtliche Ankunft<\/div><div class="cs-fl-val">/); // a timing row's label names side and kind
-  assert.match(detail, /<div class="cs-fl-lbl">Geplante Ankunft<\/div><div class="cs-fl-val">/); // scheduled and estimated arrival stay two rows
-  assert.match(detail.replace(/<span class="cs-fl-nw">([^<]*)<\/span>/g, '$1'), /<div class="cs-fl-lbl">Voraussichtliche Ankunft<\/div><div class="cs-fl-val">[^<]*<div class="cs-fl-arrsub">[^<]*Amsterdam<\/div><\/div>/); assert.doesNotMatch(detail, /Zeit am Zielort|Ortszeit/); // two times: the home city names the second
-}
-// The saver's timing rows (49-flights.js timeRows) label side and kind and show the time(s) only; the popup keeps its plates.
-{
-  const dep = { time_scheduled_departure: SLOT0 / 1000 - 1800, time_real_departure: SLOT0 / 1000 - 1700 };
-  const cases = [
-    ['all airport times', dep],
-    ['no airport zone: local times only', { ...dep, airport_origin_timezone_offset: undefined, airport_destination_timezone_offset: undefined }],
-  ];
-  cases.forEach(([label, o]) => {
-    const { html: h, R } = mixDetail((s) => [entry('1', s, o)]);
-    assert.match(h, /cs-fl-rows/, label);
-    const want = R.F.timeRows(R.hass, entry('1', 1, o), false, R.clock.t);
-    assert.ok(want.some(([l]) => l === 'Geplanter Abflug') && want.some(([l]) => l === 'Geplante Ankunft'), label + ': departure and arrival rows');
-    want.forEach(([l, [air, home]]) => assert.ok(h.replace(/<span class="cs-fl-nw">([^<]*)<\/span>/g, '$1').includes('<div class="cs-fl-lbl">' + l + '</div><div class="cs-fl-val">' + air + (home ? '<div class="cs-fl-arrsub">' + home + '</div>' : '') + '</div></div>'), label + ': the row ' + l + ': ' + air + ' / ' + home));
-  });
+  // The details of the popup and the tile are not on the screensaver: no rows, no airline, registration, callsign, heading or vertical speed.
+  assert.doesNotMatch(map, /cs-fl-row|Example Air|AB-CDE|XYZ1|Kurs über Grund|Vertikalgeschwindigkeit|-500\u00a0ft\/min|90°/);
 }
 {
   const R = runtime();
@@ -602,14 +591,6 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
   const h = at(R, SLOT0 + 2000);
   assert.match(h, /35,000\u00a0ft\u00a0·\u00a010,668\u00a0m/, 'feet and meters on the screensaver');
 }
-{
-  const bare = (step) => [entry('1', step, { airline: undefined, airline_short: undefined, aircraft_registration: undefined, callsign: undefined,
-    heading: undefined, vertical_speed: undefined, airport_origin_terminal: undefined })];
-  const { html: h } = mixDetail(bare);
-  assert.match(h, /cs-fl-rows/);
-  assert.ok(!/Registrierung|Rufzeichen|Kurs|Vertikalgeschwindigkeit|Fluggesellschaft|Terminal T/.test(h), 'missing details are left out, not shown as blank or zero');
-}
-
 // Preview: with FlightRadar24 there but nothing qualifying, the preview shows the sky, as at runtime, and no invented flight.
 // A flight that qualifies shows in the preview as well.
 {
@@ -724,7 +705,7 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
   assert.equal(mine().length, 0, 'its update timer is stopped');
 }
 
-// ── Time labels: the detail rows name side and kind, the map layout's arrival is a caption block ───────────────────────
+// ── Time labels: the map layout's arrival is a caption block ───────────────────────
 // Expected texts are literal. House zone Europe/Amsterdam (UTC+1 in November), locale en-US (12-hour clock).
 {
   const U = (d, h, m) => Date.UTC(2026, 10, d, h, m) / 1000;
@@ -735,21 +716,8 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
   // Different offset: Paramaribo (UTC-3) against the house.
   const diff = { ...same, airport_destination_timezone_offset: -10800, airport_destination_timezone_abbr: 'SRT', airport_destination_city: 'Paramaribo' };
   const plain = (h) => h.replace(/<span class="cs-fl-nw">([^<]*)<\/span>/g, '$1');
-  // A row's value as text: the home time's line element becomes a line break.
+  // A value as text: the home time's line element becomes a line break.
   const flat = (h) => plain(h).replace(/<div class="cs-fl-arrsub">([^<]*)<\/div>/g, '\n$1');
-  const rowsOf = (html) => [...flat(html).matchAll(/<div class="cs-fl-row"><div class="cs-fl-lbl">([^<]*)<\/div><div class="cs-fl-val">([^<]*)<\/div><\/div>/g)].map((m) => [m[1], m[2]]);
-  const timeRowsOf = (o) => rowsOf(mixDetail((s) => [entry('1', s, o)]).html)
-    .filter(([l]) => /^(Geplanter|Tatsächlicher|Geplante|Voraussichtliche) (Abflug|Ankunft)$/.test(l));
-  assert.deepEqual(timeRowsOf(same), [
-    ['Geplanter Abflug', '08:15' + NBSP + 'AM'], ['Tatsächlicher Abflug', '09:29' + NBSP + 'AM'],
-    ['Geplante Ankunft', '05:35' + NBSP + 'PM'], ['Voraussichtliche Ankunft', '06:03' + NBSP + 'PM'],
-  ], 'detail layout, one time per row: the label names side and kind, the value is the bare clock');
-  assert.deepEqual(timeRowsOf(diff), [
-    ['Geplanter Abflug', '08:15' + NBSP + 'AM'], ['Tatsächlicher Abflug', '09:29' + NBSP + 'AM'],
-    ['Geplante Ankunft', '01:35' + NBSP + 'PM' + NBSP + 'Paramaribo' + '\n05:35' + NBSP + 'PM' + NBSP + 'Amsterdam'],
-    ['Voraussichtliche Ankunft', '02:03' + NBSP + 'PM' + NBSP + 'Paramaribo' + '\n06:03' + NBSP + 'PM' + NBSP + 'Amsterdam'],
-  ], 'detail layout, two times: the home time on its own line, no separator, both carry their city');
-
   // Map layout: the arrival block.
   const mapOf = (o, loc) => { const R = runtime(); if (loc) R.box.casoraLocale = () => loc; warm(R); move(R, 1, [entry('1', 1, o)]); at(R, SLOT0 + 1000); return at(R, SLOT0 + 2000); };
   const block = (html) => (flat(html).match(/<div class="cs-fl-arr">[\s\S]*?<\/div><\/div>/) || [''])[0];
@@ -771,11 +739,6 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
   {
     const part = '<span class="cs-fl-nw">[^<]+<\\/span>';
     const two = { ...diff, time_scheduled_arrival: U(18, 17, 40), time_estimated_arrival: U(18, 17, 3) };
-    const { html: dnl } = mixDetail((s) => [entry('1', s, two)], 'nl-NL');
-    const raw = [...dnl.matchAll(/<div class="cs-fl-lbl">Geplante Ankunft<\/div><div class="cs-fl-val">(.*?<\/span>(?:<div class="cs-fl-arrsub">.*?<\/span><\/div>)?)<\/div><\/div>/g)].map((m) => m[1]);
-    assert.equal(raw.length, 1, 'one planned-arrival row');
-    assert.match(raw[0], new RegExp('^' + part + '<div class="cs-fl-arrsub">' + part + '</div>$'), 'detail row: the home time in its own line element, each line one unbreakable span');
-    assert.doesNotMatch(raw[0], /\u00b7/, 'detail row: no separator between the two times');
     const nl = mapOf(two, 'nl-NL');
     assert.match(rawBlock(nl), new RegExp('<div class="cs-fl-arrval">' + part + '<div class="cs-fl-arrsub">' + part + '</div></div>'),
       'map arrival lines: each one unbreakable');
@@ -786,7 +749,7 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
   assert.match(block(nl), /Voraussichtliche Ankunft\u00a0·\u00a0za\u00a028\u00a0nov<\/div>/, 'Dutch: the date reads za 28 nov');
 }
 
-// ── Time labels, review fixes: the head date style in the rows, one source for the arrival, one row helper ─────────────
+// ── Time labels, review fixes: one source for the arrival, one row helper ─────────────
 {
   const U = (d, h, m) => Date.UTC(2026, 10, d, h, m) / 1000;
   const NBSP = ' ';
@@ -794,15 +757,7 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
     time_scheduled_departure: U(18, 7, 15), time_scheduled_arrival: U(28, 17, 40), time_estimated_arrival: U(28, 17, 3) };
   const plain = (h) => h.replace(/<span class="cs-fl-nw">([^<]*)<\/span>/g, '$1');
   const flat = (h) => plain(h).replace(/<div class="cs-fl-arrsub">([^<]*)<\/div>/g, '\n$1');
-  const valueOf = (html, label) => { const m = flat(html).match(new RegExp('<div class="cs-fl-lbl">' + label + '</div><div class="cs-fl-val">([^<]*)</div>')); return m && m[1]; };
   const mapOf = (o, loc) => { const R = runtime(); if (loc) R.box.casoraLocale = () => loc; warm(R); move(R, 1, [entry('1', 1, o)]); at(R, SLOT0 + 1000); return { html: at(R, SLOT0 + 2000), R }; };
-  // The side's date stands before the time (rows have no place line); no "19-11" form; the home line has no date of its own.
-  const nl = mixDetail((s) => [entry('1', s, diff)], 'nl-NL').html;
-  assert.equal(valueOf(nl, 'Voraussichtliche Ankunft'), 'za' + NBSP + '28' + NBSP + 'nov' + NBSP + '14:03' + NBSP + 'Paramaribo\n18:03' + NBSP + 'Amsterdam', 'Dutch: date, time, city; the home time under it');
-  assert.equal(valueOf(nl, 'Geplante Ankunft'), 'za' + NBSP + '28' + NBSP + 'nov' + NBSP + '14:40' + NBSP + 'Paramaribo\n18:40' + NBSP + 'Amsterdam', 'Dutch: the planned arrival too');
-  assert.equal(valueOf(nl, 'Geplanter Abflug'), '08:15', 'a departure that is today at home has no date');
-  const en = mixDetail((s) => [entry('1', s, diff)]).html;
-  assert.equal(valueOf(en, 'Voraussichtliche Ankunft'), 'Sat,' + NBSP + 'Nov' + NBSP + '28' + NBSP + '02:03' + NBSP + 'PM' + NBSP + 'Paramaribo\n06:03' + NBSP + 'PM' + NBSP + 'Amsterdam', 'English: the same shape');
   // The arrival block comes from F.estimateOf: the same date, air and home, and the date is not hidden near midnight.
   const m1 = mapOf({ ...diff, time_estimated_arrival: U(18, 17, 3) });
   assert.equal(typeof m1.R.F.estimateOf, 'function', 'F.estimateOf is public');
@@ -814,12 +769,10 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
   // The caption separator is the protected-space form: no line starts with the dot.
   const far = mapOf({ ...diff, time_estimated_arrival: U(19, 17, 3) });
   assert.match(far.html, new RegExp('Voraussichtliche Ankunft' + NBSP + '·' + NBSP + 'Thu,' + NBSP + 'Nov' + NBSP + '19</div>'), 'caption: the dot has a protected space on both sides, so no line starts or ends with it');
-  // The label is dimmed, the value is not: no descendant selector reaches the spans inside a value.
-  assert.doesNotMatch(SAVER_SRC, /\.cs-fl-row span\{/, 'no descendant selector on the row');
-  // The row helper is shared with the popup.
+  // The row helper is the popup's.
   assert.equal(typeof far.R.F.pairs, 'function', 'F.pairs is the shared row helper');
   // Text from the data is escaped once, in the label rows and in a time (the allow-list relies on it).
-  const evil = far.R.F.pairs([['Rufzeichen', '<b>X&Y</b>'], ['Ankunft', ['<i>a</i>', 'R&D <u>']]], true);
+  const evil = far.R.F.pairs([['Rufzeichen', '<b>X&Y</b>']]) + far.R.F.timeHtml('<i>a</i>', 'R&D <u>');
   assert.ok(!/<b>|<i>|<u>/.test(evil), 'no markup from a value gets through');
   assert.ok(evil.includes('&lt;b&gt;X&amp;Y&lt;/b&gt;') && evil.includes('R&amp;D &lt;u&gt;'), 'escaped once, not twice');
 }
