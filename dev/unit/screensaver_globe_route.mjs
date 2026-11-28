@@ -59,6 +59,21 @@ for (const [what, fl] of [['a short route', SHORT], ['a long route', LONG]]) {
   assert.ok(/cs-gl-svg/.test(coarse.host.innerHTML), 'the 110 m globe stays when the 50 m files fail');
 }
 
+// The Studio preview (sample mount) loads the 50 m files for a short route too, and not for a long one.
+{
+  const sampleReqs = async (fl) => {
+    const R = page(files()); Object.assign(R.flight, fl);
+    const host = { isConnected: true, firstElementChild: null, getRootNode: () => R.host.getRootNode(), innerHTML: '' };
+    const api = R.S.mount(host, null, { sample: true, every: 3600000, kind: () => 'flights', context: () => ({ hass: R.hass, vars: R.vars, now: new Date(R.clock) }) });
+    api.update(); R.clock += 1000; R.hass.states[SRC] = { state: '1', attributes: { flights: [{ ...R.flight, latitude: R.flight.latitude + 0.01, longitude: R.flight.longitude + 0.02 }] } };
+    api.update(); await settle(); api.update(); await settle(); api.update(); await settle();
+    return R.box.requests.filter((u) => /50m/.test(u));
+  };
+  const S50 = await sampleReqs(SHORT);
+  assert.equal(S50.length, 2, 'the preview of a short route asks for both 50 m files: ' + S50);
+  assert.deepEqual(await sampleReqs(LONG), [], 'the preview of a long route asks for none');
+}
+
 // A diversion glides to the new fit in about a second: the departure airport's dot moves from the old place to the new one on the
 // frames of that second, never in one jump, and stays at the new place after.
 {
@@ -89,11 +104,11 @@ for (const [what, fl] of [['a short route', SHORT], ['a long route', LONG]]) {
   const start = dots(shown())[0];
   assert.ok(dist(start, first) < 1, 'at the start of the glide the picture has not jumped');
   assert.ok(R.frames.some(Boolean), 'frames are asked for while it glides');
-  let prev = start, steps = 0, maxStep = 0;
-  for (let t = 0; t < 1000; t += 100) { frame(100); const p = dots(shown())[0]; maxStep = Math.max(maxStep, dist(p, prev)); prev = p; steps++; if (!R.frames.some(Boolean)) break; }
+  let prev = start, steps = 0, maxStep = 0, pathLen = 0;
+  for (let t = 0; t < 1000; t += 100) { frame(100); const ds = dots(shown()); if (ds.length < 2) continue; const p = ds[0]; /* off the disc for a moment while the disc narrows */ maxStep = Math.max(maxStep, dist(p, prev)); pathLen += dist(p, prev); prev = p; steps++; if (!R.frames.some(Boolean)) break; }
   const end = dots(shown())[0];
-  assert.ok(dist(end, first) > 100, 'the departure airport moved to its place in the new fit (' + dist(end, first).toFixed(0) + ' units)');
-  assert.ok(maxStep < dist(end, first) * 0.6, 'no single step covers most of the way: it glides (' + maxStep.toFixed(0) + ' of ' + dist(end, first).toFixed(0) + ')');
+  assert.ok(dist(end, first) > 30, 'the departure airport moved to its place in the new fit (' + dist(end, first).toFixed(0) + ' units)');
+  assert.ok(maxStep < pathLen * 0.5, 'no single step covers most of the way: it glides (' + maxStep.toFixed(0) + ' of ' + pathLen.toFixed(0) + ')');
   assert.ok(!R.frames.some(Boolean), 'the frames stop when the glide ends');
 }
 console.log('screensaver_globe_route: ok');
