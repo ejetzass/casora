@@ -80,10 +80,10 @@ const share = (v, p) => {
   near(share(after, ATH), 0.8, 0.02); near(share(after, AMS), 0.8, 0.02);
   same(after, view({ origin: AMS, destination: ATH, cur: [45, 15], previous: before }), 'the previous view does not change a Route view');
 }
-// The aircraft far off the route (no airport pair covers it) stays on the disc.
+// The zoom is per route and constant during the flight: where the aircraft is (even far off the route) does not change the view.
 {
-  const v = view({ origin: AMS, destination: LHR, cur: [60, 20] });
-  assert.ok(share(v, [60, 20]) <= 0.96, 'aircraft on the disc');
+  const base = view({ origin: AMS, destination: LHR, cur: AMS });
+  for (const cur of [[52, 2], LHR, [60, 20], [-30, 100]]) same(view({ origin: AMS, destination: LHR, cur }), base, 'cur ' + cur);
 }
 // Globe or flat: the same Route view; the box does not change it (the flat map comes later).
 {

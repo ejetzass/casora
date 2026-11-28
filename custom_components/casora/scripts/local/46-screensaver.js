@@ -1520,10 +1520,6 @@
   var reducedMotion = function () {
     try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
   };
-  // The globe's glide: the popup arrow's rules (49-flights.js F.track: the time measured between the last two updates, one poll
-  // behind, never ahead, a jump on a long gap or an impossible step, with reduced motion and for another flight), but the
-  // centre moves along the great circle. gt = {state, now}: F.track's state and the time; gt.out gets {state, base, gliding}
-  // (base: what a frame needs to redraw). Returns the view to draw: the aircraft, and with it the centre, at its drawn position.
   // The Route view fitted to a flight's view (the reported fix), globe, the disc as the box.
   S.fitOf = function (v) {
     var F = FL();
@@ -1531,10 +1527,13 @@
   };
   // The view with its map view, for a picture without a glide (the Studio preview).
   S.withFit = function (v) {
-    var out = {}; for (var k in v) out[k] = v[k];
-    out.mapView = S.fitOf(v);
-    return out;
+    return Object.assign({}, v, { mapView: S.fitOf(v) });
   };
+  // The globe's glide: the popup arrow's rules (49-flights.js F.track: the time measured between the last two updates, one poll
+  // behind, never ahead, a jump on a long gap or an impossible step, with reduced motion and for another flight), but the
+  // aircraft's mark moves along the great circle (the map under it stays still: the Route view). gt = {state, viewState, now}: F.track's
+  // state, the map view's glide state and the time; gt.out gets {state, viewState, base, gliding} (base: what a frame needs to redraw).
+  // Returns the view to draw: the aircraft at its drawn position, and the map view (v.mapView) to draw it on.
   S.globeStep = function (gt, v, ident) {
     var F = FL(), r = F && v ? F.track(gt.state, v, ident, gt.now, reducedMotion()) : null;
     if (!r) return v;
@@ -1547,10 +1546,8 @@
     // Another flight starts again without a glide.
     var target = S.fitOf(v);
     var vs = gt.viewState && gt.viewState.ident === ident ? gt.viewState.state : null, vr = F.viewGlide(vs, target, gt.now, reducedMotion());
-    var out = {}; for (var k in view) out[k] = view[k];
-    out.mapView = vr.view;
     gt.out = { state: r.state, base: { v: v, ident: ident }, gliding: r.gliding || vr.gliding, viewState: { ident: ident, state: vr.state } };
-    return out;
+    return Object.assign({}, view, { mapView: vr.view });
   };
   S.globeSvg = function (v) {
     var proj = S.globeProjection(v);
@@ -1741,7 +1738,8 @@
       if (k === 'flights' && ctx.flights && ctx.flights.length && !S.globeReady()) S.globeLoad().then(function (ok) { if (ok) update(); });
       if (!o.sample) ctx.globeTrack = { state: glide.state, viewState: glide.viewState, now: Date.now() };
       var html = S.html(k, ctx), out = ctx.globeTrack && ctx.globeTrack.out;
-      if (out) { glide.state = out.state; glide.viewState = out.viewState; glide.base = out.base; askFine(); if (out.gliding) nextFrame(); else stopFrames(); } else { glide.state = glide.viewState = glide.base = null; stopFrames(); }
+      if (out) { glide.state = out.state; glide.viewState = out.viewState; glide.base = out.base; if (out.gliding) nextFrame(); else stopFrames(); } else { glide.state = glide.viewState = glide.base = null; stopFrames(); }
+      askFine(); // the 50 m files, when this picture wanted them (the preview too)
       api.kind = k;
       if (html !== last) { last = html; host.innerHTML = html; }
       // Wander a few pixels so nothing burns in (not in a preview). o.drift: true, or a function asked every time

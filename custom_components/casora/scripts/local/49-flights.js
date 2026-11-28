@@ -1243,7 +1243,7 @@
   // across it (an orthographic picture: a place at angle a from the centre lies R sin(a) from it), so the whole globe is 2R wide.
   // The route fills VIEW_FILL of the disc, the width is at least VIEW_MIN_KM, never more than the globe. No route: the trail and the
   // aircraft fit in the same way, and with no trail the view is VIEW_BARE_KM wide, centred on the aircraft.
-  var VIEW_FILL = 0.8, VIEW_EDGE = 0.95, VIEW_MIN_KM = 800, VIEW_BARE_KM = 2000, VIEW_GLIDE_MS = 1000;
+  var VIEW_FILL = 0.8, VIEW_MIN_KM = 800, VIEW_BARE_KM = 2000, VIEW_GLIDE_MS = 1000;
   var vecOf = function (p) { var r = Math.PI / 180; return [Math.cos(p[0] * r) * Math.cos(p[1] * r), Math.cos(p[0] * r) * Math.sin(p[1] * r), Math.sin(p[0] * r)]; };
   var fromVec = function (v) { var d = 180 / Math.PI; return [Math.atan2(v[2], Math.sqrt(v[0] * v[0] + v[1] * v[1])) * d, Math.atan2(v[1], v[0]) * d]; };
   // How far from the centre a place is drawn, in km across the flat picture; a place behind the horizon counts as on the rim.
@@ -1251,10 +1251,10 @@
     var a = vecOf(center), b = vecOf(p), dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
     return dot <= 0 ? R_KM : R_KM * Math.sqrt(Math.max(0, 1 - dot * dot));
   };
-  var fitWidth = function (center, points, share) {
+  var fitWidth = function (center, points) {
     var far = 0;
     points.forEach(function (p) { far = Math.max(far, flatKm(center, p)); });
-    return Math.min(2 * R_KM, Math.max(VIEW_MIN_KM, 2 * far / share));
+    return Math.min(2 * R_KM, Math.max(VIEW_MIN_KM, 2 * far / VIEW_FILL));
   };
   F.mapViewFor = function (o) {
     o = o || {};
@@ -1267,13 +1267,11 @@
     if (org && dst && F.distanceKm(org, dst) >= MIN_ROUTE_KM) {
       var a = vecOf(org), b = vecOf(dst), m = [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
       center = Math.hypot(m[0], m[1], m[2]) > 1e-9 ? fromVec(m) : org; // opposite places have no single middle: the departure
-      width = fitWidth(center, [org, dst], VIEW_FILL);
-      // The aircraft off the route (wind, a detour) stays on the disc: the zoom changes only when it would leave.
-      if (flatKm(center, cur) > VIEW_EDGE * width / 2) width = fitWidth(center, [cur], VIEW_EDGE);
+      width = fitWidth(center, [org, dst]);
     } else if (trail.length) {
       var pts = trail.concat([cur]), lons = pts.map(function (p) { return lonNear(cur[1], p[1]); }), lats = pts.map(function (p) { return p[0]; });
       center = [(Math.min.apply(null, lats) + Math.max.apply(null, lats)) / 2, lonNear(0, (Math.min.apply(null, lons) + Math.max.apply(null, lons)) / 2)];
-      width = fitWidth(center, pts, VIEW_FILL);
+      width = fitWidth(center, pts);
     } else { center = [cur[0], cur[1]]; width = VIEW_BARE_KM; }
     return { kind: 'route', center: center, widthKm: width };
   };
