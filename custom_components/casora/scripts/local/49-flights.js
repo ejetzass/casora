@@ -23,10 +23,8 @@
 //   window._casoraFlights.tile(hass, pin) / .popup(states, hass, vars) / .sec(part, c, states, hass)
 //   window._casoraFlights.airborne(hass, pin, now, units) → the qualifying flights now (the shared rule for every flight surface; units optional, a draft's)
 //   window._casoraFlights.details(entry)             → {airline, model, registration, callsign, origin, destination} ('' when missing)
-//   window._casoraFlights.timeRows(hass, entry, tzOn, now) → [[label, [line, home?]]] departure and arrival timestamps (the screensaver's rows; the label
-//     names side and kind; the first line is the side's date (when not today at home), then the airport time; home is the home time's own line)
 //   window._casoraFlights.estimateOf(hass, entry, now, tzOn) → {date, air, home}: the estimated arrival (the list row's and the screensaver's map block); '' parts when none
-//   window._casoraFlights.pairs(rows, saver) → label/value rows as html: the popup's plate, or with saver the screensaver's flat rows; a value is text or [air, home]
+//   window._casoraFlights.pairs(rows) → label/value rows as html: the popup's plate
 //   window._casoraFlights.timeHtml(air, home, plain) → one time as unbreakable text, the home time (if any) as its own line under it; the saver's classes, or with plain inline style (the popup)
 //   window._casoraFlights.arrivalLine(hass, entry, now) → {label, when, home} the estimated arrival as the list row and the popup write it (when = date and airport time), or null
 //   window._casoraFlights.liveHtml(hass, pin, now) / .liveHidden(hass)  → the Flights tile (one line, "N in the air") and its hidden state; `now` is optional
@@ -991,22 +989,6 @@
     });
     return out;
   };
-  // The timestamps as rows [label, lines] for the screensaver (departure, then arrival). The label (German, to translate) names
-  // side and kind; lines is the airport time, with the side's date (not today at home) before it unless the time carries its own date,
-  // and the home time as a second line when it shows. A kind without a label here (an estimated departure, a real arrival) has no row.
-  var ROW_LABEL = { dep: { scheduled: 'Geplanter Abflug', real: 'Tatsächlicher Abflug' },
-    arr: { scheduled: 'Geplante Ankunft', estimated: 'Voraussichtliche Ankunft' } };
-  F.timeRows = function (hass, f, tzOn, now) {
-    var tm = F.times(hass, f, tzOn, now), rows = [];
-    ['dep', 'arr'].forEach(function (side) {
-      tm[side].forEach(function (x) {
-        if (!ROW_LABEL[side][x.kind]) return;
-        var date = x.own ? '' : side === 'dep' ? tm.depDate : tm.arrDate;
-        rows.push([ROW_LABEL[side][x.kind], x.home ? [(date ? date + NB : '') + x.air, x.home] : [(date ? date + NB : '') + x.air]]);
-      });
-    });
-    return rows;
-  };
   // The estimated arrival: the arrival side's date (not today at home), the airport time and the home time. The list row and the
   // screensaver's map block use it; tzOn (the screensaver's own setting) defaults to the saved switch.
   F.estimateOf = function (hass, f, now, tzOn) {
@@ -1731,18 +1713,9 @@
   };
   // A plate of label and value rows; a row without a value is left out, and no rows means no plate (no blank section).
   // pairs() translates the labels (callers pass German keys), not the values.
-  // saver = true: the screensaver's flat rows, styled by its classes (cs-fl-row, cs-fl-lbl, cs-fl-val), no plate around them;
-  // there a value may also be [air, home], a time (timeHtml).
-  F.pairs = function (rows, saver) {
+  F.pairs = function (rows) {
     var ok = rows.filter(function (x) { return x[1]; });
     if (!ok.length) return '';
-    if (saver) {
-      return ok.map(function (x) {
-        var v = x[1];
-        return '<div class="cs-fl-row"><div class="cs-fl-lbl">' + esc(tr(x[0])) + '</div><div class="cs-fl-val">'
-          + (Array.isArray(v) ? F.timeHtml(v[0], v[1]) : esc(v)) + '</div></div>';
-      }).join('');
-    }
     return '<div style="background:var(--casora-popup-row-fill, rgba(255,255,255,0.10));border-radius:var(--casora-popup-row-radius, 20px);overflow:hidden">'
       + ok.map(function (x, i) {
         return (i ? '<div style="height:1px;margin:0 16px;background:currentColor;opacity:.15"></div>' : '')
