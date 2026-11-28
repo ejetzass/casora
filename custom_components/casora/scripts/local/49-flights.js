@@ -47,6 +47,8 @@
 //   window._casoraFlights.mapView(hass, src, id, now) / .mapGeo(view) / .mapBounds(view) → the map's flight, layers and box
 //   window._casoraFlights.glide(g, now, reduce) / .mapViewAt(view, pos, heading) / .track(state, view, ident, now, reduce) → the popup arrow's glide: drawn position and heading, the view drawn there, and the pure state step ({state, view, gliding})
 //   window._casoraFlights.glideT(g, now) / .lonNear(ref, lon) → how far a glide has come (0 to 1), and a longitude shifted by whole turns to lie within 180 degrees of ref
+//   window._casoraFlights.mapViewFor(o) → the map view {kind: 'route', center: [lat, lon], widthKm}: o = {origin, destination, cur, trail, box, flat, previous}; the Route view fits the route (about 80% of the disc, at least 800 km), pure
+//   window._casoraFlights.viewGlide(state, target, now, reduce) / .viewAtGlide(g, now) → the glide of about 1 s to a new fit: pure state step {state, view, gliding}, and the view drawn at `now`
 //   window._casoraFlights.MAP → map timing: READY_MS, TICK_MS
 //   window._casoraFlights.units() → saved units {altitude, speed, vspeed} ('' = source unit; in the Studio the draft)
 //   window._casoraFlights.fmt.altitude(v, unit) / .speed(v, unit) / .vspeed(v, unit) / .heading(v) → shared formatting ('' when not finite)
@@ -1230,6 +1232,78 @@
     var pts = [v.cur].concat(v.trail, v.origin ? [v.origin] : [], v.destination ? [v.destination] : [], v.route, F.unreportedOf(v));
     var lat = pts.map(function (p) { return p[0]; }), lon = pts.map(function (p) { return p[1]; });
     return [[Math.min.apply(null, lon), Math.min.apply(null, lat)], [Math.max.apply(null, lon), Math.max.apply(null, lat)]];
+  };
+  // ── The map view function: what the Flights screensaver's map shows ────────────────────────────────────────────────────────
+  // F.mapViewFor(o) → {kind, center: [lat, lon], widthKm}. Pure: the same input gives the same view, nothing is read from the page.
+  // o = {origin, destination, cur, trail, box: {width, height}, flat, previous}: points are [lat, lon] (or null), trail is the Flown
+  // trail oldest first, box the map's size in pixels, flat true for the flat map, previous the view last returned (for the Airport
+  // view, which keeps its own state through it). Today the only kind is the Route view; box, flat and previous do not change it, so
+  // the globe and the flat map get the same answer.
+  // Route view: centred on the middle of the great circle origin to destination. widthKm is the diameter of the disc measured flat
+  // across it (an orthographic picture: a place at angle a from the centre lies R sin(a) from it), so the whole globe is 2R wide.
+  // The route fills VIEW_FILL of the disc, the width is at least VIEW_MIN_KM, never more than the globe. No route: the trail and the
+  // aircraft fit in the same way, and with no trail the view is VIEW_BARE_KM wide, centred on the aircraft.
+  var VIEW_FILL = 0.8, VIEW_EDGE = 0.95, VIEW_MIN_KM = 800, VIEW_BARE_KM = 2000, VIEW_GLIDE_MS = 1000;
+  var vecOf = function (p) { var r = Math.PI / 180; return [Math.cos(p[0] * r) * Math.cos(p[1] * r), Math.cos(p[0] * r) * Math.sin(p[1] * r), Math.sin(p[0] * r)]; };
+  var fromVec = function (v) { var d = 180 / Math.PI; return [Math.atan2(v[2], Math.sqrt(v[0] * v[0] + v[1] * v[1])) * d, Math.atan2(v[1], v[0]) * d]; };
+  // How far from the centre a place is drawn, in km across the flat picture; a place behind the horizon counts as on the rim.
+  var flatKm = function (center, p) {
+    var a = vecOf(center), b = vecOf(p), dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    return dot <= 0 ? R_KM : R_KM * Math.sqrt(Math.max(0, 1 - dot * dot));
+  };
+  var fitWidth = function (center, points, share) {
+    var far = 0;
+    points.forEach(function (p) { far = Math.max(far, flatKm(center, p)); });
+    return Math.min(2 * R_KM, Math.max(VIEW_MIN_KM, 2 * far / share));
+  };
+  F.mapViewFor = function (o) {
+    o = o || {};
+    // The flight's view has continuous longitudes (they may pass 180 over the date line): wrap them first.
+    var wrap = function (p) { return isList(p) && typeof p[1] === 'number' && isFinite(p[1]) ? [p[0], lonNear(0, p[1])] : p; };
+    var cur = pointOk(wrap(o.cur)) ? wrap(o.cur) : null, org = pointOk(wrap(o.origin)) ? wrap(o.origin) : null, dst = pointOk(wrap(o.destination)) ? wrap(o.destination) : null;
+    var trail = (isList(o.trail) ? o.trail : []).map(wrap).filter(pointOk);
+    if (!cur) cur = trail.length ? trail[trail.length - 1] : org || dst || [0, 0.0001];
+    var center, width;
+    if (org && dst && F.distanceKm(org, dst) >= MIN_ROUTE_KM) {
+      var a = vecOf(org), b = vecOf(dst), m = [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+      center = Math.hypot(m[0], m[1], m[2]) > 1e-9 ? fromVec(m) : org; // opposite places have no single middle: the departure
+      width = fitWidth(center, [org, dst], VIEW_FILL);
+      // The aircraft off the route (wind, a detour) stays on the disc: the zoom changes only when it would leave.
+      if (flatKm(center, cur) > VIEW_EDGE * width / 2) width = fitWidth(center, [cur], VIEW_EDGE);
+    } else if (trail.length) {
+      var pts = trail.concat([cur]), lons = pts.map(function (p) { return lonNear(cur[1], p[1]); }), lats = pts.map(function (p) { return p[0]; });
+      center = [(Math.min.apply(null, lats) + Math.max.apply(null, lats)) / 2, lonNear(0, (Math.min.apply(null, lons) + Math.max.apply(null, lons)) / 2)];
+      width = fitWidth(center, pts, VIEW_FILL);
+    } else { center = [cur[0], cur[1]]; width = VIEW_BARE_KM; }
+    return { kind: 'route', center: center, widthKm: width };
+  };
+  // The glide to a new fit (a diversion): about a second, ease in and out, the centre along the great circle and the width by the
+  // same factor each moment (so a wide view does not seem to stop and a close one to rush). viewAtGlide(g, now) is the view drawn at
+  // `now`; g = {from, to, start}. Before the start it is `from`, from the end on exactly `to`.
+  F.viewAtGlide = function (g, now) {
+    var t = (now - g.start) / VIEW_GLIDE_MS;
+    if (!(t > 0)) return { kind: g.from.kind, center: g.from.center.slice(), widthKm: g.from.widthKm };
+    if (t >= 1) return { kind: g.to.kind, center: g.to.center.slice(), widthKm: g.to.widthKm };
+    var e = t * t * (3 - 2 * t), a = vecOf(g.from.center), b = vecOf(g.to.center);
+    var dot = Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])), ang = Math.acos(dot), sin = Math.sin(ang), c;
+    if (!(sin > 1e-9)) c = e < 0.5 ? g.from.center : g.to.center;
+    else {
+      var wa = Math.sin((1 - e) * ang) / sin, wb = Math.sin(e * ang) / sin;
+      c = fromVec([wa * a[0] + wb * b[0], wa * a[1] + wb * b[1], wa * a[2] + wb * b[2]]);
+    }
+    return { kind: g.to.kind, center: c, widthKm: g.from.widthKm * Math.pow(g.to.widthKm / g.from.widthKm, e) };
+  };
+  // The pure state step: state is null or what the last call returned, target F.mapViewFor's view. Returns {state, view, gliding}:
+  // the view to draw at `now` and whether a glide runs (the caller keeps asking for frames). A new fit starts a glide from the view
+  // drawn at that moment, never from the old target, so a second diversion does not jump. Reduced motion: the new fit at once.
+  F.viewGlide = function (state, target, now, reduce) {
+    if (!state) return { state: { target: target, glide: null }, view: target, gliding: false };
+    var drawn = state.glide ? F.viewAtGlide(state.glide, now) : state.target, was = state.target, glide = state.glide;
+    var moved = F.distanceKm(was.center, target.center) > 1 || Math.abs(Math.log(target.widthKm / was.widthKm)) > 0.01 || was.kind !== target.kind;
+    if (moved) glide = reduce ? null : { from: drawn, to: target, start: now };
+    else if (!glide) return { state: { target: was, glide: null }, view: was, gliding: false };
+    if (!glide || now - glide.start >= VIEW_GLIDE_MS) return { state: { target: target, glide: null }, view: target, gliding: false };
+    return { state: { target: target, glide: glide }, view: F.viewAtGlide(glide, now), gliding: true };
   };
   // ── The glide: the popup's arrow moves from the old reported fix to the new one ────────────────────────────────────────
   // F.glide(g, now, reduce) → {cur, heading, done}: where the arrow is drawn at `now`. g = {from: {cur, heading}, to: {cur,

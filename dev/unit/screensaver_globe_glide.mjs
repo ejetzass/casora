@@ -1,4 +1,4 @@
-// The globe turns smoothly with the aircraft: its centre glides along the great circle from the old reported position to the new
+// The aircraft moves smoothly across the still map: its mark glides along the great circle from the old reported position to the new
 // one (the popup arrow's rules from 49-flights.js F.track: one poll behind, ends on the reported position, jumps on a long gap, an
 // impossible step and with reduced motion). Frames run only while a glide runs. A fake clock and a fake requestAnimationFrame.
 //   node dev/unit/screensaver_globe_glide.mjs
@@ -34,12 +34,13 @@ const start = async ({ reduce = false } = {}) => {
   R.move(50.21, 10.12, 1000); // the first real update: drawn as reported, no glide
   return R;
 };
-// Where the globe is centred: the arrival airport's dot sits where the projection puts it, so read the centre back from that dot.
-const dotOf = (html) => { const m = /<circle class="cs-gl-ap" cx="([\d.]+)" cy="([\d.]+)"/g; let last; for (let x; (x = m.exec(html));) last = [+x[1], +x[2]]; return last; };
+// Where the aircraft is drawn: the map is still (the Route view), so the aircraft is the one thing that moves. Read its mark back and
+// compare it with where the still map puts the place.
+const planeOf = (html) => { const m = /<g class="cs-gl-plane" transform="translate\((-?[\d.]+) (-?[\d.]+)\)/.exec(html); return m && [+m[1], +m[2]]; };
 const shownHtml = (R) => R.globe.innerHTML || R.host.innerHTML;
 const centred = (R, cur, what) => {
-  const want = R.S.globeProjection({ cur })([20, 52]), got = dotOf(shownHtml(R));
-  assert.ok(got && Math.hypot(got[0] - want[0], got[1] - want[1]) < 0.05, what + ': the globe is centred on ' + cur.map((x) => x.toFixed(4)) + ' (dot at ' + got + ', expected ' + want.map((x) => x.toFixed(2)) + ')');
+  const want = R.proj()([cur[1], cur[0]]), got = planeOf(shownHtml(R));
+  assert.ok(got && Math.hypot(got[0] - want[0], got[1] - want[1]) < 0.05, what + ': the aircraft is drawn at ' + cur.map((x) => x.toFixed(4)) + ' (mark at ' + got + ', expected ' + want.map((x) => x.toFixed(2)) + ')');
 };
 const between = (R, a, b, t) => { const lerp = R.box.d3.geoInterpolate([a[1], a[0]], [b[1], b[0]])(t); return [lerp[1], lerp[0]]; };
 

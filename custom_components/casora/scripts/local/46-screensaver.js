@@ -1406,7 +1406,7 @@
     if (eta && !eta.air) eta = null;
     // While the aircraft's position glides (ctx.globeTrack, kept by the mount), the disc is drawn at the glided position.
     // Until the globe's files are there (S.globeLoad) the text column stands alone.
-    var globeHtml = v && S.globeReady() ? S.globeSvg(ctx.globeTrack ? S.globeStep(ctx.globeTrack, v, r.src + '|' + r.key) : v) : '';
+    var globeHtml = v && S.globeReady() ? S.globeSvg(ctx.globeTrack ? S.globeStep(ctx.globeTrack, v, r.src + '|' + r.key) : S.withFit(v)) : '';
     if (globeHtml) ctx.globeDrawn = true;
     return '<div class="cs-in">' + (globeHtml ? '<div class="cs-fl-live cs-fl-globe">' + globeHtml + '</div>' : '') + cornerHtml(ctx) + S.flightColumnHtml(r, v, eta, +ctx.now) + '</div>';
   };
@@ -1417,7 +1417,7 @@
   // error text, no retry while this screensaver runs; the next start (S.mount) tries again. The countries are decoration: without them the globe just has no borders.
   var GLOBE_URL = '/casora_assets/globe/';
   var GLOBE_SCRIPTS = ['d3-array.min.js', 'd3-geo.min.js', 'topojson-client.min.js'];
-  var globe = { data: null, pending: null, failed: false };
+  var globe = { data: null, pending: null, failed: false, fine: null, finePending: null, fineFailed: false, fineWanted: false };
   // A script file, run late. The d3 and topojson files are UMD builds: run as modules they set window.d3 and window.topojson.
   S.loadScript = function (url) { return import(url); };
   S.globeReady = function () { return !!globe.data; };
@@ -1444,16 +1444,45 @@
       .then(function () { globe.pending = null; return !!globe.data; });
     return globe.pending;
   };
-  // The globe's picture: a square of GLOBE_SIZE units, the disc as large as the square (it fills the globe's box). Orthographic, zoom
-  // 1.25 (the sphere is drawn 1.25 times as wide as the disc, so the CSS cuts it to the disc), the aircraft's position in the middle,
-  // north up (no roll). Null until the files are loaded.
-  var GLOBE_SIZE = 1000, GLOBE_ZOOM = 1.25, GLOBE_AP_R = 9;
+  // The 50 m land and countries (assets/globe/): asked for once, only when a view under GLOBE_FINE_KM wide wants them (the flights module's
+  // map view function decides the width). The 110 m files stay for wider views and for the time until these are there. A missing or
+  // broken file leaves the 110 m picture as it is, no error text; the next saver start tries again.
+  var GLOBE_FINE_KM = 3000;
+  S.globeFineReady = function () { return !!globe.fine; };
+  S.globeFineLoad = function () {
+    if (globe.fine) return Promise.resolve(true);
+    if (globe.fineFailed || !globe.data) return Promise.resolve(false);
+    if (globe.finePending) return globe.finePending;
+    var getJson = function (f) { return window.fetch(GLOBE_URL + f).then(function (r) { if (!r || !r.ok) throw new Error(f); return r.json(); }); };
+    globe.finePending = Promise.all([getJson('land-50m.json'), getJson('countries-50m.json').catch(function () { return null; })])
+      .then(function (topos) {
+        var tj = window.topojson, land = topos[0], countries = topos[1];
+        if (!tj || !land || !land.objects || !land.objects.land) throw new Error('globe files');
+        var borders = null;
+        try { if (countries && countries.objects && countries.objects.countries) borders = tj.mesh(countries, countries.objects.countries, function (a, b) { return a !== b; }); } catch (e) { borders = null; }
+        globe.fine = { land: tj.feature(land, land.objects.land), borders: borders };
+      })
+      .catch(function () { globe.fineFailed = true; })
+      .then(function () { globe.finePending = null; return !!globe.fine; });
+    return globe.finePending;
+  };
+  // The globe's picture: a square of GLOBE_SIZE units, the disc as large as the square (it fills the globe's box). Orthographic, north
+  // up (no roll). The map view (the flights module's F.mapViewFor: centre and width in km across the disc, carried on the view as
+  // v.mapView) sets the centre and the scale; without one the aircraft is the centre and the sphere is drawn 1.25 times as wide as the
+  // disc (the CSS cuts it to the disc). Null until the files are loaded.
+  var GLOBE_SIZE = 1000, GLOBE_ZOOM = 1.25, GLOBE_AP_R = 9, EARTH_KM = 2 * 6371;
+  // The view the picture is drawn from: the map view, or the aircraft-centred default.
+  var viewOf = function (v) { return v.mapView || { center: v.cur, widthKm: EARTH_KM / GLOBE_ZOOM }; };
   // [lat, lon] (the view's order) to [lon, lat] (d3's).
   var lonLat = function (cur) { return [cur[1], cur[0]]; };
   var GLOBE_FRAME_MS = 100; // the glide redraws at most this often
   S.globeProjection = function (v) {
     if (!globe.data || !v || !v.cur) return null;
-    return globe.data.d3.geoOrthographic().rotate(lonLat(v.cur).map(function (x) { return -x; })).translate([GLOBE_SIZE / 2, GLOBE_SIZE / 2]).scale(GLOBE_SIZE / 2 * GLOBE_ZOOM).clipAngle(90).precision(0.5);
+    var mv = viewOf(v);
+    // Orthographic: the disc's width in km across the picture is widthKm, so the whole sphere (EARTH_KM across) is EARTH_KM / widthKm discs wide.
+    return globe.data.d3.geoOrthographic().rotate(lonLat(mv.center).map(function (x) { return -x; })).translate([GLOBE_SIZE / 2, GLOBE_SIZE / 2])
+      .scale(GLOBE_SIZE / 2 * EARTH_KM / mv.widthKm).clipAngle(90)
+      .clipExtent([[-GLOBE_SIZE / 4, -GLOBE_SIZE / 4], [GLOBE_SIZE * 1.25, GLOBE_SIZE * 1.25]]).precision(0.5); // a close view does not draw what lies far off the picture
   };
   // Matte: flat fills and the coastline, colours in the stylesheet. v.cur is [latitude, longitude] (the flights module's view order).
   // The flight's layers, bottom to top: Unreported part, Remaining route, Flown trail. The lines are GeoJSON from the flights module
@@ -1471,20 +1500,19 @@
       + globeLine(path, geo.trail, 'cs-gl-trail', ' stroke-linecap="round" stroke-linejoin="round"')
       + globeAirports(geo.points, proj, v) + globePlane(proj, v);
   };
-  // Airports on the disc only: a dot and the code above it. The sphere is drawn GLOBE_ZOOM times as wide as the disc, so the disc
-  // ends asin(1/GLOBE_ZOOM) from the aircraft (its centre); one farther out has neither (no dot built and then clipped).
-  var GLOBE_REACH = Math.asin(1 / GLOBE_ZOOM);
+  // Airports on the disc only: a dot and the code above it. The disc's rim lies asin(widthKm / 2 / R) from the view's centre (a quarter
+  // turn for a disc as wide as the sphere); one farther out has neither (no dot built and then clipped).
   var globeAirports = function (points, proj, v) {
-    var d3 = globe.data.d3, here = lonLat(v.cur), out = '';
+    var d3 = globe.data.d3, mv = viewOf(v), here = lonLat(mv.center), out = '', reach = Math.asin(Math.min(1, mv.widthKm / EARTH_KM));
     points.features.forEach(function (f) {
-      if (f.properties.role !== 'airport' || d3.geoDistance(here, f.geometry.coordinates) >= GLOBE_REACH) return;
+      if (f.properties.role !== 'airport' || d3.geoDistance(here, f.geometry.coordinates) >= reach) return;
       var xy = proj(f.geometry.coordinates), x = esc(xy[0].toFixed(2)), y = xy[1];
       out += '<circle class="cs-gl-ap" cx="' + x + '" cy="' + esc(y.toFixed(2)) + '" r="' + esc(GLOBE_AP_R) + '"/>'
         + (f.properties.code ? '<text class="cs-gl-code" x="' + x + '" y="' + esc((y - GLOBE_AP_R - 12).toFixed(2)) + '" text-anchor="middle" data-no-i18n>' + esc(f.properties.code) + '</text>' : '');
     });
     return out;
   };
-  // The aircraft: the globe is centered on it, so it is always in the middle; north is up, so the heading turns it as it is.
+  // The aircraft: drawn where the map puts it (the map is still, the aircraft moves across it); north is up, so the heading turns it as it is.
   var globePlane = function (proj, v) {
     var xy = proj(lonLat(v.cur)), hd = Number(v.heading) || 0;
     return '<g class="cs-gl-plane" transform="translate(' + esc(+xy[0].toFixed(2)) + ' ' + esc(+xy[1].toFixed(2)) + ') rotate(' + esc(hd) + ')"><path d="M0 -26 L18 20 L0 8 L-18 20 Z"/></g>';
@@ -1496,6 +1524,17 @@
   // behind, never ahead, a jump on a long gap or an impossible step, with reduced motion and for another flight), but the
   // centre moves along the great circle. gt = {state, now}: F.track's state and the time; gt.out gets {state, base, gliding}
   // (base: what a frame needs to redraw). Returns the view to draw: the aircraft, and with it the centre, at its drawn position.
+  // The Route view fitted to a flight's view (the reported fix), globe, the disc as the box.
+  S.fitOf = function (v) {
+    var F = FL();
+    return F.mapViewFor({ origin: v.origin, destination: v.destination, cur: v.cur, trail: v.trail, box: { width: GLOBE_SIZE, height: GLOBE_SIZE }, flat: false, previous: null });
+  };
+  // The view with its map view, for a picture without a glide (the Studio preview).
+  S.withFit = function (v) {
+    var out = {}; for (var k in v) out[k] = v[k];
+    out.mapView = S.fitOf(v);
+    return out;
+  };
   S.globeStep = function (gt, v, ident) {
     var F = FL(), r = F && v ? F.track(gt.state, v, ident, gt.now, reducedMotion()) : null;
     if (!r) return v;
@@ -1504,17 +1543,27 @@
       var to = g.to.cur, at = globe.data.d3.geoInterpolate(lonLat(g.from.cur), lonLat(to))(F.glideT(g, gt.now));
       view = F.mapViewAt(v, [at[1], F.lonNear(to[1], at[0])], r.view.heading); // longitude continuous with the new fix
     }
-    gt.out = { state: r.state, base: { v: v, ident: ident }, gliding: r.gliding };
-    return view;
+    // The map view: fitted to the reported fix (not the glided one, so the map stays still), and glided to a new fit (a diversion).
+    // Another flight starts again without a glide.
+    var target = S.fitOf(v);
+    var vs = gt.viewState && gt.viewState.ident === ident ? gt.viewState.state : null, vr = F.viewGlide(vs, target, gt.now, reducedMotion());
+    var out = {}; for (var k in view) out[k] = view[k];
+    out.mapView = vr.view;
+    gt.out = { state: r.state, base: { v: v, ident: ident }, gliding: r.gliding || vr.gliding, viewState: { ident: ident, state: vr.state } };
+    return out;
   };
   S.globeSvg = function (v) {
     var proj = S.globeProjection(v);
     if (!proj) return '';
     var mid = GLOBE_SIZE / 2, path = globe.data.d3.geoPath(proj), layersHtml = S.globeLayers(v, proj);
+    // Under GLOBE_FINE_KM wide the 50 m files draw, as soon as they are there; until then the 110 m ones.
+    var fine = v.mapView && v.mapView.widthKm < GLOBE_FINE_KM;
+    if (fine && !globe.fine && !globe.fineFailed) globe.fineWanted = true;
+    var land = fine && globe.fine ? globe.fine.land : globe.data.land, borders = fine && globe.fine ? globe.fine.borders : globe.data.borders;
     return '<svg class="cs-gl-svg" viewBox="0 0 ' + GLOBE_SIZE + ' ' + GLOBE_SIZE + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' + esc(T('Globus mit dem Flug')) + '">'
       + '<circle class="cs-gl-sea" cx="' + esc(mid) + '" cy="' + esc(mid) + '" r="' + esc(mid) + '"/>'
-      + '<path class="cs-gl-land" d="' + esc(path(globe.data.land) || '') + '"/>'
-      + (globe.data.borders ? '<path class="cs-gl-border" fill="none" d="' + esc(path(globe.data.borders) || '') + '"/>' : '') + layersHtml + '</svg>';
+      + '<path class="cs-gl-land" d="' + esc(path(land) || '') + '"/>'
+      + (borders ? '<path class="cs-gl-border" fill="none" d="' + esc(path(borders) || '') + '"/>' : '') + layersHtml + '</svg>';
   };
   // A soft wash in the colour of the playing cover over the screensavers that have a coloured ground (Studio switch).
   var TINT_KINDS = ['wort', 'wetter', 'linie', 'woche', 'energie', 'ruhe', 'kalender'];
@@ -1623,9 +1672,10 @@
       root.appendChild(s2);
     }
     globe.failed = false; // a new screensaver start: a failed load of the globe files is tried again
+    globe.fineFailed = false;
     var api = { kind: '' }, shown = false, gone = false;
     // The globe's glide: F.track's state, what a frame draws from, and the waiting animation frame (only while a glide runs).
-    var glide = { state: null, base: null, raf: 0 };
+    var glide = { state: null, viewState: null, base: null, raf: 0 };
     var stopFrames = function () {
       if (glide.raf && typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(glide.raf);
       glide.raf = 0;
@@ -1633,18 +1683,25 @@
     // At most 10 pictures a second: the globe moves well under a pixel per frame (500 units = 6371 km), and every picture
     // projects the land again. A frame closer than FRAME_MS to the last drawn one only asks for the next frame.
     var drawnAt = 0;
+    // The 50 m files: asked for once when a picture wanted them (S.globeSvg says so), and the redraw after they arrive draws them.
+    var askFine = function () {
+      if (!globe.fineWanted) return;
+      globe.fineWanted = false;
+      S.globeFineLoad().then(function (ok) { if (ok && !gone) update(); });
+    };
     var nextFrame = function () {
       if (glide.raf || typeof window.requestAnimationFrame !== 'function') return;
       glide.raf = window.requestAnimationFrame(function () {
         glide.raf = 0;
         if (Date.now() - drawnAt < GLOBE_FRAME_MS) { nextFrame(); return; }
         var box = !gone && host.isConnected !== false && glide.base && host.querySelector ? host.querySelector('.cs-fl-globe') : null;
-        if (!box) { glide.state = null; return; }
-        var gt = { state: glide.state, now: Date.now() }, view = S.globeStep(gt, glide.base.v, glide.base.ident);
-        glide.state = gt.out.state;
+        if (!box) { glide.state = glide.viewState = null; return; }
+        var gt = { state: glide.state, viewState: glide.viewState, now: Date.now() }, view = S.globeStep(gt, glide.base.v, glide.base.ident);
+        glide.state = gt.out.state; glide.viewState = gt.out.viewState;
         box.innerHTML = S.globeSvg(view); // only the globe's picture; the page around it stays
         drawnAt = gt.now;
         last = ''; // the picture is no longer the last html: the next redraw writes it whole (only a drawn frame changes the page)
+        askFine();
         if (gt.out.gliding) nextFrame();
       });
     };
@@ -1682,9 +1739,9 @@
       if (o.sample) ctx = S.sample(ctx);
       // A flight on show: the globe's files are asked for now (once); the redraw after they arrive draws the globe.
       if (k === 'flights' && ctx.flights && ctx.flights.length && !S.globeReady()) S.globeLoad().then(function (ok) { if (ok) update(); });
-      if (!o.sample) ctx.globeTrack = { state: glide.state, now: Date.now() };
+      if (!o.sample) ctx.globeTrack = { state: glide.state, viewState: glide.viewState, now: Date.now() };
       var html = S.html(k, ctx), out = ctx.globeTrack && ctx.globeTrack.out;
-      if (out) { glide.state = out.state; glide.base = out.base; if (out.gliding) nextFrame(); else stopFrames(); } else { glide.state = glide.base = null; stopFrames(); }
+      if (out) { glide.state = out.state; glide.viewState = out.viewState; glide.base = out.base; askFine(); if (out.gliding) nextFrame(); else stopFrames(); } else { glide.state = glide.viewState = glide.base = null; stopFrames(); }
       api.kind = k;
       if (html !== last) { last = html; host.innerHTML = html; }
       // Wander a few pixels so nothing burns in (not in a preview). o.drift: true, or a function asked every time
