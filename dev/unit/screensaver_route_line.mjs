@@ -35,7 +35,7 @@ const SIDES = { airport_origin_city: 'Amsterdam', airport_origin_code_iata: 'AMS
   const b = routeLine(column(await show({ ...SIDES, airport_destination_city: undefined })));
   assert.equal(text(b), 'Amsterdam (AMS) → LHR');
 }
-// Neither city: the codes alone. No city and no code on a side: that side is left out; on both sides: no route line.
+// Neither city: the codes alone. One side with neither city nor code: an em dash stands there (the arrow stays); on both sides: no route line.
 {
   const both = routeLine(column(await show({ ...SIDES, airport_origin_city: undefined, airport_destination_city: undefined })));
   assert.equal(text(both), 'AMS → LHR');
@@ -44,7 +44,11 @@ const SIDES = { airport_origin_city: 'Amsterdam', airport_origin_code_iata: 'AMS
   assert.ok(!/cs-fl-route/.test(none), 'no empty element either');
   assert.match(none, /<h2 data-no-i18n>XY1<\/h2>/, 'the flight number stays');
   const one = routeLine(column(await show({ airport_origin_city: 'Amsterdam' })));
-  assert.equal(text(one), 'Amsterdam', 'a side with a city but no code shows the city alone; the other side is left out');
+  assert.equal(text(one), 'Amsterdam → \u2014', 'a side with a city but no code shows the city alone; the empty side is an em dash');
+  const dest = routeLine(column(await show({ airport_origin_city: undefined, airport_destination_city: 'London', airport_destination_code_iata: 'LHR' })));
+  assert.equal(text(dest), '\u2014 → London (LHR)', 'an empty departure side is an em dash');
+  const orig = routeLine(column(await show({ airport_origin_city: 'Amsterdam', airport_origin_code_iata: 'AMS', airport_destination_city: undefined })));
+  assert.equal(text(orig), 'Amsterdam (AMS) → \u2014', 'an empty destination side is an em dash');
 }
 // City names are not translated and all data is escaped.
 {

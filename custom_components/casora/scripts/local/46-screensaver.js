@@ -1394,11 +1394,13 @@
     // One unbreakable line: a dot between two parts never starts or ends a line.
     var stat = dots([r.altitude, r.speed]);
     var total = F ? F.hmLabel('Gesamt', dur) : '', barHtml = hasPct ? F.progressBar(pct, u(10), u(40)) : '';
-    // The route line: "City (CODE) → City (CODE)", the code small. A side with no city shows its code alone, a side with neither is
-    // left out, no side no line. The line wraps (no ellipsis). Under the flight number: "airline · model", a missing part left out.
+    // The route line: "City (CODE) → City (CODE)", the code small. A side with no city shows its code alone, a side with neither shows
+    // an em dash (the arrow stays), both sides empty no line. The line wraps (no ellipsis). Under the flight number: "airline · model", a missing part left out.
     var sides = (F ? F.routeSides(f) : []).map(function (p) {
       return p.city ? esc(p.city) + (p.code ? ' <span class="cs-fl-code">' + esc('(' + p.code + ')') + '</span>' : '') : esc(p.code);
-    }).filter(Boolean);
+    });
+    if (!sides.some(Boolean)) sides = [];
+    else sides = sides.map(function (x) { return x || '\u2014'; });
     var details = F ? F.details(f) : {}, airline = dots([details.airline, details.model]);
     return '<div class="cs-meta cs-fl-meta">' + (sides.length ? '<div class="cs-cap cs-fl-route" data-no-i18n>' + sides.join(' → ') + '</div>' : '')
       + '<h2 data-no-i18n>' + esc(r.label) + '</h2>' + (airline ? '<div class="cs-fl-air" data-no-i18n>' + esc(airline) + '</div>' : '')
