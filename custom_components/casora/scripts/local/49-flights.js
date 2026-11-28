@@ -168,6 +168,11 @@
     var code = str(f['airport_' + side + '_code_iata']) || str(o && o.code_iata) || str(f['airport_' + side + '_code_icao']) || str(o && o.code_icao);
     return code;
   };
+  // An airport attribute of a side, flat (airport_origin_city) or nested (airport_origin.city); '' when missing.
+  var sideAttr = function (f, side, key) {
+    var o = f['airport_' + side] && typeof f['airport_' + side] === 'object' ? f['airport_' + side] : {};
+    return str(f['airport_' + side + '_' + key]) || str(o[key]);
+  };
   var labelOf = function (f) { return str(f.flight_number) || str(f.callsign) || str(f.aircraft_registration) || str(f.id); };
   var routeOf = function (f) { var a = airport(f, 'origin'), b = airport(f, 'destination'); return a && b ? a + ' → ' + b : ''; };
   // Identity and what is there. No freshness is claimed: an airborne flag (on_ground 0) can be left over from before a
@@ -1700,9 +1705,8 @@
   // A flight that no longer qualifies (or whose source is gone) says unavailable in the head line and shows no details, never another
   // flight with the same number. Building and redrawing the popup only reads the states; no tracking write from here.
   var place = function (f, side) {
-    var o = f['airport_' + side] && typeof f['airport_' + side] === 'object' ? f['airport_' + side] : {};
-    var term = str(f['airport_' + side + '_terminal']) || str(o.terminal);
-    return [airport(f, side), str(f['airport_' + side + '_name']) || str(o.name), term ? tr('Terminal') + ' ' + term : '']
+    var term = sideAttr(f, side, 'terminal');
+    return [airport(f, side), sideAttr(f, side, 'name'), term ? tr('Terminal') + ' ' + term : '']
       .filter(Boolean).join(' · ');
   };
   // The identity and the airports of one entry, shared by the popup and the screensaver: '' for a missing value.
@@ -1717,8 +1721,7 @@
   F.routeSides = function (f) {
     f = f || {};
     return ['origin', 'destination'].map(function (side) {
-      var o = f['airport_' + side] && typeof f['airport_' + side] === 'object' ? f['airport_' + side] : {};
-      return { city: str(f['airport_' + side + '_city']) || str(o.city), code: airport(f, side) };
+      return { city: sideAttr(f, side, 'city'), code: airport(f, side) };
     });
   };
   // A plate of label and value rows; a row without a value is left out, and no rows means no plate (no blank section).
