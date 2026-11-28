@@ -881,7 +881,7 @@
     + '.cs-sv .cs-gl-code{fill:#F7F1E8;font-size:30px;font-weight:600;stroke:#191613;stroke-width:6px;paint-order:stroke;stroke-linejoin:round;}'
     + '.cs-sv .cs-gl-plane path{fill:#E08A5C;stroke:#191613;stroke-width:3;stroke-linejoin:round;}'
     + '.cs-sv .cs-fl-nw{white-space:nowrap;}'
-    + '.cs-sv .cs-fl-route{overflow-wrap:anywhere;}.cs-sv .cs-fl-code{font-size:.8em;opacity:.8;}'
+    + '.cs-sv .cs-fl-route{overflow-wrap:break-word;}.cs-sv .cs-fl-code{font-size:.8em;opacity:.8;}'
     + '.cs-sv .cs-fl-air{font-size:' + u(30) + ';font-weight:600;color:var(--ink2);margin-top:' + u(8) + ';}'
     // The text column's lines: the percent left and the total time right under the bar (the music saver's time row .cs-tt, kept on one line); time left; the arrival block.
     + '.cs-sv .cs-fl-meta .cs-tt{gap:' + u(24) + ';white-space:nowrap;}.cs-sv .cs-fl-tot{margin-left:auto;}'
@@ -1387,18 +1387,19 @@
     return '<div class="cs-fl-arr"><div class="cs-cap">' + esc(T('Voraussichtliche Ankunft') + (a.date ? '\u00a0·\u00a0' + a.date : '')) + '</div>'
       + '<div class="cs-fl-arrval">' + FL().timeHtml(a.air, a.home) + '</div></div>';
   };
+  var dots = function (parts) { return parts.filter(Boolean).join('\u00a0·\u00a0'); };
   // The text column of the globe layout. Without a known progress there is no bar and no percent; a time that is not known has no line.
   S.flightColumnHtml = function (r, v, eta, now) {
     var F = FL(), f = r.entry, pct = v && v.progress != null ? v.progress : null, hasPct = pct != null, rem = F ? F.remaining(f, now) : null, dur = F ? F.duration(f) : null;
     // One unbreakable line: a dot between two parts never starts or ends a line.
-    var stat = [r.altitude, r.speed].filter(Boolean).join('\u00a0·\u00a0');
+    var stat = dots([r.altitude, r.speed]);
     var total = F ? F.hmLabel('Gesamt', dur) : '', barHtml = hasPct ? F.progressBar(pct, u(10), u(40)) : '';
     // The route line: "City (CODE) → City (CODE)", the code small. A side with no city shows its code alone, a side with neither is
     // left out, no side no line. The line wraps (no ellipsis). Under the flight number: "airline · model", a missing part left out.
     var sides = (F ? F.routeSides(f) : []).map(function (p) {
       return p.city ? esc(p.city) + (p.code ? ' <span class="cs-fl-code">' + esc('(' + p.code + ')') + '</span>' : '') : esc(p.code);
     }).filter(Boolean);
-    var air = F ? F.details(f) : {}, airline = [air.airline, air.model].filter(Boolean).join('\u00a0·\u00a0');
+    var details = F ? F.details(f) : {}, airline = dots([details.airline, details.model]);
     return '<div class="cs-meta cs-fl-meta">' + (sides.length ? '<div class="cs-cap cs-fl-route" data-no-i18n>' + sides.join(' → ') + '</div>' : '')
       + '<h2 data-no-i18n>' + esc(r.label) + '</h2>' + (airline ? '<div class="cs-fl-air" data-no-i18n>' + esc(airline) + '</div>' : '')
       + (stat ? '<h3 data-no-i18n>' + esc(stat) + '</h3>' : '')

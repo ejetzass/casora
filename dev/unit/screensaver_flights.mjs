@@ -569,7 +569,7 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
   const map = at(R, SLOT0 + 2000);
   assert.match(map, /XY1\b/); assert.match(map, /35,000\u00a0ft/); assert.match(map, /450\u00a0kn/);
   assert.match(map, /<span>\d+(?:\u202f| )?%<\/span>/); assert.match(map, /<div class="cs-cap">Voraussichtliche Ankunft<\/div>/);
-  // The details of the popup and the tile are not on the screensaver: no rows, no airline, registration, callsign, heading or vertical speed.
+  // The details of the popup and the tile are not on the screensaver: no rows, no registration, callsign, heading or vertical speed (the airline line is the one exception).
   assert.doesNotMatch(map, /cs-fl-row|AB-CDE|XYZ1|Kurs über Grund|Vertikalgeschwindigkeit|-500\u00a0ft\/min|90°/);
 }
 {

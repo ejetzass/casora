@@ -58,7 +58,8 @@ const SIDES = { airport_origin_city: 'Amsterdam', airport_origin_code_iata: 'AMS
 {
   const R = await show(SIDES);
   const rules = (R.S.CSS.match(/[^{}]*\.cs-fl-route[^{}]*\{[^}]*\}/g) || []).join('');
-  assert.ok(!/text-overflow|nowrap|overflow:hidden|line-clamp/.test(rules), 'the route line wraps freely: ' + rules);
+  assert.match(rules, /overflow-wrap:break-word/, 'only a very long single word may break');
+  assert.ok(!/anywhere|text-overflow|nowrap|overflow:hidden|line-clamp/.test(rules), 'the route line wraps freely: ' + rules);
   assert.match(R.S.CSS, /\.cs-sv \.cs-fl-code\{[^}]*font-size:/, 'the code has a smaller size');
 }
 
