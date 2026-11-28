@@ -49,7 +49,7 @@ const html = saver.html('linie', view);
 assert.ok(html.includes('Termin Jetzt'), 'the day line shows the cache pick at the top');
 console.log('ok day-line screensaver takes the cache pick');
 
-// 3. Exported decisions reach the greeting's pick through the cache: a no-match decision keeps the event,
+// 4. Exported decisions reach the greeting's pick through the cache: a no-match decision keeps the event,
 // a recorded match hides it. The state carries no message, so only the uid decision can apply.
 {
   const greet = async (matches) => {
