@@ -47,7 +47,7 @@
 //   window._casoraFlights.mapView(hass, src, id, now) / .mapGeo(view) / .mapBounds(view) → the map's flight, layers and box
 //   window._casoraFlights.glide(g, now, reduce) / .mapViewAt(view, pos, heading) / .track(state, view, ident, now, reduce) → the popup arrow's glide: drawn position and heading, the view drawn there, and the pure state step ({state, view, gliding})
 //   window._casoraFlights.glideT(g, now) / .lonNear(ref, lon) → how far a glide has come (0 to 1), and a longitude shifted by whole turns to lie within 180 degrees of ref
-//   window._casoraFlights.mapViewFor(o) → the map view {kind: 'route', center: [lat, lon], widthKm}: o = {origin, destination, cur, trail, box, flat, previous}; the Route view fits the route (about 80% of the disc, at least 800 km), pure
+//   window._casoraFlights.mapViewFor(o) → the map view {kind: 'route', center: [lat, lon], widthKm}: o = {origin, destination, cur, trail, box, flat, previous}; the Route view fits the route (about 80% of the disc, at least 460 km), no route: fit once and keep the view until the aircraft leaves 90% of the disc, pure
 //   window._casoraFlights.viewGlide(state, target, now, reduce) / .viewAtGlide(g, now) → the glide of about 1 s to a new fit: pure state step {state, view, gliding}, and the view drawn at `now`
 //   window._casoraFlights.MAP → map timing: READY_MS, TICK_MS
 //   window._casoraFlights.units() → saved units {altitude, speed, vspeed} ('' = source unit; in the Studio the draft)
@@ -1242,8 +1242,10 @@
   // Route view: centred on the middle of the great circle origin to destination. widthKm is the diameter of the disc measured flat
   // across it (an orthographic picture: a place at angle a from the centre lies R sin(a) from it), so the whole globe is 2R wide.
   // The route fills VIEW_FILL of the disc, the width is at least VIEW_MIN_KM, never more than the globe. No route: the trail and the
-  // aircraft fit in the same way, and with no trail the view is VIEW_BARE_KM wide, centred on the aircraft.
-  var VIEW_FILL = 0.8, VIEW_MIN_KM = 800, VIEW_BARE_KM = 2000, VIEW_GLIDE_MS = 1000;
+  // aircraft fit in the same way, and with no trail the view is VIEW_BARE_KM wide, centred on the aircraft. Without a route the fit is made
+  // once: `previous` (the view last returned for this flight) is kept while the aircraft stays inside VIEW_KEEP of its disc radius,
+  // and only then fitted again (the caller glides to it). A flight with a route ignores `previous`: its fit is per route.
+  var VIEW_FILL = 0.8, VIEW_MIN_KM = 460, VIEW_BARE_KM = 2000, VIEW_KEEP = 0.9, VIEW_GLIDE_MS = 1000;
   var vecOf = function (p) { var r = Math.PI / 180; return [Math.cos(p[0] * r) * Math.cos(p[1] * r), Math.cos(p[0] * r) * Math.sin(p[1] * r), Math.sin(p[0] * r)]; };
   var fromVec = function (v) { var d = 180 / Math.PI; return [Math.atan2(v[2], Math.sqrt(v[0] * v[0] + v[1] * v[1])) * d, Math.atan2(v[1], v[0]) * d]; };
   // How far from the centre a place is drawn, in km across the flat picture; a place behind the horizon counts as on the rim.
@@ -1264,10 +1266,17 @@
     var trail = (isList(o.trail) ? o.trail : []).map(wrap).filter(pointOk);
     if (!cur) cur = trail.length ? trail[trail.length - 1] : org || dst || [0, 0.0001];
     var center, width;
+    var held = function () { // the previous view, while the aircraft is still well inside its disc
+      var pv = o.previous;
+      return pv && isList(pv.center) && pointOk(pv.center) && pv.widthKm > 0 && flatKm(pv.center, cur) <= VIEW_KEEP * pv.widthKm / 2 ? pv : null;
+    };
     if (org && dst && F.distanceKm(org, dst) >= MIN_ROUTE_KM) {
       var a = vecOf(org), b = vecOf(dst), m = [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
       center = Math.hypot(m[0], m[1], m[2]) > 1e-9 ? fromVec(m) : org; // opposite places have no single middle: the departure
       width = fitWidth(center, [org, dst]);
+    } else if (held()) {
+      var pv = held();
+      return { kind: pv.kind, center: pv.center.slice(), widthKm: pv.widthKm };
     } else if (trail.length) {
       var pts = trail.concat([cur]), lons = pts.map(function (p) { return lonNear(cur[1], p[1]); }), lats = pts.map(function (p) { return p[0]; });
       center = [(Math.min.apply(null, lats) + Math.max.apply(null, lats)) / 2, lonNear(0, (Math.min.apply(null, lons) + Math.max.apply(null, lons)) / 2)];
