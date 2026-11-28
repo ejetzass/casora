@@ -16,3 +16,4 @@ custom_components/casora/scripts/local/46-screensaver.js | re:^(?:pic|out|title|
 custom_components/casora/scripts/local/46-screensaver.js | re:^pct\(.*\)$ | number: a position on the day line in percent, clamped and rounded by the code | 7
 custom_components/casora/scripts/local/46-screensaver.js | re:^mmss\(m\.(?:pos|dur)\)$ | minutes:seconds built from a number | 2
 custom_components/casora/scripts/local/46-screensaver.js | re:^\(attrs \|\| ''\)$ | fixed attribute text of the globe's lines, built by the module from numbers (esc() on the lengths) | 1
+custom_components/casora/scripts/local/46-screensaver.js | sides.join(' → ') | route line: each side is built with esc() on city and code, the arrow is fixed text | 1

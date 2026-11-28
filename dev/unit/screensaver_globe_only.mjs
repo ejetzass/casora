@@ -10,7 +10,7 @@ import { page, globeFiles, settle, read, ASSETS, SLOT0 } from './lib/globe_page.
 const NBSP = ' ';
 const show = async (o = {}) => {
   const R = page(globeFiles());
-  Object.assign(R.flight, { time_real_departure: SLOT0 / 1000 - 4 * 3600 }, o.flight || {});
+  Object.assign(R.flight, { time_real_departure: SLOT0 / 1000 - 4 * 3600, airport_origin_code_iata: 'AAA', airport_destination_code_iata: 'BBB' }, o.flight || {});
   if (o.vars) R.vars = o.vars;
   R.start(); await settle(); R.api.update();
   return R;
@@ -103,7 +103,7 @@ for (const v of [undefined, '', 'globe', 'flat', 'junk']) {
   const R = await show();
   const html = R.host.innerHTML, col = html.slice(html.indexOf('<div class="cs-meta cs-fl-meta">'));
   const at = (s) => { const i = col.indexOf(s); assert.ok(i > 0, s + ' is in the column'); return i; };
-  const order = [at('<div class="cs-cap" data-no-i18n>'), at('<h2 data-no-i18n>XY1</h2>'), at('<h3'), at('<span data-flights-bar'), at('Restzeit'), at('class="cs-fl-arr"')];
+  const order = [at('<div class="cs-cap cs-fl-route" data-no-i18n>'), at('<h2 data-no-i18n>XY1</h2>'), at('<h3'), at('<span data-flights-bar'), at('Restzeit'), at('class="cs-fl-arr"')];
   assert.deepEqual(order, [...order].sort((a, b) => a - b), 'caption, flight number, altitude and speed, bar, time left, arrival');
   assert.match(col, /<h3[^>]*>35,000 ft · 450 kn<\/h3>/, 'altitude and ground speed in the saved units, joined so the dot cannot sit at a line edge');
   const row = col.match(/<div class="cs-tt">(.*?)<\/div>/)[1];

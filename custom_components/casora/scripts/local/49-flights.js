@@ -23,6 +23,7 @@
 //   window._casoraFlights.tile(hass, pin) / .popup(states, hass, vars) / .sec(part, c, states, hass)
 //   window._casoraFlights.airborne(hass, pin, now, units) → the qualifying flights now (the shared rule for every flight surface; units optional, a draft's)
 //   window._casoraFlights.details(entry)             → {airline, model, registration, callsign, origin, destination} ('' when missing)
+//   window._casoraFlights.routeSides(entry)          → [{city, code}, {city, code}]: departure and destination for the screensaver's route line ('' when missing)
 //   window._casoraFlights.estimateOf(hass, entry, now, tzOn) → {date, air, home}: the estimated arrival (the list row's and the screensaver's map block); '' parts when none
 //   window._casoraFlights.pairs(rows) → label/value rows as html: the popup's plate
 //   window._casoraFlights.timeHtml(air, home, plain) → one time as unbreakable text, the home time (if any) as its own line under it; the saver's classes, or with plain inline style (the popup)
@@ -1788,6 +1789,15 @@
     f = f || {};
     return { airline: str(f.airline_short) || str(f.airline), model: str(f.aircraft_model) || str(f.aircraft_code),
       registration: str(f.aircraft_registration), callsign: str(f.callsign), origin: place(f, 'origin'), destination: place(f, 'destination') };
+  };
+  // The two ends of the route for the screensaver's route line: {city, code} per side, both '' when unknown. The city is
+  // FlightRadar24's English name, never translated.
+  F.routeSides = function (f) {
+    f = f || {};
+    return ['origin', 'destination'].map(function (side) {
+      var o = f['airport_' + side] && typeof f['airport_' + side] === 'object' ? f['airport_' + side] : {};
+      return { city: str(f['airport_' + side + '_city']) || str(o.city), code: airport(f, side) };
+    });
   };
   // A plate of label and value rows; a row without a value is left out, and no rows means no plate (no blank section).
   // pairs() translates the labels (callers pass German keys), not the values.
