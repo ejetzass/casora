@@ -1,6 +1,7 @@
-// The Flights screensaver draws the globe for every saved casora_flights_map value but "flat" (no HA map): zoom 1.25
-// clipped to the disc, soft inner country borders from countries-110m.json, and the music saver's layout with its text column
-// (route caption, flight number, altitude and speed, progress bar with percent and total time, time left, arrival).
+// The Flights screensaver's globe, drawn for every saved casora_flights_map value but "flat" (no HA map): zoom 1.25 clipped to the disc,
+// country borders from countries-110m.json as a lighter 1.2 px line, airports on the disc only, and the music saver's layout with its
+// text column (route caption, flight number, altitude and speed, progress bar with percent and total time, time left, arrival).
+// The flat map is tested in screensaver_flat_map.mjs.
 //   node dev/unit/screensaver_globe_only.mjs
 // @deckt: custom_components/casora/scripts/local/46-screensaver.js#globeLoad,globeProjection,globeSvg,DRAW,html,CSS
 import assert from 'node:assert/strict';

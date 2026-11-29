@@ -44,6 +44,7 @@
 //   window._casoraFlights.distanceKm(a, b) / .trailOf(entry) → great-circle km and the valid trail points
 //   window._casoraFlights.ROUTE_STYLE                → {width, casingWidth, casingOpacity, dash}: the Remaining route's look; the screensaver uses width and dash only
 //   window._casoraFlights.greatCircle(a, b)           → the Remaining route: [lat, lon] points aircraft→destination ([] when none)
+//   window._casoraFlights.stepAlong(p, bearing, angle) / .pictureBearing(from, to) → the [lat, lon] a step of `angle` radians along `bearing` degrees reaches; the bearing of a line between two picture points [x, y]
 //   window._casoraFlights.unreportedOf(view)   → the Unreported part: [lat, lon] points, origin airport → oldest Flown trail point ([] when either is missing)
 //   window._casoraFlights.mapView(hass, src, id, now) / .mapGeo(view) / .mapBounds(view) → the map's flight, layers and box
 //   window._casoraFlights.glide(g, now, reduce) / .mapViewAt(view, pos, heading) / .track(state, view, ident, now, reduce) → the popup arrow's glide: drawn position and heading, the view drawn there, and the pure state step ({state, view, gliding})
@@ -1148,6 +1149,15 @@
     out.push([b[0], end]);
     return out;
   };
+  // The point a great-circle step of `angle` radians from `p` ([lat, lon]) along `bearing` (degrees clockwise from north) reaches: [lat, lon].
+  F.stepAlong = function (p, bearing, angle) {
+    var rad = Math.PI / 180, lat = p[0] * rad, lon = p[1] * rad, b = bearing * rad;
+    var lat2 = Math.asin(Math.sin(lat) * Math.cos(angle) + Math.cos(lat) * Math.sin(angle) * Math.cos(b));
+    var lon2 = lon + Math.atan2(Math.sin(b) * Math.sin(angle) * Math.cos(lat), Math.cos(angle) - Math.sin(lat) * Math.sin(lat2));
+    return [lat2 / rad, lon2 / rad];
+  };
+  // The bearing in degrees (clockwise from up) of the line from picture point `from` to picture point `to` ([x, y], y grows downward).
+  F.pictureBearing = function (from, to) { return Math.atan2(to[0] - from[0], -(to[1] - from[1])) * 180 / Math.PI; };
   F.progress = function (o, c, d) {
     if (!o || !c || !d) return null;
     if (F.distanceKm(o, d) < MIN_ROUTE_KM) return null; // coincident airports: nothing to measure along

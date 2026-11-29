@@ -3,7 +3,7 @@
 // Its box: "Flat 2: wide card", as high as the globe box. Its fit: centred on the route middle, the drawn route reaches about 80% of the
 // way to the box edge on its limiting side, the box at least 460 km wide at the centre's latitude.
 //   node dev/unit/screensaver_flat_map.mjs
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#flatBox,flatFit,flatProjection,fitOf,withFit,globeSvg,globeLayers,globeAirports,globePlane,DRAW,CSS
+// @deckt: custom_components/casora/scripts/local/46-screensaver.js#MAP_SIZE,mapKind,flatBox,flatFit,flatProjection,fitOf,withFit,globeSvg,globeLayers,globeAirports,globePlane,DRAW,CSS
 import assert from 'node:assert/strict';
 import { page, globeFiles, settle, SRC } from './lib/globe_page.mjs';
 
@@ -69,16 +69,26 @@ for (const v of [undefined, '', 'globe', 'junk']) {
   assert.deepEqual(at(800, 1280), [676, 473], 'portrait 5:8');
 }
 
+// One table of sizes: the stylesheet's globe boxes are the flat box's heights and widths (portrait: the same width), never a second list.
+{
+  const R = page(globeFiles()), css = R.S.CSS, unit = (n) => (n / 8.2).toFixed(3) + 'cqmin';
+  const at = (w, h) => R.S.flatBox(w / h);
+  assert.ok(css.includes('.cs-fl-live{width:' + unit(at(1920, 1080).h) + ';'), 'wide: the CSS box is the flat box height');
+  assert.ok(css.includes('.cs-fl-live{width:' + unit(at(1024, 768).h) + ';'), '4:3: the CSS box is the flat box height');
+  assert.ok(css.includes('.cs-fl-live{width:' + unit(at(768, 1024).w) + ';'), 'portrait: the CSS box is the flat box width');
+  assert.ok(css.includes('.cs-fl-live{width:' + unit(at(390, 844).w) + ';'), 'phone: the CSS box is the flat box width');
+}
+
 // The fit: centred on the route middle, the drawn route 80% of the way to the box edge on its limiting side, at least 460 km wide.
 {
   const R = await show(LONG), S = R.S, F = R.box._casoraFlights;
   const rad = Math.PI / 180, d3 = R.box.d3;
   for (const [what, [w, h]] of [['desktop', [1920, 1080]], ['16:10', [1280, 800]], ['4:3', [1024, 768]], ['portrait tablet', [768, 1024]], ['phone', [390, 844]]]) {
-    const b = S.flatBox(w / h), W = Math.round(1000 * b.w / b.h), H = 1000;
+    const flat = S.mapKind({ casora_flights_map: 'flat' }, w / h), W = flat.size.width, H = flat.size.height;
     for (const [name, a, z] of [['AMS-SIN', AMS, SIN], ['AMS-LHR', AMS, LHR]]) {
       const v = { origin: a, destination: z, cur: [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2], trail: [] };
-      const mv = S.fitOf(v, null, { width: W, height: H });
-      const proj = S.flatProjection({ ...v, mapView: mv }, W, H);
+      const mv = S.fitOf(v, null, flat);
+      const proj = flat.projection({ ...v, mapView: mv });
       // The centre of the view is the middle of the box.
       const c = proj([mv.center[1], mv.center[0]]);
       assert.ok(Math.hypot(c[0] - W / 2, c[1] - H / 2) < 1, what + ' ' + name + ': the view centre is the box centre');
@@ -87,7 +97,7 @@ for (const v of [undefined, '', 'globe', 'junk']) {
       assert.ok(Math.abs(mid[1] - mv.center[0]) < 0.01 && Math.abs(mid[0] - mv.center[1]) < 0.01, what + ' ' + name + ': the centre is the middle of the route');
       // The drawn route's reach on the limiting side.
       let reach = 0;
-      for (let i = 0; i <= 64; i++) { const p = proj(d3.geoInterpolate([a[1], a[0]], [z[1], z[0]])(i / 64)); reach = Math.max(reach, Math.abs(p[0] - W / 2) / (W / 2), Math.abs(p[1] - H / 2) / (H / 2)); }
+      for (const [la, lo] of F.greatCircle(a, z)) { const p = proj([lo, la]); reach = Math.max(reach, Math.abs(p[0] - W / 2) / (W / 2), Math.abs(p[1] - H / 2) / (H / 2)); }
       // The box's width in km across at the centre's latitude.
       const p0 = proj([mv.center[1], mv.center[0]]), p1 = proj([mv.center[1] + 0.1, mv.center[0]]);
       const km = W * 6371 * Math.cos(mv.center[0] * rad) * 0.1 * rad / Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
@@ -99,7 +109,7 @@ for (const v of [undefined, '', 'globe', 'junk']) {
   }
   // A very short route: the 460 km minimum holds.
   const v = { origin: [52, 4], destination: [52.2, 4.4], cur: [52.1, 4.2], trail: [] };
-  const mv = S.fitOf(v, null, { width: 1237, height: 1000 });
+  const mv = S.fitOf(v, null, S.mapKind({ casora_flights_map: 'flat' }, 1.6));
   assert.ok(mv.widthKm >= 459.5, 'a short route: at least 460 km (' + mv.widthKm.toFixed(0) + ')');
 }
 
@@ -112,5 +122,28 @@ for (const v of [undefined, '', 'globe', 'junk']) {
   assert.match(css, /\.cs-flat \.cs-fl-live\{[^}]*width:var\(--cs-fw\)/, 'the flat box is as wide as its variable');
   const G = await show(LONG, {});
   assert.ok(!/cs-flat/.test(G.host.innerHTML), 'the globe has none of it');
+}
+
+// The box follows the screen: a resize (a turned tablet) redraws the flat map with the new shape at once, not at the next timer.
+{
+  const R = page(globeFiles());
+  const on = {};
+  R.box.addEventListener = (t, f) => { (on[t] = on[t] || []).push(f); };
+  R.box.removeEventListener = (t, f) => { on[t] = (on[t] || []).filter((x) => x !== f); };
+  R.box.setTimeout = (f) => { f(); return 1; }; // the quiet period of a resize burst passes at once
+  Object.assign(R.flight, LONG);
+  R.vars = { casora_flights_map: 'flat' };
+  R.host.clientWidth = 1280; R.host.clientHeight = 800;
+  R.start(); await settle(); R.api.update(); await settle();
+  const fw = (html) => (html.match(/--cs-fw:([\d.]+cqmin)/) || [])[1];
+  const unit = (n) => (n / 8.2).toFixed(3) + 'cqmin';
+  assert.equal(fw(R.host.innerHTML), unit(616), 'landscape: the 16:10 box');
+  assert.equal((on.resize || []).length, 1, 'the saver listens for a resize');
+  R.host.clientWidth = 800; R.host.clientHeight = 1280; // turned, no reload and no timer
+  on.resize.forEach((f) => f());
+  assert.equal(fw(R.host.innerHTML), unit(676), 'portrait: the portrait box after the resize');
+  assert.match(R.host.innerHTML, /viewBox="0 0 1429 1000"/, 'the picture is fitted to the portrait box too');
+  R.api.destroy();
+  assert.equal((on.resize || []).length, 0, 'destroy takes the listener away');
 }
 console.log('screensaver_flat_map: ok');

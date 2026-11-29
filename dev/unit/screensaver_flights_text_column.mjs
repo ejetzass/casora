@@ -1,8 +1,8 @@
 // The Flights screensaver's text column is built in two groups so the shape of the screen can lay it out: group A (route line, flight
 // number, airline line, units) and group B (progress, time left, arrival). Time left and the arrival block share one row element, so a
 // landscape screen can put them side by side. All flight text still comes from the shared helpers; this adds no text of its own.
-// The size of the map per screen shape is checked in the browser, not here.
-//   node dev/unit/screensaver_map_size.mjs
+// The map's size per screen shape is tested in screensaver_flat_map.mjs.
+//   node dev/unit/screensaver_flights_text_column.mjs
 // @deckt: custom_components/casora/scripts/local/46-screensaver.js#flightColumnHtml,CSS
 import assert from 'node:assert/strict';
 import { page, globeFiles, settle, SLOT0 } from './lib/globe_page.mjs';
@@ -31,4 +31,4 @@ assert.match(css.match(/\.cs-sv \.cs-fl-pair\{[^}]*\}/)[0], /display:grid/, 'lan
 assert.match(css, /@container \(aspect-ratio < 1\)\{[^@]*\.cs-sv \.cs-fl-pair\{display:block/, 'portrait: under each other');
 // No text of the saver is smaller than 19 units (u(n) = n / 8.2 cqmin).
 for (const m of css.matchAll(/\.cs-fl[\w-]*[^{}]*\{[^}]*font-size:([\d.]+)cqmin/g)) assert.ok(+m[1] * 8.2 >= 18.95, 'flights text at least 19 units: ' + m[0].slice(0, 80));
-console.log('screensaver_map_size ok');
+console.log('screensaver_flights_text_column ok');

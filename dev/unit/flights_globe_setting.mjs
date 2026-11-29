@@ -1,5 +1,5 @@
 // The Studio setting „Flights map: Globe / Flat“: a Dashboard-scope select in the Screensaver block right under the kind, stored
-// empty by default (= Globe), shown where the Flights screensaver can come up, worded in all nine languages.
+// empty by default (= Globe), shown where the Flights screensaver can come up (kind Flights or the alternation), worded in all nine languages.
 //   node dev/unit/flights_globe_setting.mjs
 // @deckt: custom_components/casora/panel/casora-panel.js#SECTIONS,casora_flights_map
 import fs from 'node:fs';
@@ -30,14 +30,16 @@ const saver = win.casoraSettingsMap.tiles.flatMap((t) => t.blocks).find((b) => b
 const at = saver.keys.indexOf('casora_screensaver_kind');
 assert.equal(saver.keys[at + 1], 'casora_flights_map', 'the setting follows the kind in the Screensaver block');
 
-// Shown where the Flights screensaver can come up: the screensaver is on and FlightRadar24 is present (not only for the kind
-// Flights: „one after the other“ shows it too).
+// Shown where the Flights screensaver can come up: the screensaver is on, FlightRadar24 is present, and the kind is Flights or the
+// alternation („one after the other“, stored empty). Not for Sky, Photos and the other kinds.
 const fr = { entities: { 'sensor.a': { entity_id: 'sensor.a', platform: 'flightradar24', device_id: 'd1', translation_key: 'additional_tracked' } },
   states: { 'sensor.a': { entity_id: 'sensor.a', state: '0', attributes: { flights: [] } } }, devices: {} };
 const none = { entities: {}, states: {}, devices: {} };
 new Function(read('custom_components/casora/scripts/local/49-flights.js'))();
-assert.equal(field.when({ casora_screensaver: '5' }, fr), true, 'screensaver on, FlightRadar24 there');
+assert.equal(field.when({ casora_screensaver: '5' }, fr), true, 'screensaver on, FlightRadar24 there, no kind saved: the alternation');
 assert.equal(field.when({ casora_screensaver: '5', casora_screensaver_kind: '' }, fr), true, 'also with „one after the other“');
+assert.equal(field.when({ casora_screensaver: '5', casora_screensaver_kind: 'flights' }, fr), true, 'the kind Flights');
+for (const k of ['himmel', 'land', 'fotos', 'musik', 'kalender']) assert.equal(field.when({ casora_screensaver: '5', casora_screensaver_kind: k }, fr), false, 'not for the kind ' + k);
 assert.equal(field.when({ casora_screensaver: '' }, fr), false, 'screensaver off');
 assert.equal(field.when({}, fr), false, 'screensaver not set');
 assert.equal(field.when({ casora_screensaver: '5' }, none), false, 'no FlightRadar24');

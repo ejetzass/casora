@@ -2710,11 +2710,12 @@ const SECTIONS = [
         when: (v) => v.casora_screensaver != null && v.casora_screensaver !== "",
         hint: "Sky follows the sun and the weather. Landscapes are drawn, nothing is loaded. Photos shows this dashboard's room photos." },
       // How the Flights screensaver draws its map (scripts/local/46-screensaver.js): empty = the globe, flat = a flat map (Natural
-      // Earth). A stored "globe" stays the globe and stays selectable. Not only for the kind Flights: "One after the other" can show Flights too.
+      // Earth). A stored "globe" stays the globe and stays selectable.
       { key: "casora_flights_map", sub: "chrome", label: "Flights map", type: "select", auto: true, scope: "dashboard",
         options: ["", "flat"], optionLabels: { "": "Globe", flat: "Flat" },
         live: (hass, cur) => ({ options: cur === "globe" ? ["globe", "flat"] : ["", "flat"], labels: { globe: "Globe" } }),
-        when: (v, hass) => { const F = window.casoraFlightsMod && window.casoraFlightsMod(); return v.casora_screensaver != null && v.casora_screensaver !== "" && !!(F && F.present(hass)); } },
+        // Only where Flights can come up: the kind Flights, or the alternation ("" = One after the other).
+        when: (v, hass) => { const F = window.casoraFlightsMod && window.casoraFlightsMod(); return v.casora_screensaver != null && v.casora_screensaver !== "" && (!v.casora_screensaver_kind || v.casora_screensaver_kind === "flights") && !!(F && F.present(hass)); } },
       // What the Calendar screensaver shows (#231): "" = the month (as before), "2w" = this week and the next from the
       // locale's first weekday (46-screensaver.js S.calGrid). Offered where the calendar can come up.
       { key: "casora_screensaver_calendar_range", sub: "chrome", label: "Calendar shows", type: "select", seg: true, auto: true, scope: "dashboard",

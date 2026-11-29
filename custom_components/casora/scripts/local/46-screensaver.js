@@ -658,6 +658,10 @@
   // instead of grey plates: light by day, deep by night (cs-light; --ink, --ink2, --ink3, --plate, --line, --acc).
   var u = function (n) { return (n / 8.2).toFixed(3) + 'cqmin'; };
   var M = 72;
+  // The Flights map's box per screen shape, in units of 820 (the short side): the one table the stylesheet and S.flatBox both read.
+  // square: the default box (and the text column's width); mid: a 4:3 screen; wide: 16:10 and wider; portrait and phone: the box
+  // in portrait (phone: aspect under phoneAt). wideAt is the aspect from which a screen counts as wide.
+  var MAP_SIZE = { square: 480, mid: 400, wide: 615, portrait: 676, phone: 697, wideAt: 1.45, phoneAt: 0.58 };
   // The day line's window and its plates (#233): hours before and after now, the gap between two plates, and per
   // layout a plate's width (both in % of the line) and how many rows a plate holds.
   var LINE = { back: 3, ahead: 15, gap: 1.2, wide: { w: 24, rows: 5 }, tall: { w: 34, rows: 8 } };
@@ -782,7 +786,7 @@
     + '.cs-sv.cs-musik{background:radial-gradient(90% 120% at 12% 20%, #6B3F74 0%, transparent 60%), radial-gradient(90% 120% at 96% 90%, #24477A 0%, transparent 62%), #1B1730;}'
     + '.cs-sv .cs-blur{position:absolute;inset:-12%;background-size:cover;background-position:center;filter:blur(' + u(70) + ') saturate(1.4) brightness(.6);}'
     // The music cover's box and the flights globe's box are one box (here, and in the narrow-box rules below).
-    + '.cs-sv .cs-cover, .cs-sv .cs-fl-live{position:absolute;left:' + u(M + 8) + ';top:50%;width:' + u(480) + ';height:' + u(480) + ';margin-top:-' + u(240) + ';}'
+    + '.cs-sv .cs-cover, .cs-sv .cs-fl-live{position:absolute;left:' + u(M + 8) + ';top:50%;width:' + u(MAP_SIZE.square) + ';height:' + u(MAP_SIZE.square) + ';margin-top:-' + u(MAP_SIZE.square / 2) + ';}'
     + '.cs-sv .cs-cover{border-radius:' + u(40) + ';overflow:hidden;background:linear-gradient(140deg, #C77DD8 0%, #7A6BE0 52%, #4C8FE0 100%) center/cover no-repeat;box-shadow:0 ' + u(46) + ' ' + u(90) + ' -' + u(30) + ' rgba(0,0,0,.7), inset 0 0 0 ' + u(1.5) + ' rgba(255,255,255,.14);display:grid;place-items:center;}'
     + '.cs-sv .cs-cover svg{width:38%;height:38%;color:rgba(255,255,255,.9);}'
     + '.cs-sv .cs-meta{position:absolute;left:' + u(M + 8 + 480 + 64) + ';right:' + u(M) + ';top:50%;transform:translateY(-44%);min-width:0;}'
@@ -910,7 +914,7 @@
     + '.cs-sv.cs-light .cs-tint{opacity:.2;}'
     + '@media (prefers-reduced-motion: reduce){.cs-sv .cs-photo, .cs-sv .cs-fl::before{animation:none;}}'
     // Less wide than 16:10 (a 4:3 tablet): the widest pieces give way.
-    + '@container (aspect-ratio < 1.45){.cs-sv .cs-cover, .cs-sv .cs-fl-live{width:' + u(400) + ';height:' + u(400) + ';margin-top:-' + u(200) + ';}.cs-sv .cs-meta{left:' + u(M + 8 + 400 + 50) + ';}.cs-sv .cs-meta h2{font-size:' + u(62) + ';}'
+    + '@container (aspect-ratio < ' + MAP_SIZE.wideAt + '){.cs-sv .cs-cover, .cs-sv .cs-fl-live{width:' + u(MAP_SIZE.mid) + ';height:' + u(MAP_SIZE.mid) + ';margin-top:-' + u(MAP_SIZE.mid / 2) + ';}.cs-sv .cs-meta{left:' + u(M + 8 + MAP_SIZE.mid + 50) + ';}.cs-sv .cs-meta h2{font-size:' + u(62) + ';}'
     + '.cs-sv .cs-wk{width:' + u(380) + ';}.cs-sv .cs-wnow b{font-size:' + u(200) + ';}.cs-sv .cs-wnow img{width:' + u(124) + ';height:' + u(124) + ';}'
     + '.cs-sv .cs-km, .cs-sv .cs-ky{font-size:' + u(76) + ';}.cs-sv .cs-right{width:' + u(400) + ';}.cs-sv .cs-left{right:' + u(M + 8 + 400 + 40) + ';}.cs-sv .cs-left .cs-time{font-size:' + u(184) + ';}'
     + '.cs-sv.cs-calm .cs-left{right:' + u(M) + ';}.cs-sv.cs-calm .cs-left .cs-time{font-size:' + u(240) + ';}'
@@ -958,19 +962,19 @@
     + '@container (aspect-ratio >= 1){.cs-sv.cs-flights .cs-fl-meta{top:' + u(200) + ';bottom:' + u(40) + ';transform:none;display:flex;flex-direction:column;justify-content:center;}'
     + '.cs-sv.cs-flights .cs-fl-meta h3{font-size:' + u(36) + ';}}'
     // Wide (16:10 and wider): the map is 615 units (75% of the height), the column keeps the rest.
-    + '@container (aspect-ratio >= 1.45){.cs-sv.cs-flights .cs-fl-live{width:' + u(615) + ';height:' + u(615) + ';margin-top:-' + u(307.5) + ';}.cs-sv.cs-flights .cs-fl-meta{left:' + u(M + 8 + 615 + 64) + ';}}'
+    + '@container (aspect-ratio >= ' + MAP_SIZE.wideAt + '){.cs-sv.cs-flights .cs-fl-live{width:' + u(MAP_SIZE.wide) + ';height:' + u(MAP_SIZE.wide) + ';margin-top:-' + u(MAP_SIZE.wide / 2) + ';}.cs-sv.cs-flights .cs-fl-meta{left:' + u(M + 8 + MAP_SIZE.wide + 64) + ';}}'
     // Portrait (phone, portrait tablet): clock on top, the map under it, the text under the map; a portrait tablet has two text columns
     // (A on the left, B on the right), a phone one. Time left and the arrival block go back to one under the other.
-    + '@container (aspect-ratio < 1){.cs-sv.cs-flights .cs-fl-live{width:' + u(676) + ';height:' + u(676) + ';margin-left:-' + u(338) + ';}'
-    + '.cs-sv.cs-flights .cs-fl-meta{left:' + u(M + 8) + ';right:' + u(M + 8) + ';top:' + u(230 + 676 + 40) + ';bottom:auto;transform:none;display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));column-gap:' + u(48) + ';align-items:start;}'
+    + '@container (aspect-ratio < 1){.cs-sv.cs-flights .cs-fl-live{width:' + u(MAP_SIZE.portrait) + ';height:' + u(MAP_SIZE.portrait) + ';margin-left:-' + u(MAP_SIZE.portrait / 2) + ';}'
+    + '.cs-sv.cs-flights .cs-fl-meta{left:' + u(M + 8) + ';right:' + u(M + 8) + ';top:' + u(230 + MAP_SIZE.portrait + 40) + ';bottom:auto;transform:none;display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));column-gap:' + u(48) + ';align-items:start;}'
     + '.cs-sv.cs-flights .cs-fl-meta h3{font-size:' + u(32) + ';}'
     + '.cs-sv .cs-fl-pair{display:block;margin-top:0;}.cs-sv .cs-fl-pair .cs-fl-left{margin-top:' + u(28) + ';}.cs-sv .cs-fl-pair .cs-fl-lbl, .cs-sv .cs-fl-pair .cs-fl-val{display:inline;font-size:inherit;font-weight:inherit;letter-spacing:normal;text-transform:none;color:inherit;}.cs-sv .cs-fl-pair .cs-fl-arrsub{font-size:' + u(22) + ';}.cs-sv .cs-fl-pair .cs-fl-arr .cs-cap{font-size:' + u(21) + ';letter-spacing:.09em;}.cs-sv .cs-fl-pair .cs-fl-arr{margin-top:' + u(36) + ';}}'
     // The flat map (Studio "Flights map" = Flat): its box and the column's place come from the variables the scene carries (S.flatBox).
     + '.cs-sv.cs-flights .cs-flat .cs-fl-live{width:var(--cs-fw);height:var(--cs-fh);}'
     + '@container (aspect-ratio >= 1){.cs-sv.cs-flights .cs-flat .cs-fl-live{margin-top:calc(var(--cs-fh) / -2);}.cs-sv.cs-flights .cs-flat .cs-fl-meta{left:var(--cs-fml);}}'
     + '@container (aspect-ratio < 1){.cs-sv.cs-flights .cs-flat .cs-fl-live{margin-left:calc(var(--cs-fw) / -2);}.cs-sv.cs-flights .cs-flat .cs-fl-meta{top:calc(' + u(230 + 56) + ' + var(--cs-fh));}}'
-    + '@container (aspect-ratio < 0.58){.cs-sv.cs-flights .cs-fl-live{width:' + u(697) + ';height:' + u(697) + ';margin-left:-' + u(348.5) + ';}'
-    + '.cs-sv.cs-flights .cs-fl-meta{top:' + u(230 + 697 + 40) + ';display:block;}}';
+    + '@container (aspect-ratio < ' + MAP_SIZE.phoneAt + '){.cs-sv.cs-flights .cs-fl-live{width:' + u(MAP_SIZE.phone) + ';height:' + u(MAP_SIZE.phone) + ';margin-left:-' + u(MAP_SIZE.phone / 2) + ';}'
+    + '.cs-sv.cs-flights .cs-fl-meta{top:' + u(230 + MAP_SIZE.phone + 40) + ';display:block;}}';
 
   var clock = function (ctx) {
     return '<div class="cs-clock"><div class="cs-time">' + esc(timeText(ctx.now)) + '</div><div class="cs-date">' + esc(dateText(ctx.now)) + '</div></div>';
@@ -1447,11 +1451,11 @@
     // While the aircraft's position glides (ctx.globeTrack, kept by the mount), the disc is drawn at the glided position.
     // Until the globe's files are there (S.globeLoad) the text column stands alone.
     // Flights map = Flat (Studio): a flat map in a rounded rectangle whose size follows the screen's shape (S.flatBox); any other value is the globe.
-    var flat = ctx.vars && ctx.vars.casora_flights_map === 'flat', box = flat ? S.flatBox(ctx.aspect || 1.6) : null, pic = box ? S.flatPicture(box) : null;
-    var globeHtml = v && S.globeReady() ? S.globeSvg(ctx.globeTrack ? S.globeStep(ctx.globeTrack, v, r.src + '|' + r.key, pic) : S.withFit(v, pic), pic) : '';
+    var map = S.mapKind(ctx.vars, ctx.aspect), lay = map.layout;
+    var globeHtml = v && S.globeReady() ? S.globeSvg(ctx.globeTrack ? S.globeStep(ctx.globeTrack, v, r.src + '|' + r.key, map) : S.withFit(v, map), map) : '';
     if (globeHtml) ctx.globeDrawn = true;
-    var onFlat = !!(globeHtml && box);
-    return '<div class="cs-in' + (onFlat ? ' cs-flat' : '') + '"' + (onFlat ? ' style="--cs-fw:' + esc(u(box.w)) + ';--cs-fh:' + esc(u(box.h)) + ';--cs-fml:' + esc(u(M + 8 + box.w + box.gap)) + '"' : '') + '>' + (globeHtml ? '<div class="cs-fl-live cs-fl-globe">' + globeHtml + '</div>' : '') + cornerHtml(ctx) + S.flightColumnHtml(r, v, eta, +ctx.now) + '</div>';
+    var onFlat = !!(globeHtml && lay);
+    return '<div class="cs-in' + (onFlat ? ' cs-flat' : '') + '"' + (onFlat ? ' style="--cs-fw:' + esc(u(lay.w)) + ';--cs-fh:' + esc(u(lay.h)) + ';--cs-fml:' + esc(u(M + 8 + lay.w + lay.gap)) + '"' : '') + '>' + (globeHtml ? '<div class="cs-fl-live cs-fl-globe">' + globeHtml + '</div>' : '') + cornerHtml(ctx) + S.flightColumnHtml(r, v, eta, +ctx.now) + '</div>';
   };
   // ── Globe view: the files load late ──────────────────────────────────────────────────────────────────────────────────
   // Only with a flight on show are the files of assets/globe/ asked for (d3-array, then d3-geo, which needs it;
@@ -1519,59 +1523,107 @@
   // [lat, lon] (the view's order) to [lon, lat] (d3's).
   var lonLat = function (cur) { return [cur[1], cur[0]]; };
   var GLOBE_FRAME_MS = 100; // the glide redraws at most this often
-  S.globeProjection = function (v, pic) {
-    if (pic) return S.flatProjection(v, pic.width, pic.height);
-    if (!globe.data || !v || !v.cur) return null;
-    var mv = viewOf(v);
-    // Orthographic: the disc's width in km across the picture is widthKm, so the whole sphere (EARTH_KM across) is EARTH_KM / widthKm discs wide.
-    return globe.data.d3.geoOrthographic().rotate(lonLat(mv.center).map(function (x) { return -x; })).translate([GLOBE_SIZE / 2, GLOBE_SIZE / 2])
-      .scale(GLOBE_SIZE / 2 * EARTH_KM / mv.widthKm).clipAngle(90)
-      .clipExtent([[-GLOBE_SIZE / 4, -GLOBE_SIZE / 4], [GLOBE_SIZE * 1.25, GLOBE_SIZE * 1.25]]).precision(0.5); // a close view does not draw what lies far off the picture
-  };
+  // The projection of a view on a map kind (the globe when none is given).
+  S.globeProjection = function (v, map) { return (map || GLOBE_MAP).projection(v); };
   // ── The flat map ──────────────────────────────────────────────────────────────────────────────────────────────────────────
   // The box of the flat map in units of 820 (the screen's short side), from the screen's shape (aspect = width / height): "Flat 2: wide card",
-  // as high as the globe box (615 units, 400 on a 4:3 screen). Landscape: as wide as the text column's 480 units leave room (at most 1.45
-  // times its height, at least square); portrait: 676 wide (697 on a phone), 0.7 times as high. gap: the space before the text column.
+  // as high as the globe box (MAP_SIZE.wide units, MAP_SIZE.mid on a 4:3 screen). Landscape: as wide as the text column's MAP_SIZE.square units leave room (at most 1.45
+  // times its height, at least square); portrait: MAP_SIZE.portrait wide (MAP_SIZE.phone on a phone), 0.7 times as high. gap: the space before the text column.
   S.flatBox = function (aspect) {
     if (aspect >= 1) {
-      var wide = aspect >= 1.45, h = wide ? 615 : 400, gap = wide ? 64 : 50;
-      return { w: Math.max(h, Math.min(Math.round(h * 1.45), Math.round(820 * aspect - (M + 8) - gap - M - 480))), h: h, gap: gap };
+      var wide = aspect >= MAP_SIZE.wideAt, h = wide ? MAP_SIZE.wide : MAP_SIZE.mid, gap = wide ? 64 : 50;
+      return { w: Math.max(h, Math.min(Math.round(h * 1.45), Math.round(820 * aspect - (M + 8) - gap - M - MAP_SIZE.square))), h: h, gap: gap };
     }
-    var w = aspect < 0.58 ? 697 : 676;
+    var w = aspect < MAP_SIZE.phoneAt ? MAP_SIZE.phone : MAP_SIZE.portrait;
     return { w: w, h: Math.round(w * 0.7), gap: 0 };
   };
   // The picture's size in drawing units: 1000 high, as wide as the box is.
   S.flatPicture = function (box) { return { width: Math.round(1000 * box.w / box.h), height: 1000 }; };
   var FLAT_FILL = 0.8, FLAT_MIN_KM = 460, FLAT_MAX_KM = 2 * Math.PI * 6371;
-  // Natural Earth, rotated to the view's centre longitude, the centre of the view in the middle of the picture. scale: units of the
-  // picture per radian is d3's own; kmPer is km per picture unit measured east-west at the centre.
-  var flatBase = function (center, W, H) {
-    var p = globe.data.d3.geoNaturalEarth1().rotate([-center[1], 0]).precision(0.5).scale(100).translate([0, 0]);
-    var centre = function () { p.translate([0, 0]); var at = p(lonLat(center)); p.translate([W / 2 - at[0], H / 2 - at[1]]); };
-    centre();
-    var kmPer = function () { var a = p(lonLat(center)), b = p([center[1] + 0.1, center[0]]); return EARTH_KM / 2 * Math.cos(center[0] * Math.PI / 180) * 0.1 * Math.PI / 180 / Math.hypot(b[0] - a[0], b[1] - a[1]); };
-    return { p: p, centre: centre, kmPer: kmPer };
+  // Natural Earth, rotated to the view's centre longitude, the centre of the view in the middle of the picture. kmPer: km per picture
+  // unit measured east-west at the centre. placeCenter puts the view's centre back in the middle after a change of scale.
+  var flatBase = function (center, width, height) {
+    var proj = globe.data.d3.geoNaturalEarth1().rotate([-center[1], 0]).precision(0.5).scale(100).translate([0, 0]);
+    var placeCenter = function () { proj.translate([0, 0]); var at = proj(lonLat(center)); proj.translate([width / 2 - at[0], height / 2 - at[1]]); };
+    placeCenter();
+    var kmPer = function () { var a = proj(lonLat(center)), b = proj([center[1] + 0.1, center[0]]); return EARTH_KM / 2 * Math.cos(center[0] * Math.PI / 180) * 0.1 * Math.PI / 180 / Math.hypot(b[0] - a[0], b[1] - a[1]); };
+    return { proj: proj, placeCenter: placeCenter, kmPer: kmPer };
   };
   // The flat map's own fit (not the globe's km width): the drawn line through `points` ([lon, lat], the route) reaches FLAT_FILL of the way
   // to the picture's edge on its limiting side, and the picture is at least FLAT_MIN_KM wide at the centre. Returns the width in km.
-  S.flatFit = function (center, points, W, H) {
-    var b = flatBase(center, W, H);
+  S.flatFit = function (center, points, width, height) {
+    var b = flatBase(center, width, height);
     for (var i = 0; i < 4; i++) { // the scale settles in two or three steps
       var reach = 0;
-      points.forEach(function (q) { var xy = b.p(q); reach = Math.max(reach, Math.abs(xy[0] - W / 2) / (W / 2), Math.abs(xy[1] - H / 2) / (H / 2)); });
+      points.forEach(function (q) { var xy = b.proj(q); reach = Math.max(reach, Math.abs(xy[0] - width / 2) / (width / 2), Math.abs(xy[1] - height / 2) / (height / 2)); });
       if (!(reach > 0)) break;
-      b.p.scale(b.p.scale() * FLAT_FILL / reach); b.centre();
+      b.proj.scale(b.proj.scale() * FLAT_FILL / reach); b.placeCenter();
     }
-    return Math.min(FLAT_MAX_KM, Math.max(FLAT_MIN_KM, W * b.kmPer()));
+    return Math.min(FLAT_MAX_KM, Math.max(FLAT_MIN_KM, width * b.kmPer()));
   };
-  // The projection of a view (v.mapView: centre and the width in km across the picture) in a picture W by H.
-  S.flatProjection = function (v, W, H) {
+  // The projection of a view (v.mapView: centre and the width in km across the picture) in a picture width by height.
+  S.flatProjection = function (v, width, height) {
     if (!globe.data || !v || !v.cur) return null;
-    var mv = viewOf(v), b = flatBase(mv.center, W, H);
-    b.p.scale(b.p.scale() * W * b.kmPer() / mv.widthKm); b.centre();
-    b.p.clipExtent([[-W / 4, -H / 4], [W * 1.25, H * 1.25]]);
-    b.p.csBox = { width: W, height: H }; // marks the flat map for S.globeLayers: no horizon, the picture's edge
-    return b.p;
+    var mv = viewOf(v), b = flatBase(mv.center, width, height);
+    b.proj.scale(b.proj.scale() * width * b.kmPer() / mv.widthKm); b.placeCenter();
+    b.proj.clipExtent([[-width / 4, -height / 4], [width * 1.25, height * 1.25]]);
+    return b.proj;
+  };
+  // ── The map kinds ───────────────────────────────────────────────────────────────────────────────────────────────────────
+  // Everything that differs between the two Flights maps lives in one object per choice; the drawing code asks it and never tests which
+  // map it is. layout: the flat map's box in units of 820 (S.flatBox), null for the globe. size: the picture's drawing units.
+  //   projection(v)                 → the d3 projection of a view (null until the files are there)
+  //   fit(v, previous)              → the map view (centre and width in km) of a flight; previous = the view held for it
+  //   showsAirport(coords, xy, v)   → whether an airport at [lon, lat] / picture point xy is drawn
+  //   heading(proj, v)              → the aircraft's heading in degrees as drawn on this map
+  //   svg(inner)                    → the picture: the svg element with its outline (sea) and inner markup
+  var GLOBE_MAP = {
+    name: 'globe', layout: null, size: { width: GLOBE_SIZE, height: GLOBE_SIZE },
+    projection: function (v) {
+      if (!globe.data || !v || !v.cur) return null;
+      var mv = viewOf(v);
+      // Orthographic: the disc's width in km across the picture is widthKm, so the whole sphere (EARTH_KM across) is EARTH_KM / widthKm discs wide.
+      return globe.data.d3.geoOrthographic().rotate(lonLat(mv.center).map(function (x) { return -x; })).translate([GLOBE_SIZE / 2, GLOBE_SIZE / 2])
+        .scale(GLOBE_SIZE / 2 * EARTH_KM / mv.widthKm).clipAngle(90)
+        .clipExtent([[-GLOBE_SIZE / 4, -GLOBE_SIZE / 4], [GLOBE_SIZE * 1.25, GLOBE_SIZE * 1.25]]).precision(0.5); // a close view does not draw what lies far off the picture
+    },
+    fit: function (v, previous) {
+      return FL().mapViewFor({ origin: v.origin, destination: v.destination, cur: v.cur, trail: v.trail, box: GLOBE_MAP.size, flat: false, previous: previous || null });
+    },
+    // On the disc only: the disc's rim lies asin(widthKm / 2 / R) from the view's centre (a quarter turn for a disc as wide as the sphere).
+    showsAirport: function (coords, xy, v) {
+      var mv = viewOf(v);
+      return globe.data.d3.geoDistance(lonLat(mv.center), coords) < Math.asin(Math.min(1, mv.widthKm / EARTH_KM));
+    },
+    heading: function (proj, v) { return Number(v.heading) || 0; }, // north is up
+    svg: function (inner) {
+      var mid = GLOBE_SIZE / 2;
+      return '<svg class="cs-gl-svg" viewBox="0 0 ' + esc(GLOBE_SIZE) + ' ' + esc(GLOBE_SIZE) + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' + esc(T('Globus mit dem Flug')) + '">'
+        + '<circle class="cs-gl-sea" cx="' + esc(mid) + '" cy="' + esc(mid) + '" r="' + esc(mid) + '"/>' + inner + '</svg>';
+    }
+  };
+  var flatMap = function (layout) {
+    var size = S.flatPicture(layout);
+    return {
+      name: 'flat', layout: layout, size: size,
+      projection: function (v) { return S.flatProjection(v, size.width, size.height); },
+      fit: function (v, previous) { return flatViewOf(v, previous, size); },
+      // Every airport, unless it lies well off the picture.
+      showsAirport: function (coords, xy) { return !!xy && xy[0] >= -40 && xy[1] >= -40 && xy[0] <= size.width + 40 && xy[1] <= size.height + 40; },
+      // North is not quite up here (the meridians lean away from the centre): turn the arrow by where the heading leads on the picture.
+      heading: function (proj, v) {
+        var F = FL(), hd = Number(v.heading) || 0, here = proj(lonLat(v.cur)), step = F.stepAlong(v.cur, hd, 0.002), ahead = proj(lonLat(step));
+        return ahead && (ahead[0] !== here[0] || ahead[1] !== here[1]) ? F.pictureBearing(here, ahead) : hd;
+      },
+      svg: function (inner) {
+        return '<svg class="cs-gl-svg cs-gl-flat" viewBox="0 0 ' + esc(size.width) + ' ' + esc(size.height) + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true">'
+          + '<rect class="cs-gl-sea" width="' + esc(size.width) + '" height="' + esc(size.height) + '"/>' + inner + '</svg>';
+      }
+    };
+  };
+  // The map kind the saved setting asks for ("flat"; anything else is the globe), for a screen of this shape (aspect = width / height).
+  S.mapKind = function (vars, aspect) {
+    return vars && vars.casora_flights_map === 'flat' ? flatMap(S.flatBox(aspect || 1.6)) : GLOBE_MAP;
   };
   // Matte: flat fills and the coastline, colours in the stylesheet. v.cur is [latitude, longitude] (the flights module's view order).
   // The flight's layers, bottom to top: Unreported part, Remaining route, Flown trail. The lines are GeoJSON from the flights module
@@ -1580,73 +1632,57 @@
     var d = fc && fc.features[0] ? path(fc.features[0]) : null;
     return d ? '<path class="' + cls + '"' + (attrs || '') + ' fill="none" vector-effect="non-scaling-stroke" d="' + esc(d) + '"/>' : '';
   };
-  S.globeLayers = function (v, proj) {
+  S.globeLayers = function (v, proj, map) {
     var F = FL();
     if (!F || !proj) return '';
     var geo = F.mapGeo(v), path = globe.data.d3.geoPath(proj), rs = F.ROUTE_STYLE, dash = rs ? u(rs.dash) : '';
     return globeLine(path, geo.unreported, 'cs-gl-unrep', ' stroke-linecap="round" stroke-linejoin="round"')
       + (rs ? globeLine(path, geo.route, 'cs-gl-route', ' stroke-linejoin="round" style="stroke-width:' + esc(u(rs.width)) + ';stroke-dasharray:' + esc(dash) + ' ' + esc(dash) + '"') : '')
       + globeLine(path, geo.trail, 'cs-gl-trail', ' stroke-linecap="round" stroke-linejoin="round"')
-      + globeAirports(geo.points, proj, v) + globePlane(proj, v);
+      + globeAirports(geo.points, proj, v, map || GLOBE_MAP) + globePlane(proj, v, map || GLOBE_MAP);
   };
-  // Airports on the disc only: a dot and the code above it. The disc's rim lies asin(widthKm / 2 / R) from the view's centre (a quarter
-  // turn for a disc as wide as the sphere); one farther out has neither (no dot built and then clipped).
-  var globeAirports = function (points, proj, v) {
-    var d3 = globe.data.d3, mv = viewOf(v), here = lonLat(mv.center), out = '', reach = Math.asin(Math.min(1, mv.widthKm / EARTH_KM)), pic = proj.csBox;
+  // The airports the map kind shows: a dot and the code above it.
+  var globeAirports = function (points, proj, v, map) {
+    var out = '';
     points.features.forEach(function (f) {
       if (f.properties.role !== 'airport') return;
-      // The globe: only on the disc. The flat map: every airport, unless it lies well off the picture.
-      if (!pic && d3.geoDistance(here, f.geometry.coordinates) >= reach) return;
       var xy = proj(f.geometry.coordinates);
-      if (pic && (!xy || xy[0] < -40 || xy[1] < -40 || xy[0] > pic.width + 40 || xy[1] > pic.height + 40)) return;
+      if (!map.showsAirport(f.geometry.coordinates, xy, v)) return;
       var x = esc(xy[0].toFixed(2)), y = xy[1];
       out += '<circle class="cs-gl-ap" cx="' + x + '" cy="' + esc(y.toFixed(2)) + '" r="' + esc(GLOBE_AP_R) + '"/>'
         + (f.properties.code ? '<text class="cs-gl-code" x="' + x + '" y="' + esc((y - GLOBE_AP_R - 12).toFixed(2)) + '" text-anchor="middle" data-no-i18n>' + esc(f.properties.code) + '</text>' : '');
     });
     return out;
   };
-  // The aircraft: drawn where the map puts it (the map is still, the aircraft moves across it); north is up, so the heading turns it as it is.
-  var globePlane = function (proj, v) {
-    var xy = proj(lonLat(v.cur)), hd = Number(v.heading) || 0;
-    // On the flat map north is not quite up (the meridians lean away from the centre): turn the arrow by where the heading leads on the picture.
-    if (proj.csBox) {
-      var la = v.cur[0] * Math.PI / 180, lo = v.cur[1] * Math.PI / 180, th = hd * Math.PI / 180, dl = 0.002;
-      var la2 = Math.asin(Math.sin(la) * Math.cos(dl) + Math.cos(la) * Math.sin(dl) * Math.cos(th));
-      var lo2 = lo + Math.atan2(Math.sin(th) * Math.sin(dl) * Math.cos(la), Math.cos(dl) - Math.sin(la) * Math.sin(la2));
-      var ahead = proj([lo2 * 180 / Math.PI, la2 * 180 / Math.PI]);
-      if (ahead && (ahead[0] !== xy[0] || ahead[1] !== xy[1])) hd = Math.atan2(ahead[0] - xy[0], -(ahead[1] - xy[1])) * 180 / Math.PI;
-    }
-    return '<g class="cs-gl-plane" transform="translate(' + esc(+xy[0].toFixed(2)) + ' ' + esc(+xy[1].toFixed(2)) + ') rotate(' + esc(hd) + ')"><path d="M0 -26 L18 20 L0 8 L-18 20 Z"/></g>';
+  // The aircraft: drawn where the map puts it (the map is still, the aircraft moves across it), turned as the map kind says.
+  var globePlane = function (proj, v, map) {
+    var xy = proj(lonLat(v.cur));
+    return '<g class="cs-gl-plane" transform="translate(' + esc(+xy[0].toFixed(2)) + ' ' + esc(+xy[1].toFixed(2)) + ') rotate(' + esc(map.heading(proj, v)) + ')"><path d="M0 -26 L18 20 L0 8 L-18 20 Z"/></g>';
   };
   var reducedMotion = function () {
     try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
   };
-  // The Route view fitted to a flight's view (the reported fix), globe, the disc as the box.
+  // The Route view fitted to a flight's view (the reported fix) on a map kind (the globe when none is given).
   // `previous` is the view held for this flight (a flight without a route keeps it until the aircraft nears the rim).
-  S.fitOf = function (v, previous, pic) {
-    var F = FL();
-    if (pic) return flatViewOf(v, previous, pic);
-    return F.mapViewFor({ origin: v.origin, destination: v.destination, cur: v.cur, trail: v.trail, box: { width: GLOBE_SIZE, height: GLOBE_SIZE }, flat: false, previous: previous || null });
-  };
+  S.fitOf = function (v, previous, map) { return (map || GLOBE_MAP).fit(v, previous); };
   // The flat map's view: the same map view function (F.mapViewFor) for the centre, so the centre is the middle of the route as on the globe, then
   // the flat fit for the width. Without a route (the trail, or the aircraft alone) the globe's answer stands, read as the picture's width in km.
-  var flatViewOf = function (v, previous, pic) {
-    var F = FL(), g = F.mapViewFor({ origin: v.origin, destination: v.destination, cur: v.cur, trail: v.trail, box: pic, flat: true, previous: previous || null });
+  var flatViewOf = function (v, previous, size) {
+    var F = FL(), g = F.mapViewFor({ origin: v.origin, destination: v.destination, cur: v.cur, trail: v.trail, box: size, flat: true, previous: previous || null });
     if (!(v.origin && v.destination && F.distanceKm(v.origin, v.destination) >= 1)) return g;
-    var ip = globe.data.d3.geoInterpolate(lonLat(v.origin), lonLat(v.destination));
-    var pts = []; for (var i = 0; i <= 64; i++) pts.push(ip(i / 64));
-    return { kind: g.kind, center: g.center, widthKm: S.flatFit(g.center, pts, pic.width, pic.height) };
+    var route = F.greatCircle(v.origin, v.destination).map(lonLat);
+    return { kind: g.kind, center: g.center, widthKm: S.flatFit(g.center, route, size.width, size.height) };
   };
   // The view with its map view, for a picture without a glide (the Studio preview).
-  S.withFit = function (v, pic) {
-    return Object.assign({}, v, { mapView: S.fitOf(v, null, pic) });
+  S.withFit = function (v, map) {
+    return Object.assign({}, v, { mapView: S.fitOf(v, null, map) });
   };
   // The globe's glide: the popup arrow's rules (49-flights.js F.track: the time measured between the last two updates, one poll
   // behind, never ahead, a jump on a long gap or an impossible step, with reduced motion and for another flight), but the
   // aircraft's mark moves along the great circle (the map under it stays still: the Route view). gt = {state, viewState, now}: F.track's
   // state, the map view's glide state and the time; gt.out gets {state, viewState, base, gliding} (base: what a frame needs to redraw).
   // Returns the view to draw: the aircraft at its drawn position, and the map view (v.mapView) to draw it on.
-  S.globeStep = function (gt, v, ident, pic) {
+  S.globeStep = function (gt, v, ident, map) {
     var F = FL(), r = F && v ? F.track(gt.state, v, ident, gt.now, reducedMotion()) : null;
     if (!r) return v;
     var view = r.view, g = r.state && r.state.glide;
@@ -1657,23 +1693,22 @@
     // The map view: fitted to the reported fix (not the glided one, so the map stays still), and glided to a new fit (a diversion).
     // Another flight starts again without a glide.
     var vs = gt.viewState && gt.viewState.ident === ident ? gt.viewState.state : null;
-    var target = S.fitOf(v, vs && vs.target, pic);
+    var target = S.fitOf(v, vs && vs.target, map);
     var vr = F.viewGlide(vs, target, gt.now, reducedMotion());
-    gt.out = { state: r.state, base: { v: v, ident: ident, pic: pic }, gliding: r.gliding || vr.gliding, viewState: { ident: ident, state: vr.state } };
+    gt.out = { state: r.state, base: { v: v, ident: ident, map: map }, gliding: r.gliding || vr.gliding, viewState: { ident: ident, state: vr.state } };
     return Object.assign({}, view, { mapView: vr.view });
   };
-  S.globeSvg = function (v, pic) {
-    var proj = S.globeProjection(v, pic);
+  S.globeSvg = function (v, map) {
+    map = map || GLOBE_MAP;
+    var proj = map.projection(v);
     if (!proj) return '';
-    var mid = GLOBE_SIZE / 2, path = globe.data.d3.geoPath(proj), layersHtml = S.globeLayers(v, proj);
+    var path = globe.data.d3.geoPath(proj), layersHtml = S.globeLayers(v, proj, map);
     // Under GLOBE_FINE_KM wide the 50 m files draw, as soon as they are there; until then the 110 m ones.
     var fine = v.mapView && v.mapView.widthKm < GLOBE_FINE_KM;
     if (fine && !globe.fine && !globe.fineFailed) globe.fineWanted = true;
     var land = fine && globe.fine ? globe.fine.land : globe.data.land, borders = fine && globe.fine ? globe.fine.borders : globe.data.borders;
-    return '<svg class="cs-gl-svg' + (pic ? ' cs-gl-flat' : '') + '" viewBox="0 0 ' + esc(pic ? pic.width : GLOBE_SIZE) + ' ' + esc(pic ? pic.height : GLOBE_SIZE) + '" preserveAspectRatio="xMidYMid meet" ' + (pic ? 'aria-hidden="true"' : 'role="img" aria-label="' + esc(T('Globus mit dem Flug')) + '"') + '>'
-      + (pic ? '<rect class="cs-gl-sea" width="' + esc(pic.width) + '" height="' + esc(pic.height) + '"/>' : '<circle class="cs-gl-sea" cx="' + esc(mid) + '" cy="' + esc(mid) + '" r="' + esc(mid) + '"/>')
-      + '<path class="cs-gl-land" d="' + esc(path(land) || '') + '"/>'
-      + (borders ? '<path class="cs-gl-border" fill="none" d="' + esc(path(borders) || '') + '"/>' : '') + layersHtml + '</svg>';
+    return map.svg('<path class="cs-gl-land" d="' + esc(path(land) || '') + '"/>'
+      + (borders ? '<path class="cs-gl-border" fill="none" d="' + esc(path(borders) || '') + '"/>' : '') + layersHtml);
   };
   // A soft wash in the colour of the playing cover over the screensavers that have a coloured ground (Studio switch).
   var TINT_KINDS = ['wort', 'wetter', 'linie', 'woche', 'energie', 'ruhe', 'kalender'];
@@ -1804,11 +1839,11 @@
       glide.raf = window.requestAnimationFrame(function () {
         glide.raf = 0;
         if (Date.now() - drawnAt < GLOBE_FRAME_MS) { nextFrame(); return; }
-        var box = !gone && host.isConnected !== false && glide.base && host.querySelector ? host.querySelector('.cs-fl-globe') : null;
-        if (!box) { glide.state = glide.viewState = null; return; }
-        var gt = { state: glide.state, viewState: glide.viewState, now: Date.now() }, view = S.globeStep(gt, glide.base.v, glide.base.ident, glide.base.pic);
+        var liveEl = !gone && host.isConnected !== false && glide.base && host.querySelector ? host.querySelector('.cs-fl-globe') : null;
+        if (!liveEl) { glide.state = glide.viewState = null; return; }
+        var gt = { state: glide.state, viewState: glide.viewState, now: Date.now() }, view = S.globeStep(gt, glide.base.v, glide.base.ident, glide.base.map);
         glide.state = gt.out.state; glide.viewState = gt.out.viewState;
-        box.innerHTML = S.globeSvg(view, glide.base.pic); // only the globe's picture; the page around it stays
+        liveEl.innerHTML = S.globeSvg(view, glide.base.map); // only the globe's picture; the page around it stays
         drawnAt = gt.now;
         last = ''; // the picture is no longer the last html: the next redraw writes it whole (only a drawn frame changes the page)
         askFine();
@@ -1874,12 +1909,22 @@
     timer = setInterval(update, o.every || 20000);
     // Data that arrives later (forecast, calendar) repaints at once.
     listeners.push(update);
+    // A turn of the screen or a resized window: the flat map's box follows the new shape at once (update reads the host's size), not at the
+    // next timer. A resize comes in bursts; the redraw waits until it is quiet.
+    var resizeTimer = 0, onResize = function () {
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function () { resizeTimer = 0; update(); }, 150);
+    };
+    var hasEvents = typeof window.addEventListener === 'function' && typeof window.removeEventListener === 'function';
+    if (hasEvents) window.addEventListener('resize', onResize);
     api.update = update;
     // Once only: a second call must not take another mount's listener (indexOf -1 would splice the last one).
     api.destroy = function () {
       if (gone) return;
       gone = true;
       clearInterval(timer);
+      if (resizeTimer) clearTimeout(resizeTimer);
+      if (hasEvents) window.removeEventListener('resize', onResize);
       stopFrames();
       var i = listeners.indexOf(update);
       if (i > -1) listeners.splice(i, 1);
