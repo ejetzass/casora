@@ -598,7 +598,7 @@
         }
         let F = window._casoraFlights;
         if (!F && typeof window.casoraImportScript === "function") {
-          try { await window.casoraImportScript("local/49-flights.js"); } catch (e) { /* the check is skipped below */ }
+          try { await window.casoraImportScript("local/49-flights.js"); } catch (e) { /* offline or missing module: the check is skipped below */ }
           F = window._casoraFlights;
         }
         // Without the flights module the source cannot be judged, so Save skips only this check; the

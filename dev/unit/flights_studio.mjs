@@ -171,7 +171,11 @@ const selectionError = 'Select a tracked-flights source · Settings → Tapping 
   window.casoraImportScript = importScript;
   window._casoraFlights = flights;
   assert.equal(result, true, 'without the flights module and an importer, Save skips the tracked-flights check');
-  assert.equal(writes.length, 3);
+  assert.deepEqual(writes, [
+    { type: 'casora/settings/get' },
+    { type: 'casora/settings/set', settings: { test_flag: true } },
+    { type: 'dashboard/save' },
+  ]);
 }
 {
   const { self, writes } = saved('', one);
