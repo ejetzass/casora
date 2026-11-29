@@ -873,7 +873,7 @@
     + '.cs-sv .cs-gl-svg{width:100%;height:100%;display:block;border-radius:50%;overflow:hidden;pointer-events:none;touch-action:none;}'
     + '.cs-sv .cs-gl-sea{fill:#24211E;}'
     + '.cs-sv .cs-gl-land{fill:#4A443C;stroke:rgba(25,22,19,.7);stroke-width:1.2;stroke-linejoin:round;}'
-    + '.cs-sv .cs-gl-border{stroke:rgba(25,22,19,.7);stroke-opacity:.25;stroke-width:.75;stroke-linejoin:round;}'
+    + '.cs-sv .cs-gl-border{stroke:#7A7166;stroke-width:1.2px;vector-effect:non-scaling-stroke;stroke-linejoin:round;}'
     + '.cs-sv .cs-gl-unrep{stroke:rgba(246,239,230,.45);stroke-width:' + u(4) + ';}'
     + '.cs-sv .cs-gl-route{stroke:rgba(246,239,230,.72);}'
     + '.cs-sv .cs-gl-trail{stroke:#F6EFE6;stroke-width:' + u(4) + ';}'
@@ -885,8 +885,10 @@
     + '.cs-sv .cs-fl-air{font-size:' + u(30) + ';font-weight:600;color:var(--ink2);margin-top:' + u(8) + ';}'
     // The text column's lines: the percent left and the total time right under the bar (the music saver's time row .cs-tt, kept on one line); time left; the arrival block.
     + '.cs-sv .cs-fl-meta .cs-tt{gap:' + u(24) + ';white-space:nowrap;}.cs-sv .cs-fl-tot{margin-left:auto;}'
-    + '.cs-sv .cs-fl-left{font-size:' + u(30) + ';font-weight:600;margin-top:' + u(28) + ';white-space:nowrap;}'
-    + '.cs-sv .cs-fl-arr{margin-top:' + u(36) + ';}'
+    + '.cs-sv .cs-fl-left{font-size:' + u(30) + ';font-weight:600;white-space:nowrap;}'
+    + '.cs-sv .cs-fl-arr{min-width:0;}'
+    // Time left and the arrival block side by side (landscape); the portrait rules put them under each other.
+    + '.cs-sv .cs-fl-pair{display:grid;grid-template-columns:auto minmax(0, 1fr);column-gap:' + u(40) + ';align-items:end;margin-top:' + u(28) + ';}'
     + '.cs-sv .cs-fl-arrval{font-size:' + u(30) + ';font-weight:600;}'
     + '.cs-sv .cs-fl-arrsub{font-size:' + u(22) + ';font-weight:500;color:var(--ink2);}'
     + '.cs-sv .cs-ke em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}'
@@ -946,7 +948,21 @@
     + '.cs-sv .cs-k2 .cs-kd > b{margin-left:0;justify-self:start;}.cs-sv .cs-k2 .cs-kn{display:block;grid-column:1;grid-row:2;padding-left:' + u(6) + ';}'
     + '.cs-sv .cs-k2 .cs-kl{grid-column:2;grid-row:1 / span 2;flex-direction:column;flex-wrap:nowrap;gap:' + u(3) + ';padding-top:' + u(4) + ';}'
     + '.cs-sv .cs-k2 .cs-ke2{display:flex;gap:' + u(8) + ';}.cs-sv .cs-k2 .cs-ke em{display:block;}.cs-sv .cs-k2 .cs-ke2 small{order:1;flex:none;}.cs-sv .cs-k2 .cs-ke2 em{order:2;}'
-    + '.cs-sv .cs-k2 .cs-kmore{padding-left:' + u(18) + ';}}';
+    + '.cs-sv .cs-k2 .cs-kmore{padding-left:' + u(18) + ';}}'
+    // Flights: the map and the text column per screen shape (#588; sizes picked by the owner on the prototype). Units of 820 = the shorter side.
+    // Landscape: the text column sits between the clock and the bottom margin, centred; the arrival block beside time left.
+    + '@container (aspect-ratio >= 1){.cs-sv.cs-flights .cs-fl-meta{top:' + u(200) + ';bottom:' + u(40) + ';transform:none;display:flex;flex-direction:column;justify-content:center;}'
+    + '.cs-sv.cs-flights .cs-fl-meta h3{font-size:' + u(36) + ';}}'
+    // Wide (16:10 and wider): the map is 615 units (75% of the height), the column keeps the rest.
+    + '@container (aspect-ratio >= 1.45){.cs-sv.cs-flights .cs-fl-live{width:' + u(615) + ';height:' + u(615) + ';margin-top:-' + u(307.5) + ';}.cs-sv.cs-flights .cs-fl-meta{left:' + u(M + 8 + 615 + 64) + ';}}'
+    // Portrait (phone, portrait tablet): clock on top, the map under it, the text under the map; a portrait tablet has two text columns
+    // (A on the left, B on the right), a phone one. Time left and the arrival block go back to one under the other.
+    + '@container (aspect-ratio < 1){.cs-sv.cs-flights .cs-fl-live{width:' + u(676) + ';height:' + u(676) + ';margin-left:-' + u(338) + ';}'
+    + '.cs-sv.cs-flights .cs-fl-meta{left:' + u(M + 8) + ';right:' + u(M + 8) + ';top:' + u(230 + 676 + 56) + ';bottom:auto;transform:none;display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));column-gap:' + u(48) + ';align-items:start;}'
+    + '.cs-sv.cs-flights .cs-fl-meta h3{font-size:' + u(32) + ';}'
+    + '.cs-sv .cs-fl-pair{display:block;margin-top:0;}.cs-sv .cs-fl-pair .cs-fl-left{margin-top:' + u(28) + ';}.cs-sv .cs-fl-pair .cs-fl-arr{margin-top:' + u(36) + ';}}'
+    + '@container (aspect-ratio < 0.58){.cs-sv.cs-flights .cs-fl-live{width:' + u(697) + ';height:' + u(697) + ';margin-left:-' + u(348.5) + ';}'
+    + '.cs-sv.cs-flights .cs-fl-meta{top:' + u(230 + 697 + 56) + ';display:block;}}';
 
   var clock = function (ctx) {
     return '<div class="cs-clock"><div class="cs-time">' + esc(timeText(ctx.now)) + '</div><div class="cs-date">' + esc(dateText(ctx.now)) + '</div></div>';
@@ -1402,13 +1418,17 @@
     if (!sides.some(Boolean)) sides = [];
     else sides = sides.map(function (x) { return x || '\u2014'; });
     var details = F ? F.details(f) : {}, airline = dots([details.airline, details.model]);
-    return '<div class="cs-meta cs-fl-meta">' + (sides.length ? '<div class="cs-cap cs-fl-route" data-no-i18n>' + sides.join(' → ') + '</div>' : '')
+    // Two groups, so the screen's shape can lay them out: A (who and where) and B (progress, time left, arrival; time left and the arrival
+    // block share a row for a landscape screen).
+    return '<div class="cs-meta cs-fl-meta"><div class="cs-fl-a">' + (sides.length ? '<div class="cs-cap cs-fl-route" data-no-i18n>' + sides.join(' → ') + '</div>' : '')
       + '<h2 data-no-i18n>' + esc(r.label) + '</h2>' + (airline ? '<div class="cs-fl-air" data-no-i18n>' + esc(airline) + '</div>' : '')
       + (stat ? '<h3 data-no-i18n>' + esc(stat) + '</h3>' : '')
+      + '</div><div class="cs-fl-b">'
       + (hasPct ? '<span aria-hidden="true">' + barHtml + '</span>' : '')
       + (hasPct || total ? '<div class="cs-tt">' + (hasPct ? '<span>' + esc(F.progressText(pct)) + '</span>' : '') + (total ? '<span class="cs-fl-tot">' + esc(total) + '</span>' : '') + '</div>' : '')
-      + (rem != null ? '<div class="cs-fl-left">' + esc(F.hmLabel('Restzeit', rem)) + '</div>' : '')
-      + (eta ? S.arrivalHtml(eta) : '') + '</div>';
+      + (rem != null || eta ? '<div class="cs-fl-pair">' + (rem != null ? '<div class="cs-fl-left">' + esc(F.hmLabel('Restzeit', rem)) + '</div>' : '')
+        + (eta ? S.arrivalHtml(eta) : '') + '</div>' : '')
+      + '</div></div>';
   };
   DRAW.flights = function (ctx) {
     var F = FL(), rows = ctx.flights || [], n = rows.length, t = ctx.turn || 0;

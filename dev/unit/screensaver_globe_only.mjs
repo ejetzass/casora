@@ -42,7 +42,7 @@ for (const v of [undefined, '', 'globe', 'flat', 'junk']) {
   assert.match(R.S.CSS.match(/\.cs-sv \.cs-gl-svg\{[^}]*\}/)[0], /overflow:hidden/);
 }
 
-// Soft borders: the inner borders of countries-110m.json, between the land and the flight, thin and faint.
+// Borders: the inner borders of countries-110m.json, between the land and the flight, a lighter line ("Clearer"), 1.2 px at every map size.
 {
   const R = await show();
   const html = R.host.innerHTML;
@@ -52,8 +52,10 @@ for (const v of [undefined, '', 'globe', 'flat', 'junk']) {
   const d = html.match(/<path class="cs-gl-border" fill="none" d="([^"]+)"/);
   assert.ok(d && d[1].length > 200, 'borders are drawn');
   const rule = R.S.CSS.match(/\.cs-sv \.cs-gl-border\{[^}]*\}/)[0];
-  assert.match(rule, /stroke:rgba\(25,\s*22,\s*19,\s*\.7\)/, 'the land line colour');
-  assert.match(rule, /stroke-opacity:\.25/); assert.match(rule, /stroke-width:\.75/);
+  assert.match(rule, /stroke:#7A7166/, 'the lighter border colour');
+  assert.ok(!/stroke-opacity/.test(rule), 'no fade');
+  assert.match(rule, /stroke-width:1\.2px/, 'the line is 1.2 px');
+  assert.match(rule, /vector-effect:non-scaling-stroke/, 'at every map size: the width does not scale with the disc');
   // The file is the world-atlas countries topology, listed in the folder's licence.
   const topo = JSON.parse(read(ASSETS + 'countries-110m.json'));
   assert.equal(topo.type, 'Topology'); assert.ok(topo.objects.countries, 'objects.countries');
@@ -91,9 +93,12 @@ for (const v of [undefined, '', 'globe', 'flat', 'junk']) {
   assert.match(html, /<div class="cs-corner"><div class="cs-time">[^<]+<\/div><div class="cs-date">[^<]+<\/div><\/div>/, 'clock and date in the corner');
   assert.ok(!/sv-head/.test(html), 'no head');
   // One rule places both boxes (and the narrow-box rules after it): a change to the box touches one place.
+  // The flights map is bigger than the cover (the shape rules for it are .cs-flights .cs-fl-live, below the shared ones).
   const rules = css.match(/[^{}]*\.cs-fl-live[^{}]*\{[^}]*\}/g) || [];
-  assert.ok(rules.length >= 3 && rules.every((r) => /\.cs-sv \.cs-cover, \.cs-sv \.cs-fl-live\{/.test(r)), 'every .cs-fl-live rule is in a list with .cs-cover: ' + rules.map((r) => r.slice(-60)));
-  const base = rules[0];
+  const shared = rules.filter((r) => /^\.cs-sv \.cs-cover, \.cs-sv \.cs-fl-live\{/.test(r));
+  assert.ok(shared.length >= 3, 'the shared box rules (with .cs-cover) are there');
+  assert.ok(rules.every((r) => /^\.cs-sv \.cs-cover, \.cs-sv \.cs-fl-live\{|^\.cs-sv\.cs-flights \.cs-fl-live\{|^\.cs-sv \.cs-fl-globe\{/.test(r)), 'every other .cs-fl-live rule is a flights rule: ' + rules.map((r) => r.slice(0, 60)));
+  const base = shared[0];
   for (const prop of ['position', 'left', 'top', 'width', 'height', 'margin-top']) assert.ok(new RegExp('[{;]' + prop + ':').test(base), 'the shared box rule has ' + prop);
   assert.match(html, /<div class="cs-fl-live cs-fl-globe"><svg/, 'the globe box');
 }
