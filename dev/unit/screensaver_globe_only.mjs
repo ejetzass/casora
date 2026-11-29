@@ -1,4 +1,4 @@
-// The Flights screensaver always draws the globe (no HA map, no flat picture): any saved casora_flights_map value, zoom 1.25
+// The Flights screensaver draws the globe for every saved casora_flights_map value but "flat" (no HA map): zoom 1.25
 // clipped to the disc, soft inner country borders from countries-110m.json, and the music saver's layout with its text column
 // (route caption, flight number, altitude and speed, progress bar with percent and total time, time left, arrival).
 //   node dev/unit/screensaver_globe_only.mjs
@@ -17,8 +17,8 @@ const show = async (o = {}) => {
 };
 const plain = (h) => h.replace(/<[^>]+>/g, '\n').replace(/\n+/g, '\n');
 
-// Every saved value of the old setting draws the globe, and no HA map element is ever in the page.
-for (const v of [undefined, '', 'globe', 'flat', 'junk']) {
+// Every saved value but flat draws the globe, and no HA map element is ever in the page.
+for (const v of [undefined, '', 'globe', 'junk']) {
   const R = await show({ vars: v === undefined ? {} : { casora_flights_map: v } });
   assert.match(R.host.innerHTML, /<svg class="cs-gl-svg"/, 'saved value ' + JSON.stringify(v) + ': the globe');
   assert.ok(!/casora-flight-map|cs-fl-svg|cs-fl-pic/.test(R.host.innerHTML), 'no HA map, no flat picture');
@@ -97,7 +97,7 @@ for (const v of [undefined, '', 'globe', 'flat', 'junk']) {
   const rules = css.match(/[^{}]*\.cs-fl-live[^{}]*\{[^}]*\}/g) || [];
   const shared = rules.filter((r) => /^\.cs-sv \.cs-cover, \.cs-sv \.cs-fl-live\{/.test(r));
   assert.ok(shared.length >= 3, 'the shared box rules (with .cs-cover) are there');
-  assert.ok(rules.every((r) => /^\.cs-sv \.cs-cover, \.cs-sv \.cs-fl-live\{|^\.cs-sv\.cs-flights \.cs-fl-live\{|^\.cs-sv \.cs-fl-globe\{/.test(r)), 'every other .cs-fl-live rule is a flights rule: ' + rules.map((r) => r.slice(0, 60)));
+  assert.ok(rules.every((r) => /^\.cs-sv \.cs-cover, \.cs-sv \.cs-fl-live\{|^\.cs-sv\.cs-flights \.cs-fl-live\{|^\.cs-sv\.cs-flights \.cs-flat \.cs-fl-live\{|^\.cs-sv \.cs-fl-globe\{/.test(r)), 'every other .cs-fl-live rule is a flights rule: ' + rules.map((r) => r.slice(0, 60)));
   const base = shared[0];
   for (const prop of ['position', 'left', 'top', 'width', 'height', 'margin-top']) assert.ok(new RegExp('[{;]' + prop + ':').test(base), 'the shared box rule has ' + prop);
   assert.match(html, /<div class="cs-fl-live cs-fl-globe"><svg/, 'the globe box');
@@ -146,13 +146,4 @@ for (const v of [undefined, '', 'globe', 'flat', 'junk']) {
   assert.match(col, /<span class="cs-fl-tot">Totaal\u00a05:23\u00a0u\.?<\/span>/, 'nl: Totaal with a capital: ' + col.match(/cs-fl-tot[^/]*/));
 }
 
-// The Studio setting stays in the code but is hidden.
-{
-  const { loadPanel } = await import('./lib/testhaus.mjs');
-  const { I } = await loadPanel();
-  const field = I.SECTIONS.find((s) => s.label === 'General').fields.find((f) => f.key === 'casora_flights_map');
-  assert.ok(field, 'the field stays for the flat map option');
-  assert.equal(field.when({ casora_screensaver: '5' }, { entities: {}, states: {}, devices: {} }), false, 'never shown');
-  assert.equal(field.when({ casora_screensaver: '5' }, { entities: { 'sensor.a': { entity_id: 'sensor.a', platform: 'flightradar24', device_id: 'd1', translation_key: 'additional_tracked' } }, states: { 'sensor.a': { entity_id: 'sensor.a', state: '0', attributes: { flights: [] } } }, devices: {} }), false, 'not even with FlightRadar24');
-}
 console.log('screensaver_globe_only: ok');

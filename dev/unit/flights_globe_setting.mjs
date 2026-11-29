@@ -1,5 +1,5 @@
-// The Studio setting „Flights map: Flat / Globe“ stays in the code, hidden until the flat map option comes back: a
-// Dashboard-scope select in the Screensaver block right under the kind, stored empty by default, worded in all nine languages.
+// The Studio setting „Flights map: Globe / Flat“: a Dashboard-scope select in the Screensaver block right under the kind, stored
+// empty by default (= Globe), shown where the Flights screensaver can come up, worded in all nine languages.
 //   node dev/unit/flights_globe_setting.mjs
 // @deckt: custom_components/casora/panel/casora-panel.js#SECTIONS,casora_flights_map
 import fs from 'node:fs';
@@ -13,9 +13,14 @@ const field = fields.find((f) => f.key === 'casora_flights_map');
 assert.ok(field, 'the setting is a field of the dashboard settings');
 assert.equal(field.scope, 'dashboard', 'Dashboard scope: every room carries it');
 assert.equal(field.type, 'select');
-assert.deepEqual(field.options, ['', 'globe'], 'Flat is the empty (stored empty) default, Globe the other choice');
+assert.deepEqual(field.options, ['', 'flat'], 'Globe is the empty (stored empty) default, Flat the other choice');
 assert.equal(field.label, 'Flights map');
-assert.deepEqual({ ...field.optionLabels }, { '': 'Flat', globe: 'Globe' });
+assert.deepEqual({ ...field.optionLabels }, { '': 'Globe', flat: 'Flat' });
+// A stored globe stays Globe: the choices then are that value (labelled Globe) and Flat, never two Globe rows.
+assert.deepEqual(field.live({}, '').options, ['', 'flat'], 'nothing stored: Globe (empty) and Flat');
+assert.deepEqual(field.live({}, 'flat').options, ['', 'flat'], 'flat stored');
+assert.deepEqual(field.live({}, 'globe').options, ['globe', 'flat'], 'globe stored: it stays selectable as Globe');
+assert.equal(field.live({}, 'globe').labels.globe, 'Globe');
 
 // Right under the kind in the Screensaver block.
 const win = {};
@@ -25,11 +30,17 @@ const saver = win.casoraSettingsMap.tiles.flatMap((t) => t.blocks).find((b) => b
 const at = saver.keys.indexOf('casora_screensaver_kind');
 assert.equal(saver.keys[at + 1], 'casora_flights_map', 'the setting follows the kind in the Screensaver block');
 
-// Hidden: the screensaver always draws the globe, so the setting never shows (its texts stay for the flat map option).
+// Shown where the Flights screensaver can come up: the screensaver is on and FlightRadar24 is present (not only for the kind
+// Flights: „one after the other“ shows it too).
 const fr = { entities: { 'sensor.a': { entity_id: 'sensor.a', platform: 'flightradar24', device_id: 'd1', translation_key: 'additional_tracked' } },
   states: { 'sensor.a': { entity_id: 'sensor.a', state: '0', attributes: { flights: [] } } }, devices: {} };
-assert.equal(field.when({ casora_screensaver: '5' }, fr), false, 'screensaver on, FlightRadar24 there: still hidden');
-assert.equal(field.when({ casora_screensaver: '5', casora_screensaver_kind: 'flights' }, fr), false, 'also for the kind Flights');
+const none = { entities: {}, states: {}, devices: {} };
+new Function(read('custom_components/casora/scripts/local/49-flights.js'))();
+assert.equal(field.when({ casora_screensaver: '5' }, fr), true, 'screensaver on, FlightRadar24 there');
+assert.equal(field.when({ casora_screensaver: '5', casora_screensaver_kind: '' }, fr), true, 'also with „one after the other“');
+assert.equal(field.when({ casora_screensaver: '' }, fr), false, 'screensaver off');
+assert.equal(field.when({}, fr), false, 'screensaver not set');
+assert.equal(field.when({ casora_screensaver: '5' }, none), false, 'no FlightRadar24');
 
 // The ticket's texts, word for word.
 const T = {
