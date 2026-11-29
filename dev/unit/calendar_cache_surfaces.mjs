@@ -84,6 +84,7 @@ async function surfaces(st, apiEvents, filter, { cache = true } = {}) {
   loadCalendars(w);
   const c = vm.createContext({ window: w, document: { querySelector: () => ({ hass: h, shadowRoot: { querySelectorAll: () => [] } }) },
     Date: ClockDate, setTimeout: () => 0, console });
+  loadDayWordIn(c);
   vm.runInContext(read('06a-kalender-filter.js'), c);
   if (cache) vm.runInContext(read('06-kalender.js'), c);   // without it there is no window._casoraCalendar
   vm.runInContext(finder.slice(finder.indexOf('// casora-home-next:start'), finder.indexOf('// casora-home-next:end')), c);
