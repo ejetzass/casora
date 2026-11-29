@@ -113,6 +113,14 @@ for (const v of [undefined, '', 'globe', 'junk']) {
   assert.ok(mv.widthKm >= 459.5, 'a short route: at least 460 km (' + mv.widthKm.toFixed(0) + ')');
 }
 
+// Over the date line the view's longitudes run on past 180 (SFO as 237.6): the fit still follows the route, not the whole world.
+{
+  const R = await show(LONG), S = R.S, flat = S.mapKind({ casora_flights_map: 'flat' }, 1.6);
+  const v = { origin: [-33.9, 151.2], destination: [37.6, 237.6], cur: [-30, 170], trail: [] };
+  const mv = S.fitOf(v, null, flat);
+  assert.ok(mv.widthKm > 8000 && mv.widthKm < 16000, 'a Pacific route fits its own width (' + mv.widthKm.toFixed(0) + ' km)');
+}
+
 // The page: the box and the column come from the screen's shape (variables on the scene, read by the stylesheet).
 {
   const R = await show(LONG, undefined, [1920, 1080]);

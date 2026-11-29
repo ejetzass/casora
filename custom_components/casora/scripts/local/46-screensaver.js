@@ -1670,7 +1670,10 @@
   var flatViewOf = function (v, previous, size) {
     var F = FL(), g = F.mapViewFor({ origin: v.origin, destination: v.destination, cur: v.cur, trail: v.trail, box: size, flat: true, previous: previous || null });
     if (!(v.origin && v.destination && F.distanceKm(v.origin, v.destination) >= 1)) return g;
-    var route = F.greatCircle(v.origin, v.destination).map(lonLat);
+    // The view's longitudes run on past 180 over the date line, which greatCircle takes for invalid, and its own run on past 180 too; d3's
+    // rotation wraps once only. So the ends go in, and the points come out, within -180..180.
+    var wrap = function (lon) { return ((lon + 540) % 360 + 360) % 360 - 180; };
+    var route = F.greatCircle([v.origin[0], wrap(v.origin[1])], [v.destination[0], wrap(v.destination[1])]).map(function (p) { return [wrap(p[1]), p[0]]; });
     return { kind: g.kind, center: g.center, widthKm: S.flatFit(g.center, route, size.width, size.height) };
   };
   // The view with its map view, for a picture without a glide (the Studio preview).
