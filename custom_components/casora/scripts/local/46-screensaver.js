@@ -888,7 +888,10 @@
     + '.cs-sv .cs-fl-left{font-size:' + u(30) + ';font-weight:600;white-space:nowrap;}'
     + '.cs-sv .cs-fl-arr{min-width:0;}'
     // Time left and the arrival block side by side (landscape); the portrait rules put them under each other.
-    + '.cs-sv .cs-fl-pair{display:grid;grid-template-columns:auto minmax(0, 1fr);column-gap:' + u(40) + ';align-items:end;margin-top:' + u(28) + ';}'
+    + '.cs-sv .cs-fl-pair{display:grid;grid-template-columns:fit-content(' + u(172) + ') minmax(0, 1fr);column-gap:' + u(28) + ';align-items:start;margin-top:' + u(28) + ';}'
+    // Beside the arrival block, time left is a caption over its value (as the arrival block), and the dated home line is a little smaller.
+    + '.cs-sv .cs-fl-pair .cs-fl-lbl{display:block;font-size:' + u(21) + ';font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink2);white-space:normal;}.cs-sv .cs-fl-pair .cs-fl-val{display:block;}'
+    + '.cs-sv .cs-fl-pair .cs-fl-arrsub{font-size:' + u(20) + ';}.cs-sv .cs-fl-pair .cs-fl-arr .cs-cap{font-size:' + u(20) + ';letter-spacing:.06em;}'
     + '.cs-sv .cs-fl-arrval{font-size:' + u(30) + ';font-weight:600;}'
     + '.cs-sv .cs-fl-arrsub{font-size:' + u(22) + ';font-weight:500;color:var(--ink2);}'
     + '.cs-sv .cs-ke em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}'
@@ -958,11 +961,11 @@
     // Portrait (phone, portrait tablet): clock on top, the map under it, the text under the map; a portrait tablet has two text columns
     // (A on the left, B on the right), a phone one. Time left and the arrival block go back to one under the other.
     + '@container (aspect-ratio < 1){.cs-sv.cs-flights .cs-fl-live{width:' + u(676) + ';height:' + u(676) + ';margin-left:-' + u(338) + ';}'
-    + '.cs-sv.cs-flights .cs-fl-meta{left:' + u(M + 8) + ';right:' + u(M + 8) + ';top:' + u(230 + 676 + 56) + ';bottom:auto;transform:none;display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));column-gap:' + u(48) + ';align-items:start;}'
+    + '.cs-sv.cs-flights .cs-fl-meta{left:' + u(M + 8) + ';right:' + u(M + 8) + ';top:' + u(230 + 676 + 40) + ';bottom:auto;transform:none;display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));column-gap:' + u(48) + ';align-items:start;}'
     + '.cs-sv.cs-flights .cs-fl-meta h3{font-size:' + u(32) + ';}'
-    + '.cs-sv .cs-fl-pair{display:block;margin-top:0;}.cs-sv .cs-fl-pair .cs-fl-left{margin-top:' + u(28) + ';}.cs-sv .cs-fl-pair .cs-fl-arr{margin-top:' + u(36) + ';}}'
+    + '.cs-sv .cs-fl-pair{display:block;margin-top:0;}.cs-sv .cs-fl-pair .cs-fl-left{margin-top:' + u(28) + ';}.cs-sv .cs-fl-pair .cs-fl-lbl, .cs-sv .cs-fl-pair .cs-fl-val{display:inline;font-size:inherit;font-weight:inherit;letter-spacing:normal;text-transform:none;color:inherit;}.cs-sv .cs-fl-pair .cs-fl-arrsub{font-size:' + u(22) + ';}.cs-sv .cs-fl-pair .cs-fl-arr .cs-cap{font-size:' + u(21) + ';letter-spacing:.09em;}.cs-sv .cs-fl-pair .cs-fl-arr{margin-top:' + u(36) + ';}}'
     + '@container (aspect-ratio < 0.58){.cs-sv.cs-flights .cs-fl-live{width:' + u(697) + ';height:' + u(697) + ';margin-left:-' + u(348.5) + ';}'
-    + '.cs-sv.cs-flights .cs-fl-meta{top:' + u(230 + 697 + 56) + ';display:block;}}';
+    + '.cs-sv.cs-flights .cs-fl-meta{top:' + u(230 + 697 + 40) + ';display:block;}}';
 
   var clock = function (ctx) {
     return '<div class="cs-clock"><div class="cs-time">' + esc(timeText(ctx.now)) + '</div><div class="cs-date">' + esc(dateText(ctx.now)) + '</div></div>';
@@ -1426,7 +1429,7 @@
       + '</div><div class="cs-fl-b">'
       + (hasPct ? '<span aria-hidden="true">' + barHtml + '</span>' : '')
       + (hasPct || total ? '<div class="cs-tt">' + (hasPct ? '<span>' + esc(F.progressText(pct)) + '</span>' : '') + (total ? '<span class="cs-fl-tot">' + esc(total) + '</span>' : '') + '</div>' : '')
-      + (rem != null || eta ? '<div class="cs-fl-pair">' + (rem != null ? '<div class="cs-fl-left">' + esc(F.hmLabel('Restzeit', rem)) + '</div>' : '')
+      + (rem != null || eta ? '<div class="cs-fl-pair">' + (rem != null && F.hmLabel('Restzeit', rem) ? '<div class="cs-fl-left"><span class="cs-fl-lbl">' + esc(T('Restzeit')) + '</span> <span class="cs-fl-val">' + esc(F.hm(rem)) + '</span></div>' : '')
         + (eta ? S.arrivalHtml(eta) : '') + '</div>' : '')
       + '</div></div>';
   };

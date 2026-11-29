@@ -113,7 +113,7 @@ for (const v of [undefined, '', 'globe', 'flat', 'junk']) {
   assert.match(col, /<h3[^>]*>35,000 ft · 450 kn<\/h3>/, 'altitude and ground speed in the saved units, joined so the dot cannot sit at a line edge');
   const row = col.match(/<div class="cs-tt">(.*?)<\/div>/)[1];
   assert.match(row, /^<span>\d+[  ]?%<\/span><span class="cs-fl-tot">Gesamt 5:23 Std\.<\/span>$/, 'percent left, total right: ' + row);
-  assert.match(col, /Restzeit 1:23 Std\./, 'time left');
+  assert.match(col.replace(/<[^>]+>/g, ''), /Restzeit[ \u00a0]1:23\u00a0Std\./, 'time left');
   assert.ok(!/Ungefährer Fortschritt/.test(html), 'the hand-built progress text is gone');
   assert.ok(!/ · | ·$|^· /m.test(plain(col)), 'no dot with a plain space beside it: ' + JSON.stringify(plain(col)));
   assert.ok(!/cs-fl-pct/.test(R.S.CSS + html), 'the music saver\'s time row (cs-tt) is reused: flex, space-between');
