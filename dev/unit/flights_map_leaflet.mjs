@@ -3,7 +3,7 @@
 // the aircraft with its direction, the trail and the airports, and fits the view once per flight. Without tiles in time it
 // hides, as the MapLibre path does. Controlled clock; fake Leaflet map with a plain projection; no browser.
 //   node dev/unit/flights_map_leaflet.mjs
-// @deckt: custom_components/casora/scripts/local/49-flights.js#defineMap,_build,_poll,_pollLeaflet,_syncLeaflet,_drawLeaflet
+// @deckt: custom_components/casora/scripts/local/49-flights.js#defineMap,_build,_poll,_pollLeaflet,_syncLeaflet,_drawLeaflet custom_components/casora/scripts/local/12-tanken.js#leafOf,mlOf
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -94,12 +94,12 @@ const fakeLf = () => {
 };
 // The real lookup from 12-tanken.js (one line), so the tests run the code that finds the Leaflet map.
 const TANKEN = read('custom_components/casora/scripts/local/12-tanken.js');
-const LF_LINE = TANKEN.match(/^\s*(var lfOf = function \(m\) \{.*\});\s*$/m);
-const lfOf = LF_LINE ? vm.runInNewContext(LF_LINE[1] + '; lfOf', {}) : null;
+const LF_LINE = TANKEN.match(/^\s*(var leafOf = function \(m\) \{.*\});\s*$/m);
+const leafOf = LF_LINE ? vm.runInNewContext(LF_LINE[1] + '; leafOf', {}) : null;
 // Mounts a flight map element on a Leaflet map (the MapLibre handle reports nothing, as for a Leaflet ha-map).
 // The Leaflet map sits where HA keeps it: ha-map._engine.leafletMap. shape 'direct' puts it on ha-map itself (older HA).
 const mount = async (lf, hs, key = 'w1', ml = null, shape = 'engine') => {
-  ctx._casoraHaMap = { ok: () => true, defined: () => Promise.resolve(true), ml: () => ml, lf: (el) => lfOf(el) };
+  ctx._casoraHaMap = { ok: () => true, defined: () => Promise.resolve(true), ml: () => ml, lf: (el) => leafOf(el) };
   ctx.document.querySelector = () => ({ hass: hs });
   const host = fakeEl();
   if (shape === 'direct') host.leafletMap = lf; else host._engine = { leafletMap: lf };
@@ -307,19 +307,29 @@ await withClock(T0, async (setNow) => {
 // The shared helper hands out the Leaflet map as its own handle; ml() stays MapLibre-only (source check: 12-tanken.js runs in its own file).
 {
   const tanken = read('custom_components/casora/scripts/local/12-tanken.js');
-  assert.ok(LF_LINE, 'lfOf is one line in 12-tanken.js');
-  assert.match(tanken, /window\._casoraHaMap = \{ ok: mapOk, defined: haMapDefined, ml: mlOf, lf: lfOf \}/, 'the helper exposes lf and keeps ml');
+  assert.ok(LF_LINE, 'leafOf is one line in 12-tanken.js');
+  assert.match(tanken, /window\._casoraHaMap = \{ ok: mapOk, defined: haMapDefined, ml: mlOf, lf: leafOf \}/, 'the helper exposes lf and keeps ml');
 }
 
-// lfOf: the Leaflet map of ha-map (real HA 2026.11: ha-map._engine.leafletMap), never a MapLibre map.
+// leafOf (exposed as H.lf): the Leaflet map of ha-map (real HA 2026.11: ha-map._engine.leafletMap), never a MapLibre map.
 {
   const lf = fakeLf();
-  assert.equal(lfOf({ _engine: { leafletMap: lf } }), lf, 'the engine shape gives the Leaflet map');
-  assert.equal(lfOf({ leafletMap: lf }), lf, 'the older direct property still gives the Leaflet map');
-  assert.equal(lfOf({ _engine: { _map: { project() {} } } }), null, 'a MapLibre engine is not a Leaflet map');
-  assert.equal(lfOf({ _engine: { leafletMap: {} } }), null, 'an engine map without getSize is not a Leaflet map');
-  assert.equal(lfOf({ _engine: {} }), null, 'an engine without a Leaflet map gives nothing');
-  assert.equal(lfOf(null), null, 'no ha-map gives nothing');
+  assert.equal(leafOf({ _engine: { leafletMap: lf } }), lf, 'the engine shape gives the Leaflet map');
+  assert.equal(leafOf({ leafletMap: lf }), lf, 'the older direct property still gives the Leaflet map');
+  assert.equal(leafOf({ _engine: { _map: { project() {} } } }), null, 'a MapLibre engine is not a Leaflet map');
+  assert.equal(leafOf({ _engine: { leafletMap: {} } }), null, 'an engine map without getSize is not a Leaflet map');
+  assert.equal(leafOf({ _engine: {} }), null, 'an engine without a Leaflet map gives nothing');
+  assert.equal(leafOf(null), null, 'no ha-map gives nothing');
+}
+// mlOf (12-tanken.js) uses the same Leaflet lookup: a real MapLibre map is not hidden by a placeholder object next to it.
+{
+  const MLOF_LINE = TANKEN.match(/^\s*(var mlOf = function \(m\) \{.*\});\s*$/m);
+  assert.ok(MLOF_LINE && LF_LINE, 'mlOf and the Leaflet lookup are one line each in 12-tanken.js');
+  const { mlOf } = vm.runInNewContext(LF_LINE[1] + '; ' + MLOF_LINE[1] + '; ({ mlOf })', {});
+  const map = { project() {} };
+  assert.equal(mlOf({ _engine: { _map: map, leafletMap: {} } }), map, 'a placeholder engine.leafletMap does not hide the MapLibre map');
+  assert.equal(mlOf({ _engine: { _map: map } }), map, 'a MapLibre engine gives its map');
+  assert.equal(mlOf({ _engine: { _map: map, leafletMap: fakeLf() } }), null, 'a real Leaflet map in the engine: no MapLibre map');
 }
 // The older direct property, through the whole popup.
 await withClock(T0, async (setNow) => {
