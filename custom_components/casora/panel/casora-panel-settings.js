@@ -598,20 +598,19 @@
         }
         let F = window._casoraFlights;
         if (!F && typeof window.casoraImportScript === "function") {
-          try { await window.casoraImportScript("local/49-flights.js"); } catch (e) { /* the source cannot be checked */ }
+          try { await window.casoraImportScript("local/49-flights.js"); } catch (e) { /* the check is skipped below */ }
           F = window._casoraFlights;
         }
-        if (!F) {
-          cs.err = t("The settings could not be read. Reload the page, then try again.");
-          this._csRepaint();
-          return false;
-        }
-        const pin = F.firstValue(rooms.map((r) => r.variables || {}));
-        if (F.resolve(this._hass, pin).state === "choose") {
-          cs.err = t("Select a tracked-flights source") + " · "
-            + [t("Settings"), t("Tapping & tablet"), t("Tracked flights")].join(" → ");
-          this._csRepaint();
-          return false;
+        // Without the flights module the source cannot be judged, so Save skips only this check; the
+        // flight screens ask for the source themselves.
+        if (F) {
+          const pin = F.firstValue(rooms.map((r) => r.variables || {}));
+          if (F.resolve(this._hass, pin).state === "choose") {
+            cs.err = t("Select a tracked-flights source") + " · "
+              + [t("Settings"), t("Tapping & tablet"), t("Tracked flights")].join(" → ");
+            this._csRepaint();
+            return false;
+          }
         }
       }
       const price = cs.O && cs.O.price_kwh;

@@ -154,9 +154,24 @@ const selectionError = 'Select a tracked-flights source · Settings → Tapping 
   const result = await P._csSave.call(self);
   window.casoraImportScript = importScript;
   window._casoraFlights = flights;
-  assert.equal(result, false, 'a failed source-module load blocks Save');
-  assert.deepEqual(writes, []);
-  assert.equal(self._cs.err, 'The settings could not be read. Reload the page, then try again.');
+  assert.equal(result, true, 'a failed source-module load skips the tracked-flights check');
+  assert.deepEqual(writes, [
+    { type: 'casora/settings/get' },
+    { type: 'casora/settings/set', settings: { test_flag: true } },
+    { type: 'dashboard/save' },
+  ]);
+}
+{
+  const { self, writes } = saved('');
+  const flights = window._casoraFlights;
+  const importScript = window.casoraImportScript;
+  delete window._casoraFlights;
+  delete window.casoraImportScript;
+  const result = await P._csSave.call(self);
+  window.casoraImportScript = importScript;
+  window._casoraFlights = flights;
+  assert.equal(result, true, 'without the flights module and an importer, Save skips the tracked-flights check');
+  assert.equal(writes.length, 3);
 }
 {
   const { self, writes } = saved('', one);
