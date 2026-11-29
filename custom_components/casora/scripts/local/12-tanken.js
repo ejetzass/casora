@@ -505,8 +505,9 @@
   // HA 2026.10: ha-map zeichnet direkt mit MapLibre (kein Leaflet mehr, m._engine._map). Gleiche Schnittstelle
   // wie Leaflet für syncMap; MapLibre zählt Zoom in 512er-Kacheln (eine Stufe weniger als Leaflet).
   // #253: without WebGL2 HA 2026.10+ falls back to Leaflet inside the same engine (m._engine.leafletMap); before 2026.10
-  // Leaflet sat on m.leafletMap. Both places, or the map stayed empty and gave up for the dot map.
-  var leafOf = function (m) { return (m && (m.leafletMap || (m._engine && m._engine.leafletMap))) || null; };
+  // Leaflet sat on m.leafletMap. Both places, or the map stayed empty and gave up for the dot map. The one Leaflet lookup, shared by lmOf, mlOf,
+  // the ready poll and the flight map (H.lf): the engine's map counts only with a getSize (a placeholder object does not); never a MapLibre map.
+  var leafOf = function (m) { if (!m) return null; if (m.leafletMap) return m.leafletMap; var e = m._engine && m._engine.leafletMap; return e && typeof e === 'object' && typeof e.getSize === 'function' ? e : null; };
   var mlOf = function (m) { return m && !leafOf(m) && m._engine && m._engine._map && m._engine._map.project ? m._engine._map : null; };
   var lmOf = function (m) {
     if (!m) return null;
@@ -521,11 +522,8 @@
       containerPointToLatLng: function (pt) { var q = ml.unproject(pt); return { lat: q.lat, lng: q.lng }; },
     };
   };
-  // Shared with the map tile (44-landkarte.js): whether HA's map service exists, loading ha-map, its MapLibre map.
-  // Leaflet ha-map (no WebGL2): its own Leaflet map. mlOf never returns it, and lfOf never returns a MapLibre map.
-  // HA 2026.11 keeps the Leaflet map on ha-map._engine; older HA had it directly on ha-map.
-  var lfOf = function (m) { if (!m) return null; if (m.leafletMap) return m.leafletMap; var e = m._engine && m._engine.leafletMap; return e && typeof e === 'object' && typeof e.getSize === 'function' ? e : null; };
-  window._casoraHaMap = { ok: mapOk, defined: haMapDefined, ml: mlOf, lf: lfOf };
+  // Shared with the map tile (44-landkarte.js) and the flight map: whether HA's map service exists, loading ha-map, its MapLibre or Leaflet map.
+  window._casoraHaMap = { ok: mapOk, defined: haMapDefined, ml: mlOf, lf: leafOf };
   var hmStyleMl = '.maplibregl-canvas{filter:var(--ct-filter,none)}.maplibregl-ctrl-top-left,.maplibregl-ctrl-top-right,.maplibregl-ctrl-scale{display:none!important}'
     + '.maplibregl-ctrl-attrib{font-size:9px!important;line-height:1.3!important;padding:1px 6px!important;border-radius:8px 0 0 0;background:var(--ct-att-bg)!important;color:var(--ct-att-fg)!important}'
     + '.maplibregl-ctrl-attrib a{color:inherit!important}.maplibregl-ctrl-attrib-button{display:none!important}';
