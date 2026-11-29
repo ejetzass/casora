@@ -42,6 +42,14 @@ for (const v of [undefined, '', 'globe', 'junk']) {
   assert.deepEqual(R.box.requests.filter((u) => !/casora_assets\/globe\//.test(u)), [], 'no request outside the globe files');
 }
 
+// The saved setting reaches the saver: S.vars reads casora_flights_map from the dashboard's variables (the tablet's saver has no other way).
+{
+  const R = page(globeFiles());
+  const cfg = { views: [{ path: 'home', cards: [{ variables: { casora_screensaver: '5', casora_flights_map: 'flat' } }] }] };
+  assert.equal(R.S.vars(cfg).casora_flights_map, 'flat', 'the saved flat reaches the saver');
+  assert.equal(R.S.vars({ views: [{ cards: [{ variables: {} }] }] }).casora_flights_map, undefined, 'nothing saved: nothing');
+}
+
 // Every airport shows (no horizon): a route round the world's far side has both its ends in the picture or drawn off it, never dropped as
 // "behind the horizon"; here the close ones: AMS-SIN in a 4:3 box still marks both.
 {
