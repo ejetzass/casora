@@ -355,8 +355,8 @@ def notify_of(cfg: dict) -> dict:
     return {}
 
 
-# The Flights settings the phone dashboard reads from its desktop twin: the source, the three units and the timezone switch.
-FLIGHT_KEYS = ("casora_flights_source", "casora_flights_altitude_unit", "casora_flights_speed_unit",
+# The Flights settings the phone dashboard reads from its desktop twin: the source, the map, the three units and the timezone switch.
+FLIGHT_KEYS = ("casora_flights_source", "casora_flights_map", "casora_flights_altitude_unit", "casora_flights_speed_unit",
                "casora_flights_vspeed_unit", "casora_flights_timezones")
 
 

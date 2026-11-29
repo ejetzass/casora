@@ -50,6 +50,9 @@ units = {"views": [{"cards": [{"variables": {"casora_flights_source": "sensor.a"
 assert pb.flights_of(units) == {"casora_flights_source": "sensor.a", "casora_flights_altitude_unit": "ft",
     "casora_flights_speed_unit": "kn", "casora_flights_vspeed_unit": "fpm", "casora_flights_timezones": "true"}, pb.flights_of(units)
 assert pb.flights_of({"views": [{"cards": [{"variables": {"casora_flights_timezones": False}}]}]}) == {"casora_flights_timezones": "false"}
+# The Flights map (globe / flat) goes to the phone too; empty stays out (the phone then draws the globe).
+assert pb.flights_of({"views": [{"cards": [{"variables": {"casora_flights_map": "flat"}}]}]}) == {"casora_flights_map": "flat"}
+assert pb.flights_of({"views": [{"cards": [{"variables": {"casora_flights_map": ""}}]}]}) == {}
 # Startseiten-Variablen haben Vorrang
 cfg2 = json.loads(json.dumps(cfg)); cfg2["views"][0]["cards"].insert(0, {"variables": {"scenes": ["scene.z"]}})
 assert pb.scenes_of(cfg2)["scenes"] == ["scene.z"]

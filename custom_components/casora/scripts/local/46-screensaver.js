@@ -569,7 +569,7 @@
   };
   // The flight settings of the open dashboard: the phone takes the ones it has no value for from its desktop twin
   // (49-flights.js F.setting). Only for the live dashboard; a Studio preview keeps the draft's own values.
-  var FLIGHT_KEYS = ['casora_flights_source', 'casora_flights_altitude_unit', 'casora_flights_speed_unit', 'casora_flights_vspeed_unit', 'casora_flights_timezones'];
+  var FLIGHT_KEYS = ['casora_flights_source', 'casora_flights_map', 'casora_flights_altitude_unit', 'casora_flights_speed_unit', 'casora_flights_vspeed_unit', 'casora_flights_timezones'];
   S.liveFlights = function (vars) {
     var F = FL();
     if (!F || !F.setting) return vars;
@@ -1993,7 +1993,7 @@
   S.vars = function (cfg) {
     var out = {}, keys = ['casora_screensaver', 'casora_screensaver_kind', 'casora_screensaver_calendar', 'casora_screensaver_photos', 'casora_screensaver_mix',
       'casora_screensaver_cameras', 'casora_screensaver_calendars', 'casora_screensaver_tint', 'casora_screensaver_wander', 'casora_screensaver_calendar_range', 'weather_entity', 'use_12h',
-      'casora_screensaver_wake', 'casora_screensaver_wake_screen', 'casora_flights_map'].concat(FLIGHT_KEYS);
+      'casora_screensaver_wake', 'casora_screensaver_wake_screen'].concat(FLIGHT_KEYS);
     ((cfg && cfg.views) || []).forEach(function (v) {
       var vars = ((((v.cards || [])[0]) || {}).variables) || {};
       keys.forEach(function (k) { if ((out[k] == null || out[k] === '' || (Array.isArray(out[k]) && !out[k].length)) && vars[k] != null && vars[k] !== '') out[k] = vars[k]; });

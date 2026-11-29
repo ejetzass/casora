@@ -166,4 +166,21 @@ await answer(P, { confirm: { ids: [], names: {}, views: [] }, scenes: {}, flight
 assert.deepEqual(JS(P.S.liveFlights({})), { [KEY]: 'sensor.a', casora_flights_timezones: 'true' }, 'the twin values reach the screensaver');
 assert.deepEqual(JS(P.S.liveFlights({ casora_flights_timezones: 'false' })), { [KEY]: 'sensor.a', casora_flights_timezones: 'true' }, 'the twin wins over an empty own value');
 
+// ── Flights map: a phone follows its desktop twin's Flights map; its own value wins; empty means the globe ──
+const MAP = 'casora_flights_map';
+P = page({});
+P.S.liveFlights({});
+await answer(P, { confirm: { ids: [], names: {}, views: [] }, scenes: {}, flights: { [MAP]: 'flat' } });
+assert.equal(P.S.liveFlights({})[MAP], 'flat', 'the twin\'s flat map reaches the phone');
+assert.notEqual(P.S.mapKind(P.S.liveFlights({}), 1.6), P.S.mapKind({}, 1.6), 'the phone draws the flat map, not the globe');
+P = page({ own: { [MAP]: 'globe' } });
+P.S.liveFlights({});
+await answer(P, { confirm: { ids: [], names: {}, views: [] }, scenes: {}, flights: { [MAP]: 'flat' } });
+assert.equal(P.S.liveFlights({})[MAP], 'globe', 'the phone\'s own globe wins over the twin\'s flat');
+assert.equal(P.S.mapKind(P.S.liveFlights({}), 1.6), P.S.mapKind({}, 1.6), 'own globe: the globe');
+P = page({});
+P.S.liveFlights({});
+await answer(P, { confirm: { ids: [], names: {}, views: [] }, scenes: {}, flights: {} });
+assert.equal(P.S.mapKind(P.S.liveFlights({}), 1.6), P.S.mapKind({}, 1.6), 'no value anywhere: the globe');
+
 console.log('ok flights_phone');
