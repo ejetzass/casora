@@ -46,13 +46,21 @@ assert pb.flights_of({"views": [{"cards": []}, {"cards": [{"variables": {"casora
 # The same Flights settings as the desktop twin: the three units and the timezone switch. A Python
 # bool becomes 'true' / 'false', the words 49-flights.js reads (F.tz compares with 'true'), never 'True'.
 units = {"views": [{"cards": [{"variables": {"casora_flights_source": "sensor.a", "casora_flights_altitude_unit": "ft",
-    "casora_flights_speed_unit": "kn", "casora_flights_vspeed_unit": "fpm", "casora_flights_timezones": True}}]}]}
+    "casora_flights_speed_unit": "kn", "casora_flights_vspeed_unit": "fpm", "casora_flights_timezones": True,
+    "casora_flights_map": "flat"}}]}]}
 assert pb.flights_of(units) == {"casora_flights_source": "sensor.a", "casora_flights_altitude_unit": "ft",
-    "casora_flights_speed_unit": "kn", "casora_flights_vspeed_unit": "fpm", "casora_flights_timezones": "true"}, pb.flights_of(units)
+    "casora_flights_map": "flat", "casora_flights_speed_unit": "kn", "casora_flights_vspeed_unit": "fpm", "casora_flights_timezones": "true"}, pb.flights_of(units)
 assert pb.flights_of({"views": [{"cards": [{"variables": {"casora_flights_timezones": False}}]}]}) == {"casora_flights_timezones": "false"}
 # The Flights map (globe / flat) goes to the phone too; empty stays out (the phone then draws the globe).
 assert pb.flights_of({"views": [{"cards": [{"variables": {"casora_flights_map": "flat"}}]}]}) == {"casora_flights_map": "flat"}
 assert pb.flights_of({"views": [{"cards": [{"variables": {"casora_flights_map": ""}}]}]}) == {}
+# The phone's key list (46-screensaver.js FLIGHT_KEYS) and the backend's list must stay equal: a key in only one of them
+# never reaches the phone screensaver.
+with open(os.path.join(ROOT, "custom_components/casora/scripts/local/46-screensaver.js"), encoding="utf-8") as f:
+    js_src = f.read()
+js_list = js_src.split("var FLIGHT_KEYS = [", 1)[1].split("]", 1)[0]
+js_keys = {k.strip().strip("'") for k in js_list.split(",") if k.strip()}
+assert js_keys == set(pb.FLIGHT_KEYS), (sorted(js_keys), sorted(pb.FLIGHT_KEYS))
 # Startseiten-Variablen haben Vorrang
 cfg2 = json.loads(json.dumps(cfg)); cfg2["views"][0]["cards"].insert(0, {"variables": {"scenes": ["scene.z"]}})
 assert pb.scenes_of(cfg2)["scenes"] == ["scene.z"]
