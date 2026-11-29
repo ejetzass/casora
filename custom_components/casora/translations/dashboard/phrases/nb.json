@@ -3003,6 +3003,7 @@
     "automatische Updates": "automatiske oppdateringer",
     "Zurückholen": "Hent tilbake",
     "Flüge verwalten": "Administrer flyvninger",
+    "Flüge": "Fly",
     "Flugkennung": "Flyidentifikasjon",
     "Flugnummer, Rufzeichen oder Registrierung": "Flynummer, kallesignal eller registrering",
     "Wird hinzugefügt …": "Legger til…",
@@ -3041,6 +3042,23 @@
     "1 verfolgter Flug": "1 sporet flyvning",
     "Geplant": "Planlagt",
     "Am Boden": "På bakken",
+    "Höhe": "Høyde",
+    "Geschwindigkeit über Grund": "Bakkefart",
+    "Vertikalgeschwindigkeit": "Vertikalfart",
+    "Kurs über Grund": "Kurs over bakken",
+    "Fluggesellschaft": "Flyselskap",
+    "Flugzeugmodell": "Flymodell",
+    "Registrierung": "Registrering",
+    "Rufzeichen": "Kallesignal",
+    "Abflug": "Avgang",
+    "Ankunft": "Ankomst",
+    "Terminal": "Terminal",
+    "Flug": "Flyvning",
+    "Ungefährer Fortschritt": "Omtrentlig fremdrift",
+    "Voraussichtliche Ankunft": "Forventet ankomst",
+    "Globus mit dem Flug": "Globus med flyvningen",
+    "Ortszeit": "Lokal tid",
+    "Tatsächlich": "Faktisk",
     "Höchsttemperatur": "Maksimumstemperatur",
     "Sommer": "Sommermodus",
     "Außerhalb der Heizzeit": "Utenfor fyringssesongen",
@@ -5532,6 +5550,10 @@
     [
       "^(\\d+) verfolgte Flüge$",
       "{1} sporede flyvninger"
+    ],
+    [
+      "^(\\d+) in der Luft$",
+      "{1} i luften"
     ]
   ]
 }

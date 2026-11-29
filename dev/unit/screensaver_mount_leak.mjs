@@ -63,4 +63,5 @@ d.isConnected = false;
 for (const fn of [...timers.values()]) fn();
 assert.equal(timers.size, 0, 'shown, then removed: stops');
 dl.destroy();
+
 console.log('screensaver_mount_leak: ok');

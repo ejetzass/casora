@@ -3,9 +3,10 @@
 // back. Set per dashboard in the Studio (Settings › Screensaver): casora_screensaver (minutes, empty = off),
 // casora_screensaver_kind (which one, „mix“ = one after the other) and the ones listed below. Like
 // casora_idle_home they ride in the hero card of each view.
-// Twelve screensavers: sky, drawn landscapes, room photos, word clock, weather, day line, week, music, energy flow,
-// the house at rest, cameras and a month calendar. Every one is drawn from what the house knows (time, sun, weather and its forecast, calendars,
-// waste dates, the playing media player, the energy settings, the bell, the dashboard's room photos); nothing is
+// Thirteen screensavers: sky, drawn landscapes, room photos, word clock, weather, day line, week, music, energy flow,
+// the house at rest, cameras, a month calendar and the tracked flights (a globe, one flight per turn in
+// „mix“ and alone; only with FlightRadar24, the shared rule of 49-flights.js). Every one is
+// drawn from what the house knows (time, sun, weather and its forecast, calendars, waste dates, the playing media player, the energy settings, the bell, the dashboard's room photos); nothing is
 // loaded from another server. One that has nothing to show (no music playing, energy not set up) shows the sky; in the
 // alternation („mix“, the kinds picked in casora_screensaver_mix) it is skipped instead. The same drawing serves the Studio's preview (mount into any box): all sizes are
 // container units, so it looks the same small and full screen. On the tablet the content wanders a few pixels three
@@ -31,6 +32,7 @@
 (function () {
   if (window._casoraSaver) return;
   var S = window._casoraSaver = {};
+  var TURN_MS = 300000; // „mix“: one kind after the other, five minutes each (also the turn of the flights)
   var esc = window.casoraEsc || function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   // Inside a CSS url("…"): quote, backslash and line breaks as CSS escapes (an address never has them).
   var cssUrl = function (u) { return String(u == null ? '' : u).replace(/["\\\n\r\f]/g, function (c) { return '\\' + c.charCodeAt(0).toString(16) + ' '; }); };
@@ -54,6 +56,7 @@
     { id: 'energie', label: 'Energy flow', icon: 'mdi:lightning-bolt', tone: '#E8B04A', needs: 'Only with energy set up' },
     { id: 'ruhe', label: 'House at rest', icon: 'mdi:sofa-outline', tone: '#4E9E95' },
     { id: 'kameras', label: 'Cameras', icon: 'mdi:cctv', tone: '#5B8FC9', needs: 'Only with cameras' },
+    { id: 'flights', label: 'Flights', icon: 'mdi:airplane', tone: '#3F9CC0', needs: 'Only with tracked flights' },
     { id: 'kalender', label: 'Calendar', icon: 'mdi:calendar-month-outline', tone: '#DE8A4E' },
   ];
 
@@ -531,7 +534,8 @@
   // ── What alternates ──────────────────────────────────────────────────────
   var truthy = function (v) { return v === true || v === 'true' || v === 1 || v === '1'; };
   S.on = truthy;
-  // The kinds picked in the Studio for „mix“ (casora_screensaver_mix); none picked = all (as before).
+  // The kinds picked in the Studio for „mix“ (casora_screensaver_mix); none picked = all the kinds. A kind with nothing
+  // to show is left out by S.pool.
   S.selected = function (vars) {
     var ids = S.KINDS.map(function (k) { return k.id; }), pick = vars && vars.casora_screensaver_mix;
     var mine = Array.isArray(pick) ? ids.filter(function (id) { return pick.indexOf(id) > -1; }) : [];
@@ -546,7 +550,72 @@
     if (id === 'energie') return !!S.energy(hass);
     if (id === 'kameras') return S.cameras(hass, vars.casora_screensaver_cameras).length > 0;
     if (id === 'fotos') return !!(c.rooms && c.rooms.length);
+    if (id === 'flights') return S.flightRows(hass, vars, c.now).length > 0;
     return true;
+  };
+  // ── Flights: which flights qualify is decided by the shared rule (49-flights.js); here only the turn picks one ─────────
+  var FL = function () { return window._casoraFlights || null; };
+  // The unit settings of a draft, under the key names the shared module owns (F.UNIT_KEYS).
+  var flightUnits = function (F, vars) {
+    var out = {};
+    Object.keys(F.UNIT_KEYS).forEach(function (k) { out[k] = vars[F.UNIT_KEYS[k]] || ''; });
+    return out;
+  };
+  // The flights on show now: the selected source's qualifying flights, in source order, with the saved draft's units.
+  S.flightRows = function (hass, vars, now) {
+    var F = FL();
+    if (!F || !hass) return [];
+    return F.airborne(hass, (vars && vars.casora_flights_source) || '', now == null ? Date.now() : +now, flightUnits(F, vars || {}));
+  };
+  // The flight settings of the open dashboard: the phone takes the ones it has no value for from its desktop twin
+  // (49-flights.js F.setting). Only for the live dashboard; a Studio preview keeps the draft's own values.
+  var FLIGHT_KEYS = ['casora_flights_source', 'casora_flights_altitude_unit', 'casora_flights_speed_unit', 'casora_flights_vspeed_unit', 'casora_flights_timezones'];
+  S.liveFlights = function (vars) {
+    var F = FL();
+    if (!F || !F.setting) return vars;
+    var out = Object.assign({}, vars);
+    FLIGHT_KEYS.forEach(function (k) { var v = F.setting(k); if (v) out[k] = v; else delete out[k]; });
+    return out;
+  };
+  // The kinds the Studio offers: Flights only where FlightRadar24 is (a saved Flights kind without it shows the sky).
+  S.offered = function (hass) {
+    var F = FL();
+    return S.KINDS.filter(function (k) { return k.id !== 'flights' || !!(F && hass && F.present(hass)); });
+  };
+  // The turn of „mix“: five minutes each. A kind's own turn number is the count of its turns so far (the cycle of the
+  // pool), so the flights step through every flight and both layouts, one per turn. A single kind has no turn: 0.
+  // (A single Flights kind takes its flight from S.flightPick instead.)
+  S.turnOf = function (kind, now, pool) {
+    if (kind !== 'mix') return 0;
+    var slot = Math.floor(+now / TURN_MS);
+    var n = Array.isArray(pool) && pool.length ? pool.length : S.KINDS.length;
+    return Math.floor(slot / n);
+  };
+  // A single Flights kind: one flight per native turn (TURN_MS), in a fixed order (scheduled departure, then the flight
+  // ID), round and round. The page keeps the last flight it showed: the next turn moves on from it (wherever it sits now
+  // in the list), an earlier-landed flight takes the rest of its turn, and a fresh start of the saver moves on too.
+  // The layout is always the globe. Returns { row } for the flight to draw, or null with none. peek: the choice only, nothing
+  // kept (the Studio preview).
+  var FLIGHT_TURN = { slot: null, key: null, pos: 0 };
+  var flightOrder = function (a, b) {
+    var da = Number(a.entry.time_scheduled_departure) || Infinity, db = Number(b.entry.time_scheduled_departure) || Infinity;
+    if (da !== db) return da < db ? -1 : 1;
+    return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
+  };
+  S.flightPick = function (rows, now, start, peek) {
+    if (!rows || !rows.length) return null;
+    var order = rows.slice().sort(flightOrder), n = order.length;
+    var st = peek ? Object.assign({}, FLIGHT_TURN) : FLIGHT_TURN;
+    var slot = Math.floor(+now / TURN_MS), at = -1, i;
+    for (i = 0; i < n; i++) if (order[i].key === st.key) { at = i; break; }
+    var before = ((st.pos % n) + n) % n; // where the last flight was (or, if it has gone, the one that took its place)
+    var moveOn = start || st.slot !== slot, pos;
+    if (st.key === null) pos = 0; // the first flight the page shows
+    else if (!moveOn && at > -1) pos = at;
+    else if (!moveOn) pos = before;
+    else pos = at > -1 ? (at + 1) % n : before;
+    if (!peek) { FLIGHT_TURN.slot = slot; FLIGHT_TURN.key = order[pos].key; FLIGHT_TURN.pos = pos; }
+    return { row: order[pos] };
   };
   // The kinds that take turns: the picked ones the house has something for; never empty (then the sky).
   S.pool = function (vars, has) {
@@ -712,7 +781,9 @@
     // Music
     + '.cs-sv.cs-musik{background:radial-gradient(90% 120% at 12% 20%, #6B3F74 0%, transparent 60%), radial-gradient(90% 120% at 96% 90%, #24477A 0%, transparent 62%), #1B1730;}'
     + '.cs-sv .cs-blur{position:absolute;inset:-12%;background-size:cover;background-position:center;filter:blur(' + u(70) + ') saturate(1.4) brightness(.6);}'
-    + '.cs-sv .cs-cover{position:absolute;left:' + u(M + 8) + ';top:50%;width:' + u(480) + ';height:' + u(480) + ';margin-top:-' + u(240) + ';border-radius:' + u(40) + ';overflow:hidden;background:linear-gradient(140deg, #C77DD8 0%, #7A6BE0 52%, #4C8FE0 100%) center/cover no-repeat;box-shadow:0 ' + u(46) + ' ' + u(90) + ' -' + u(30) + ' rgba(0,0,0,.7), inset 0 0 0 ' + u(1.5) + ' rgba(255,255,255,.14);display:grid;place-items:center;}'
+    // The music cover's box and the flights globe's box are one box (here, and in the narrow-box rules below).
+    + '.cs-sv .cs-cover, .cs-sv .cs-fl-live{position:absolute;left:' + u(M + 8) + ';top:50%;width:' + u(480) + ';height:' + u(480) + ';margin-top:-' + u(240) + ';}'
+    + '.cs-sv .cs-cover{border-radius:' + u(40) + ';overflow:hidden;background:linear-gradient(140deg, #C77DD8 0%, #7A6BE0 52%, #4C8FE0 100%) center/cover no-repeat;box-shadow:0 ' + u(46) + ' ' + u(90) + ' -' + u(30) + ' rgba(0,0,0,.7), inset 0 0 0 ' + u(1.5) + ' rgba(255,255,255,.14);display:grid;place-items:center;}'
     + '.cs-sv .cs-cover svg{width:38%;height:38%;color:rgba(255,255,255,.9);}'
     + '.cs-sv .cs-meta{position:absolute;left:' + u(M + 8 + 480 + 64) + ';right:' + u(M) + ';top:50%;transform:translateY(-44%);min-width:0;}'
     + '.cs-sv .cs-meta .cs-cap{color:rgba(255,255,255,.7);}'
@@ -793,6 +864,31 @@
     + '.cs-sv .cs-kl{display:flex;flex-direction:column;gap:' + u(3) + ';min-width:0;}'
     + '.cs-sv .cs-ke{display:flex;align-items:center;gap:' + u(8) + ';min-width:0;font-size:' + u(19.5) + ';font-weight:600;line-height:1.2;}'
     + '.cs-sv .cs-ke i{flex:none;width:' + u(10) + ';height:' + u(10) + ';border-radius:50%;background:var(--cs-c);}'
+    // Flights: the globe on the left and the text column on the right, as the music saver has its cover and meta.
+    + '.cs-sv.cs-flights{background:radial-gradient(90% 90% at 88% 6%, #1D3A47 0%, #070D1A 62%);}'
+    // The globe: matte, no glow, no lighting. Its box is the music cover's (shared rule above), the disc fills it.
+    + '.cs-sv.cs-flights.cs-globe{background:radial-gradient(90% 90% at 88% 6%, #1D1A17 0%, #191613 62%);}'
+    + '.cs-sv .cs-fl-globe{pointer-events:none;}'
+    // The sphere is drawn larger than the disc (zoom 1.25): what lies outside is cut off.
+    + '.cs-sv .cs-gl-svg{width:100%;height:100%;display:block;border-radius:50%;overflow:hidden;pointer-events:none;touch-action:none;}'
+    + '.cs-sv .cs-gl-sea{fill:#24211E;}'
+    + '.cs-sv .cs-gl-land{fill:#4A443C;stroke:rgba(25,22,19,.7);stroke-width:1.2;stroke-linejoin:round;}'
+    + '.cs-sv .cs-gl-border{stroke:rgba(25,22,19,.7);stroke-opacity:.25;stroke-width:.75;stroke-linejoin:round;}'
+    + '.cs-sv .cs-gl-unrep{stroke:rgba(246,239,230,.45);stroke-width:' + u(4) + ';}'
+    + '.cs-sv .cs-gl-route{stroke:rgba(246,239,230,.72);}'
+    + '.cs-sv .cs-gl-trail{stroke:#F6EFE6;stroke-width:' + u(4) + ';}'
+    + '.cs-sv .cs-gl-ap{fill:#F6EFE6;stroke:#191613;stroke-width:3;}'
+    + '.cs-sv .cs-gl-code{fill:#F7F1E8;font-size:30px;font-weight:600;stroke:#191613;stroke-width:6px;paint-order:stroke;stroke-linejoin:round;}'
+    + '.cs-sv .cs-gl-plane path{fill:#E08A5C;stroke:#191613;stroke-width:3;stroke-linejoin:round;}'
+    + '.cs-sv .cs-fl-nw{white-space:nowrap;}'
+    + '.cs-sv .cs-fl-route{overflow-wrap:break-word;}.cs-sv .cs-fl-code{font-size:.8em;opacity:.8;}'
+    + '.cs-sv .cs-fl-air{font-size:' + u(30) + ';font-weight:600;color:var(--ink2);margin-top:' + u(8) + ';}'
+    // The text column's lines: the percent left and the total time right under the bar (the music saver's time row .cs-tt, kept on one line); time left; the arrival block.
+    + '.cs-sv .cs-fl-meta .cs-tt{gap:' + u(24) + ';white-space:nowrap;}.cs-sv .cs-fl-tot{margin-left:auto;}'
+    + '.cs-sv .cs-fl-left{font-size:' + u(30) + ';font-weight:600;margin-top:' + u(28) + ';white-space:nowrap;}'
+    + '.cs-sv .cs-fl-arr{margin-top:' + u(36) + ';}'
+    + '.cs-sv .cs-fl-arrval{font-size:' + u(30) + ';font-weight:600;}'
+    + '.cs-sv .cs-fl-arrsub{font-size:' + u(22) + ';font-weight:500;color:var(--ink2);}'
     + '.cs-sv .cs-ke em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}'
     + '.cs-sv .cs-kmore{font-size:' + u(19) + ';font-weight:700;color:var(--ink3);padding-left:' + u(18) + ';}'
     // Two weeks: the span as the big thing, as large as its length leaves room beside the clock (--cs-res: what the
@@ -808,7 +904,7 @@
     + '.cs-sv.cs-light .cs-tint{opacity:.2;}'
     + '@media (prefers-reduced-motion: reduce){.cs-sv .cs-photo, .cs-sv .cs-fl::before{animation:none;}}'
     // Less wide than 16:10 (a 4:3 tablet): the widest pieces give way.
-    + '@container (aspect-ratio < 1.45){.cs-sv .cs-cover{width:' + u(400) + ';height:' + u(400) + ';margin-top:-' + u(200) + ';}.cs-sv .cs-meta{left:' + u(M + 8 + 400 + 50) + ';}.cs-sv .cs-meta h2{font-size:' + u(62) + ';}'
+    + '@container (aspect-ratio < 1.45){.cs-sv .cs-cover, .cs-sv .cs-fl-live{width:' + u(400) + ';height:' + u(400) + ';margin-top:-' + u(200) + ';}.cs-sv .cs-meta{left:' + u(M + 8 + 400 + 50) + ';}.cs-sv .cs-meta h2{font-size:' + u(62) + ';}'
     + '.cs-sv .cs-wk{width:' + u(380) + ';}.cs-sv .cs-wnow b{font-size:' + u(200) + ';}.cs-sv .cs-wnow img{width:' + u(124) + ';height:' + u(124) + ';}'
     + '.cs-sv .cs-km, .cs-sv .cs-ky{font-size:' + u(76) + ';}.cs-sv .cs-right{width:' + u(400) + ';}.cs-sv .cs-left{right:' + u(M + 8 + 400 + 40) + ';}.cs-sv .cs-left .cs-time{font-size:' + u(184) + ';}'
     + '.cs-sv.cs-calm .cs-left{right:' + u(M) + ';}.cs-sv.cs-calm .cs-left .cs-time{font-size:' + u(240) + ';}'
@@ -827,7 +923,7 @@
     + '.cs-sv .cs-li{flex-direction:row;flex:1;min-width:0;margin:0;}.cs-sv .cs-e{flex:0 1 ' + u(230) + ';min-width:0;}.cs-sv .cs-none{margin:0;}'
     // Day line: narrower cards. Music and the house at rest: one under the other.
     + '.cs-sv .cs-lay.cs-wide{display:none;}.cs-sv .cs-lay.cs-tall{display:block;}.cs-sv .cs-r{padding:' + u(6) + ' ' + u(10) + ' ' + u(7) + ';}.cs-sv .cs-r b{font-size:' + u(21) + ';}.cs-sv .cs-r span{font-size:' + u(19) + ';}'
-    + '.cs-sv .cs-cover{left:50%;top:' + u(230) + ';width:' + u(480) + ';height:' + u(480) + ';margin:0 0 0 -' + u(240) + ';}.cs-sv .cs-meta{left:' + u(M + 8) + ';top:' + u(790) + ';transform:none;}.cs-sv .cs-meta h2{font-size:' + u(64) + ';}'
+    + '.cs-sv .cs-cover, .cs-sv .cs-fl-live{left:50%;top:' + u(230) + ';width:' + u(480) + ';height:' + u(480) + ';margin:0 0 0 -' + u(240) + ';}.cs-sv .cs-meta{left:' + u(M + 8) + ';top:' + u(790) + ';transform:none;}.cs-sv .cs-meta h2{font-size:' + u(64) + ';}'
     + '.cs-sv .cs-left, .cs-sv.cs-calm .cs-left{position:static;display:block;padding:' + u(190) + ' ' + u(M + 8) + ' 0;text-align:left;}.cs-sv.cs-calm .cs-left{padding-top:' + u(380) + ';}'
     + '.cs-sv .cs-left .cs-time, .cs-sv.cs-calm .cs-left .cs-time{font-size:' + u(200) + ';margin-left:-' + u(10) + ';}.cs-sv.cs-calm .cs-say, .cs-sv.cs-calm .cs-ppl{justify-content:flex-start;}'
     + '.cs-sv .cs-right{position:static;width:auto;padding:' + u(56) + ' ' + u(M + 8) + ' 0;}'
@@ -996,7 +1092,7 @@
         + bar2 + '<em>' + (isFinite(hi2) ? Math.round(hi2) + '°' : '') + '</em></div>';
     }).join('') + '</div>' : '';
     return '<div class="cs-in"><div class="cs-wnow"><div class="cs-wt"><img src="' + esc(wx.icon) + '" alt=""><b>' + (wx.temp != null ? wx.temp + '°' : '') + '</b></div><p>' + esc(wx.text) + '</p></div>'
-      + '<div class="cs-corner"><div class="cs-time">' + esc(timeText(ctx.now)) + '</div><div class="cs-date">' + esc(dateText(ctx.now)) + '</div></div>'
+      + cornerHtml(ctx)
       + week + curve + '</div>';
   };
   // The day line (#233). A window that travels with the clock: three hours back, fifteen ahead, the same scale at
@@ -1125,6 +1221,10 @@
   // What is playing, big with its cover; the background is the cover out of focus.
   var mmss = function (sec) { var s2 = Math.max(0, Math.round(sec)); return Math.floor(s2 / 60) + ':' + String(s2 % 60).padStart(2, '0'); };
   var NOTE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6.2a1 1 0 0 1 .8-1l8-1.7a1 1 0 0 1 1.2 1v10.9a2.9 2.9 0 1 1-2-2.7V8.1l-6 1.3v8.5a2.9 2.9 0 1 1-2-2.8z" fill="currentColor"/></svg>';
+  // Clock and date at the top right (music and the flights globe).
+  var cornerHtml = function (ctx) {
+    return '<div class="cs-corner"><div class="cs-time">' + esc(timeText(ctx.now)) + '</div><div class="cs-date">' + esc(dateText(ctx.now)) + '</div></div>';
+  };
   DRAW.musik = function (ctx) {
     var m = ctx.media;
     if (!m) return DRAW.himmel(ctx);
@@ -1132,7 +1232,7 @@
     var pic = m.cover ? 'background-image:url(&quot;' + esc(cssUrl(m.cover)) + '&quot;)' : '';
     // Without a cover: a note on the cover's own colours.
     return (m.cover ? '<div class="cs-blur" style="' + pic + '"></div>' : '') + '<div class="cs-in"><div class="cs-cover"' + (pic ? ' style="' + pic + '"' : '') + '>' + (m.cover ? '' : NOTE) + '</div>'
-      + '<div class="cs-corner"><div class="cs-time">' + esc(timeText(ctx.now)) + '</div><div class="cs-date">' + esc(dateText(ctx.now)) + '</div></div>'
+      + cornerHtml(ctx)
       + '<div class="cs-meta"><div class="cs-cap" data-no-i18n>' + esc(m.where) + '</div><h2 data-no-i18n>' + esc(m.title) + '</h2>' + (m.artist ? '<h3 data-no-i18n>' + esc(m.artist) + '</h3>' : '')
       + (pct != null ? '<div class="cs-prog"><u style="width:' + pct.toFixed(1) + '%"></u></div><div class="cs-tt"><span>' + mmss(m.pos) + '</span><span>' + mmss(m.dur) + '</span></div>' : '')
       + '</div></div>';
@@ -1273,6 +1373,209 @@
     }
     return html + '</div></div>';
   };
+  // ── Flights: the globe, one flight per turn ─────────────────────────────────────────────────────────────────────────────
+  // In „mix“, turn t (see S.turnOf) shows flight t mod n. A single Flights kind gets its one flight from S.flightPick
+  // (ctx.flights holds only that one), so turn 0 here. No timer or count of its own: the native turns and
+  // the native update do the rest.
+  // The globe layout is the music saver's: the globe on the left, the text column on the right (route, flight number, altitude
+  // and speed, progress, time left, arrival), clock and date top right. The route is plain shapes from the view's points
+  // (F.mapView): no tile, image or link is loaded.
+  // The arrival block of the text column: a caption in capitals (CSS), the airport time, and under it, smaller, the home time (only
+  // with two times). The date joins the caption only when the arrival is not today; its dot is held by protected spaces, so it
+  // never lands at a line's edge.
+  S.arrivalHtml = function (a) {
+    return '<div class="cs-fl-arr"><div class="cs-cap">' + esc(T('Voraussichtliche Ankunft') + (a.date ? '\u00a0·\u00a0' + a.date : '')) + '</div>'
+      + '<div class="cs-fl-arrval">' + FL().timeHtml(a.air, a.home) + '</div></div>';
+  };
+  var dots = function (parts) { return parts.filter(Boolean).join('\u00a0·\u00a0'); };
+  // The text column of the globe layout. Without a known progress there is no bar and no percent; a time that is not known has no line.
+  S.flightColumnHtml = function (r, v, eta, now) {
+    var F = FL(), f = r.entry, pct = v && v.progress != null ? v.progress : null, hasPct = pct != null, rem = F ? F.remaining(f, now) : null, dur = F ? F.duration(f) : null;
+    // One unbreakable line: a dot between two parts never starts or ends a line.
+    var stat = dots([r.altitude, r.speed]);
+    var total = F ? F.hmLabel('Gesamt', dur) : '', barHtml = hasPct ? F.progressBar(pct, u(10), u(40)) : '';
+    // The route line: "City (CODE) → City (CODE)", the code small. A side with no city shows its code alone, a side with neither shows
+    // an em dash (the arrow stays), both sides empty no line. The line wraps (no ellipsis). Under the flight number: "airline · model", a missing part left out.
+    var sides = (F ? F.routeSides(f) : []).map(function (p) {
+      return p.city ? esc(p.city) + (p.code ? ' <span class="cs-fl-code">' + esc('(' + p.code + ')') + '</span>' : '') : esc(p.code);
+    });
+    if (!sides.some(Boolean)) sides = [];
+    else sides = sides.map(function (x) { return x || '\u2014'; });
+    var details = F ? F.details(f) : {}, airline = dots([details.airline, details.model]);
+    return '<div class="cs-meta cs-fl-meta">' + (sides.length ? '<div class="cs-cap cs-fl-route" data-no-i18n>' + sides.join(' → ') + '</div>' : '')
+      + '<h2 data-no-i18n>' + esc(r.label) + '</h2>' + (airline ? '<div class="cs-fl-air" data-no-i18n>' + esc(airline) + '</div>' : '')
+      + (stat ? '<h3 data-no-i18n>' + esc(stat) + '</h3>' : '')
+      + (hasPct ? '<span aria-hidden="true">' + barHtml + '</span>' : '')
+      + (hasPct || total ? '<div class="cs-tt">' + (hasPct ? '<span>' + esc(F.progressText(pct)) + '</span>' : '') + (total ? '<span class="cs-fl-tot">' + esc(total) + '</span>' : '') + '</div>' : '')
+      + (rem != null ? '<div class="cs-fl-left">' + esc(F.hmLabel('Restzeit', rem)) + '</div>' : '')
+      + (eta ? S.arrivalHtml(eta) : '') + '</div>';
+  };
+  DRAW.flights = function (ctx) {
+    var F = FL(), rows = ctx.flights || [], n = rows.length, t = ctx.turn || 0;
+    var r = rows[((t % n) + n) % n], f = r.entry, v = F ? F.mapView(ctx.hass, r.src, r.key, +ctx.now) : null;
+    var tzOn = S.on(ctx.vars && ctx.vars.casora_flights_timezones);
+    var eta = F ? F.estimateOf(ctx.hass, f, +ctx.now, tzOn) : null;
+    if (eta && !eta.air) eta = null;
+    // While the aircraft's position glides (ctx.globeTrack, kept by the mount), the disc is drawn at the glided position.
+    // Until the globe's files are there (S.globeLoad) the text column stands alone.
+    var globeHtml = v && S.globeReady() ? S.globeSvg(ctx.globeTrack ? S.globeStep(ctx.globeTrack, v, r.src + '|' + r.key) : S.withFit(v)) : '';
+    if (globeHtml) ctx.globeDrawn = true;
+    return '<div class="cs-in">' + (globeHtml ? '<div class="cs-fl-live cs-fl-globe">' + globeHtml + '</div>' : '') + cornerHtml(ctx) + S.flightColumnHtml(r, v, eta, +ctx.now) + '</div>';
+  };
+  // ── Globe view: the files load late ──────────────────────────────────────────────────────────────────────────────────
+  // Only with a flight on show are the files of assets/globe/ asked for (d3-array, then d3-geo, which needs it;
+  // topojson-client; the land; the countries). They come from the integration's own /casora_assets, never from the
+  // internet, and once per page. Until they are there, and when a script or the land fails, the text column stands alone: no globe, no
+  // error text, no retry while this screensaver runs; the next start (S.mount) tries again. The countries are decoration: without them the globe just has no borders.
+  var GLOBE_URL = '/casora_assets/globe/';
+  var GLOBE_SCRIPTS = ['d3-array.min.js', 'd3-geo.min.js', 'topojson-client.min.js'];
+  var globe = { data: null, pending: null, failed: false, fine: null, finePending: null, fineFailed: false, fineWanted: false };
+  // A script file, run late. The d3 and topojson files are UMD builds: run as modules they set window.d3 and window.topojson.
+  S.loadScript = function (url) { return import(url); };
+  S.globeReady = function () { return !!globe.data; };
+  // Resolves true when the globe can be drawn, false when it cannot (now). Never rejects.
+  S.globeLoad = function () {
+    if (globe.data) return Promise.resolve(true);
+    if (globe.failed) return Promise.resolve(false);
+    if (globe.pending) return globe.pending;
+    // The land is needed; the countries only draw the soft borders, so a missing or broken countries file leaves just those out.
+    var getJson = function (f) { return window.fetch(GLOBE_URL + f).then(function (r) { if (!r || !r.ok) throw new Error(f); return r.json(); }); };
+    globe.pending = GLOBE_SCRIPTS.reduce(function (p, f) { return p.then(function () { return S.loadScript(GLOBE_URL + f); }); }, Promise.resolve())
+      .then(function () { return Promise.all([getJson('land-110m.json'), getJson('countries-110m.json').catch(function () { return null; })]); })
+      .then(function (topos) {
+        var d3 = window.d3, tj = window.topojson, land = topos[0], countries = topos[1];
+        if (!d3 || !d3.geoOrthographic || !d3.geoPath || !tj || !tj.feature || !tj.mesh || !land || !land.objects || !land.objects.land) throw new Error('globe files');
+        var borders = null;
+        try {
+          // The borders between countries only: a line shared by two countries (the coast belongs to one, so it is left out).
+          if (countries && countries.objects && countries.objects.countries) borders = tj.mesh(countries, countries.objects.countries, function (a, b) { return a !== b; });
+        } catch (e) { borders = null; }
+        globe.data = { d3: d3, land: tj.feature(land, land.objects.land), borders: borders };
+      })
+      .catch(function () { globe.failed = true; })
+      .then(function () { globe.pending = null; return !!globe.data; });
+    return globe.pending;
+  };
+  // The 50 m land and countries (assets/globe/): asked for once, only when a view under GLOBE_FINE_KM wide wants them (the flights module's
+  // map view function decides the width). The 110 m files stay for wider views and for the time until these are there. A missing or
+  // broken file leaves the 110 m picture as it is, no error text; the next saver start tries again.
+  var GLOBE_FINE_KM = 3000;
+  S.globeFineReady = function () { return !!globe.fine; };
+  S.globeFineLoad = function () {
+    if (globe.fine) return Promise.resolve(true);
+    if (globe.fineFailed || !globe.data) return Promise.resolve(false);
+    if (globe.finePending) return globe.finePending;
+    var getJson = function (f) { return window.fetch(GLOBE_URL + f).then(function (r) { if (!r || !r.ok) throw new Error(f); return r.json(); }); };
+    globe.finePending = Promise.all([getJson('land-50m.json'), getJson('countries-50m.json').catch(function () { return null; })])
+      .then(function (topos) {
+        var tj = window.topojson, land = topos[0], countries = topos[1];
+        if (!tj || !land || !land.objects || !land.objects.land) throw new Error('globe files');
+        var borders = null;
+        try { if (countries && countries.objects && countries.objects.countries) borders = tj.mesh(countries, countries.objects.countries, function (a, b) { return a !== b; }); } catch (e) { borders = null; }
+        globe.fine = { land: tj.feature(land, land.objects.land), borders: borders };
+      })
+      .catch(function () { globe.fineFailed = true; })
+      .then(function () { globe.finePending = null; return !!globe.fine; });
+    return globe.finePending;
+  };
+  // The globe's picture: a square of GLOBE_SIZE units, the disc as large as the square (it fills the globe's box). Orthographic, north
+  // up (no roll). The map view (the flights module's F.mapViewFor: centre and width in km across the disc, carried on the view as
+  // v.mapView) sets the centre and the scale; without one the aircraft is the centre and the sphere is drawn 1.25 times as wide as the
+  // disc (the CSS cuts it to the disc). Null until the files are loaded.
+  var GLOBE_SIZE = 1000, GLOBE_ZOOM = 1.25, GLOBE_AP_R = 9, EARTH_KM = 2 * 6371;
+  // The view the picture is drawn from: the map view, or the aircraft-centred default.
+  var viewOf = function (v) { return v.mapView || { center: v.cur, widthKm: EARTH_KM / GLOBE_ZOOM }; };
+  // [lat, lon] (the view's order) to [lon, lat] (d3's).
+  var lonLat = function (cur) { return [cur[1], cur[0]]; };
+  var GLOBE_FRAME_MS = 100; // the glide redraws at most this often
+  S.globeProjection = function (v) {
+    if (!globe.data || !v || !v.cur) return null;
+    var mv = viewOf(v);
+    // Orthographic: the disc's width in km across the picture is widthKm, so the whole sphere (EARTH_KM across) is EARTH_KM / widthKm discs wide.
+    return globe.data.d3.geoOrthographic().rotate(lonLat(mv.center).map(function (x) { return -x; })).translate([GLOBE_SIZE / 2, GLOBE_SIZE / 2])
+      .scale(GLOBE_SIZE / 2 * EARTH_KM / mv.widthKm).clipAngle(90)
+      .clipExtent([[-GLOBE_SIZE / 4, -GLOBE_SIZE / 4], [GLOBE_SIZE * 1.25, GLOBE_SIZE * 1.25]]).precision(0.5); // a close view does not draw what lies far off the picture
+  };
+  // Matte: flat fills and the coastline, colours in the stylesheet. v.cur is [latitude, longitude] (the flights module's view order).
+  // The flight's layers, bottom to top: Unreported part, Remaining route, Flown trail. The lines are GeoJSON from the flights module
+  // (F.mapGeo, [lon, lat], longitudes continuous over the date line): d3 draws the great circle between points and cuts at the horizon.
+  var globeLine = function (path, fc, cls, attrs) {
+    var d = fc && fc.features[0] ? path(fc.features[0]) : null;
+    return d ? '<path class="' + cls + '"' + (attrs || '') + ' fill="none" vector-effect="non-scaling-stroke" d="' + esc(d) + '"/>' : '';
+  };
+  S.globeLayers = function (v, proj) {
+    var F = FL();
+    if (!F || !proj) return '';
+    var geo = F.mapGeo(v), path = globe.data.d3.geoPath(proj), rs = F.ROUTE_STYLE, dash = rs ? u(rs.dash) : '';
+    return globeLine(path, geo.unreported, 'cs-gl-unrep', ' stroke-linecap="round" stroke-linejoin="round"')
+      + (rs ? globeLine(path, geo.route, 'cs-gl-route', ' stroke-linejoin="round" style="stroke-width:' + esc(u(rs.width)) + ';stroke-dasharray:' + esc(dash) + ' ' + esc(dash) + '"') : '')
+      + globeLine(path, geo.trail, 'cs-gl-trail', ' stroke-linecap="round" stroke-linejoin="round"')
+      + globeAirports(geo.points, proj, v) + globePlane(proj, v);
+  };
+  // Airports on the disc only: a dot and the code above it. The disc's rim lies asin(widthKm / 2 / R) from the view's centre (a quarter
+  // turn for a disc as wide as the sphere); one farther out has neither (no dot built and then clipped).
+  var globeAirports = function (points, proj, v) {
+    var d3 = globe.data.d3, mv = viewOf(v), here = lonLat(mv.center), out = '', reach = Math.asin(Math.min(1, mv.widthKm / EARTH_KM));
+    points.features.forEach(function (f) {
+      if (f.properties.role !== 'airport' || d3.geoDistance(here, f.geometry.coordinates) >= reach) return;
+      var xy = proj(f.geometry.coordinates), x = esc(xy[0].toFixed(2)), y = xy[1];
+      out += '<circle class="cs-gl-ap" cx="' + x + '" cy="' + esc(y.toFixed(2)) + '" r="' + esc(GLOBE_AP_R) + '"/>'
+        + (f.properties.code ? '<text class="cs-gl-code" x="' + x + '" y="' + esc((y - GLOBE_AP_R - 12).toFixed(2)) + '" text-anchor="middle" data-no-i18n>' + esc(f.properties.code) + '</text>' : '');
+    });
+    return out;
+  };
+  // The aircraft: drawn where the map puts it (the map is still, the aircraft moves across it); north is up, so the heading turns it as it is.
+  var globePlane = function (proj, v) {
+    var xy = proj(lonLat(v.cur)), hd = Number(v.heading) || 0;
+    return '<g class="cs-gl-plane" transform="translate(' + esc(+xy[0].toFixed(2)) + ' ' + esc(+xy[1].toFixed(2)) + ') rotate(' + esc(hd) + ')"><path d="M0 -26 L18 20 L0 8 L-18 20 Z"/></g>';
+  };
+  var reducedMotion = function () {
+    try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+  };
+  // The Route view fitted to a flight's view (the reported fix), globe, the disc as the box.
+  // `previous` is the view held for this flight (a flight without a route keeps it until the aircraft nears the rim).
+  S.fitOf = function (v, previous) {
+    var F = FL();
+    return F.mapViewFor({ origin: v.origin, destination: v.destination, cur: v.cur, trail: v.trail, box: { width: GLOBE_SIZE, height: GLOBE_SIZE }, flat: false, previous: previous || null });
+  };
+  // The view with its map view, for a picture without a glide (the Studio preview).
+  S.withFit = function (v) {
+    return Object.assign({}, v, { mapView: S.fitOf(v) });
+  };
+  // The globe's glide: the popup arrow's rules (49-flights.js F.track: the time measured between the last two updates, one poll
+  // behind, never ahead, a jump on a long gap or an impossible step, with reduced motion and for another flight), but the
+  // aircraft's mark moves along the great circle (the map under it stays still: the Route view). gt = {state, viewState, now}: F.track's
+  // state, the map view's glide state and the time; gt.out gets {state, viewState, base, gliding} (base: what a frame needs to redraw).
+  // Returns the view to draw: the aircraft at its drawn position, and the map view (v.mapView) to draw it on.
+  S.globeStep = function (gt, v, ident) {
+    var F = FL(), r = F && v ? F.track(gt.state, v, ident, gt.now, reducedMotion()) : null;
+    if (!r) return v;
+    var view = r.view, g = r.state && r.state.glide;
+    if (r.gliding && g && globe.data) {
+      var to = g.to.cur, at = globe.data.d3.geoInterpolate(lonLat(g.from.cur), lonLat(to))(F.glideT(g, gt.now));
+      view = F.mapViewAt(v, [at[1], F.lonNear(to[1], at[0])], r.view.heading); // longitude continuous with the new fix
+    }
+    // The map view: fitted to the reported fix (not the glided one, so the map stays still), and glided to a new fit (a diversion).
+    // Another flight starts again without a glide.
+    var vs = gt.viewState && gt.viewState.ident === ident ? gt.viewState.state : null;
+    var target = S.fitOf(v, vs && vs.target);
+    var vr = F.viewGlide(vs, target, gt.now, reducedMotion());
+    gt.out = { state: r.state, base: { v: v, ident: ident }, gliding: r.gliding || vr.gliding, viewState: { ident: ident, state: vr.state } };
+    return Object.assign({}, view, { mapView: vr.view });
+  };
+  S.globeSvg = function (v) {
+    var proj = S.globeProjection(v);
+    if (!proj) return '';
+    var mid = GLOBE_SIZE / 2, path = globe.data.d3.geoPath(proj), layersHtml = S.globeLayers(v, proj);
+    // Under GLOBE_FINE_KM wide the 50 m files draw, as soon as they are there; until then the 110 m ones.
+    var fine = v.mapView && v.mapView.widthKm < GLOBE_FINE_KM;
+    if (fine && !globe.fine && !globe.fineFailed) globe.fineWanted = true;
+    var land = fine && globe.fine ? globe.fine.land : globe.data.land, borders = fine && globe.fine ? globe.fine.borders : globe.data.borders;
+    return '<svg class="cs-gl-svg" viewBox="0 0 ' + GLOBE_SIZE + ' ' + GLOBE_SIZE + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' + esc(T('Globus mit dem Flug')) + '">'
+      + '<circle class="cs-gl-sea" cx="' + esc(mid) + '" cy="' + esc(mid) + '" r="' + esc(mid) + '"/>'
+      + '<path class="cs-gl-land" d="' + esc(path(land) || '') + '"/>'
+      + (borders ? '<path class="cs-gl-border" fill="none" d="' + esc(path(borders) || '') + '"/>' : '') + layersHtml + '</svg>';
+  };
   // A soft wash in the colour of the playing cover over the screensavers that have a coloured ground (Studio switch).
   var TINT_KINDS = ['wort', 'wetter', 'linie', 'woche', 'energie', 'ruhe', 'kalender'];
   S.TINT_KINDS = TINT_KINDS;
@@ -1318,6 +1621,7 @@
       hourly: o.hourly !== undefined ? o.hourly : need(['wetter']) ? S.forecast(hass, vars.weather_entity, 'hourly') : [],
       daily: o.daily !== undefined ? o.daily : need(['wetter', 'woche']) ? S.forecast(hass, vars.weather_entity, 'daily') : [],
       events: events,
+      flights: o.flights !== undefined ? o.flights : need(['flights']) ? S.flightRows(hass, vars, now) : [],
       bins: o.bins !== undefined ? o.bins : need(['woche']) ? S.waste(hass) : [],
       media: media,
       energy: o.energy !== undefined ? o.energy : need(['energie']) ? S.energy(hass) : null,
@@ -1330,7 +1634,7 @@
     var ids = S.KINDS.map(function (k) { return k.id; });
     if (kind === 'mix') {
       var list = Array.isArray(pool) && pool.length ? pool : ids;
-      return list[Math.floor(+now / 300000) % list.length];
+      return list[Math.floor(+now / TURN_MS) % list.length];
     }
     return ids.indexOf(kind) === -1 ? ids[0] : kind;
   };
@@ -1341,15 +1645,18 @@
     var k = S.kindAt(kind, ctx.now, pool);
     h12 = use12(ctx.hass, ctx.vars);
     // Nothing to show (no weather entity, nothing playing, energy not set up, no camera): the sky, with its own look.
-    if ((k === 'wetter' && !ctx.wx) || (k === 'musik' && !ctx.media) || (k === 'energie' && !ctx.energy) || (k === 'kameras' && !(ctx.cams && ctx.cams.length))) k = 'himmel';
+    if ((k === 'wetter' && !ctx.wx) || (k === 'musik' && !ctx.media) || (k === 'energie' && !ctx.energy) || (k === 'kameras' && !(ctx.cams && ctx.cams.length))
+      || (k === 'flights' && !(ctx.flights && ctx.flights.length))) k = 'himmel';
     // The screensavers with a ground of their own are light by day and deep by night (and with a dark theme).
+    var innerHtml = DRAW[k](ctx); // first: drawing may set a flag the scene's classes need (ctx.globeDrawn)
     var dark = ctx.dark || (NIGHT_KINDS.indexOf(k) > -1 && isNight(ctx));
     var cls = (dark ? ' cs-dark' : '') + (!dark && LIGHT_KINDS.indexOf(k) > -1 ? ' cs-light' : '');
     // Weather under clouds: a greyer sky. The house at rest: in the middle while nothing asks for anyone.
     if (k === 'wetter' && !dark && /rain|thunder|snow|fog|mixed|cloudy-fill|lightning/.test(String((ctx.wx || {}).icon || ''))) cls += ' cs-grey';
     if (k === 'ruhe') cls += !(ctx.bell || []).length ? ' cs-calm' : (ctx.bell || []).some(function (r) { return r.tone !== 'info'; }) ? ' cs-busy' : '';
+    if (k === 'flights' && ctx.globeDrawn) cls += ' cs-globe';
     var tintHtml = ctx.tint && ctx.media && TINT_KINDS.indexOf(k) > -1 ? '<div class="cs-tint" style="--cs-t:' + esc(ctx.tint) + '"></div>' : '';
-    return '<div class="cs-sv cs-' + k + cls + '" data-kind="' + k + '"' + (tintHtml ? ' data-tint="1"' : '') + '>' + tintHtml + DRAW[k](ctx) + '</div>';
+    return '<div class="cs-sv cs-' + k + cls + '" data-kind="' + k + '"' + (tintHtml ? ' data-tint="1"' : '') + '>' + tintHtml + innerHtml + '</div>';
   };
   // The wander against burn-in (#230). A step every twenty seconds, at :10, :30 and :50 of the minute: the glide of
   // four seconds is over before the minute ends, so the layout never moves while the clock's digits change.
@@ -1361,7 +1668,7 @@
   S.wanders = function (vars) { var v = vars && vars.casora_screensaver_wander; return !(v === false || v === 'false' || v === 0 || v === '0'); };
   S.mount = function (host, kind, o) {
     o = o || {};
-    var last = '', timer = 0, step = null, minute = null, moved = false;
+    var last = '', timer = 0, step = null, minute = null, moved = false, fresh = true; // fresh: this saver has not shown a flight yet (its start)
     if (!document.getElementById('cs-sv-css')) {
       var st = document.createElement('style');
       st.id = 'cs-sv-css';
@@ -1375,7 +1682,40 @@
       s2.textContent = CSS;
       root.appendChild(s2);
     }
+    globe.failed = false; // a new screensaver start: a failed load of the globe files is tried again
+    globe.fineFailed = false;
     var api = { kind: '' }, shown = false, gone = false;
+    // The globe's glide: F.track's state, what a frame draws from, and the waiting animation frame (only while a glide runs).
+    var glide = { state: null, viewState: null, base: null, raf: 0 };
+    var stopFrames = function () {
+      if (glide.raf && typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(glide.raf);
+      glide.raf = 0;
+    };
+    // At most 10 pictures a second: the globe moves well under a pixel per frame (500 units = 6371 km), and every picture
+    // projects the land again. A frame closer than FRAME_MS to the last drawn one only asks for the next frame.
+    var drawnAt = 0;
+    // The 50 m files: asked for once when a picture wanted them (S.globeSvg says so), and the redraw after they arrive draws them.
+    var askFine = function () {
+      if (!globe.fineWanted) return;
+      globe.fineWanted = false;
+      S.globeFineLoad().then(function (ok) { if (ok && !gone) update(); });
+    };
+    var nextFrame = function () {
+      if (glide.raf || typeof window.requestAnimationFrame !== 'function') return;
+      glide.raf = window.requestAnimationFrame(function () {
+        glide.raf = 0;
+        if (Date.now() - drawnAt < GLOBE_FRAME_MS) { nextFrame(); return; }
+        var box = !gone && host.isConnected !== false && glide.base && host.querySelector ? host.querySelector('.cs-fl-globe') : null;
+        if (!box) { glide.state = glide.viewState = null; return; }
+        var gt = { state: glide.state, viewState: glide.viewState, now: Date.now() }, view = S.globeStep(gt, glide.base.v, glide.base.ident);
+        glide.state = gt.out.state; glide.viewState = gt.out.viewState;
+        box.innerHTML = S.globeSvg(view); // only the globe's picture; the page around it stays
+        drawnAt = gt.now;
+        last = ''; // the picture is no longer the last html: the next redraw writes it whole (only a drawn frame changes the page)
+        askFine();
+        if (gt.out.gliding) nextFrame();
+      });
+    };
     var update = function () {
       // A box that was in the page and left it (the Studio draws its page again and never calls destroy): stop, or
       // every redraw would leave a timer and a repaint listener behind.
@@ -1394,13 +1734,26 @@
         var rooms = null;
         pool = S.pool(vars, o.sample ? null : function (id) {
           if (id === 'fotos' && !rooms) rooms = S.rooms(base.config, hass, !!(hass && hass.themes && hass.themes.darkMode), { url: base.photoUrl, only: vars.casora_screensaver_photos });
-          return S.has(id, { hass: hass, vars: vars, rooms: rooms });
+          return S.has(id, { hass: hass, vars: vars, rooms: rooms, now: now });
         });
       }
       var k = S.kindAt(want, now, pool);
       var ctx = S.context(Object.assign({}, base, { kind: k }));
+      ctx.turn = S.turnOf(want, now, pool);
+      if (want === 'flights') {
+        var pick = S.flightPick(ctx.flights, now, fresh && !o.sample, !!o.sample);
+        ctx.flights = pick ? [pick.row] : [];
+        if (pick) {
+          if (!o.sample) fresh = false;
+        }
+      }
       if (o.sample) ctx = S.sample(ctx);
-      var html = S.html(k, ctx);
+      // A flight on show: the globe's files are asked for now (once); the redraw after they arrive draws the globe.
+      if (k === 'flights' && ctx.flights && ctx.flights.length && !S.globeReady()) S.globeLoad().then(function (ok) { if (ok) update(); });
+      if (!o.sample) ctx.globeTrack = { state: glide.state, viewState: glide.viewState, now: Date.now() };
+      var html = S.html(k, ctx), out = ctx.globeTrack && ctx.globeTrack.out;
+      if (out) { glide.state = out.state; glide.viewState = out.viewState; glide.base = out.base; if (out.gliding) nextFrame(); else stopFrames(); } else { glide.state = glide.viewState = glide.base = null; stopFrames(); }
+      askFine(); // the 50 m files, when this picture wanted them (the preview too)
       api.kind = k;
       if (html !== last) { last = html; host.innerHTML = html; }
       // Wander a few pixels so nothing burns in (not in a preview). o.drift: true, or a function asked every time
@@ -1427,6 +1780,7 @@
       if (gone) return;
       gone = true;
       clearInterval(timer);
+      stopFrames();
       var i = listeners.indexOf(update);
       if (i > -1) listeners.splice(i, 1);
       host.innerHTML = '';
@@ -1491,7 +1845,7 @@
   S.vars = function (cfg) {
     var out = {}, keys = ['casora_screensaver', 'casora_screensaver_kind', 'casora_screensaver_calendar', 'casora_screensaver_photos', 'casora_screensaver_mix',
       'casora_screensaver_cameras', 'casora_screensaver_calendars', 'casora_screensaver_tint', 'casora_screensaver_wander', 'casora_screensaver_calendar_range', 'weather_entity', 'use_12h',
-      'casora_screensaver_wake', 'casora_screensaver_wake_screen'];
+      'casora_screensaver_wake', 'casora_screensaver_wake_screen'].concat(FLIGHT_KEYS);
     ((cfg && cfg.views) || []).forEach(function (v) {
       var vars = ((((v.cards || [])[0]) || {}).variables) || {};
       keys.forEach(function (k) { if ((out[k] == null || out[k] === '' || (Array.isArray(out[k]) && !out[k].length)) && vars[k] != null && vars[k] !== '') out[k] = vars[k]; });
@@ -1641,7 +1995,7 @@
     }
     // Every five seconds: the cameras' pictures stay fresh (everything else only repaints when it changed).
     live = S.mount(stage, null, { drift: function () { return S.wanders(S.vars(config() || cfg)); }, every: 5000, kind: function () { return S.vars(config() || cfg).casora_screensaver_kind || 'mix'; },
-      context: function () { var c = config() || cfg; return { config: c, vars: S.vars(c) }; } });
+      context: function () { var live = config(), c = live || cfg; return { config: c, vars: live ? S.liveFlights(S.vars(c)) : S.vars(c) }; } });
   };
   S.show = show;
   // A screensaver that is fading out after a wake no longer counts as shown.

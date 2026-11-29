@@ -3010,6 +3010,7 @@
     "automatische Updates": "actualizaciones automáticas",
     "Zurückholen": "Recuperar",
     "Flüge verwalten": "Gestionar vuelos",
+    "Flüge": "Vuelos",
     "Flugkennung": "Identificador de vuelo",
     "Flugnummer, Rufzeichen oder Registrierung": "Número de vuelo, indicativo o matrícula",
     "Wird hinzugefügt …": "Añadiendo…",
@@ -3048,6 +3049,23 @@
     "1 verfolgter Flug": "1 vuelo seguido",
     "Geplant": "Programado",
     "Am Boden": "En tierra",
+    "Höhe": "Altitud",
+    "Geschwindigkeit über Grund": "Velocidad sobre el suelo",
+    "Vertikalgeschwindigkeit": "Velocidad vertical",
+    "Kurs über Grund": "Rumbo sobre el suelo",
+    "Fluggesellschaft": "Aerolínea",
+    "Flugzeugmodell": "Modelo de aeronave",
+    "Registrierung": "Matrícula",
+    "Rufzeichen": "Indicativo",
+    "Abflug": "Salida",
+    "Ankunft": "Llegada",
+    "Terminal": "Terminal",
+    "Flug": "Vuelo",
+    "Ungefährer Fortschritt": "Progreso aproximado",
+    "Voraussichtliche Ankunft": "Llegada prevista",
+    "Globus mit dem Flug": "Globo terráqueo con el vuelo",
+    "Ortszeit": "Hora local",
+    "Tatsächlich": "Real",
     "Höchsttemperatur": "Temperatura máxima",
     "Sommer": "Verano",
     "Außerhalb der Heizzeit": "Fuera de la temporada de calefacción",
@@ -5539,6 +5557,10 @@
     [
       "^(\\d+) verfolgte Flüge$",
       "{1} vuelos seguidos"
+    ],
+    [
+      "^(\\d+) in der Luft$",
+      "{1} en vuelo"
     ]
   ]
 }

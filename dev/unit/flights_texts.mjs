@@ -12,7 +12,7 @@ const phrases = Object.fromEntries(LANGS.map((l) => [l, JSON.parse(read('custom_
 
 // Every single-quoted literal in the module that is a sentence or a label (capital first, letters, no code characters).
 const literals = [...new Set([...src.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)].map((m) => m[1]))].filter((l) =>
-  /^[A-ZÄÖÜ][a-zäöüß]/.test(l) && /[a-zäöüß]{3}/.test(l) && !/[{}:;=()\[\]<>]|mdi|data-|flights-|\bkeep\b|\bcut\b/.test(l) && !/^[A-Z][a-z]+\.[a-z]/.test(l) && l !== 'Enter'); // Enter: a key name, not a text
+  /^[A-ZÄÖÜ][a-zäöüß]/.test(l) && /[a-zäöüß]{3}/.test(l) && !/[{}:;=()\[\]<>]|mdi|data-|flights-|\bkeep\b|\bcut\b/.test(l) && !/^[A-Z][a-z]+\.[a-z]/.test(l) && !['Enter', 'Feature', 'FeatureCollection', 'Point', 'LineString'].includes(l)); // key and GeoJSON type names, not texts
 
 // The rendered German text is the key; each language must carry it.
 const missing = [];
@@ -60,6 +60,28 @@ assert.equal((src.match(/var tr = /g) || []).length, 1, 'one tr helper in 49-fli
   assert.equal(name['white-space'], 'normal !important', 'the name wraps');
   assert.match(String(name['-webkit-line-clamp']), /^2$/, 'at most two lines, then the ellipsis');
   assert.equal(tpl.variables.casora_default_name, 'Flüge verwalten', 'the German label is unchanged');
+}
+
+// The Studio's unit names: nb has a Norwegian word for the statute mile (engelske mil), not the English "Miles". The
+// Studio's tracked-flights line is the long sentence (settings_map.mjs); the short one is not rendered any more.
+{
+  const panel = (l) => JSON.parse(read('custom_components/casora/translations/panel/' + l + '.json')).exact;
+  assert.equal(panel('nb')['Miles per hour'], 'Engelske mil per time', 'nb: the statute mile is not the English word');
+  const SHORT = 'The FlightRadar24 source that every flight display on this dashboard reads.';
+  const LONG = 'The FlightRadar24 source that every flight display on this dashboard reads, and the units its tile and popups show.';
+  ['de', 'es', 'fr', 'it', 'nb', 'nl', 'pl', 'pt'].forEach((l) => {
+    assert.ok(!(SHORT in panel(l)), l + ': the short settings text is no longer rendered');
+    assert.ok(LONG in panel(l), l + ': the settings text the Studio renders is translated');
+  });
+}
+
+// The count phrase "N in der Luft" (tile, list heading): Dutch says "onderweg" (Schiphol's word); de and en stay.
+{
+  const patterns = (l) => JSON.parse(read('custom_components/casora/translations/dashboard/phrases/' + l + '.json')).patterns || [];
+  const apply = (l, text) => { for (const [re, out] of patterns(l)) { const m = new RegExp(re).exec(text); if (m) return out.replace(/\{(\d)\}/g, (_, i) => m[i]); } return text; };
+  assert.equal(apply('nl', '2 in der Luft'), '2 onderweg', 'nl: the count says onderweg');
+  assert.equal(apply('nl', '0 in der Luft'), '0 onderweg', 'nl: zero too');
+  assert.equal(apply('en', '2 in der Luft'), '2 in the air', 'en: unchanged');
 }
 
 console.log('ok flights_texts');

@@ -824,6 +824,7 @@ const FILTER_CATEGORIES = {
   casora_shopping: "unfiltered",
   casora_tasks: "unfiltered",
   casora_flights: "unfiltered",
+  casora_flights_airborne: "unfiltered",
   casora_kettle: "unfiltered",
   casora_co: "security",
   casora_smart_meter: "energy",
@@ -2596,6 +2597,9 @@ const IDLE_CHOICES = {
     "5": "After 5 minutes", "10": "After 10 minutes" },
 };
 
+// Screensaver kinds for the Dashboard setting, in the chips' order; Flights is filtered by its live list.
+const SAVER_KIND_OPTIONS = ["", "himmel", "land", "fotos", "wort", "wetter", "linie", "woche", "musik", "energie", "ruhe", "kameras", "flights", "kalender"];
+
 const SECTIONS = [
   {
     label: "Appearance", icon: "home", iconColor: studioIcon("appearance"), group: "rooms",
@@ -2693,11 +2697,23 @@ const SECTIONS = [
           "10": "After 10 minutes", "15": "After 15 minutes", "30": "After 30 minutes" },
         hint: "Tablets only. After this time without a touch the screensaver covers the dashboard. A touch brings it back." },
       { key: "casora_screensaver_kind", sub: "chrome", label: "Screensaver", type: "select", auto: true, scope: "dashboard",
-        options: ["", "himmel", "land", "fotos", "wort", "wetter", "linie", "woche", "musik", "energie", "ruhe", "kameras", "kalender"],
+        options: SAVER_KIND_OPTIONS,
         optionLabels: { "": "One after the other", himmel: "Sky", land: "Landscapes", fotos: "Photos", wort: "Word clock", wetter: "Weather",
-          linie: "Day line", woche: "Week", musik: "Music", energie: "Energy flow", ruhe: "House at rest", kameras: "Cameras", kalender: "Calendar" },
+          linie: "Day line", woche: "Week", musik: "Music", energie: "Energy flow", ruhe: "House at rest", kameras: "Cameras", flights: "Flights", kalender: "Calendar" },
+        // Flights only where FlightRadar24 is: the same rule as the Studio chips (46-screensaver.js S.offered). A saved
+        // Flights stays selectable. live(hass, value) → {options}; the module not loaded yet offers no Flights.
+        live: (hass, cur) => {
+          const SV = window._casoraSaver;
+          const on = !!(SV && SV.offered && SV.offered(hass).some((k) => k.id === "flights"));
+          return { options: SAVER_KIND_OPTIONS.filter((o) => o !== "flights" || on || cur === "flights") };
+        },
         when: (v) => v.casora_screensaver != null && v.casora_screensaver !== "",
         hint: "Sky follows the sun and the weather. Landscapes are drawn, nothing is loaded. Photos shows this dashboard's room photos." },
+      // The Flights screensaver always draws the globe (scripts/local/46-screensaver.js), whatever is saved here; the setting stays
+      // for a flat d3 map as the other choice, and is hidden until then (its texts stay).
+      { key: "casora_flights_map", sub: "chrome", label: "Flights map", type: "select", auto: true, scope: "dashboard",
+        options: ["", "globe"], optionLabels: { "": "Flat", globe: "Globe" },
+        when: () => false },
       // What the Calendar screensaver shows (#231): "" = the month (as before), "2w" = this week and the next from the
       // locale's first weekday (46-screensaver.js S.calGrid). Offered where the calendar can come up.
       { key: "casora_screensaver_calendar_range", sub: "chrome", label: "Calendar shows", type: "select", seg: true, auto: true, scope: "dashboard",
@@ -2750,6 +2766,20 @@ const SECTIONS = [
           else if (c.unavailable) note = { text: "Source unavailable" };
           return { options: c.options, labels, note };
         } },
+      // Units of the flight displays (49-flights.js F.fmt): the same Dashboard scope and draft as the source. '' = the
+      // source unit (feet, knots, feet per minute); shown where FlightRadar24 is.
+      { key: "casora_flights_altitude_unit", sub: "chrome", label: "Altitude", type: "select", auto: true, scope: "dashboard",
+        options: ["", "m", "km", "ft_m"], optionLabels: { "": "Feet", m: "Meters", km: "Kilometers", ft_m: "Feet and meters" },
+        when: (v, hass) => { const F = window.casoraFlightsMod && window.casoraFlightsMod(); return !!(F && F.present(hass)); } },
+      { key: "casora_flights_speed_unit", sub: "chrome", label: "Ground speed", type: "select", auto: true, scope: "dashboard",
+        options: ["", "kmh", "mph"], optionLabels: { "": "Knots", kmh: "Kilometers per hour", mph: "Miles per hour" },
+        when: (v, hass) => { const F = window.casoraFlightsMod && window.casoraFlightsMod(); return !!(F && F.present(hass)); } },
+      { key: "casora_flights_vspeed_unit", sub: "chrome", label: "Vertical speed", type: "select", auto: true, scope: "dashboard",
+        options: ["", "ms"], optionLabels: { "": "Feet per minute", ms: "Meters per second" },
+        when: (v, hass) => { const F = window.casoraFlightsMod && window.casoraFlightsMod(); return !!(F && F.present(hass)); } },
+      // Zone names after the flight times (49-flights.js F.times): off by default; the labels stay the same either way.
+      { key: "casora_flights_timezones", sub: "chrome", label: "Show timezones", type: "bool", boolDefault: false, auto: true, scope: "dashboard",
+        when: (v, hass) => { const F = window.casoraFlightsMod && window.casoraFlightsMod(); return !!(F && F.present(hass)); } },
       // Halten auf Kacheln (22-halten.js): leer = Schnellmenü. casora-core.js setzt daraus window._casoraHoldMode,
       // ans Handy geht es über casora_mobile_bg. Je Kachel überstimmbar (variables.hold_mode, Kachel-Inspektor).
       { key: "hold_mode", sub: "hold", label: "Hold on tiles", type: "select", auto: true, scope: "dashboard",
@@ -4289,7 +4319,7 @@ const autoRoomGlyph = (name) => {
 // Tile types about the whole home: a room's own device (a dishwasher's plug in the
 // kitchen) is no reason to offer them as "Fits <room>".
 const HOUSE_WIDE_TILES = new Set(["energy_tile", "network", "battery", "updates", "casora_alarm",
-  "casora_weather_warning", "casora_solar_tip", "casora_trash", "casora_recipe", "casora_pulse", "casora_calendar", "casora_tasks", "casora_flights",
+  "casora_weather_warning", "casora_solar_tip", "casora_trash", "casora_recipe", "casora_pulse", "casora_calendar", "casora_tasks", "casora_flights", "casora_flights_airborne",
   "casora_entity_list", "casora_more", "casora_map"]);
 
 // The automatic icon follows the name. A new name it doesn't know ("Küche" →
@@ -6968,7 +6998,7 @@ const tileStateWord = (kind, tile, ent, states, hass) => {
     return cal ? String(S[cal].attributes.message) : "No events";
   }
   if (kind === "casora_map") return "";
-  if (kind === "casora_flights") return "";
+  if (kind === "casora_flights" || kind === "casora_flights_airborne") return "";
   if (kind === "casora_tasks") {
     const T = typeof window !== "undefined" && window._casoraTasks;
     return T && T.tile ? T.tile(states || {}, V) : "Tasks";

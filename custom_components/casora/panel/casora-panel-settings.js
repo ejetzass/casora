@@ -85,10 +85,10 @@
           kw: "tablet inaktivität zurück zuhause idle kiosk wand popup popups schließen schliessen sluiten close" },
         // FlightRadar24's tracked flights: the one source for every flight display (scripts/local/49-flights.js). Only drawn
         // where FlightRadar24 is (or a pick is saved); a draft like every setting.
-        { k: "flights", sec: "General", sub: "chrome", keys: ["casora_flights_source"], title: "Tracked flights",
-          plain: "The FlightRadar24 source that every flight display on this dashboard reads.",
+        { k: "flights", sec: "General", sub: "chrome", keys: ["casora_flights_source", "casora_flights_altitude_unit", "casora_flights_speed_unit", "casora_flights_vspeed_unit", "casora_flights_timezones"], title: "Tracked flights",
+          plain: "The FlightRadar24 source that every flight display on this dashboard reads, and the units its tile and popups show.",
           empty: "Appears once FlightRadar24 is installed.",
-          kw: "flüge flug flugzeug flightradar24 flightradar verfolgt quelle flights tracked source aircraft" },
+          kw: "flüge flug flugzeug flightradar24 flightradar verfolgt quelle flights tracked source aircraft höhe geschwindigkeit steigrate einheit meter fuß knoten units altitude speed" },
         { k: "dialogs", sec: "General", sub: "dialogs", title: "Home Assistant detail windows", adv: true,
           plain: "What the windows of Home Assistant itself show: logbook, history, attributes.",
           kw: "logbuch verlauf attribute brotkrumen lichtaktionen dialog mehr infos kiosk-mode" },
@@ -99,7 +99,7 @@
     { id: "saver", label: "Screensaver", icon: "clock", tone: "set-saver",
       sub: "What a wall tablet shows when nobody touches it.",
       blocks: [
-        { k: "saver", sec: "General", sub: "chrome", keys: ["casora_screensaver", "casora_screensaver_kind", "casora_screensaver_calendar_range", "casora_screensaver_tint", "casora_screensaver_wander", "casora_screensaver_photos",
+        { k: "saver", sec: "General", sub: "chrome", keys: ["casora_screensaver", "casora_screensaver_kind", "casora_flights_map", "casora_screensaver_calendar_range", "casora_screensaver_tint", "casora_screensaver_wander", "casora_screensaver_photos",
           "casora_screensaver_mix", "casora_screensaver_cameras", "casora_screensaver_calendars", "casora_screensaver_wake", "casora_screensaver_wake_screen"], saver: true,
           title: "Screensaver", plain: "Pick a screensaver and after how long it starts. The picture shows what it looks like.",
           kw: "bildschirmschoner screensaver wandtablet tablet uhr wortuhr himmel landschaft fotos leerlauf idle ruhe kameras kalender abwechslung coverfarbe cameras calendar einbrennen einbrennschutz burn-in wandern lcd oled monat zwei wochen month two weeks aufwecken wecken bewegung präsenz anwesenheit wake motion presence occupancy fully kiosk nacht nachtuhr night" },
@@ -1668,7 +1668,7 @@
       chips.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;";
       const paint = () => {
         chips.textContent = "";
-        [{ id: "mix", label: "One after the other" }].concat(SV.KINDS).forEach((k) => {
+        [{ id: "mix", label: "One after the other" }].concat(SV.offered ? SV.offered(this._hass) : SV.KINDS).forEach((k) => {
           const c = btn(t(k.label), () => {
             if (show === k.id) return;
             show = k.id;
@@ -1807,7 +1807,7 @@
         lists.textContent = "";
         const hass = this._hass;
         if (show === "mix") {
-          pickList("casora_screensaver_mix", SV.KINDS.map((k) => ({ id: k.id, label: k.label, icon: k.icon, tone: k.tone, sub: k.needs })), "Take turns",
+          pickList("casora_screensaver_mix", (SV.offered ? SV.offered(hass) : SV.KINDS).map((k) => ({ id: k.id, label: k.label, icon: k.icon, tone: k.tone, sub: k.needs })), "Take turns",
             "All of them take turns, five minutes each. Tap one to leave it out. One with nothing to show right now is skipped.",
             "Only the ones picked here take turns, five minutes each. One with nothing to show right now is skipped.", "");
         } else if (show === "kameras" && typeof SV.cameraChoices === "function") {

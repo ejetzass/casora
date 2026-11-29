@@ -3010,6 +3010,7 @@
     "automatische Updates": "aggiornamenti automatici",
     "Zurückholen": "Ripristina",
     "Flüge verwalten": "Gestisci i voli",
+    "Flüge": "Voli",
     "Flugkennung": "Identificativo del volo",
     "Flugnummer, Rufzeichen oder Registrierung": "Numero del volo, call sign o immatricolazione",
     "Wird hinzugefügt …": "Aggiunta in corso…",
@@ -3048,6 +3049,23 @@
     "1 verfolgter Flug": "1 volo monitorato",
     "Geplant": "Programmato",
     "Am Boden": "A terra",
+    "Höhe": "Altitudine",
+    "Geschwindigkeit über Grund": "Velocità al suolo",
+    "Vertikalgeschwindigkeit": "Velocità verticale",
+    "Kurs über Grund": "Rotta al suolo",
+    "Fluggesellschaft": "Compagnia aerea",
+    "Flugzeugmodell": "Modello di aeromobile",
+    "Registrierung": "Immatricolazione",
+    "Rufzeichen": "Nominativo radio",
+    "Abflug": "Partenza",
+    "Ankunft": "Arrivo",
+    "Terminal": "Terminal",
+    "Flug": "Volo",
+    "Ungefährer Fortschritt": "Avanzamento approssimativo",
+    "Voraussichtliche Ankunft": "Arrivo previsto",
+    "Globus mit dem Flug": "Globo con il volo",
+    "Ortszeit": "Ora locale",
+    "Tatsächlich": "Effettivo",
     "Höchsttemperatur": "Temperatura massima",
     "Sommer": "Estate",
     "Außerhalb der Heizzeit": "Fuori stagione di riscaldamento",
@@ -5539,6 +5557,10 @@
     [
       "^(\\d+) verfolgte Flüge$",
       "{1} voli monitorati"
+    ],
+    [
+      "^(\\d+) in der Luft$",
+      "{1} in volo"
     ]
   ]
 }

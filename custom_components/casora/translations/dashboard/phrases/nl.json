@@ -3010,6 +3010,7 @@
     "automatische Updates": "automatische updates",
     "Zurückholen": "Terughalen",
     "Flüge verwalten": "Vluchten beheren",
+    "Flüge": "Vluchten",
     "Flugkennung": "Vluchtidentificatie",
     "Flugnummer, Rufzeichen oder Registrierung": "Vluchtnummer, roepnaam of registratie",
     "Wird hinzugefügt …": "Wordt toegevoegd…",
@@ -3048,6 +3049,23 @@
     "1 verfolgter Flug": "1 gevolgde vlucht",
     "Geplant": "Gepland",
     "Am Boden": "Op de grond",
+    "Höhe": "Hoogte",
+    "Geschwindigkeit über Grund": "Grondsnelheid",
+    "Vertikalgeschwindigkeit": "Verticale snelheid",
+    "Kurs über Grund": "Grondkoers",
+    "Fluggesellschaft": "Luchtvaartmaatschappij",
+    "Flugzeugmodell": "Vliegtuigmodel",
+    "Registrierung": "Registratie",
+    "Rufzeichen": "Roepnaam",
+    "Abflug": "Vertrek",
+    "Ankunft": "Aankomst",
+    "Terminal": "Terminal",
+    "Flug": "Vlucht",
+    "Ungefährer Fortschritt": "Geschatte voortgang",
+    "Voraussichtliche Ankunft": "Verwachte aankomst",
+    "Globus mit dem Flug": "Globe met de vlucht",
+    "Ortszeit": "Lokale tijd",
+    "Tatsächlich": "Werkelijk",
     "Höchsttemperatur": "Maximumtemperatuur",
     "Sommer": "Zomer",
     "Außerhalb der Heizzeit": "Buiten het stookseizoen",
@@ -5539,6 +5557,10 @@
     [
       "^(\\d+) verfolgte Flüge$",
       "{1} gevolgde vluchten"
+    ],
+    [
+      "^(\\d+) in der Luft$",
+      "{1} onderweg"
     ]
   ]
 }
