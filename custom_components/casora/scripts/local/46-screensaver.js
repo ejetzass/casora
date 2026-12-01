@@ -539,12 +539,13 @@
     var mine = Array.isArray(pick) ? ids.filter(function (id) { return pick.indexOf(id) > -1; }) : [];
     return mine.length ? mine : ids;
   };
-  // A listed kind outside the built-in set may say itself whether it has something to show: has(c).
-  var hasOf = function (id) { return DRAW[id] ? null : S.KINDS.filter(function (x) { return x.id === id && typeof x.has === 'function'; })[0]; };
+  // A kind listed in S.KINDS outside the built-in set may bring its own draw(ctx) and has(c); built-in kinds keep theirs.
+  var listed = function (id) { return DRAW[id] ? null : S.KINDS.filter(function (x) { return x.id === id; })[0]; };
   // Whether the house has something for this kind right now (c: { hass, vars, rooms, now }).
   S.has = function (id, c) {
     c = c || {};
-    if (hasOf(id)) return !!hasOf(id).has(c);
+    var own = listed(id);
+    if (own && own.has) return !!own.has(c);
     var hass = c.hass, vars = c.vars || {};
     if (id === 'wetter') return !!S.weather(hass, vars.weather_entity);
     if (id === 'musik') return !!S.playing(hass);
@@ -1362,8 +1363,7 @@
     var k = S.kindAt(kind, ctx.now, pool);
     h12 = use12(ctx.hass, ctx.vars);
     // Nothing to show (no weather entity, nothing playing, energy not set up, no camera): the sky, with its own look.
-    var listed = hasOf(k);
-    if ((listed && !listed.has({ hass: ctx.hass, vars: ctx.vars, now: +ctx.now })) || (k === 'wetter' && !ctx.wx) || (k === 'musik' && !ctx.media) || (k === 'energie' && !ctx.energy) || (k === 'kameras' && !(ctx.cams && ctx.cams.length))) k = 'himmel';
+    if ((listed(k) && !S.has(k, { hass: ctx.hass, vars: ctx.vars, now: +ctx.now })) || (k === 'wetter' && !ctx.wx) || (k === 'musik' && !ctx.media) || (k === 'energie' && !ctx.energy) || (k === 'kameras' && !(ctx.cams && ctx.cams.length))) k = 'himmel';
     // The screensavers with a ground of their own are light by day and deep by night (and with a dark theme).
     var dark = ctx.dark || (NIGHT_KINDS.indexOf(k) > -1 && isNight(ctx));
     var cls = (dark ? ' cs-dark' : '') + (!dark && LIGHT_KINDS.indexOf(k) > -1 ? ' cs-light' : '');
@@ -1371,10 +1371,8 @@
     if (k === 'wetter' && !dark && /rain|thunder|snow|fog|mixed|cloudy-fill|lightning/.test(String((ctx.wx || {}).icon || ''))) cls += ' cs-grey';
     if (k === 'ruhe') cls += !(ctx.bell || []).length ? ' cs-calm' : (ctx.bell || []).some(function (r) { return r.tone !== 'info'; }) ? ' cs-busy' : '';
     var tintHtml = ctx.tint && ctx.media && TINT_KINDS.indexOf(k) > -1 ? '<div class="cs-tint" style="--cs-t:' + esc(ctx.tint) + '"></div>' : '';
-    // A kind listed in S.KINDS may bring its own draw(ctx) (a module outside this file); built-in kinds keep theirs.
-    // A listed kind without a built-in drawing and without an own draw shows the sky.
-    var own = DRAW[k] ? null : S.KINDS.filter(function (x) { return x.id === k && typeof x.draw === 'function'; })[0];
-    var draw = DRAW[k] || (own ? own.draw : DRAW.himmel);
+    var own = listed(k);
+    var draw = DRAW[k] || (own && own.draw) || DRAW.himmel;
     return '<div class="cs-sv cs-' + esc(k) + cls + '" data-kind="' + esc(k) + '"' + (tintHtml ? ' data-tint="1"' : '') + '>' + tintHtml + draw(ctx) + '</div>';
   };
   // The wander against burn-in (#230). A step every twenty seconds, at :10, :30 and :50 of the minute: the glide of
