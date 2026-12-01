@@ -213,4 +213,18 @@ for (const [name, value] of [['0', 0], ["'0'", '0'], ['false', false]]) {
   assert.deepEqual(labels(air(hass, T0 + MIN)), ['XY123'], `on_ground ${name}: airborne`);
 }
 
+// ── A duplicated entry (the same ID and flight number listed twice) is no flight: it is never counted twice ──
+{
+  runtime(); const hass = house();
+  hass.set([fl('dup1'), fl('dup1')]); air(hass, T0);
+  hass.set([stepped(fl('dup1')), stepped(fl('dup1'))]);
+  assert.deepEqual(air(hass, T0 + MIN), [], 'the same flight listed twice: not in the air, not counted as two');
+  hass.set([stepped(fl('dup1')), stepped(fl('dup1'))]);
+  assert.deepEqual(air(hass, T0 + 2 * MIN), [], 'still not in the air while listed twice');
+  hass.set([stepped(fl('dup1'), 0.1)]);
+  air(hass, T0 + 3 * MIN);
+  hass.set([stepped(fl('dup1'), 0.2)]);
+  assert.deepEqual(labels(air(hass, T0 + 4 * MIN)), ['XY123'], 'once listed once again, it counts as one flight');
+}
+
 console.log('flights_airborne: ok');

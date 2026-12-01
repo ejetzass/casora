@@ -99,11 +99,14 @@
     const listed = new Set();
     const out = [];
     let next = 0;
+    // The same key listed twice is one flight that FlightRadar24 cannot tell apart: no flight, never two.
+    const copies = new Map();
+    for (const f of list) if (f && typeof f === 'object') { const k = id + '|' + flightKey(f); copies.set(k, (copies.get(k) || 0) + 1); }
     for (const f of list) {
       if (!f || typeof f !== 'object') continue;
       const key = id + '|' + flightKey(f);
       listed.add(key);
-      if (!eligible(f)) { evidence.delete(key); continue; }
+      if (!eligible(f) || copies.get(key) > 1) { evidence.delete(key); continue; }
       observe(key, f, now);
       const ev = evidence.get(key);
       if (!ev || ev.movedAt == null || now - ev.movedAt >= HIDE) continue;
