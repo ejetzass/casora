@@ -3256,7 +3256,8 @@
 "1 photo":"1 bilde",
 "Choose calendars":"Velg kalendere",
 "Choose photos":"Velg bilder",
-"All photos":"Alle bilder"
+"All photos":"Alle bilder",
+"Cheapest price nearby":"Billigste pris i nærheten"
 },
 "patterns":[
 ["^Phone differs in (\\d+) settings$","Mobil avviker i {1} innstillinger"],

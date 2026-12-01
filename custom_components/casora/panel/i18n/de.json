@@ -3256,7 +3256,8 @@
 "1 photo":"1 Foto",
 "Choose calendars":"Kalender wählen",
 "Choose photos":"Fotos wählen",
-"All photos":"Alle Fotos"
+"All photos":"Alle Fotos",
+"Cheapest price nearby":"Günstigster Preis in der Nähe"
 },
 "patterns":[
 ["^Phone differs in (\\d+) settings$","Handy weicht bei {1} Einstellungen ab"],
