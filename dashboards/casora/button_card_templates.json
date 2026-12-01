@@ -6024,6 +6024,7 @@
       "hold_mode": null,
       "tile_sort": null,
       "badge_tap": null,
+      "flight_units": null,
       "photo_weather": null
     }
   },
@@ -16913,6 +16914,7 @@
       "security_sub_order": null,
       "climate_sub_order": null,
       "badge_tap": null,
+      "flight_units": null,
       "photo_weather": null
     }
   },

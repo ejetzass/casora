@@ -3258,7 +3258,12 @@
     "Choose calendars": "Wybierz kalendarze",
     "Choose photos": "Wybierz zdjęcia",
     "All photos": "Wszystkie zdjęcia",
-    "Manage flights": "Zarządzaj lotami"
+    "Manage flights": "Zarządzaj lotami",
+    "Flight units": "Jednostki lotu",
+    "Aviation (ft, kt)": "Lotnictwo (ft, kn)",
+    "Metric (m, km/h)": "Metryczne (m, km/h)",
+    "Imperial (ft, mph)": "Imperialne (ft, mph)",
+    "How flights show speed and altitude on this dashboard.": "Jak loty pokazują prędkość i wysokość na tym pulpicie."
   },
   "patterns": [
     [

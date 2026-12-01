@@ -3258,7 +3258,12 @@
     "Choose calendars": "Escolher calendários",
     "Choose photos": "Escolher fotos",
     "All photos": "Todas as fotos",
-    "Manage flights": "Gerenciar voos"
+    "Manage flights": "Gerenciar voos",
+    "Flight units": "Unidades de voo",
+    "Aviation (ft, kt)": "Aviação (ft, kn)",
+    "Metric (m, km/h)": "Métrico (m, km/h)",
+    "Imperial (ft, mph)": "Imperial (ft, mph)",
+    "How flights show speed and altitude on this dashboard.": "Como os voos mostram a velocidade e a altitude neste painel."
   },
   "patterns": [
     [

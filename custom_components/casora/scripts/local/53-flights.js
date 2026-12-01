@@ -314,6 +314,45 @@
       line: [first, status].filter(Boolean).join(' · ') };
   };
 
+  // ── Flight units (#688): one Studio setting (Dashboard scope, a draft) sets every speed and altitude ─────────────
+  // The stored choice is read by casora-core.js (window._casoraFlightUnits: aviation | metric | imperial, or '' when none).
+  // With none, HA's unit system decides: metric gives Metric, US gives Imperial. FlightRadar24 reports feet, knots and
+  // feet per minute; fmt() turns one reading and the choice into text with units. Knots are "kn" here, the phrase table
+  // writes "kt" where that is the word (and km/u in Dutch).
+  const UNIT_CHOICES = ['aviation', 'metric', 'imperial'];
+  // [factor from FlightRadar24's unit, decimals, unit word]
+  const UNIT_TABLE = {
+    altitude: { aviation: [1, 0, 'ft'], metric: [0.3048, 0, 'm'], imperial: [1, 0, 'ft'] },
+    speed: { aviation: [1, 0, 'kn'], metric: [1.852, 0, 'km/h'], imperial: [1.150779, 0, 'mph'] },
+    vspeed: { aviation: [1, 0, 'ft/min'], metric: [0.00508, 1, 'm/s'], imperial: [1, 0, 'ft/min'] },
+  };
+  const units = (hass) => {
+    try { if (typeof window._casoraHoldModeRefresh === 'function') window._casoraHoldModeRefresh(); } catch (e) { /* the last value stands */ }
+    const stored = window._casoraFlightUnits;
+    if (UNIT_CHOICES.indexOf(stored) >= 0) return stored;
+    const us = hass && hass.config && hass.config.unit_system;
+    return us && us.length === 'mi' ? 'imperial' : 'metric';
+  };
+  const fmt = (kind, value, choice) => {
+    const t = (UNIT_TABLE[kind] || {})[choice];
+    if (!t || typeof value !== 'number' || !isFinite(value)) return '';
+    const p = Math.pow(10, t[1]);
+    let r = Math.round(value * t[0] * p) / p;
+    if (r === 0) r = 0; // no negative zero
+    let loc; try { loc = window.casoraLocale ? window.casoraLocale() : undefined; } catch (e) { loc = undefined; }
+    const n = window.casoraNum ? window.casoraNum(r, t[1]) : r.toLocaleString(loc, { minimumFractionDigits: t[1], maximumFractionDigits: t[1] });
+    // A no-break space: a number and its unit never split across two lines.
+    return n + '\u00a0' + t[2];
+  };
+  // The direction is the track over the ground: FlightRadar24 gives the track, not the heading.
+  const degrees = (v) => (typeof v === 'number' && isFinite(v) && v >= 0 && v <= 360 ? (Math.round(v) % 360) + '\u00b0' : '');
+  // Direction, speed and altitude as one block; a reading that is missing leaves out its row.
+  const motionOf = (hass, f) => {
+    const u = units(hass);
+    return [['Kurs über Grund', degrees(f.heading)], ['Geschwindigkeit', fmt('speed', f.ground_speed, u)], ['Höhe', fmt('altitude', f.altitude, u)]]
+      .filter((r) => r[1] !== '').map((r) => ({ label: r[0], value: r[1] }));
+  };
+
   // The flight popup's model: the text the user reads. Strings are plain data; the drawing escapes them.
   const model = (hass, f, now) => {
     const twelve = use12(hass);
@@ -321,7 +360,7 @@
     const arr = sideOf(hass, f, false, twelve, now);
     const sub = [f.airline_short || f.airline, f.aircraft_model].filter((x) => x != null && String(x).trim() !== '').join(' · ');
     const landed = epoch(f.time_real_arrival) != null;
-    return { title: flightNo(f), sub, dep, arr: Object.assign(arr, { landing: landingIn(f, now), landed }), progress: progressOf(f, now) };
+    return { title: flightNo(f), sub, dep, arr: Object.assign(arr, { landing: landingIn(f, now), landed }), progress: progressOf(f, now), motion: motionOf(hass, f) };
   };
 
   // Which popup a tap on the tile opens: one flight → its popup, two or more → the list, none → nothing.
@@ -415,14 +454,16 @@
     if (part === 'head') return U.line(m.sub, []);
     if (part === 'stage') return mapOn() ? mapStage(f, key) : stageOf(m);
     if (part === 'rows') return U.group(rowsOf(m)) + (mapOn() ? landingRow(m) : '');
+    if (part === 'motion') return m.motion.length ? U.group(m.motion) : '';
     return '';
   };
   const flightCards = (hass, key) => {
     const K = kit(), S = (hass && hass.states) || {}, w = watchOf(hass);
     const f = { head: { card: K.secCard(w, callOf('head', key), S) }, stage: { card: K.secCard(w, callOf('stage', key), S) },
-      rows: { card: K.secCard(w, callOf('rows', key), S) } };
-    // With the map, map left and text right stay as they are: the column balance (text under the map) is off.
-    return K.layout({ fields: f, top: ['head'], stage: 'stage', left: [], right: ['rows'], noBalance: mapOn() });
+      rows: { card: K.secCard(w, callOf('rows', key), S) }, motion: { card: K.secCard(w, callOf('motion', key), S) } };
+    // The motion block sits under the rows (and the landing row). With the map, map left and text right stay as they
+    // are: the column balance (text under the map) is off.
+    return K.layout({ fields: f, top: ['head'], stage: 'stage', left: [], right: ['rows', 'motion'], noBalance: mapOn() });
   };
   const listCards = (hass) => {
     const K = kit(), S = (hass && hass.states) || {}, w = watchOf(hass);
@@ -730,7 +771,7 @@
   installManage();
 
   window._casoraFlights = { source, present, airborne, tile, hidden, routeText, watch,
-    model, target, flightOf, title, listModel,
+    units, fmt, model, target, flightOf, title, listModel,
     sec, popup, openWith, openFlight, openRow, mapFlight: flightFor, redraw: redrawFlights, width,
     manageTile, manageWatch, manageSec, managePopup };
 })();

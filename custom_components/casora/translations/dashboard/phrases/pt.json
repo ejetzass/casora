@@ -3063,7 +3063,9 @@
     "Beenden nicht bestätigt. Prüfe die Verfolgung, bevor du es erneut versuchst.": "Parada não confirmada. Verifique o acompanhamento antes de tentar novamente.",
     "Beenden fehlgeschlagen. Prüfe die Verbindung zu FlightRadar24, dann versuche es erneut.": "Falha ao parar. Verifique a conexão com o FlightRadar24 e tente novamente.",
     "Keine Berechtigung, die Verfolgung zu beenden. Bitte einen Administrator, dir die Berechtigung zu geben.": "Sem permissão para parar de acompanhar. Peça a um administrador que lhe dê acesso.",
-    "Beendet die Verfolgung in FlightRadar24 und kann zugehörige Benachrichtigungen stoppen. Automationen können den Flug erneut hinzufügen.": "Interrompe o acompanhamento no FlightRadar24 e pode parar as notificações associadas. As automações podem adicionar o voo novamente."
+    "Beendet die Verfolgung in FlightRadar24 und kann zugehörige Benachrichtigungen stoppen. Automationen können den Flug erneut hinzufügen.": "Interrompe o acompanhamento no FlightRadar24 e pode parar as notificações associadas. As automações podem adicionar o voo novamente.",
+    "Kurs über Grund": "Rumo sobre o solo",
+    "Höhe": "Altitude"
   },
   "patterns": [
     [
@@ -5561,6 +5563,14 @@
     [
       "^(\\d+) verfolgte Flüge$",
       "{1} voos acompanhados"
+    ],
+    [
+      "^(-?[\\d.,   ]+) kn$",
+      "{1} kn"
+    ],
+    [
+      "^(-?[\\d.,   ]+) km/h$",
+      "{1} km/h"
     ],
     [
       "^Karte mit der Route von (.+) nach (.+)$",

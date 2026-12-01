@@ -2741,6 +2741,13 @@ const SECTIONS = [
         options: ["", "toggle"],
         optionLabels: { "": "Open popup", toggle: "Switch the light" },
         hint: "What tapping the Lighting badge and its lamps does. Holding does the other. With several lamps, the badge shows them." },
+      // Flight units (scripts/local/53-flights.js): casora-core.js reads it into window._casoraFlightUnits, the phone takes it
+      // from the desktop through casora_mobile_bg. Empty = HA's unit system decides. Only where FlightRadar24 is.
+      { key: "flight_units", sub: "chrome", label: "Flight units", type: "select", auto: true, scope: "dashboard",
+        options: ["", "aviation", "metric", "imperial"],
+        optionLabels: { aviation: "Aviation (ft, kt)", metric: "Metric (m, km/h)", imperial: "Imperial (ft, mph)" },
+        when: () => { const ha = document.querySelector("home-assistant"); const e = ha && ha.hass && ha.hass.entities;
+          return !!e && Object.values(e).some((x) => x && x.platform === "flightradar24"); } },
       // Live re-sort of tile rows and rooms (smart-row.js sortMode, filter-overlay.js); casora-core.js reads it
       // into window._casoraSortMode, the phone gets it through casora_mobile_bg. Empty = right away (default since 26.11.6).
       { key: "tile_sort", sub: "hold", label: "Sort tiles", type: "select", auto: true, scope: "dashboard",

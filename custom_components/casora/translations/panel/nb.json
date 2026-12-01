@@ -3258,7 +3258,12 @@
     "Choose calendars": "Velg kalendere",
     "Choose photos": "Velg bilder",
     "All photos": "Alle bilder",
-    "Manage flights": "Administrer fly"
+    "Manage flights": "Administrer fly",
+    "Flight units": "Flyenheter",
+    "Aviation (ft, kt)": "Luftfart (ft, kn)",
+    "Metric (m, km/h)": "Metrisk (m, km/h)",
+    "Imperial (ft, mph)": "Imperial (ft, mph)",
+    "How flights show speed and altitude on this dashboard.": "Hvordan fly viser hastighet og høyde på dette dashbordet."
   },
   "patterns": [
     [

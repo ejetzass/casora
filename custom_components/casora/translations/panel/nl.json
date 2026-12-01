@@ -3258,7 +3258,12 @@
     "Choose calendars": "Agenda’s kiezen",
     "Choose photos": "Foto’s kiezen",
     "All photos": "Alle foto’s",
-    "Manage flights": "Vluchten beheren"
+    "Manage flights": "Vluchten beheren",
+    "Flight units": "Vluchteenheden",
+    "Aviation (ft, kt)": "Luchtvaart (ft, kn)",
+    "Metric (m, km/h)": "Metrisch (m, km/u)",
+    "Imperial (ft, mph)": "Imperiaal (ft, mph)",
+    "How flights show speed and altitude on this dashboard.": "Hoe vluchten snelheid en hoogte op dit dashboard tonen."
   },
   "patterns": [
     [
