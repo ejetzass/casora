@@ -55,7 +55,7 @@
     const m = F.model(ctx.hass, f, now);
     const motion = m.motion.map((r) => '<div><div class="fl-lab">' + esc(tr(r.label)) + '</div><b>' + esc(r.value) + '</b></div>').join('');
     return '<style>' + CSS + '</style><div class="fl ' + (ctx.dark || isNight(ctx) ? 'fl-dark' : 'fl-light') + '"><div class="fl-map" aria-hidden="true"></div>'
-      + '<div class="fl-txt"><div><div class="fl-no">' + esc(m.title) + '</div>' + (m.sub ? '<div class="fl-sub">' + esc(m.sub) + '</div>' : '') + '</div>'
+      + '<div class="fl-txt">' + F.photoHtml(m.photo, 'margin:0 0 2px') + '<div><div class="fl-no">' + esc(m.title) + '</div>' + (m.sub ? '<div class="fl-sub">' + esc(m.sub) + '</div>' : '') + '</div>'
       + side(m.dep) + side(m.arr, landing(m)) + (motion ? '<div class="fl-motion">' + motion + '</div>' : '') + '</div></div>';
   };
 

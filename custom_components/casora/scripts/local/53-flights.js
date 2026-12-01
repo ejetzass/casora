@@ -6,6 +6,7 @@
 //   tile / hidden / watch  the Home tile: line 1 flight, time until landing, +N; line 2 the route (IATA on a phone)
 //   model(hass, f, now)  the flight popup's text: airline line, Abflug and Ankunft (airport clock, home time, status,
 //                        day word), progress, time until landing; one status rule and one landing rule
+//   photoHtml / photoFailed  the aircraft photo's markup (model.photo; none, no markup) and its removal when it fails to load
 //   target / title / listModel / flightOf  which popup a tap opens: one flight → its popup, two or more → the list
 //   popup / openWith / openFlight / openRow / sec  the drawn popups (Casora's v3 kit); a list row opens its flight
 // Times: each airport's clock is Casora's clock formatter, read at the instant shifted by FlightRadar24's offset.
@@ -353,6 +354,26 @@
       .filter((r) => r[1] !== '').map((r) => ({ label: r[0], value: r[1] }));
   };
 
+  // The aircraft photo (FlightRadar24's aircraft_photo_small / _medium: web addresses only; the feed gives no credit).
+  // An address that failed to load is not used again; with none left there is no photo.
+  const failedPhotos = {};
+  const webUrl = (u) => (typeof u === 'string' && /^https?:\/\/[^\s"'<>]+$/i.test(u) && !failedPhotos[u] ? u : null);
+  const photoOf = (f) => {
+    const small = webUrl(f.aircraft_photo_small), medium = webUrl(f.aircraft_photo_medium);
+    return small || medium ? { small: small || medium, medium: medium || null } : null;
+  };
+  // The photo's markup: medium where there is room, small on a phone; a photo that fails to load is removed (photoFailed).
+  const photoHtml = (photo, style) => !photo ? '' : '<div data-casora-photo style="' + esc(style || '') + '"><picture>'
+    + (photo.medium ? '<source media="(min-width:600px)" srcset="' + esc(photo.medium) + '">' : '')
+    + '<img src="' + esc(photo.small) + '" alt="' + esc(tr('Foto des Flugzeugs')) + '" style="display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:12px"'
+    + ' onerror="window._casoraFlights && window._casoraFlights.photoFailed(this)"></picture></div>';
+  const photoFailed = (img) => {
+    const u = img && (img.currentSrc || img.src);
+    if (u) failedPhotos[u] = true;
+    const box = img && img.closest ? img.closest('[data-casora-photo]') : null;
+    if (box) box.remove();
+  };
+
   // The flight popup's model: the text the user reads. Strings are plain data; the drawing escapes them.
   const model = (hass, f, now) => {
     const twelve = use12(hass);
@@ -360,7 +381,7 @@
     const arr = sideOf(hass, f, false, twelve, now);
     const sub = [f.airline_short || f.airline, f.aircraft_model].filter((x) => x != null && String(x).trim() !== '').join(' · ');
     const landed = epoch(f.time_real_arrival) != null;
-    return { title: flightNo(f), sub, dep, arr: Object.assign(arr, { landing: landingIn(f, now), landed }), progress: progressOf(f, now), motion: motionOf(hass, f) };
+    return { title: flightNo(f), sub, dep, arr: Object.assign(arr, { landing: landingIn(f, now), landed }), progress: progressOf(f, now), motion: motionOf(hass, f), photo: photoOf(f) };
   };
 
   // Which popup a tap on the tile opens: one flight → its popup, two or more → the list, none → nothing.
@@ -453,7 +474,7 @@
     const m = model(h, f, now);
     if (part === 'head') return U.line(m.sub, []);
     if (part === 'stage') return mapOn() ? mapStage(f, key) : stageOf(m);
-    if (part === 'rows') return U.group(rowsOf(m)) + (mapOn() ? landingRow(m) : '');
+    if (part === 'rows') return photoHtml(m.photo, 'margin:0 0 12px;') + U.group(rowsOf(m)) + (mapOn() ? landingRow(m) : '');
     if (part === 'motion') return m.motion.length ? U.group(m.motion) : '';
     return '';
   };
@@ -771,7 +792,7 @@
   installManage();
 
   window._casoraFlights = { source, present, airborne, tile, hidden, routeText, watch,
-    units, fmt, model, target, flightOf, title, listModel,
+    units, fmt, model, photoHtml, photoFailed, target, flightOf, title, listModel,
     sec, popup, openWith, openFlight, openRow, mapFlight: flightFor, redraw: redrawFlights, width,
     manageTile, manageWatch, manageSec, managePopup };
 })();
