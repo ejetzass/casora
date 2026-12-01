@@ -321,23 +321,48 @@ for (const [failing, other] of [[null, 'city'], ['city', null]]) {
   assert.deepEqual(plain(names), ['Amsterdam', 'Lisbon'], 'the route line carries the departure and arrival cities');
 }
 {
-  const fitOf = async (f) => {
-    const { w, host, give, M } = house({ flightNow: () => f });
-    M.attach(host);
-    await settle();
-    const ml = fakeMaplibre();
-    give({ _map: ml });
-    w.tick();
-    return { fit: ml.calls.find((c) => c[0] === 'fitBounds'), route: plain(M.routeOf(f)) };
+  // The view a fit leaves on a 600 x 400 px map (Web Mercator, 512 px tiles): the zoom that fits the route inside the padding, held to the cap.
+  const BOX = [600, 400];
+  const mercY = (lat) => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * 180 / Math.PI;
+  const viewOf = (sw, ne, pad, cap) => {
+    const fit = (px, span) => Math.log2(px * 360 / (512 * Math.max(span, 1e-9)));
+    const z = Math.min(fit(BOX[0] - 2 * pad[0], ne[1] - sw[1]), fit(BOX[1] - 2 * pad[1], mercY(ne[0]) - mercY(sw[0])));
+    return { sw, ne, zoom: Math.min(z, cap) };
   };
-  const short = await fitOf(flight({ latitude: 52.0, longitude: 4.6, airport_destination_code_iata: 'RTM', airport_destination_city: 'Rotterdam',
-    airport_destination_latitude: 51.96, airport_destination_longitude: 4.44 }));
-  const long = await fitOf(flight({ latitude: 52.9, longitude: -40, airport_origin_latitude: 51.47, airport_origin_longitude: -0.45,
+  const viewsOf = async (f) => {
+    const out = {};
+    for (const engine of ['MapLibre', 'Leaflet']) {
+      const { w, host, give, M } = house({ flightNow: () => f });
+      M.attach(host);
+      await settle();
+      let view = null;
+      if (engine === 'MapLibre') {
+        const ml = fakeMaplibre();
+        ml.fitBounds = (b, o) => { view = viewOf([b[0][1], b[0][0]], [b[1][1], b[1][0]], [o.padding.left, o.padding.top], o.maxZoom); };
+        give({ _map: ml });
+      } else {
+        const l = fakeLeaflet();
+        l.lf.fitBounds = (b, o) => { view = viewOf(b[0], b[1], o.padding, o.maxZoom); };
+        give({ leafletMap: l.lf, Leaflet: l.L });
+      }
+      w.tick();
+      out[engine] = { view, bounds: plain(M.routeOf(f).bounds) };
+    }
+    return out;
+  };
+  // A route of a few kilometres (a stub flight near its destination) and an ocean crossing.
+  const short = await viewsOf(flight({ latitude: 52.0, longitude: 4.6, airport_origin_latitude: 52.0, airport_origin_longitude: 4.595,
+    airport_destination_code_iata: 'RTM', airport_destination_city: 'Rotterdam', airport_destination_latitude: 52.001, airport_destination_longitude: 4.605 }));
+  const long = await viewsOf(flight({ latitude: 52.9, longitude: -40, airport_origin_latitude: 51.47, airport_origin_longitude: -0.45,
     airport_destination_latitude: 40.64, airport_destination_longitude: -73.78 }));
-  for (const [name, r] of Object.entries({ short, long })) {
-    assert.deepEqual(r.fit[1], r.route.bounds, name + ': the view is the whole route');
-    assert.deepEqual(r.fit[2].padding, short.fit[2].padding, name + ': the same margin for every route');
-    assert.ok(!(r.fit[2].maxZoom < 11), name + ': no zoom cap that leaves a short route small');
+  for (const [engine, cap] of [['MapLibre', 12], ['Leaflet', 13]]) {
+    const s = short[engine], l = long[engine];
+    for (const [name, r] of Object.entries({ short: s, long: l })) {
+      assert.deepEqual([r.view.sw[1], r.view.sw[0], r.view.ne[1], r.view.ne[0]].map((x) => +x.toFixed(6)), [r.bounds[0][0], r.bounds[0][1], r.bounds[1][0], r.bounds[1][1]].map((x) => +x.toFixed(6)),
+        engine + ' ' + name + ': the map is given the whole route');
+    }
+    assert.equal(s.view.zoom, cap, engine + ': a short route fills the map, up to the cap (' + cap + ')');
+    assert.ok(l.view.zoom < 5, engine + ': a long route is fitted whole, at a low zoom');
   }
 }
 
