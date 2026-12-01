@@ -1,0 +1,60 @@
+{
+  "_comment": "Made-up flights. Index 0 = first instance. Neutral identifiers only.",
+  "instances": [
+    {
+      "name": "Flight tracker one",
+      "tracked": [
+        {
+          "id": "s1",
+          "flight_number": "XY123",
+          "callsign": "TST123",
+          "aircraft_registration": "T-AAAA",
+          "tracked_type": "live",
+          "latitude": 10.0,
+          "longitude": 20.0,
+          "altitude": 31000,
+          "ground_speed": 450,
+          "heading": 90,
+          "on_ground": 0,
+          "airline_short": "Testair",
+          "airport_origin_code_iata": "AAA",
+          "airport_origin_city": "Amsterdam",
+          "airport_destination_code_iata": "BBB",
+          "airport_destination_city": "Lisbon",
+          "time_scheduled_arrival": 1795045200,
+          "time_estimated_arrival": 1795046100
+        },
+        {
+          "id": "s2",
+          "flight_number": "XY456",
+          "callsign": "TST456",
+          "aircraft_registration": "T-BBBB",
+          "tracked_type": "schedule",
+          "latitude": 10.0,
+          "longitude": 20.0,
+          "on_ground": 0,
+          "airline_short": "Testair",
+          "airport_origin_code_iata": "BBB",
+          "airport_destination_code_iata": "CCC"
+        }
+      ]
+    }
+  ],
+  "overhead": [
+    {
+      "id": "o1",
+      "flight_number": "XY900",
+      "callsign": "TST900",
+      "aircraft_registration": "T-DDDD",
+      "tracked_type": "live",
+      "latitude": 12.0,
+      "longitude": 22.0,
+      "altitude": 20000,
+      "ground_speed": 400,
+      "heading": 45,
+      "on_ground": 0,
+      "airport_origin_code_iata": "AAA",
+      "airport_destination_code_iata": "CCC"
+    }
+  ]
+}

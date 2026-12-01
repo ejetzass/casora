@@ -1,0 +1,12 @@
+{
+  "config": {
+    "step": { "user": { "title": "FlightRadar24 stub" } },
+    "abort": { "already_configured": "Already configured" }
+  },
+  "entity": {
+    "sensor": {
+      "additional_tracked": { "name": "Additional tracked" },
+      "current_in_area": { "name": "Current in area" }
+    }
+  }
+}
