@@ -10,6 +10,8 @@
           "flight_number": "XY123",
           "callsign": "TST123",
           "aircraft_registration": "T-AAAA",
+          "aircraft_photo_small": "https://photos.example.test/t-aaaa-small.jpg",
+          "aircraft_photo_medium": "https://photos.example.test/t-aaaa-medium.jpg",
           "tracked_type": "live",
           "latitude": 10.0,
           "longitude": 20.0,

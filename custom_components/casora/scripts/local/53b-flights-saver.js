@@ -27,7 +27,7 @@
     return rows[i];
   };
 
-  const CSS = '.fl{position:absolute;inset:0;display:flex;font-family:var(--primary-font-family,var(--ha-font-family,system-ui,sans-serif));box-sizing:border-box}'
+  const CSS = '.cs-sv .fl img{filter:none!important;opacity:1!important}.fl{position:absolute;inset:0;display:flex;font-family:var(--primary-font-family,var(--ha-font-family,system-ui,sans-serif));box-sizing:border-box}'
     + '.fl *{box-sizing:border-box;margin:0}.fl-dark{background:#15120f;color:#f4ede4}.fl-light{background:#f6efe6;color:#2a2520}'
     + '.fl-map{overflow:hidden;flex:0 0 60%;margin:max(14px,3cqmin);margin-right:0;border-radius:max(16px,3cqmin);background:rgba(127,127,127,.14)}'
     + '.fl-txt{flex:1;min-width:0;padding:max(16px,4cqmin);display:flex;flex-direction:column;justify-content:center;gap:max(10px,2.4cqmin)}'
@@ -64,7 +64,7 @@
     const m = F.model(ctx.hass, f, now);
     const motion = m.motion.map((r) => '<div><div class="fl-lab">' + esc(tr(r.label)) + '</div><b>' + esc(r.value) + '</b></div>').join('');
     return '<style>' + CSS + '</style><div class="fl ' + (dark ? 'fl-dark' : 'fl-light') + '"><div class="fl-map">' + mapOf(row, f, dark) + '</div>'
-      + '<div class="fl-txt"><div><div class="fl-no">' + esc(m.title) + '</div>' + (m.sub ? '<div class="fl-sub">' + esc(m.sub) + '</div>' : '') + '</div>'
+      + '<div class="fl-txt">' + F.photoHtml(m.photo, 'margin:0 0 2px') + '<div><div class="fl-no">' + esc(m.title) + '</div>' + (m.sub ? '<div class="fl-sub">' + esc(m.sub) + '</div>' : '') + '</div>'
       + side(m.dep) + side(m.arr, landing(m)) + (motion ? '<div class="fl-motion">' + motion + '</div>' : '') + '</div></div>';
   };
 

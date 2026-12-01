@@ -183,4 +183,34 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   assert.ok(/class="fl-map"/.test(html) && !/<img/.test(html), 'a plain map area and no picture');
 }
 
+// ── The aircraft photo is the first thing in the text column; without one nothing shows ──
+{
+  const { S, F } = page(); const hass = house();
+  const SMALL = 'https://photos.example.test/s/2.jpg', MEDIUM = 'https://photos.example.test/m/2.jpg';
+  inAir(F, hass, [fl('e1', { aircraft_photo_small: SMALL, aircraft_photo_medium: MEDIUM })]);
+  const html = drawAt(S, hass, T0 + MIN);
+  const col = html.slice(html.indexOf('class="fl-txt"'));
+  assert.ok(col.startsWith('class="fl-txt"><div data-casora-photo'), 'the photo opens the text column');
+  assert.ok(col.includes('src="' + SMALL + '"') && col.includes('srcset="' + MEDIUM + '"'), 'small base, medium where there is room');
+  assert.ok(col.includes('alt="Foto des Flugzeugs"'), 'label for screen readers');
+  assert.ok(/\.cs-sv \.fl img\{[^}]*filter:none!important/.test(html), 'the screensaver\'s white-icon filter on images does not touch the photo');
+  assert.ok(col.indexOf('<img') < col.indexOf('KL1234'), 'the photo sits above the flight number');
+  const { S: S2, F: F2 } = page(); const h2 = house();
+  inAir(F2, h2, [fl('e2')]);
+  const plainHtml = drawAt(S2, h2, T0 + MIN);
+  assert.ok(!/<img|data-casora-photo/.test(plainHtml) && plainHtml.includes('class="fl-txt"><div><div class="fl-no">'), 'no photo: the column starts with the flight number');
+  // A failed photo is removed for good.
+  F.photoFailed({ currentSrc: MEDIUM, src: SMALL, closest: () => ({ remove() {} }) });
+  F.photoFailed({ currentSrc: SMALL, src: SMALL, closest: () => ({ remove() {} }) });
+  assert.ok(!/<img/.test(drawAt(S, hass, T0 + MIN)), 'after the failure the saver draws no photo');
+  // The label in the other languages.
+  const L = { en: 'Photo of the aircraft', nl: 'Foto van het vliegtuig', es: 'Foto de la aeronave', fr: 'Photo de l\'avion', it: 'Foto dell\'aereo',
+    pl: 'Zdjęcie samolotu', pt: 'Foto da aeronave', nb: 'Bilde av flyet' };
+  for (const [lang, label] of Object.entries(L)) {
+    const q = page(translator(lang)); const hh = house();
+    inAir(q.F, hh, [fl('e3', { aircraft_photo_small: SMALL })]);
+    assert.ok(drawAt(q.S, hh, T0 + MIN).includes('alt="' + label.replace(/'/g, '&#39;') + '"'), lang + ': the photo label is ' + label);
+  }
+}
+
 console.log('flights_saver: ok');

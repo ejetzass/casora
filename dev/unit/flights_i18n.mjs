@@ -314,4 +314,9 @@ const MAP_LABEL = {
 };
 for (const lang of LANGS) assert.equal(load(lang)('Karte mit der Route von Amsterdam nach Lisbon'), MAP_LABEL[lang], `${lang}: the map label`);
 
+// The photo label for screen readers (confirmed text: de, en, nl; the other six follow the German).
+const PHOTO_LABEL = { en: 'Photo of the aircraft', es: 'Foto de la aeronave', fr: 'Photo de l\'avion', it: 'Foto dell\'aereo', nl: 'Foto van het vliegtuig',
+  pl: 'Zdjęcie samolotu', pt: 'Foto da aeronave', nb: 'Bilde av flyet' };
+for (const lang of LANGS) assert.equal(load(lang)('Foto des Flugzeugs'), PHOTO_LABEL[lang], `${lang}: the photo label`);
+
 console.log(`flights_i18n: ok (${TEXTS.length} texts in ${LANGS.length} languages)`);

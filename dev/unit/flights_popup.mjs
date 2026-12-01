@@ -365,4 +365,39 @@ const inAir = (F, hass, flights) => {
   assert.equal(g.progress.text, '0:40 von 3:35', 'no estimate: the base is the scheduled departure');
 }
 
+// ── The aircraft photo (FlightRadar24's aircraft_photo_*): on top of the popup's text column; none, no gap ──
+{
+  const F = runtime(); const hass = house();
+  lastCtx._casoraUI = { v3: () => true, esc: (t) => String(t), line: (t) => '<line ' + JSON.stringify(t) + '>',
+    group: (rows) => '<group ' + JSON.stringify(rows) + '>', stage: (type, o) => '<stage ' + JSON.stringify({ type, ...o }) + '>' };
+  const SMALL = 'https://photos.example.test/s/1.jpg', MEDIUM = 'https://photos.example.test/m/1.jpg';
+  const rowsOf = (f, now) => { const k = F.airborne(hass, now)[0].key; return F.sec('rows', k, hass.states, hass, now); };
+  const now = inAir(F, hass, [fl('p1', { aircraft_photo_small: SMALL, aircraft_photo_medium: MEDIUM })]);
+  const html = rowsOf(null, now);
+  assert.ok(html.startsWith('<div data-casora-photo'), 'the photo is the first thing in the text column: ' + html.slice(0, 80));
+  assert.ok(html.includes('srcset="' + MEDIUM + '"') && html.includes('src="' + SMALL + '"'), 'medium where there is room, small as the base');
+  assert.ok(html.includes('alt="Foto des Flugzeugs"'), 'the label for screen readers');
+  assert.ok(html.includes('<group '), 'the rows follow');
+  assert.ok(!/credit|copyright|©/i.test(html), 'FlightRadar24 gives no credit, so none is shown');
+  // Only one size given: that one is used for both.
+  const only = inAir(F, hass, [fl('p2', { aircraft_photo_small: SMALL })]);
+  assert.ok(rowsOf(null, only).includes('src="' + SMALL + '"'), 'a small photo alone is shown');
+  // No photo, an empty value, or an address that is not a web address: nothing shows, rows are the first thing.
+  for (const bad of [{}, { aircraft_photo_small: '', aircraft_photo_medium: null }, { aircraft_photo_medium: 'javascript:alert(1)' }, { aircraft_photo_small: 'x" onerror="y' }]) {
+    const n = inAir(F, hass, [fl('p3', bad)]);
+    assert.ok(rowsOf(null, n).startsWith('<group '), 'no usable photo: no markup, no gap: ' + JSON.stringify(bad));
+    assert.equal(plain(F.model(hass, F.flightOf(hass, F.airborne(hass, n)[0].key, n), n)).photo, null, 'the model has no photo');
+  }
+  // A photo that fails to load is removed and not tried again, as if there were none.
+  const n2 = inAir(F, hass, [fl('p4', { aircraft_photo_small: SMALL, aircraft_photo_medium: MEDIUM })]);
+  assert.ok(rowsOf(null, n2).includes('<img'), 'before the failure the photo shows');
+  let removed = 0;
+  const img = { currentSrc: MEDIUM, src: SMALL, closest: (sel) => (sel === '[data-casora-photo]' ? { remove: () => { removed++; } } : null) };
+  F.photoFailed(img);
+  assert.equal(removed, 1, 'the failed photo is removed from the page');
+  assert.ok(rowsOf(null, n2).includes('src="' + SMALL + '"') && !rowsOf(null, n2).includes('srcset'), 'the medium address that failed is not used again');
+  F.photoFailed({ currentSrc: SMALL, src: SMALL, closest: () => ({ remove() {} }) });
+  assert.ok(rowsOf(null, n2).startsWith('<group '), 'every address failed: no photo, no gap');
+}
+
 console.log('flights_popup: ok');
