@@ -1,0 +1,38 @@
+// @deckt: custom_components/casora/scripts/local/46-screensaver.js#html,kindAt
+// Screensavers (46-screensaver.js): a kind listed in window._casoraSaver.KINDS may bring its own draw function
+// (draw(ctx)), so a module outside this file can add a whole screensaver kind. The built-in kinds draw as before.
+//   node dev/unit/screensaver_own_draw.mjs
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import { loadCalendars } from './lib/calendars_block.mjs';
+
+const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
+const win = { matchMedia: () => ({ matches: false }) };
+const box = { window: win, console, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, setInterval: () => 0, clearInterval() {}, location: { search: '', pathname: '/' } };
+vm.createContext(box);
+loadCalendars(win);
+vm.runInContext(read('custom_components/casora/scripts/local/46-screensaver.js'), box);
+const S = win._casoraSaver;
+
+const now = new Date('2026-11-10T16:42:00');
+const ctx = S.context({ hass: { states: {} }, now, vars: {}, sun: null, rooms: [], cals: [], events: [] });
+
+// A test kind with its own draw function, listed the way a module outside the file adds one.
+let seen = null;
+S.KINDS.push({ id: 'testkind', label: 'Test', icon: 'mdi:test-tube', tone: '#336699', draw: (c) => { seen = c; return '<p class="own">own</p>'; } });
+
+// The kind is on show when picked, and its markup comes from its own draw function with the same ctx.
+assert.equal(S.kindAt('testkind', now), 'testkind', 'a listed kind is on show when picked');
+const html = S.html('testkind', ctx);
+assert.ok(html.includes('<p class="own">own</p>'), 'drawn by the kind\'s own function');
+assert.ok(html.includes('data-kind="testkind"') && html.includes('cs-testkind'), 'wrapped like the built-in kinds');
+assert.equal(seen, ctx, 'the own draw gets the same context the built-in kinds get');
+
+// A built-in kind keeps its own drawing, even when a listed kind claims its id.
+S.KINDS.push({ id: 'himmel', label: 'Clash', icon: 'mdi:x', tone: '#000000', draw: () => '<p class="clash">clash</p>' });
+const sky = S.html('himmel', ctx);
+assert.ok(!sky.includes('clash'), 'a built-in kind is not replaced by a listed kind with the same id');
+assert.ok(sky.includes('cs-sv cs-himmel'), 'the built-in sky still draws');
+
+console.log('screensaver_own_draw: ok');
