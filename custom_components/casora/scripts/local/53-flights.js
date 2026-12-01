@@ -625,11 +625,13 @@
     const U = ui();
     const busy = !!manage.stop && manage.stop.state === 'pending' && manage.stop.key === key;
     const row = { label: no, sub: route || undefined, action: STOP_WORD, actionBusy: busy, tappable: true };
+    const groupHtml = U.group([row], null);
     return '<div data-flights-stop="' + esc(key) + '" role="button" tabindex="0" aria-label="' + esc(tr(STOP_WORD) + ': ' + no)
       + '" style="min-height:44px;cursor:pointer;">'
-      + (U && U.group ? U.group([row], null) : esc(no) + ' ' + esc(route) + ' ' + esc(STOP_WORD)) + '</div>';
+      + groupHtml + '</div>';
   };
   const listHtml = (hass) => {
+    if (!ui() || !ui().group) return '';
     confirmAdd(hass);
     confirmStop(hass);
     const rows = trackedOf(hass);
