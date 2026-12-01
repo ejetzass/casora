@@ -601,16 +601,16 @@
     const busy = !!a && a.state === 'pending';
     const msg = a && ADD_MSG[a.state] ? ADD_MSG[a.state] : '';
     const rows = trackedOf(hass);
-    const form = '<div style="display:flex;gap:8px;align-items:center;">'
+    const formHtml = '<div style="display:flex;gap:8px;align-items:center;">'
       + '<input data-flights-in type="text" autocomplete="off" placeholder="' + esc(PLACEHOLDER) + '" value="' + esc(manage.draft)
       + '" style="flex:1 1 auto;min-width:0;font:inherit;padding:10px 12px;border-radius:12px;border:0;background:var(--casora-popup-row-fill,rgba(127,127,127,.15));color:inherit;">'
       + '<span role="button" tabindex="0" data-flights-add aria-disabled="' + (busy ? 'true' : 'false')
       + '" style="font-weight:600;white-space:nowrap;cursor:pointer;color:var(--primary-color,#0a84ff);">Hinzufügen</span></div>'
       + '<div data-flights-msg style="min-height:20px;font-size:13px;opacity:.9;">' + esc(msg) + '</div>';
-    const list = rows.length ? rows.map((f) => rowHtml(f)).join('')
+    const listHtml = rows.length ? rows.map((f) => rowHtml(f)).join('')
       : '<div style="opacity:.8;">' + esc('Keine verfolgten Flüge') + '</div>';
     const stopMsg = s && STOP_MSG[s.state] ? STOP_MSG[s.state] : '';
-    return '<div style="display:flex;flex-direction:column;gap:12px;">' + form + '<div>' + list + '</div>'
+    return '<div style="display:flex;flex-direction:column;gap:12px;">' + formHtml + '<div>' + listHtml + '</div>'
       + '<div data-flights-stop-msg style="min-height:20px;font-size:13px;opacity:.9;">' + esc(stopMsg) + '</div></div>';
   };
   // The card's part: the page's own stage (UI.stage, S8 content) when the kit is there.

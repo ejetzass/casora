@@ -20966,7 +20966,7 @@
       "action": "none"
     },
     "hidden": "[[[\n  /* Always on the Dashboard where FlightRadar24 exists; the module decides. */\n  const F = window._casoraFlights;\n  return F ? F.manageTile(hass).hidden : true;\n]]]\n",
-    "state_display": "[[[\n  /* The count of every tracked flight: \"Keine verfolgten Flüge\", \"1 verfolgter Flug\", \"{n} verfolgte Flüge\". */\n  const F = window._casoraFlights;\n  if (!F) return '';\n  return F.manageTile(hass).state;\n]]]\n"
+    "state_display": "[[[\n  /* The count of every tracked flight: \"Keine verfolgten Flüge\", \"1 verfolgter Flug\", \"{n} verfolgte Flüge\". The text is escaped like every value in a state line. */\n  const esc = (t) => String(t == null ? '' : t).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\n  const F = window._casoraFlights;\n  if (!F) return '';\n  return esc(F.manageTile(hass).state);\n]]]\n"
   },
   "casora_popup_manage_flights": {
     "template": [
