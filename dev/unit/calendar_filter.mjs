@@ -104,20 +104,17 @@ settings = {};
 console.log('ok calendar filter contract gaps');
 console.log('ok exported calendar filter decisions');
 
-// ── Section form (Studio: calendar_filter = { words, timed_first }) ─────────
-// The decision and the entry list come from the section's words; the plain text form still works.
+// ── Plain text filter with a recorded uid decision (calendar_filter stays text; Timed first lives in calendar_options) ──
 {
   const sectionAttrs = { casora_filter_match: { entries: ['foo'], events: {
     'Termin-333333': { title: 'Termin-dddddd', matches: ['foo'] } }, message: { title: 'Termin-eeeeee', matches: [] } } };
-  assert.equal(window.casoraCalendarAllows('Termin-dddddd', { calendar_filter: { words: 'foo', timed_first: true } }, sectionAttrs, 'Termin-333333'), false,
-    'a section with words applies the recorded uid decision');
   assert.equal(window.casoraCalendarAllows('Termin-dddddd', { calendar_filter: 'foo' }, sectionAttrs, 'Termin-333333'), false,
-    'the plain text form still applies the recorded uid decision');
-  assert.equal(window.casoraCalendarAllows('Termin-dddddd', { calendar_filter: { words: 'bar', timed_first: true } }, sectionAttrs, 'Termin-333333'), true,
-    'a section entry the export did not know uses the text match');
-  assert.equal(window.casoraCalendarAllows('Termin-dddddd', { calendar_filter: { timed_first: true } }, sectionAttrs, 'Termin-333333'), true,
-    'a section without words hides nothing');
-  console.log('ok calendar filter section form');
+    'the plain text filter applies the recorded uid decision');
+  assert.equal(window.casoraCalendarAllows('Termin-dddddd', { calendar_filter: 'bar' }, sectionAttrs, 'Termin-333333'), true,
+    'a filter entry the export did not know uses the text match');
+  assert.equal(window.casoraCalendarAllows('Termin-dddddd', { calendar_filter: '' }, sectionAttrs, 'Termin-333333'), true,
+    'an empty filter hides nothing');
+  console.log('ok calendar filter plain text with decisions');
 }
 
 // ── Agenda tile: Upstream's pick, the filter skips titles ─────────────────────
