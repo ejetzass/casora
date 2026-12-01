@@ -165,7 +165,10 @@
   const TICK_MS = 5000;
   const HANDLERS = ['dragPan', 'scrollZoom', 'boxZoom', 'doubleClickZoom', 'touchZoomRotate', 'keyboard', 'dragRotate', 'touchPitch'];
   const LEAF_HANDLERS = ['dragging', 'touchZoom', 'doubleClickZoom', 'scrollWheelZoom', 'boxZoom', 'keyboard', 'tap'];
-  const CSS = '.maplibregl-ctrl-top-left,.maplibregl-ctrl-top-right,.maplibregl-ctrl-scale,.maplibregl-ctrl-attrib-button,.leaflet-control-zoom{display:none!important}';
+  // No controls; the credit stays as a small line.
+  const CSS = '.maplibregl-ctrl-top-left,.maplibregl-ctrl-top-right,.maplibregl-ctrl-scale,.maplibregl-ctrl-attrib-button,.leaflet-control-zoom{display:none!important}'
+    + '.maplibregl-ctrl-attrib,.leaflet-control-attribution{font-size:9px!important;line-height:1.3!important;padding:1px 6px!important;border-radius:8px 0 0 0;'
+    + 'background:rgba(255,255,255,.7)!important;color:#444!important}.maplibregl-ctrl-attrib-inner{display:block!important}.maplibregl-ctrl-attrib a,.leaflet-control-attribution a{color:inherit!important}';
   let down = false;
   const WAITING = {};          // stands in for a host that was refused a place: the host is gone when the popup is drawn plain
   const hassNow = () => { const ha = document.querySelector('home-assistant'); return ha && ha.hass; };
