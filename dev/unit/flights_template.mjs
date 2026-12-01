@@ -1,0 +1,94 @@
+// Flights tile template (dashboards/casora/button_card_templates.json casora_flights): the Dashboard hides it without a
+// flight in the air; its text is what the Home tile shows. Runs the template's own code against the flights module,
+// with a fake hass. Synthetic flights only.
+//   node dev/unit/flights_template.mjs
+// @deckt: dashboards/casora/button_card_templates.json#casora_flights, custom_components/casora/scripts/local/53-flights.js#tile,hidden,watch
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+
+const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
+const SRC = read('custom_components/casora/scripts/local/53-flights.js');
+const TPL = JSON.parse(read('dashboards/casora/button_card_templates.json')).casora_flights;
+assert.ok(TPL, 'the template exists');
+const SOURCE = 'sensor.flight_tracker_one_tracked';
+const T0 = 1800000000000;
+
+const ctx = {
+  console, localStorage: { getItem: () => null, setItem() {} },
+  document: { querySelector: () => null, querySelectorAll: () => [] },
+  setTimeout: () => ({}), clearTimeout: () => {}, casoraKickAll: () => {},
+};
+ctx.window = ctx;
+vm.createContext(ctx);
+vm.runInContext(SRC, ctx);
+
+// A template's [[[ … ]]] body, run as a function of hass, states and variables, as button-card does.
+const body = (code) => code.replace(/^\[\[\[|\]\]\]\s*$/g, '');
+const runTpl = (code, hass, variables) => vm.runInContext('(function(hass, states, variables){' + body(code) + '})', ctx)(hass, hass.states, variables);
+const text = (html) => String(html).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+
+// Hass with the source; flights are in the air after a baseline and one step of movement, read at `now`.
+const house = () => {
+  const hass = {
+    entities: { [SOURCE]: { entity_id: SOURCE, platform: 'flightradar24', translation_key: 'additional_tracked', device_id: 'dev1' } },
+    states: {}, connection: {},
+  };
+  hass.set = (flights) => { hass.states = { [SOURCE]: { entity_id: SOURCE, state: String(flights.length), attributes: { flights } } }; };
+  return hass;
+};
+const fl = (id, extra = {}) => ({
+  id, flight_number: 'KL1100', callsign: 'TST1100', aircraft_registration: 'T-AAAA', tracked_type: 'live', on_ground: 0,
+  latitude: 10, longitude: 20, airport_origin_code_iata: 'AMS', airport_origin_city: 'Amsterdam',
+  airport_destination_code_iata: 'LIS', airport_destination_city: 'Lisbon',
+  time_estimated_arrival: T0 / 1000 + 3000, ...extra,
+});
+const fly = (hass, flights) => {
+  hass.set(flights);
+  ctx._casoraFlights.airborne(hass, T0);
+  hass.set(flights.map((f) => ({ ...f, latitude: f.latitude + 0.05 })));
+  return T0 + 60000;
+};
+const nowOf = () => T0 + 60000;
+
+// The variables the tile is built with: its name is always Flüge.
+const VARS = { ...(TPL.variables || {}), casora_default_name: 'Flüge', room_name: 'Flüge' };
+assert.equal(VARS.casora_default_name, 'Flüge', 'the tile name stays Flüge');
+
+// ── Dashboard: hidden without a flight in the air, shown with one ──
+{
+  const hass = house();
+  hass.set([fl('a1', { tracked_type: 'schedule' })]);
+  assert.equal(runTpl(TPL.hidden, hass, VARS), true, 'no flight in the air: hidden on the Dashboard');
+  const now = fly(hass, [fl('a2')]);
+  assert.equal(runTpl(TPL.hidden, hass, VARS), false, 'a flight in the air: shown');
+  assert.ok(now > T0);
+}
+
+// ── No FlightRadar24: hidden ──
+{
+  assert.equal(runTpl(TPL.hidden, { entities: {}, states: {}, connection: {} }, VARS), true);
+}
+
+// ── The text: one flight, two flights, and the Studio preview without a flight ──
+{
+  const hass = house();
+  fly(hass, [fl('b1')]);
+  const t = text(runTpl(TPL.state_display, hass, VARS));
+  assert.ok(t.includes('KL1100'), 'line 1 has the flight number');
+  assert.ok(t.includes('Amsterdam AMS → Lisbon LIS'), 'line 2 has the route');
+  assert.ok(!t.includes('+1'), 'no counter with one flight');
+}
+{
+  const hass = house();
+  fly(hass, [fl('c1'), fl('c2', { flight_number: 'KL2000', time_estimated_arrival: T0 / 1000 + 9000 })]);
+  const t = text(runTpl(TPL.state_display, hass, VARS));
+  assert.ok(t.includes('KL1100 +1'), 'two in the air: the one that lands first, +1');
+}
+{
+  const hass = house();
+  hass.set([]);
+  assert.equal(text(runTpl(TPL.state_display, hass, VARS)), 'Kein Flug in der Luft', 'Studio preview: the state text');
+}
+
+console.log('flights_template: ok');
