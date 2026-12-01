@@ -75,6 +75,14 @@ assert.equal(VARS.casora_default_name, 'Flüge', 'the tile name stays Flüge');
   assert.ok(read.includes(SOURCE), 'the hidden check reads states of the source, so a change of the source re-runs it');
 }
 
+// ── Both lines are left-aligned like the other tiles' state text (the wrapper sets the text start) ──
+{
+  const hass = house();
+  fly(hass, [fl('w1')]);
+  const html = String(runTpl(TPL.state_display, hass, VARS));
+  assert.ok(/^<div style="[^"]*text-align:\s*start/.test(html), 'the state text block starts its lines at the start edge');
+}
+
 // ── No FlightRadar24: hidden ──
 {
   assert.equal(runTpl(TPL.hidden, { entities: {}, states: {}, connection: {} }, VARS), true);
