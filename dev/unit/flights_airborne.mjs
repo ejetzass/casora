@@ -28,7 +28,8 @@ const runtime = () => {
   };
   ctx.window = ctx;
   vm.createContext(ctx);
-  vm.runInContext(SRC, ctx);
+  vm.runInContext(read('custom_components/casora/scripts/local/00-finder.js'), ctx);
+vm.runInContext(SRC, ctx);
   F = ctx._casoraFlights;
   return F;
 };

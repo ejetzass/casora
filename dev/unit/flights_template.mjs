@@ -21,6 +21,7 @@ const ctx = {
 };
 ctx.window = ctx;
 vm.createContext(ctx);
+vm.runInContext(read('custom_components/casora/scripts/local/00-finder.js'), ctx);
 vm.runInContext(SRC, ctx);
 
 // A template's [[[ … ]]] body, run as a function of hass, states and variables, as button-card does.

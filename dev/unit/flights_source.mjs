@@ -10,6 +10,7 @@ const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf
 const ctx = { console, setTimeout: () => 0, clearTimeout: () => 0, document: { querySelector: () => null, querySelectorAll: () => [] } };
 ctx.window = ctx;
 vm.createContext(ctx);
+vm.runInContext(read('custom_components/casora/scripts/local/00-finder.js'), ctx);
 vm.runInContext(read('custom_components/casora/scripts/local/53-flights.js'), ctx);
 const F = ctx._casoraFlights;
 assert.ok(F, 'the module registers itself as window._casoraFlights');
@@ -54,4 +55,9 @@ h = house({
 });
 assert.equal(F.source(h), 'sensor.flight_tracker_one_tracked', 'sorted entity ID first');
 assert.equal(F.source(h), 'sensor.flight_tracker_one_tracked', 'and the same again');
+// ── The shared finder's rule (casoraDevice.byKey): a hidden entity is not the source ──
+h = house({ 'sensor.flight_tracker_one_tracked': { key: TRACKED } });
+h.entities['sensor.flight_tracker_one_tracked'].hidden = true;
+assert.equal(F.source(h), null, 'a hidden tracked-flights sensor is not the source (the finder rule)');
+
 console.log('flights_source: ok');

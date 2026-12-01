@@ -22,7 +22,8 @@ const runtime = () => {
   };
   ctx.window = ctx;
   vm.createContext(ctx);
-  vm.runInContext(SRC, ctx);
+  vm.runInContext(read('custom_components/casora/scripts/local/00-finder.js'), ctx);
+vm.runInContext(SRC, ctx);
   return ctx._casoraFlights;
 };
 const plain = (x) => JSON.parse(JSON.stringify(x));
@@ -122,6 +123,7 @@ const inAir = (F, hass, flights, now = T0 + MIN) => {
 // ── The tile follows the source entity, so the Dashboard redraws when it changes ──
 {
   const F = runtime(); const hass = house();
+  hass.set([]);
   assert.deepEqual(plain(F.watch(hass)), [SOURCE]);
 }
 

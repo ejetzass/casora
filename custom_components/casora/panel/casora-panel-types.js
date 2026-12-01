@@ -342,6 +342,7 @@ window.CASORA_TILE_TYPES = [
   // Flights on Home (scripts/local/53-flights.js): the tile finds FlightRadar24's tracked-flights sensor itself. Offered
   // only with FlightRadar24 installed; without it there is no flights tile and no flights setting.
   { id: "casora_flights", label: "Flights", template: "casora_flights", domains: ["sensor"], ownData: true, icon: "flights",
+    color: "var(--casora-color-green, #30D158)",
     onlyIf: (hass) => !!(hass && hass.entities && Object.values(hass.entities).some((e) => e && e.platform === "flightradar24")),
     fields: [ICON, { ...TITLE, placeholder: "Flights" }] },
   // E05 (test 2): the tile finds its bins and calendar itself. The calendar is the one field a newcomer needs, so it
@@ -774,7 +775,7 @@ window.CASORA_TILE_TYPES.forEach(window.casoraCommunityType);
 
 // Symbole, die Casora mitliefert, aber das Panel nicht kennt (Auswahlliste + Kachelliste).
 window.CASORA_EXTRA_ICONS = Object.fromEntries([
-  "3D_Printer", "dryer", "dishwasher", "fish", "camera", "attention2", "sun", "trash", "car", "car_side",
+  "3D_Printer", "dryer", "dishwasher", "fish", "camera", "attention2", "sun", "trash", "flights", "car", "car_side",
   "car_side_w2", "ebike", "chef-hat", "shield_check", "shield_lock", "shield_moon", "shield_off",
   "shield_alarm", "shield_bypass", "shield_vacation", "calendar", "calendar-day", "window-open",
   "window-closed", "heating_coil", "wind", "rooms", "soccer", "pulse", "lawn-mower", "coffee-maker", "paw",
@@ -942,7 +943,8 @@ window.CASORA_EXTRA_ICONS = Object.fromEntries([
     const tn = names(tile && tile.template);
     // Waste: bins and calendar via window.casoraDevice.waste (scripts/local/00-finder.js) – without it the
     // preview said "Automatic" while the dashboard showed "2 days · Organic" (E06).
-    if (!finder && !(window.casoraDevice && window.casoraDevice.waste) && tn.includes("casora_trash")) {
+    // Flights find FlightRadar24's sensor with the same finder (casoraDevice.byKey).
+    if (!finder && !(window.casoraDevice && window.casoraDevice.waste && window.casoraDevice.byKey) && (tn.includes("casora_trash") || tn.includes("casora_flights"))) {
       finder = true;
       (window.casoraImportScript || ((p) => import("/casora_scripts/" + p)))("local/00-finder.js").catch(() => {});
     }
