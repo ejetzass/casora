@@ -227,4 +227,47 @@ for (const [name, value] of [['0', 0], ["'0'", '0'], ['false', false]]) {
   assert.deepEqual(labels(air(hass, T0 + 4 * MIN)), ['XY123'], 'once listed once again, it counts as one flight');
 }
 
+// ── Each connection event alone starts over (disconnected and ready are checked one at a time) ──
+for (const ev of ['disconnected', 'ready']) {
+  runtime(); const hass = house();
+  hass.set([fl('e' + ev)]); air(hass, T0);
+  hass.set([stepped(fl('e' + ev))]);
+  assert.equal(air(hass, T0 + MIN).length, 1, `${ev}: moving before the event`);
+  hass.connection.fire(ev);
+  assert.deepEqual(air(hass, T0 + 2 * MIN), [], `${ev} alone: the same position is a baseline again`);
+}
+
+// ── A flight that leaves the list loses its evidence: back on the list it needs movement again ──
+{
+  runtime(); const hass = house();
+  hass.set([fl('p2')]); air(hass, T0);
+  hass.set([stepped(fl('p2'))]);
+  assert.equal(air(hass, T0 + MIN).length, 1, 'moving while listed');
+  hass.set([]);
+  assert.deepEqual(air(hass, T0 + 2 * MIN), [], 'gone from the list');
+  hass.set([stepped(fl('p2'), 0.2)]);
+  assert.deepEqual(air(hass, T0 + 3 * MIN), [], 'back on the list: a baseline, the old movement is not carried over');
+}
+
+// ── The flight number is part of the key: the same ID with another number is another flight ──
+{
+  runtime(); const hass = house();
+  hass.set([fl('k1')]); air(hass, T0);
+  hass.set([stepped(fl('k1'))]);
+  assert.equal(air(hass, T0 + MIN).length, 1, 'XY123 moving');
+  hass.set([stepped(fl('k1'), 0.2), { ...fl('k1', { flight_number: 'XY777', callsign: 'TST777' }), latitude: 30 }]);
+  const rows = air(hass, T0 + 2 * MIN);
+  assert.deepEqual(labels(rows), ['XY123'], 'the other number is not in the air: it has no movement of its own yet');
+}
+
+// ── Only the flight number differs (same ID, callsign and registration): still another flight, a new baseline ──
+{
+  runtime(); const hass = house();
+  hass.set([fl('n2')]); air(hass, T0);
+  hass.set([stepped(fl('n2'))]);
+  assert.equal(air(hass, T0 + MIN).length, 1, 'XY123 moving');
+  hass.set([fl('n2', { flight_number: 'XY124' }), ]);
+  assert.deepEqual(air(hass, T0 + 2 * MIN), [], 'XY124 on the same ID: first sight, no movement yet');
+}
+
 console.log('flights_airborne: ok');
