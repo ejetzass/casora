@@ -74,7 +74,7 @@ SHARED = {
 FORMAL = {"es": re.compile(r"\b(usted|Usted|ustedes|Ustedes)\b"),
           "pt": re.compile(r"\b([Vv]ocê|[Vv]ocês|[Oo] senhor|[Aa] senhora|[Vv]ossa [Ee]xcelência)\b"),
           "pl": re.compile(r"\b(Pan|Pani|Pana|Pani\u0105|Panu|Panem|Pa\u0144stwo|Pa\u0144stwa|Pa\u0144stwu|prosz\u0119)\b"),
-          "nl": re.compile(r"\b[Uu]w\b|(?<![\d}] )(?<!/)\b[Uu]\b(?!$)(?!\))(?! (over|geleden)\b)"),
+          "nl": re.compile(r"\b[Uu]w\b|(?<![\d}] )(?<!/)\b[Uu]\b(?!$)(?! (over|geleden)\b)"),
           "it": re.compile(r"\b(Lei|Suo|Sua|Suoi|Sue)\b"),
           "fr": re.compile(r"\b(vous|Vous|votre|Votre|vos|Vos|veuillez|Veuillez)\b")}
 
