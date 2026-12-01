@@ -159,6 +159,10 @@
         { k: "climate", personal: ["climate"], title: "Room climate",
           plain: "How Casora rates temperature and humidity in each room: bedroom cooler, cellar damper, outdoor not at all.",
           kw: "raumklima klima temperatur luftfeuchte luftfeuchtigkeit feuchte schimmel schlafzimmer keller bad küche flur außen komfort raumtyp wohlfühl room climate humidity mould mold comfort bedroom" },
+        // Flights (scripts/local/53-flights.js): only where FlightRadar24 is; a draft like every setting.
+        { k: "flights", sec: "General", sub: "chrome", keys: ["flight_units"], title: "Flights",
+          plain: "How flights show speed and altitude on this dashboard.",
+          kw: "flüge flug flugzeug flightradar24 einheiten höhe geschwindigkeit meter fuß knoten flights units altitude speed aviation metric imperial vluchten eenheden" },
       ] },
     { id: "wx", label: "Weather, power & fuel", icon: "temp-medium", tone: "set-outdoor",
       sub: "Weather source, outdoor values, electricity price and fuel nearby.",

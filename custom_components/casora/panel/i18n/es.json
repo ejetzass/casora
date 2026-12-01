@@ -3257,7 +3257,12 @@
 "Choose calendars":"Elegir calendarios",
 "Choose photos":"Elegir fotos",
 "All photos":"Todas las fotos",
-"Manage flights":"Gestionar vuelos"
+"Manage flights":"Gestionar vuelos",
+"Flight units":"Unidades de vuelo",
+"Aviation (ft, kt)":"Aviación (ft, kn)",
+"Metric (m, km/h)":"Métrico (m, km/h)",
+"Imperial (ft, mph)":"Imperial (ft, mph)",
+"How flights show speed and altitude on this dashboard.":"Cómo muestran los vuelos la velocidad y la altitud en este panel."
 },
 "patterns":[
 ["^Phone differs in (\\d+) settings$","El móvil difiere en {1} ajustes"],

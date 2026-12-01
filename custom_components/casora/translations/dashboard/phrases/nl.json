@@ -3063,7 +3063,9 @@
     "Beenden nicht bestätigt. Prüfe die Verfolgung, bevor du es erneut versuchst.": "Stoppen niet bevestigd. Controleer het volgen voordat je het opnieuw probeert.",
     "Beenden fehlgeschlagen. Prüfe die Verbindung zu FlightRadar24, dann versuche es erneut.": "Stoppen mislukt. Controleer de verbinding met FlightRadar24 en probeer het daarna opnieuw.",
     "Keine Berechtigung, die Verfolgung zu beenden. Bitte einen Administrator, dir die Berechtigung zu geben.": "Geen toestemming om het volgen te stoppen. Vraag een beheerder om je toegang te geven.",
-    "Beendet die Verfolgung in FlightRadar24 und kann zugehörige Benachrichtigungen stoppen. Automationen können den Flug erneut hinzufügen.": "Stopt het volgen in FlightRadar24 en kan bijbehorende meldingen stoppen. Automatiseringen kunnen de vlucht opnieuw toevoegen."
+    "Beendet die Verfolgung in FlightRadar24 und kann zugehörige Benachrichtigungen stoppen. Automationen können den Flug erneut hinzufügen.": "Stopt het volgen in FlightRadar24 en kan bijbehorende meldingen stoppen. Automatiseringen kunnen de vlucht opnieuw toevoegen.",
+    "Kurs über Grund": "Grondkoers",
+    "Höhe": "Hoogte"
   },
   "patterns": [
     [
@@ -5561,6 +5563,14 @@
     [
       "^(\\d+) verfolgte Flüge$",
       "{1} gevolgde vluchten"
+    ],
+    [
+      "^(-?[\\d.,   ]+) kn$",
+      "{1} kn"
+    ],
+    [
+      "^(-?[\\d.,   ]+) km/h$",
+      "{1} km/u"
     ]
   ]
 }
