@@ -215,6 +215,19 @@ const settle = async () => { for (let i = 0; i < 5; i++) await new Promise((r) =
   assert.equal(lf.layers[0].gone, true, 'and takes the old layer off');
 }
 
+// HA's map gets the style (controls off) once, whichever engine it builds
+for (const [name, engine] of [['MapLibre', () => ({ _map: fakeMaplibre() })], ['Leaflet', () => { const l = fakeLeaflet(); return { leafletMap: l.lf, Leaflet: l.L }; }]]) {
+  const { w, host, engines, give, M } = house();
+  M.attach(host);
+  await settle();
+  const root = { styles: [], appendChild(n) { this.styles.push(n); } };
+  engines[0].shadowRoot = root;
+  give(engine());
+  w.tick(); w.tick();
+  assert.equal(root.styles.length, 1, name + ': the style goes in once');
+  assert.match(root.styles[0].textContent, /leaflet-control-zoom/, name + ': it hides the controls');
+}
+
 // The aircraft follows the flight on every tick
 {
   let at = 46;

@@ -245,17 +245,17 @@
       const m = st.m;
       if (st.stopped || !m) return;
       const ml = H.ml(m), lf = H.leaf(m);
+      // The map's own style: the controls off, the credit small (once, whichever engine it builds).
+      if ((ml || lf) && m.shadowRoot && !m._casoraStyled) { m._casoraStyled = true; const s = document.createElement('style'); s.textContent = CSS; m.shadowRoot.appendChild(s); }
       if (ml && !st.ml) {
         st.ml = ml;
         HANDLERS.forEach((x) => { if (ml[x] && ml[x].disable) ml[x].disable(); });
-        if (m.shadowRoot && !m._casoraStyled) { m._casoraStyled = true; const s = document.createElement('style'); s.textContent = CSS; m.shadowRoot.appendChild(s); }
       }
       if (lf && !st.lf) {
         st.lf = lf;
         // HA's Leaflet library comes with its engine (2026.10 and later), or sits on the element before that.
         st.L = (m._engine && m._engine.Leaflet) || m.Leaflet || null;
         LEAF_HANDLERS.forEach((x) => { if (lf[x] && lf[x].disable) lf[x].disable(); });
-        if (m.shadowRoot && !m._casoraStyled) { m._casoraStyled = true; const s = document.createElement('style'); s.textContent = CSS; m.shadowRoot.appendChild(s); }
       }
       if ((st.ml && st.ml.loaded()) || (st.lf && st.L)) {
         clearInterval(st.wait); st.wait = null;
