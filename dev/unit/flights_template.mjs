@@ -214,6 +214,13 @@ const blocks = (html, cls) => [...String(html).matchAll(new RegExp('<div class="
   assert.equal(text(runTpl(TPLM.state_display, hass, VARS)), '3 verfolgte Flüge', 'the count follows the state');
   hass.set([]);
   assert.equal(text(runTpl(TPLM.state_display, hass, VARS)), 'Keine verfolgten Flüge', 'and the empty text');
+  // The count runs through the core's state fit, so a long count shrinks on one line instead of wrapping.
+  ctx.casoraStateFit = (t) => '<fit>' + t + '</fit>';
+  try {
+    hass.set([fl('m1')]);
+    assert.equal(runTpl(TPLM.state_display, hass, VARS), '<fit>1 verfolgter Flug</fit>', 'the count is fitted');
+  } finally { ctx.casoraStateFit = undefined; }
+  assert.ok(!(TPLM.styles && TPLM.styles.state), 'no wrapping style on the state line');
   for (const code of [TPLM.state_display, TPLM.hidden]) {
     const r = reads(code, hass);
     for (const id of [SOURCE, ADD, REMOVE]) assert.ok(r.includes(id), 'the template reads states of ' + id);

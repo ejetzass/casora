@@ -20965,7 +20965,7 @@
     "hold_action": {
       "action": "none"
     },
-    "state_display": "[[[\n  /* The count of every tracked flight: \"Keine verfolgten Flüge\", \"1 verfolgter Flug\", \"{n} verfolgte Flüge\". The text is escaped like every value in a state line. */\n  const esc = (t) => String(t == null ? '' : t).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\n  const F = window._casoraFlights;\n  if (!F) return '';\n  /* Reading the states makes the count follow the tracked list, also when a flight is added or stopped elsewhere. */\n  F.manageWatch(hass).forEach((id) => { states[id]; });\n  return esc(F.manageTile(hass).state);\n]]]\n",
+    "state_display": "[[[\n  /* The count of every tracked flight: \"Keine verfolgten Flüge\", \"1 verfolgter Flug\", \"{n} verfolgte Flüge\". The text is escaped like every value in a state line. */\n  const esc = (t) => String(t == null ? '' : t).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\n  const fitHtml = (t) => (window.casoraStateFit ? window.casoraStateFit(t) : null) ?? esc(t);\n  const F = window._casoraFlights;\n  if (!F) return '';\n  /* Reading the states makes the count follow the tracked list, also when a flight is added or stopped elsewhere. */\n  F.manageWatch(hass).forEach((id) => { states[id]; });\n  return fitHtml(F.manageTile(hass).state);\n]]]\n",
     "styles": {
       "card": [
         {
@@ -20979,17 +20979,6 @@
         },
         {
           "--casora-icon-inactive-color": "var(--casora-tone-general, var(--casora-color-green, #30D158))"
-        }
-      ],
-      "state": [
-        {
-          "text-transform": "none"
-        },
-        {
-          "white-space": "normal"
-        },
-        {
-          "line-height": "1.3"
         }
       ]
     },
