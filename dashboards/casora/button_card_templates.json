@@ -20926,6 +20926,6 @@
         }
       ]
     },
-    "hidden": "[[[\n  /* Off the Dashboard without a tracked flight in the air (53-flights.js F.hidden). Without the module: off too.\n     Reading the source's state here makes the check run again when the source changes (button-card tracks states[...]). */\n  const F = window._casoraFlights;\n  if (!F) return true;\n  F.watch(hass).forEach((id) => { states[id]; });\n  return F.hidden(hass, Date.now());\n]]]\n"
+    "hidden": "[[[\n  /* Off the Dashboard without a tracked flight in the air (53-flights.js F.hidden). The Studio preview always shows it\n     (50-waste-out.js O.hidden does the same). Without the module: off too.\n     Reading the source's state here makes the check run again when the source changes (button-card tracks states[...]). */\n  if (window.casoraInStudio && window.casoraInStudio()) return false;\n  const F = window._casoraFlights;\n  if (!F) return true;\n  F.watch(hass).forEach((id) => { states[id]; });\n  return F.hidden(hass, Date.now());\n]]]\n"
   }
 }

@@ -83,6 +83,30 @@ assert.equal(VARS.casora_default_name, 'Flüge', 'the tile name stays Flüge');
   assert.ok(/^<div style="[^"]*text-align:\s*start/.test(html), 'the state text block starts its lines at the start edge');
 }
 
+// ── Studio preview: never hidden, with or without a flight, and also when the module is not loaded ──
+{
+  const hass = house();
+  hass.set([fl('s1', { tracked_type: 'schedule' })]);
+  ctx.casoraInStudio = () => true;
+  try {
+    assert.equal(runTpl(TPL.hidden, hass, VARS), false, 'Studio, no flight in the air: shown');
+    const bare = vm.createContext({ console, window: null });
+    bare.window = bare;
+    bare.casoraInStudio = () => true;
+    assert.equal(vm.runInContext('(function(hass, states, variables){' + body(TPL.hidden) + '})', bare)(hass, hass.states, VARS), false,
+      'Studio without the module: shown');
+  } finally { ctx.casoraInStudio = undefined; }
+}
+{
+  const hass = house();
+  hass.set([fl('s2', { tracked_type: 'schedule' })]);
+  assert.equal(runTpl(TPL.hidden, hass, VARS), true, 'outside the Studio, no flight in the air: hidden');
+  const bare = vm.createContext({ console, window: null });
+  bare.window = bare;
+  assert.equal(vm.runInContext('(function(hass, states, variables){' + body(TPL.hidden) + '})', bare)(hass, hass.states, VARS), true,
+    'outside the Studio without the module: hidden');
+}
+
 // ── No FlightRadar24: hidden ──
 {
   assert.equal(runTpl(TPL.hidden, { entities: {}, states: {}, connection: {} }, VARS), true);
