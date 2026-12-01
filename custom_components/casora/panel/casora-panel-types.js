@@ -342,9 +342,12 @@ window.CASORA_TILE_TYPES = [
   // Flights on Home (scripts/local/53-flights.js): the tile finds FlightRadar24's tracked-flights sensor itself. Offered
   // only with FlightRadar24 installed; without it there is no flights tile and no flights setting.
   { id: "casora_flights", label: "Flights", template: "casora_flights", domains: ["sensor"], ownData: true, icon: "flights",
-    color: "var(--casora-color-green, #30D158)",
-    onlyIf: (hass) => !!(hass && hass.entities && Object.values(hass.entities).some((e) => e && e.platform === "flightradar24")),
+    color: "var(--casora-color-green, #30D158)", onlyIf: (hass) => !!(hass && hass.entities && Object.values(hass.entities).some((e) => e && e.platform === "flightradar24")),
     fields: [ICON, { ...TITLE, placeholder: "Flights" }] },
+  // Manage flights: the Home tile with the count of tracked flights; its popup lists them and adds or stops one.
+  { id: "casora_manage_flights", label: "Manage flights", template: "casora_manage_flights", domains: ["sensor"], ownData: true, icon: "flights",
+    color: "var(--casora-color-green, #30D158)", onlyIf: (hass) => !!(hass && hass.entities && Object.values(hass.entities).some((e) => e && e.platform === "flightradar24")),
+    fields: [ICON, { ...TITLE, placeholder: "Manage flights" }] },
   // E05 (test 2): the tile finds its bins and calendar itself. The calendar is the one field a newcomer needs, so it
   // comes first; the optional bin sensor sits under More and lists only waste sensors (accept "waste"), not every sensor.
   { id: "casora_trash", label: "Waste collection", template: "casora_trash", domains: ["sensor"], ownData: true,
@@ -883,7 +886,7 @@ window.CASORA_EXTRA_ICONS = Object.fromEntries([
           delay_wait: "Empieza más tarde", printing: "Imprimiendo", on: "Encendido" },
   };
   const OURS = new Set((window.CASORA_TILE_TYPES || []).map((t) => t.template));
-  const OWN_DATA = new Set(["casora_trash", "casora_flights"]);
+  const OWN_DATA = new Set(["casora_trash", "casora_flights", "casora_manage_flights"]);
   // T04 (test 2): lights and locks are the panel's own types (not in CASORA_TILE_TYPES), so the preview guessed
   // "Alle an"/"Entriegelt" while the dashboard counted "24 An"/"2 entriegelt" – their templates run here too.
   // u08-07: plants too (the preview said „Pflanze – Braucht Aufmerksamkeit“ beside the dashboard's „Yucca – Steht zu nass“).
@@ -944,13 +947,13 @@ window.CASORA_EXTRA_ICONS = Object.fromEntries([
     // Waste: bins and calendar via window.casoraDevice.waste (scripts/local/00-finder.js) – without it the
     // preview said "Automatic" while the dashboard showed "2 days · Organic" (E06).
     // Flights find FlightRadar24's sensor with the same finder (casoraDevice.byKey).
-    if (!finder && !(window.casoraDevice && window.casoraDevice.waste && window.casoraDevice.byKey) && (tn.includes("casora_trash") || tn.includes("casora_flights"))) {
+    if (!finder && !(window.casoraDevice && window.casoraDevice.waste && window.casoraDevice.byKey) && (tn.includes("casora_trash") || tn.includes("casora_flights") || tn.includes("casora_manage_flights"))) {
       finder = true;
       (window.casoraImportScript || ((p) => import("/casora_scripts/" + p)))("local/00-finder.js").catch(() => {});
     }
     // Flights: the line and its route come from window._casoraFlights (scripts/local/53-flights.js); without the module
     // the preview showed nothing.
-    if (!flights && !window._casoraFlights && tn.includes("casora_flights")) {
+    if (!flights && !window._casoraFlights && (tn.includes("casora_flights") || tn.includes("casora_manage_flights"))) {
       flights = true;
       (window.casoraImportScript || ((p) => import("/casora_scripts/" + p)))("local/53-flights.js").catch(() => {});
     }

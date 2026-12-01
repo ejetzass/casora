@@ -39,3 +39,16 @@ assert.ok(wide.slice(0, wide.indexOf(']);')).includes('"casora_flights"'), 'caso
 assert.equal(window.CASORA_TILE_TYPES.find((t) => t.id === 'casora_flights').color === undefined, false, 'the Studio type has its colour');
 
 console.log('flights_studio: ok');
+
+// ── The manage tile: its own Studio type, the same FlightRadar24 condition, house-wide, own data ──
+{
+  const type = window.CASORA_TILE_TYPES.find((t) => t.id === 'casora_manage_flights');
+  assert.ok(type, 'the manage tile is a Studio type');
+  assert.equal(type.template, 'casora_manage_flights');
+  assert.equal(type.label, 'Manage flights');
+  assert.equal(type.onlyIf({ entities: { 'sensor.x': { platform: 'flightradar24' } } }), true, 'offered with FlightRadar24');
+  assert.equal(type.onlyIf({ entities: {} }), false, 'not offered without FlightRadar24');
+  assert.ok(panelSrc.slice(panelSrc.indexOf('const HOUSE_WIDE_TILES = new Set(['), panelSrc.indexOf('const HOUSE_WIDE_TILES = new Set([') + 400).includes('"casora_manage_flights"'), 'house-wide');
+  assert.ok(templates['casora_manage_flights'], 'the template exists in the source');
+}
+console.log('flights_studio: manage tile ok');

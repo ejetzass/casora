@@ -134,6 +134,7 @@ const MIGRIERT = [
   // Flights (#684): the flight popup and the list, both one popup template; the module's popup parts (S4 progress in the
   // Bühne, the list's S8 content) from the browser part of 53-flights.js.
   { popup: 'Flug (Flugpopup, Flugliste)', vorlagen: ['casora_popup_flights'], file: '53-flights.js', from: '  // ── Popups (browser)', to: null, stages: 2 },
+  { popup: 'Flüge verwalten (Liste, Hinzufügen, Verfolgung beenden)', vorlagen: ['casora_popup_manage_flights'], file: '53-flights.js', from: '  // ── Manage flights', to: null, stages: 1 },
   // Built for v3 (card request 208): S6 with the range's cost or usage over stacked bars, Tag · Woche · Monat in the stage.
   { popup: 'Smart Meter', vorlagen: ['casora_popup_smart_meter'], file: '50-smart-meter.js', from: '  SM.sec = function', to: '  // ── Popup ──', stages: 1 },
 ];
