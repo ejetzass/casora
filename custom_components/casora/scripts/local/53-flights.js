@@ -148,7 +148,8 @@
     const line1 = String(lead.label) + (until ? ' · ' + until : '') + (more > 0 ? ' +' + more : '');
     return {
       hidden: false, name: TILE_NAME, idle: null,
-      first: { full: line1, short: line1 },
+      // The parts of line 1, for the template: the flight number may wrap before the landing text, which never breaks.
+      first: { full: line1, short: line1, flight: String(lead.label), until, more },
       route: { full: routeText(lead, false), short: routeText(lead, true) },
     };
   };

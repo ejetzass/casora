@@ -143,4 +143,10 @@ assert.equal(VARS.casora_default_name, 'Flüge', 'the tile name stays Flüge');
   assert.equal(text(runTpl(TPL.state_display, hass, VARS)), 'Kein Flug in der Luft', 'Studio preview: the state text');
 }
 
+// Line 1 is never clipped: the landing text and the counter stay whole at 390 px (no casoraStateFit on line 1).
+{
+  const src = TPL.state_display;
+  assert.ok(!/fitHtml\(T\.first/.test(src), 'line 1 goes through casoraStateFit (it would be cut at 390 px)');
+  assert.ok(/nw\(F1\.until\)/.test(src) && /nw\('\+' \+ F1\.more\)/.test(src), 'landing text and counter are not nowrap');
+}
 console.log('flights_template: ok');
