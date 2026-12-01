@@ -102,7 +102,7 @@ assert.deepEqual(ids(rows), ['a1'], 'first observed movement: shown');
 assert.equal(rows[0].label, 'XY123');
 assert.equal(rows[0].route, 'AAA → BBB');
 assert.match(rows[0].altitude, /^31[.,]500 ft$/, 'altitude in feet, grouped');
-assert.equal(rows[0].speed, '450\u00a0kn', 'ground speed in knots');
+assert.equal(rows[0].speed, '450\u00a0Knoten', 'ground speed in knots');
 
 // ── Movement window: frozen position, redraws and other attributes do not renew it; ten minutes hide it ──
 const M = T0 + 10000; // the movement above
@@ -199,9 +199,9 @@ hass.source('sensor.a', z); show(hass, '', T0);
 hass.source('sensor.a', z.map((f) => at(f)));
 const out = show(hass, '', T0 + MIN);
 assert.equal(out[0].altitude, '0\u00a0ft', 'zero altitude is shown');
-assert.equal(out[0].speed, '0\u00a0kn', 'zero ground speed is shown');
+assert.equal(out[0].speed, '0\u00a0Knoten', 'zero ground speed is shown');
 assert.equal(out[1].altitude, '-150\u00a0ft', 'negative altitude');
-assert.equal(out[1].speed, '451\u00a0kn', 'rounded to whole knots');
+assert.equal(out[1].speed, '451\u00a0Knoten', 'rounded to whole knots');
 assert.equal(out[2].altitude, '', 'missing altitude is omitted');
 assert.equal(out[2].speed, '', 'NaN speed is omitted');
 assert.equal(out[2].route, '', 'a route needs both airports');
@@ -223,7 +223,7 @@ const html = F.listRows(hass, { pin: '', now: T0 + 3 * MIN });
 assert.match(html, /&lt;i&gt;XY&lt;\/i&gt;/, 'label is escaped');
 assert.doesNotMatch(html, /<i>/);
 assert.match(html, /AAA → BBB/);
-assert.match(html, /31,000\u00a0ft · 450\u00a0kn/);
+assert.match(html, /31,000\u00a0ft · 450\u00a0Knoten/);
 
 // ── The hide happens on a timer: one wake-up at the earliest hide time, redrawing only Flights tiles ──
 runtime(); hass = house();

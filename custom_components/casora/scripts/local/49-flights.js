@@ -847,8 +847,8 @@
   // source value by a factor and rounds to a fixed number of decimals; '' is the source unit.
   var UNIT = {
     altitude: { '': [1, 0, 'ft'], m: [0.3048, 0, 'm'], km: [0.0003048, 1, 'km'] },
-    // ft_m: not a factor but two readings (feet, then meters), joined in F.fmt.altitude.
-    speed: { '': [1, 0, 'kn'], kmh: [1.852, 0, 'km/h'], mph: [1.150779, 0, 'mph'] },
+    // ft_m, kn_kmh, kn_mph: not a factor but two readings, joined in F.fmt (pair). The 4th field marks a unit word to translate (knots are written in full, in every language).
+    speed: { '': [1, 0, 'Knoten', true], kmh: [1.852, 0, 'km/h'], mph: [1.150779, 0, 'mph'] },
     vspeed: { '': [1, 0, 'ft/min'], ms: [0.00508, 1, 'm/s'] },
   };
   var num = function (v, t) {
@@ -862,17 +862,22 @@
       return r.toLocaleString(loc, { minimumFractionDigits: t[1], maximumFractionDigits: t[1] });
     })();
     // No-break space: a number and its unit never split across two lines ("9.540 m").
-    return s + '\u00a0' + t[2];
+    return s + '\u00a0' + (t[3] ? tr(t[2]) : t[2]);
   };
   var fmtOf = function (kind, v, unit) { var set = UNIT[kind]; return num(v, set[unit] || set['']); };
+  // Two readings of one value: the source unit first, then the second unit, joined with a protected separator (no line
+  // break inside "35,000 ft · 10,668 m"). A missing value leaves out both.
+  var pair = function (kind, v, second) {
+    var a = fmtOf(kind, v, ''), b = fmtOf(kind, v, second);
+    return a && b ? a + '\u00a0·\u00a0' + b : '';
+  };
   F.fmt = {
-    altitude: function (v, unit) {
-      if (unit !== 'ft_m') return fmtOf('altitude', v, unit);
-      var ft = fmtOf('altitude', v, ''), m = fmtOf('altitude', v, 'm');
-      // Protected separator: no line break inside "35,000 ft · 10,668 m".
-      return ft && m ? ft + '\u00a0·\u00a0' + m : '';
+    altitude: function (v, unit) { return unit === 'ft_m' ? pair('altitude', v, 'm') : fmtOf('altitude', v, unit); },
+    speed: function (v, unit) {
+      if (unit === 'kn_kmh') return pair('speed', v, 'kmh');
+      if (unit === 'kn_mph') return pair('speed', v, 'mph');
+      return fmtOf('speed', v, unit);
     },
-    speed: function (v, unit) { return fmtOf('speed', v, unit); },
     vspeed: function (v, unit) { return fmtOf('vspeed', v, unit); },
     heading: function (v) {
       if (typeof v !== 'number' || !isFinite(v) || v < 0 || v > 360) return '';

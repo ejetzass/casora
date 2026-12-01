@@ -75,7 +75,7 @@ for (const ids of [['1'], ['1', '2']]) {
   const html = tile(ids);
   const text = html.replace(/<[^>]*>/g, '');
   assert.equal(text, ids.length + ' in der Luft', ids.length + ' flight(s): the tile text is only the state line');
-  assert.doesNotMatch(html, /data-flights-row|data-flights-bar|XY1|AAA|BBB|\d ft|\d kn/, ids.length + ' flight(s): no flight rows, route, numbers or bar in the tile');
+  assert.doesNotMatch(html, /data-flights-row|data-flights-bar|XY1|AAA|BBB|\d ft|\d Knoten/, ids.length + ' flight(s): no flight rows, route, numbers or bar in the tile');
 }
 assert.doesNotMatch(css, /:has\(|data-flights-row/, 'the tile CSS has no one-flight form and no row rule');
 const phoneRules = rules(css).filter((r) => r.media);

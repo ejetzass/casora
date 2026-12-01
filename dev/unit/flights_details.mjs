@@ -69,7 +69,7 @@ const deep = (x) => JSON.parse(JSON.stringify(x));
 // ── Units: the source values are feet, knots, feet per minute and degrees; the default setting keeps them ──
 runtime();
 assert.equal(F.fmt.altitude(35000, ''), '35,000\u00a0ft', 'default: feet, grouped');
-assert.equal(F.fmt.speed(450, ''), '450\u00a0kn', 'default: knots');
+assert.equal(F.fmt.speed(450, ''), '450\u00a0Knoten', 'default: knots');
 assert.equal(F.fmt.vspeed(-2000, ''), '-2,000\u00a0ft/min', 'default: feet per minute, negative descent kept');
 assert.equal(F.fmt.heading(270), '270°', 'heading in degrees');
 assert.equal(F.fmt.heading(0), '0°', 'heading zero is a value');
@@ -94,6 +94,28 @@ assert.equal(F.fmt.altitude(0, 'ft_m'), '0\u00a0ft\u00a0·\u00a00\u00a0m', 'ft_m
 assert.equal(F.fmt.altitude(NaN, 'ft_m'), '', 'ft_m: a missing value is left out');
 assert.equal(F.fmt.altitude(undefined, 'ft_m'), '', 'ft_m: undefined is left out');
 
+// Knots in full: the knots word is written after the number in each of the 9 languages. The expected words are the
+// ticket's table, written out here; the translations come from the shipped phrase files (German is the key itself).
+{
+  const WORDS = { de: 'Knoten', en: 'knots', es: 'nudos', fr: 'nœuds', it: 'nodi', nl: 'knopen', pl: 'węzłów', pt: 'nós', nb: 'knop' };
+  const PH = {};
+  for (const l of Object.keys(WORDS)) if (l !== 'de') PH[l] = JSON.parse(read('custom_components/casora/translations/dashboard/phrases/' + l + '.json')).exact || {};
+  for (const [lang, word] of Object.entries(WORDS)) {
+    ctx.casoraTr = (s) => (lang === 'de' ? s : (PH[lang][s] || s));
+    assert.equal(F.fmt.speed(450, ''), '450 ' + word, lang + ': the knots word in full');
+  }
+  delete ctx.casoraTr;
+}
+
+// Knots and a second unit: knots first, then the other unit, joined by a protected " · " (as ft_m). Zero is a value; a missing value is ''.
+ctx.casoraTr = (s) => (s === 'Knoten' ? 'knots' : s);
+assert.equal(F.fmt.speed(420, 'kn_kmh'), '420 knots · 778 km/h', 'kn_kmh: knots, then km/h');
+assert.equal(F.fmt.speed(420, 'kn_mph'), '420 knots · 483 mph', 'kn_mph: knots, then mph');
+assert.equal(F.fmt.speed(0, 'kn_kmh'), '0 knots · 0 km/h', 'kn_kmh: zero is a value');
+assert.equal(F.fmt.speed(NaN, 'kn_kmh'), '', 'kn_kmh: a missing value is left out');
+assert.equal(F.fmt.speed(undefined, 'kn_mph'), '', 'kn_mph: undefined is left out');
+delete ctx.casoraTr;
+
 // Localized numbers: the page locale decides the grouping, the unit name stays.
 ctx.casoraLocale = () => 'de-DE';
 assert.equal(F.fmt.altitude(31000, ''), '31.000\u00a0ft', 'German grouping');
@@ -101,7 +123,7 @@ ctx.casoraLocale = () => 'en-US';
 // The shared number helper (01-basis.js casoraNum) handles the number when the page has it; the local fallback
 // keeps this module loadable on its own (unit tests, no 01-basis.js).
 runtime({ casoraNum: (v, min) => 'N' + Number(v).toFixed(min) });
-assert.equal(F.fmt.speed(450.4, ''), 'N450\u00a0kn', 'the shared casoraNum formats the number');
+assert.equal(F.fmt.speed(450.4, ''), 'N450\u00a0Knoten', 'the shared casoraNum formats the number');
 
 // The saved units reach the tile and the rows: Studio settings in the hero card's variables (Dashboard scope).
 runtime();
@@ -169,7 +191,7 @@ const c = { src: 'sensor.a', flight: 'p1' };
 assert.equal(F.sec('fline', c, hass.states, hass), 'LINE[AAA → BBB]', 'the route in the head status line');
 const move = F.sec('fmove', c, hass.states, hass);
 assert.match(move, /Höhe/); assert.match(move, /35,000\u00a0ft/);
-assert.match(move, /Geschwindigkeit über Grund/); assert.match(move, />450\u00a0kn</);
+assert.match(move, /Geschwindigkeit über Grund/); assert.match(move, />450\u00a0Knoten</);
 assert.match(move, /-2,000\u00a0ft\/min/, 'negative descent is shown');
 assert.match(move, /270°/);
 const air = F.sec('fair', c, hass.states, hass);
