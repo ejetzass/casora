@@ -2,7 +2,7 @@
 // what happens when its flight stops qualifying, the saved units (feet, meters, kilometers; knots, km/h, mph; ft/min,
 // m/s) with rounding and zeros, and that reading, rendering and previews never write. Controlled clock; synthetic flights.
 //   node dev/unit/flights_details.mjs
-// @deckt: custom_components/casora/scripts/local/49-flights.js#timePlates,flight,airborne,liveHtml,fmt,units,setting,pinned,open,flightPopup,sec,flightSec,pairs,place,submit,stop
+// @deckt: custom_components/casora/scripts/local/49-flights.js#timePlates,flight,airborne,liveHtml,fmt,units,setting,pinned,open,flightPopup,sec,flightSec,pairs,pair,place,submit,stop
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -94,8 +94,8 @@ assert.equal(F.fmt.altitude(0, 'ft_m'), '0\u00a0ft\u00a0·\u00a00\u00a0m', 'ft_m
 assert.equal(F.fmt.altitude(NaN, 'ft_m'), '', 'ft_m: a missing value is left out');
 assert.equal(F.fmt.altitude(undefined, 'ft_m'), '', 'ft_m: undefined is left out');
 
-// Knots in full: the knots word is written after the number in each of the 9 languages. The expected words are the
-// ticket's table, written out here; the translations come from the shipped phrase files (German is the key itself).
+// Knots in full: the knots word is written after the number in each of the 9 languages. The expected unit words per
+// language are written out here; the translations come from the shipped phrase files (German is the key itself).
 {
   const WORDS = { de: 'Knoten', en: 'knots', es: 'nudos', fr: 'nœuds', it: 'nodi', nl: 'knopen', pl: 'węzłów', pt: 'nós', nb: 'knop' };
   const PH = {};

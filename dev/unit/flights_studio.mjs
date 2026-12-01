@@ -1,7 +1,7 @@
 // Studio side of the tracked flights source: the setting is a Dashboard-scope draft, offered and worded from what the
 // house has, and the Manage flights tile is offered only where a source exists.
 //   node dev/unit/flights_studio.mjs
-// @deckt: custom_components/casora/panel/casora-panel.js#SECTIONS,casora_flights_altitude_unit
+// @deckt: custom_components/casora/panel/casora-panel.js#SECTIONS,casora_flights_altitude_unit,casora_flights_speed_unit
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { loadPanel } from './lib/testhaus.mjs';

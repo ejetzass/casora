@@ -3,7 +3,7 @@
 // text column (route caption, flight number, altitude and speed, progress bar with percent and total time, time left, arrival).
 // The flat map is tested in screensaver_flat_map.mjs.
 //   node dev/unit/screensaver_globe_only.mjs
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#globeLoad,globeProjection,globeSvg,DRAW,html,CSS
+// @deckt: custom_components/casora/scripts/local/46-screensaver.js#globeLoad,globeProjection,globeSvg,DRAW,html,CSS,flightColumnHtml
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { page, globeFiles, settle, read, ASSETS, SLOT0 } from './lib/globe_page.mjs';
