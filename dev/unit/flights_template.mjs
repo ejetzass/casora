@@ -186,4 +186,58 @@ const blocks = (html, cls) => [...String(html).matchAll(new RegExp('<div class="
   assert.ok(inner('flt-w')[0].includes('<span style="white-space:nowrap">+1</span>'), 'wide: the counter is one unbreakable run');
   assert.ok(inner('flt-n')[0].includes('<span style="white-space:nowrap">+1</span>'), 'phone: the counter is one unbreakable run');
 }
+// ── The Manage flights tile (casora_manage_flights): the count follows the states, the Studio shows it without the module ──
+{
+  const TPLM = JSON.parse(read('dashboards/casora/button_card_templates.json')).casora_manage_flights;
+  assert.ok(TPLM, 'the manage template exists');
+  const ADD = 'text.flight_tracker_one_add_to_track', REMOVE = 'text.flight_tracker_one_remove_from_track';
+  const mhouse = () => {
+    const hass = house();
+    hass.entities[ADD] = { entity_id: ADD, platform: 'flightradar24', translation_key: 'add_track', device_id: 'dev1' };
+    hass.entities[REMOVE] = { entity_id: REMOVE, platform: 'flightradar24', translation_key: 'remove_track', device_id: 'dev1' };
+    const base = hass.set;
+    hass.set = (flights) => { base(flights); hass.states[ADD] = { entity_id: ADD, state: '' }; hass.states[REMOVE] = { entity_id: REMOVE, state: '' }; };
+    return hass;
+  };
+  const reads = (code, hass) => {
+    const read = [];
+    const spy = new Proxy({}, { get: (_t, id) => { read.push(String(id)); return hass.states[id]; } });
+    vm.runInContext('(function(hass, states, variables){' + body(code) + '})', ctx)(hass, spy, VARS);
+    return read;
+  };
+  // The count on the tile follows a state change, and the template reads the tracked list and both text entities,
+  // so button-card draws it again when any of them changes.
+  const hass = mhouse();
+  hass.set([fl('m1')]);
+  assert.equal(text(runTpl(TPLM.state_display, hass, VARS)), '1 verfolgter Flug', 'one tracked flight');
+  hass.set([fl('m1'), fl('m2', { flight_number: 'KL2' }), fl('m3', { flight_number: 'KL3', tracked_type: 'schedule' })]);
+  assert.equal(text(runTpl(TPLM.state_display, hass, VARS)), '3 verfolgte Flüge', 'the count follows the state');
+  hass.set([]);
+  assert.equal(text(runTpl(TPLM.state_display, hass, VARS)), 'Keine verfolgten Flüge', 'and the empty text');
+  for (const code of [TPLM.state_display, TPLM.hidden]) {
+    const r = reads(code, hass);
+    for (const id of [SOURCE, ADD, REMOVE]) assert.ok(r.includes(id), 'the template reads states of ' + id);
+  }
+  // Studio: never hidden, with or without the module; outside the Studio without the module: hidden.
+  ctx.casoraInStudio = () => true;
+  try {
+    assert.equal(runTpl(TPLM.hidden, hass, VARS), false, 'Studio: shown');
+    const bare = vm.createContext({ console, window: null });
+    bare.window = bare;
+    bare.casoraInStudio = () => true;
+    assert.equal(vm.runInContext('(function(hass, states, variables){' + body(TPLM.hidden) + '})', bare)(hass, hass.states, VARS), false, 'Studio without the module: shown');
+  } finally { ctx.casoraInStudio = undefined; }
+  const bare = vm.createContext({ console, window: null });
+  bare.window = bare;
+  assert.equal(vm.runInContext('(function(hass, states, variables){' + body(TPLM.hidden) + '})', bare)(hass, hass.states, VARS), true, 'outside the Studio without the module: hidden');
+  // The icon is the flights glyph in the tile's colour, as on the Flights tile.
+  const card = TPLM.styles && TPLM.styles.card;
+  assert.ok(Array.isArray(card), 'the tile styles its icon');
+  const mask = card.map((x) => x['--casora-icon-mask-image']).filter(Boolean)[0];
+  assert.ok(mask, 'the icon mask');
+  ctx.casoraIconUrl = (n) => '/icons/' + n + '.svg';
+  assert.equal(vm.runInContext('(function(variables){ return ' + body(mask).replace(/^\s*return\s*/, '') + ' })', ctx)({ icon: 'flights' }), "url('/icons/flights.svg')", 'the flights glyph');
+  assert.ok(card.some((x) => x['--casora-icon-fallback-color']), 'the icon colour');
+}
+
 console.log('flights_template: ok');

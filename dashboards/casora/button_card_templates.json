@@ -20965,8 +20965,35 @@
     "hold_action": {
       "action": "none"
     },
-    "hidden": "[[[\n  /* Always on the Dashboard where FlightRadar24 exists; the module decides. */\n  const F = window._casoraFlights;\n  return F ? F.manageTile(hass).hidden : true;\n]]]\n",
-    "state_display": "[[[\n  /* The count of every tracked flight: \"Keine verfolgten Flüge\", \"1 verfolgter Flug\", \"{n} verfolgte Flüge\". The text is escaped like every value in a state line. */\n  const esc = (t) => String(t == null ? '' : t).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\n  const F = window._casoraFlights;\n  if (!F) return '';\n  return esc(F.manageTile(hass).state);\n]]]\n"
+    "state_display": "[[[\n  /* The count of every tracked flight: \"Keine verfolgten Flüge\", \"1 verfolgter Flug\", \"{n} verfolgte Flüge\". The text is escaped like every value in a state line. */\n  const esc = (t) => String(t == null ? '' : t).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\n  const F = window._casoraFlights;\n  if (!F) return '';\n  /* Reading the states makes the count follow the tracked list, also when a flight is added or stopped elsewhere. */\n  F.manageWatch(hass).forEach((id) => { states[id]; });\n  return esc(F.manageTile(hass).state);\n]]]\n",
+    "styles": {
+      "card": [
+        {
+          "--casora-icon-mask-image": "[[[ return `url('${window.casoraIconUrl(variables.icon || 'flights')}')`; ]]]\n"
+        },
+        {
+          "--casora-icon-fallback-color": "var(--casora-tone-general, var(--casora-color-green, #30D158))"
+        },
+        {
+          "--casora-icon-inactive-fallback-color": "var(--casora-tone-general, var(--casora-color-green, #30D158))"
+        },
+        {
+          "--casora-icon-inactive-color": "var(--casora-tone-general, var(--casora-color-green, #30D158))"
+        }
+      ],
+      "state": [
+        {
+          "text-transform": "none"
+        },
+        {
+          "white-space": "normal"
+        },
+        {
+          "line-height": "1.3"
+        }
+      ]
+    },
+    "hidden": "[[[\n  /* Always on the Dashboard where FlightRadar24 exists; the module decides (53-flights.js F.manageTile). The Studio preview always\n     shows it, also when the module is not loaded yet. Reading the states makes the check run again when the tracked list or one\n     of the two text entities changes (button-card tracks states[...]). */\n  if (window.casoraInStudio && window.casoraInStudio()) return false;\n  const F = window._casoraFlights;\n  if (!F) return true;\n  F.manageWatch(hass).forEach((id) => { states[id]; });\n  return F.manageTile(hass).hidden;\n]]]\n"
   },
   "casora_popup_manage_flights": {
     "template": [
