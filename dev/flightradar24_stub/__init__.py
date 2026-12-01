@@ -12,7 +12,9 @@ Never in a house with the real integration.
 from __future__ import annotations
 
 import copy
+import datetime
 import json
+import time
 from pathlib import Path
 
 from homeassistant.config_entries import SOURCE_IMPORT, ConfigEntry
@@ -25,6 +27,21 @@ HERE = Path(__file__).parent
 
 def _scenario() -> dict:
     return json.loads((HERE / "scenario.json").read_text(encoding="utf-8"))
+
+
+def _shifted(tracked: list[dict], anchor: str) -> list[dict]:
+    """The scenario's times are written at its anchor; they move with the stub's start, so a hand check does not expire.
+
+    Every numeric time_* field moves by the whole minutes between the anchor and this setup.
+    """
+    start = datetime.datetime.fromisoformat(anchor.replace("Z", "+00:00")).timestamp()
+    shift = int((time.time() - start) // 60) * 60
+    out = copy.deepcopy(tracked)
+    for flight in out:
+        for key, value in list(flight.items()):
+            if key.startswith("time_") and isinstance(value, (int, float)):
+                flight[key] = int(value + shift)
+    return out
 
 
 class Tracker:
@@ -53,7 +70,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     rows = scenario["instances"]
     row = rows[(entry.data["number"] - 1) % len(rows)]
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = Tracker(
-        row["name"], copy.deepcopy(row["tracked"]), copy.deepcopy(scenario["overhead"]))
+        row["name"], _shifted(row["tracked"], scenario["anchor"]), copy.deepcopy(scenario["overhead"]))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 

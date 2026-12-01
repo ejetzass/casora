@@ -1,5 +1,6 @@
 {
-  "_comment": "Made-up flights. Index 0 = first instance. Neutral identifiers only.",
+  "_comment": "Made-up flights. Index 0 = first instance. Neutral identifiers only. Times are epoch seconds written at \"anchor\"; the stub moves them to its own start.",
+  "anchor": "2026-12-01T11:30:00Z",
   "instances": [
     {
       "name": "Flight tracker one",
