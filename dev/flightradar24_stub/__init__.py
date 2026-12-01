@@ -14,12 +14,14 @@ from __future__ import annotations
 import copy
 import datetime
 import json
+import logging
 import time
 from pathlib import Path
 
 from homeassistant.config_entries import SOURCE_IMPORT, ConfigEntry
 from homeassistant.core import HomeAssistant
 
+_LOGGER = logging.getLogger(__name__)
 DOMAIN = "flightradar24"
 PLATFORMS = ["sensor", "text"]
 HERE = Path(__file__).parent
