@@ -36,6 +36,26 @@
           "airline_short": "Testair",
           "airport_origin_code_iata": "BBB",
           "airport_destination_code_iata": "CCC"
+        },
+        {
+          "id": "s3",
+          "flight_number": "XY777",
+          "callsign": "TST777",
+          "aircraft_registration": "T-CCCC",
+          "tracked_type": "live",
+          "latitude": 11.0,
+          "longitude": 21.0,
+          "altitude": 33000,
+          "ground_speed": 470,
+          "heading": 180,
+          "on_ground": 0,
+          "airline_short": "Testair",
+          "airport_origin_code_iata": "BBB",
+          "airport_origin_city": "Lisbon",
+          "airport_destination_code_iata": "CCC",
+          "airport_destination_city": "Madrid",
+          "time_scheduled_arrival": 1795052400,
+          "time_estimated_arrival": 1795053000
         }
       ]
     }
