@@ -35,4 +35,10 @@ const sky = S.html('himmel', ctx);
 assert.ok(!sky.includes('clash'), 'a built-in kind is not replaced by a listed kind with the same id');
 assert.ok(sky.includes('cs-sv cs-himmel'), 'the built-in sky still draws');
 
+// A listed id is put into the attributes, so it is escaped there (a quote cannot leave the attribute).
+S.KINDS.push({ id: 'evil"x', label: 'Evil', icon: 'mdi:x', tone: '#000000', draw: () => '<p>e</p>' });
+const evil = S.html('evil"x', ctx);
+assert.ok(!evil.includes('data-kind="evil"x"'), 'an id with a quote does not break the attribute');
+assert.ok(evil.includes('data-kind="evil&quot;x"'), 'the id is escaped in data-kind');
+
 console.log('screensaver_own_draw: ok');
