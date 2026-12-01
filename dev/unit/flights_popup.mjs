@@ -227,4 +227,20 @@ const inAir = (F, hass, flights) => {
   assert.equal(F.sec('stage', key, hass.states, hass, later), '', 'closed: the landed flight is gone');
 }
 
+// ── The countdown moves: while a flight is in the air, the tile and popup are drawn again at the next minute ──
+{
+  const F = runtime(); const hass = house();
+  const timers = []; const kicks = [];
+  lastCtx.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length; };
+  lastCtx.clearTimeout = () => {};
+  lastCtx.casoraKickAll = (reason) => { kicks.push(reason); };
+  const now = inAir(F, hass, [fl('n1')]);
+  F.airborne(hass, now); // the tile's own redraw reads the flights at this moment
+  const minute = timers.filter((t) => t.ms <= 60000 && t.ms > 0);
+  assert.equal(minute.length, 1, 'one timer for the next minute while a flight is in the air');
+  minute[0].fn();
+  assert.deepEqual(kicks, ['flights'], 'the timer asks Casora to draw the flights again');
+  void now;
+}
+
 console.log('flights_popup: ok');

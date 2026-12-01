@@ -26,6 +26,7 @@
   // minutes (HIDE); a frozen position after that is stale and drops out. A landed flight (on_ground 1) or one that
   // is not live drops its evidence at once. A lost connection, a page reload or an unavailable source starts over.
   // Evidence is per source and per flight key (ID and flight number), so a replaced or reused ID is a new flight.
+  const MIN = 60000;
   const HIDE = 600000;
   const evidence = new Map(); // key → { lat, lon, movedAt }
   let connection = null;
@@ -64,6 +65,17 @@
     if (ev.lat !== f.latitude || ev.lon !== f.longitude) {
       ev.lat = f.latitude; ev.lon = f.longitude; ev.movedAt = now;
     }
+  };
+
+  // The countdown ("landet in") moves every minute: while a flight is in the air, the tile and the popups are drawn
+  // again at the next minute (casoraKickAll, the core's redraw of the cards).
+  let minuteTimer = null;
+  const scheduleMinute = (now) => {
+    if (minuteTimer) return;
+    minuteTimer = setTimeout(() => {
+      minuteTimer = null;
+      if (window.casoraKickAll) window.casoraKickAll('flights');
+    }, MIN - (now % MIN));
   };
 
   // A page redraw is due when a flight in the air goes stale; the rule itself still decides on every call.
@@ -117,6 +129,7 @@
     }
     for (const k of [...evidence.keys()]) if (k.indexOf(id + '|') === 0 && !listed.has(k)) evidence.delete(k);
     if (next) scheduleStale(next, now);
+    if (out.length) scheduleMinute(now);
     out.sort((a, b) => (a.landing == null) - (b.landing == null) || (a.landing - b.landing)
       || (a.label < b.label ? -1 : a.label > b.label ? 1 : 0) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
     return out;
@@ -158,7 +171,6 @@
   // formatter (window.casoraClockText, casora-core.js) read at the instant shifted by that offset, in UTC; the home
   // clock is the same formatter in HA's zone. The home time shows only when its UTC offset at that instant differs.
   // A time without its airport's offset shows no clock at all (no guess from the browser's zone).
-  const MIN = 60000;
   const LATE = 5 * MIN;      // the status threshold: a fixed value, no setting
   const NOT_YET = MIN;       // the time until landing is hidden under one minute
 
