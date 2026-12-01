@@ -131,6 +131,9 @@ const MIGRIERT = [
   // S5: HA's own map card mounted into UI.stage('image'), across the wide popup (issue 159).
   { popup: 'Landkarte', vorlagen: ['casora_popup_map'], file: '44-landkarte.js', from: '  M.sec = function', to: '  M.popup = function', stages: 2 },
   { popup: 'CO-Melder', vorlagen: ['casora_popup_co'], file: '42-co.js', from: '  C.sec = function', to: "  // The popup's cards: v3", stages: 1 },
+  // Flights (#684): the flight popup and the list, both one popup template; the module's popup parts (S4 progress in the
+  // Bühne, the list's S8 content) from the browser part of 53-flights.js.
+  { popup: 'Flug (Flugpopup, Flugliste)', vorlagen: ['casora_popup_flights'], file: '53-flights.js', from: '  // ── Popups (browser)', to: null, stages: 2 },
   // Built for v3 (card request 208): S6 with the range's cost or usage over stacked bars, Tag · Woche · Monat in the stage.
   { popup: 'Smart Meter', vorlagen: ['casora_popup_smart_meter'], file: '50-smart-meter.js', from: '  SM.sec = function', to: '  // ── Popup ──', stages: 1 },
 ];

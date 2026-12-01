@@ -20881,7 +20881,8 @@
   },
   "casora_flights": {
     "template": [
-      "casora_entity"
+      "casora_entity",
+      "casora_popup_flights"
     ],
     "show_icon": false,
     "triggers_update": [],
@@ -20891,9 +20892,6 @@
       "casora_default_name": "Flüge",
       "mobile_filter_category": "unfiltered",
       "active_entities": []
-    },
-    "tap_action": {
-      "action": "none"
     },
     "hold_action": {
       "action": "none"
@@ -20927,5 +20925,21 @@
       ]
     },
     "hidden": "[[[\n  /* Off the Dashboard without a tracked flight in the air (53-flights.js F.hidden). The Studio preview always shows it\n     (50-waste-out.js O.hidden does the same). Without the module: off too.\n     Reading the source's state here makes the check run again when the source changes (button-card tracks states[...]). */\n  if (window.casoraInStudio && window.casoraInStudio()) return false;\n  const F = window._casoraFlights;\n  if (!F) return true;\n  F.watch(hass).forEach((id) => { states[id]; });\n  return F.hidden(hass, Date.now());\n]]]\n"
+  },
+  "casora_popup_flights": {
+    "template": [
+      "casora_popup_base"
+    ],
+    "tap_action": {
+      "casora_popup": {
+        "content": "[[[\n  /* Flights popup (53-flights.js popup): one flight in the air → its flight popup, two or more → the list.\n     The Casora kit draws it; without the module an empty card. */\n  return window._casoraFlights ? window._casoraFlights.popup(hass, Date.now()) : { type: 'vertical-stack', cards: [] };\n]]]\n",
+        "dismissable": true,
+        "dismiss_on_background": true,
+        "title": "[[[ return window._casoraFlights ? window._casoraFlights.title(hass, Date.now()) : 'Flüge'; ]]]",
+        "style": "[[[\n  /* One column, 552 wide (the flight popup and the list). */\n  return window.casoraPopupWidth ? window.casoraPopupWidth('one') : '';\n]]]\n",
+        "variant": "v3"
+      }
+    },
+    "variables": {}
   }
 }
