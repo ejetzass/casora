@@ -163,6 +163,7 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   assert.ok(col.startsWith('class="fl-txt"><div data-casora-photo'), 'the photo opens the text column');
   assert.ok(col.includes('src="' + SMALL + '"') && col.includes('srcset="' + MEDIUM + '"'), 'small base, medium where there is room');
   assert.ok(col.includes('alt="Foto des Flugzeugs"'), 'label for screen readers');
+  assert.ok(/\.cs-sv \.fl img\{[^}]*filter:none!important/.test(html), 'the screensaver\'s white-icon filter on images does not touch the photo');
   assert.ok(col.indexOf('<img') < col.indexOf('KL1234'), 'the photo sits above the flight number');
   const { S: S2, F: F2 } = page(); const h2 = house();
   inAir(F2, h2, [fl('e2')]);

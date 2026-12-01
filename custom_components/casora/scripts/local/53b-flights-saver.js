@@ -26,7 +26,7 @@
     return rows[i];
   };
 
-  const CSS = '.fl{position:absolute;inset:0;display:flex;font-family:var(--primary-font-family,var(--ha-font-family,system-ui,sans-serif));box-sizing:border-box}'
+  const CSS = '.cs-sv .fl img{filter:none!important;opacity:1!important}.fl{position:absolute;inset:0;display:flex;font-family:var(--primary-font-family,var(--ha-font-family,system-ui,sans-serif));box-sizing:border-box}'
     + '.fl *{box-sizing:border-box;margin:0}.fl-dark{background:#15120f;color:#f4ede4}.fl-light{background:#f6efe6;color:#2a2520}'
     + '.fl-map{flex:0 0 60%;margin:max(14px,3cqmin);margin-right:0;border-radius:max(16px,3cqmin);background:rgba(127,127,127,.14)}'
     + '.fl-txt{flex:1;min-width:0;padding:max(16px,4cqmin);display:flex;flex-direction:column;justify-content:center;gap:max(10px,2.4cqmin)}'
