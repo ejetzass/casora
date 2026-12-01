@@ -1,9 +1,15 @@
-// ── Flights (#683): the FlightRadar24 source and the tracked flights in the air ───────────────────
-// One module for everything flights; other code sees window._casoraFlights only:
-//   F.source(hass)            → entity_id of the tracked-flights sensor, or null
-//   F.present(hass)           → FlightRadar24 is installed (any of its entities)
-// The source is the sensor with the translation key additional_tracked on platform flightradar24, found by the
-// shared finder. Never the "current in area" sensor; with several installs, the first by sorted entity ID. No setting.
+// ── Flights: the FlightRadar24 source, the flights in the air, the Flights tile and the flight popups ─────
+// One module for everything flights (Casora's own popups, v3). Other code sees window._casoraFlights only:
+//   source(hass)  entity_id of the tracked-flights sensor, or null (the shared finder; no setting)
+//   present(hass) FlightRadar24 is installed
+//   airborne(hass, now)  the flights in the air: airborne movement seen, not a schedule; the one that lands first first
+//   tile / hidden / watch  the Home tile: line 1 flight, time until landing, +N; line 2 the route (IATA on a phone)
+//   model(hass, f, now)  the flight popup's text: airline line, Abflug and Ankunft (airport clock, home time, status,
+//                        day word), progress, time until landing; one status rule and one landing rule
+//   target / title / listModel / flightOf  which popup a tap opens: one flight → its popup, two or more → the list
+//   popup / openWith / openFlight / openRow / sec  the drawn popups (Casora's v3 kit); a list row opens its flight
+// Times: each airport's clock is Casora's clock formatter, read at the instant shifted by FlightRadar24's offset.
+// Redraws: the tile and the popups are drawn again each minute, and when a flight goes stale (filter: flights cards only).
 (() => {
   const PLATFORM = 'flightradar24';
   const TRACKED_KEY = 'additional_tracked';
@@ -256,7 +262,8 @@
   // Progress from the real departure (else the estimate, else the schedule) to the estimated arrival (else scheduled).
   const progressOf = (f, now) => {
     const base = epoch(f.time_real_departure) ?? epoch(f.time_estimated_departure) ?? epoch(f.time_scheduled_departure);
-    const arr = arrivalOf(f);
+    // The real arrival when there is one (an early landing reads 100 %), else the estimate, else the schedule.
+    const arr = epoch(f.time_real_arrival) ?? arrivalOf(f);
     if (base == null || arr == null || arr <= base) return null;
     const total = arr - base;
     const flown = Math.min(total, Math.max(0, now - base));
@@ -295,7 +302,7 @@
     const zone = validZone(hass && hass.config && hass.config.time_zone);
     const day = lead != null ? dayWord(zone, lead, off, now) : '';
     const where = place(f, isDep ? 'origin' : 'destination');
-    return { label: isDep ? 'Abflug' : 'Ankunft', place: where && day ? where + ' · ' + day : where, day, status,
+    return { label: isDep ? 'Abflug' : 'Ankunft', place: [where, day].filter(Boolean).join(' · '), day, status, time: first || '',
       line: [first, status].filter(Boolean).join(' · ') };
   };
 
@@ -343,8 +350,9 @@
     + JSON.stringify(part) + ', ' + JSON.stringify(key || '') + ', states, hass) : "";';
   // The rows: Abflug and Ankunft only; the time until landing is the stage's value (popup v3 §3: nothing twice).
   // subWrap: the time line is read whole (the status must not be cut at phone width).
+  // After a landing the stage says "gelandet {time}"; the arrival row keeps only the time, so nothing shows twice.
   const rowsOf = (m) => [{ label: m.dep.label, value: m.dep.place, sub: m.dep.line, subWrap: true },
-    { label: m.arr.label, value: m.arr.place, sub: m.arr.line, subWrap: true }];
+    { label: m.arr.label, value: m.arr.place, sub: m.arr.landed ? m.arr.time : m.arr.line, subWrap: true }];
   // The stage: a flat S4 panel, no dial (popup v3 §4.6 is S4 for a program with an end; decided for now: until the map
   // takes the stage in #686, the dial is not used). The big value is the time until landing; when it is hidden, the
   // arrival status after a landing, else the bar text alone. The bar sits under the value, the "von" line under it.

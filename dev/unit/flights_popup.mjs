@@ -325,4 +325,44 @@ const inAir = (F, hass, flights) => {
   assert.equal(F.sec('stage', key, hass.states, hass, later), '', 'closed: nothing');
 }
 
+// ── After the landing the stage says "gelandet" once: the arrival row keeps only its time; the progress ends at 100 % when
+// the real arrival comes before the estimate ──
+{
+  const F = runtime(); const hass = house();
+  lastCtx._casoraUI = { v3: () => true, esc: (t) => String(t), line: (t) => '<line>' + t + '</line>',
+    group: (rows) => '<group ' + JSON.stringify(rows) + '>', stage: (type, o) => '<stage ' + JSON.stringify({ type, ...o }) + '>' };
+  lastCtx._casoraSoftKit = { secCard: (w, code) => ({ code }), layout: (o) => o };
+  lastCtx.casoraPopup = { sub: () => {}, shown: { hasAttribute: (a) => a === 'open' }, current: null };
+  const f = fl('n7', { time_real_departure: sec('2026-12-01T08:12:00Z') });
+  const now = inAir(F, hass, [f]);
+  const key = F.airborne(hass, now)[0].key;
+  F.openWith(hass, key, now);
+  hass.set([{ ...f, on_ground: 1, time_real_arrival: sec('2026-12-01T11:33:00Z') }]);
+  const later = sec('2026-12-01T11:40:00Z') * 1000;
+  const rows = JSON.parse(/^<group ([\s\S]*)>$/.exec(F.sec('rows', key, hass.states, hass, later))[1]);
+  assert.equal(rows[1].sub, '11:10 (12:10 Amsterdam)', 'the arrival row keeps its time; the stage says gelandet');
+  assert.ok(!rows[1].sub.includes('gelandet'), 'gelandet is not repeated in the row');
+  assert.ok(F.sec('stage', key, hass.states, hass, later).includes('"value":"gelandet 11:33"'), 'the stage says it once');
+}
+{
+  const F = runtime(); const hass = house();
+  // Real arrival 11:20, estimate 11:35: the flight is in at 100 % from the real arrival on.
+  const f = fl('p8', { time_real_departure: sec('2026-12-01T08:12:00Z'), time_real_arrival: sec('2026-12-01T11:20:00Z') });
+  const m = plain(F.model(hass, f, sec('2026-12-01T11:25:00Z') * 1000));
+  assert.equal(m.progress.pct, 100, 'an early landing reads 100 %');
+  assert.equal(m.progress.text, '3:08 von 3:08', 'the total runs to the real arrival');
+}
+
+// ── The progress base without a real departure: the estimated departure, else the schedule ──
+{
+  const F = runtime(); const hass = house();
+  const f = fl('b5', { time_scheduled_departure: sec('2026-12-01T08:00:00Z'), time_estimated_departure: sec('2026-12-01T08:10:00Z'),
+    time_estimated_arrival: sec('2026-12-01T11:35:00Z') });
+  const m = plain(F.model(hass, f, sec('2026-12-01T08:40:00Z') * 1000));
+  assert.equal(m.progress.text, '0:30 von 3:25', 'the base is the estimated departure (08:10), not the schedule (08:00)');
+  const g = plain(F.model(hass, fl('b6', { time_scheduled_departure: sec('2026-12-01T08:00:00Z'), time_estimated_arrival: sec('2026-12-01T11:35:00Z') }),
+    sec('2026-12-01T08:40:00Z') * 1000));
+  assert.equal(g.progress.text, '0:40 von 3:35', 'no estimate: the base is the scheduled departure');
+}
+
 console.log('flights_popup: ok');

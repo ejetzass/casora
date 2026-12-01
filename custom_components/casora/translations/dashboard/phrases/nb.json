@@ -5515,7 +5515,7 @@
     ],
     [
       "^landet in (\\d+) Std\\.$",
-      "lander om {1} t"
+      "lander om {1} h"
     ],
     [
       "^landet in (.+)$",

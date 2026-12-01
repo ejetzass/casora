@@ -40,6 +40,8 @@ const depStatus = (F, f, now = sec('2026-12-01T09:00:00Z') * 1000) => plain(F.mo
   const F = runtime();
   assert.equal(depStatus(F, flight({ time_estimated_departure: sec('2026-12-01T08:04:00Z') })), '', '4 min late: no status');
   assert.equal(depStatus(F, flight({ time_estimated_departure: sec('2026-12-01T08:05:00Z') })), '5 Min. später', '5 min late');
+  assert.equal(depStatus(F, flight({ time_estimated_departure: sec('2026-12-01T08:05:24Z') })), '5 Min. später', '5.4 min late: 5');
+  assert.equal(depStatus(F, flight({ time_estimated_departure: sec('2026-12-01T08:05:36Z') })), '6 Min. später', '5.6 min late: 6');
   assert.equal(depStatus(F, flight({ time_estimated_departure: sec('2026-12-01T07:54:00Z') })), '6 Min. früher', '6 min early');
   assert.equal(depStatus(F, flight({ time_estimated_departure: sec('2026-12-01T07:56:00Z') })), '', '4 min early: no status');
   assert.equal(arrStatus(F, flight({ time_estimated_arrival: sec('2026-12-01T11:35:00Z') })), '25 Min. später', 'arrival, the spec example');
@@ -67,6 +69,8 @@ const landing = (F, f, now) => plain(F.model(hass, f, now)).arr.landing;
   assert.equal(landing(F, f, (est - 80 * 60) * 1000), 'landet in 1 Std. 20 Min.', '80 min to go');
   assert.equal(landing(F, f, (est - 120 * 60) * 1000), 'landet in 2 Std.', '120 min to go');
   assert.equal(landing(F, f, (est - 20 * 60) * 1000), 'landet in 20 Min.', '20 min to go');
+  // Between whole minutes: the time to go counts down in whole minutes (floor), the delay rounds to the nearest.
+  assert.equal(landing(F, f, (est - 80.9 * 60) * 1000), 'landet in 1 Std. 20 Min.', '80.9 min to go: the minute not yet over is not counted');
   // The duration form: "{h} Std. {m} Min.", under an hour "{m} Min.", whole hours "{h} Std.".
   assert.equal(landing(F, f, (est - 59 * 60) * 1000), 'landet in 59 Min.', 'under an hour');
   assert.equal(landing(F, f, (est - 60 * 60) * 1000), 'landet in 1 Std.', 'one whole hour');

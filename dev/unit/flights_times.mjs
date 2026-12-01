@@ -117,6 +117,10 @@ for (const c of CASES) {
   dayCase('further away', at('2026-12-01T12:00:00Z'),
     flight({ time_scheduled_departure: sec('2026-12-01T08:00:00Z'), time_scheduled_arrival: sec('2026-12-05T10:00:00Z') }),
     'Amsterdam AMS', 'Lisbon LIS · ' + dec5 + ' 05.12.');
+  // An airport with no city and no IATA code still shows its day word (the line is the day word alone).
+  const bare = plain(F.model(hass(), flight({ airport_destination_city: '', airport_destination_code_iata: '',
+    time_scheduled_arrival: sec('2026-12-02T00:20:00Z') }), at('2026-12-01T12:00:00Z')));
+  assert.equal(bare.arr.place, 'Morgen', 'no city, no code: the day word stands alone');
   // No zone in HA: nothing to compare with, so no marker.
   const noZone = { config: {}, states: {}, entities: {}, connection: {} };
   const z = plain(F.model(noZone, flight({ time_scheduled_arrival: sec('2026-12-02T00:20:00Z') }), at('2026-12-01T12:00:00Z')));
