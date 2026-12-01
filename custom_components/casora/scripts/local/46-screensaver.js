@@ -10,7 +10,7 @@
 // alternation („mix“, the kinds picked in casora_screensaver_mix) it is skipped instead. The same drawing serves the Studio's preview (mount into any box): all sizes are
 // container units, so it looks the same small and full screen. On the tablet the content wanders a few pixels three
 // times a minute, never together with the clock's digits, so nothing burns in (casora_screensaver_wander, false = off).
-//   window._casoraSaver.KINDS                  → [{ id, label, needs }]
+//   window._casoraSaver.KINDS                  → [{ id, label, needs, draw? }] (draw(ctx): optional own drawing for a kind outside the built-in set)
 //   window._casoraSaver.words(lang, h, m)      → the time as people say it: [{ t, acc }] lines (nine languages)
 //   window._casoraSaver.dayShare(now, rise, set) → 0…1 share of the daylight that has passed, null at night
 //   window._casoraSaver.sky(share)             → the sky's colours for that share (null = night)
@@ -1368,8 +1368,10 @@
     if (k === 'ruhe') cls += !(ctx.bell || []).length ? ' cs-calm' : (ctx.bell || []).some(function (r) { return r.tone !== 'info'; }) ? ' cs-busy' : '';
     var tintHtml = ctx.tint && ctx.media && TINT_KINDS.indexOf(k) > -1 ? '<div class="cs-tint" style="--cs-t:' + esc(ctx.tint) + '"></div>' : '';
     // A kind listed in S.KINDS may bring its own draw(ctx) (a module outside this file); built-in kinds keep theirs.
-    var own = S.KINDS.filter(function (x) { return x.id === k && typeof x.draw === 'function'; })[0];
-    return '<div class="cs-sv cs-' + esc(k) + cls + '" data-kind="' + esc(k) + '"' + (tintHtml ? ' data-tint="1"' : '') + '>' + tintHtml + (DRAW[k] || own.draw)(ctx) + '</div>';
+    // A listed kind without a built-in drawing and without an own draw shows the sky.
+    var own = DRAW[k] ? null : S.KINDS.filter(function (x) { return x.id === k && typeof x.draw === 'function'; })[0];
+    var draw = DRAW[k] || (own ? own.draw : DRAW.himmel);
+    return '<div class="cs-sv cs-' + esc(k) + cls + '" data-kind="' + esc(k) + '"' + (tintHtml ? ' data-tint="1"' : '') + '>' + tintHtml + draw(ctx) + '</div>';
   };
   // The wander against burn-in (#230). A step every twenty seconds, at :10, :30 and :50 of the minute: the glide of
   // four seconds is over before the minute ends, so the layout never moves while the clock's digits change.

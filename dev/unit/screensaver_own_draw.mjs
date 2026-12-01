@@ -41,4 +41,10 @@ const evil = S.html('evil"x', ctx);
 assert.ok(!evil.includes('data-kind="evil"x"'), 'an id with a quote does not break the attribute');
 assert.ok(evil.includes('data-kind="evil&quot;x"'), 'the id is escaped in data-kind');
 
+// A listed kind with neither a built-in drawing nor an own draw function does not throw: it shows the sky.
+S.KINDS.push({ id: 'bare', label: 'Bare', icon: 'mdi:x', tone: '#000000' });
+const bare = S.html('bare', ctx);
+assert.ok(bare.includes('data-kind="bare"') && bare.includes('cs-sv cs-bare'), 'a kind without any drawing is wrapped');
+assert.ok(bare.includes('cs-sv cs-himmel') === false && bare.length > 'cs-bare'.length + 40, 'a kind without any drawing shows content, not an empty box');
+
 console.log('screensaver_own_draw: ok');
