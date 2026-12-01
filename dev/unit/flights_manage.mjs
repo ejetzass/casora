@@ -31,15 +31,16 @@ const el = (attrs, extra) => Object.assign({ attrs: Object.assign({}, attrs), va
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // The core's kit as far as the module uses it: rows escape their texts, the stage passes its html through.
 const UI = { v3: () => true, stage: (_k, o) => o.html,
-  group: (rows) => rows.map((r) => '<row>' + esc(r.label) + '|' + esc(r.sub || '') + '|' + esc(r.action || '') + (r.actionBusy ? '|busy' : '') + (r.noChev ? '|nochev' : '') + '</row>').join('') };
+  group: (rows) => rows.map((r) => '<row>' + esc(r.label) + '|' + esc(r.sub || '') + '|' + esc(r.action || '') + (r.actionBusy ? '|busy' : '') + (r.noChev ? '|nochev' : '') + (r.actionTone ? '|tone:' + r.actionTone : '') + '</row>').join('') };
 const runtime = (opts = {}) => {
   timers = []; listeners = {}; nodes = []; asks = []; kicks = [];
   const ctx = { console, casoraLocale: () => 'de-DE', __now: T0, _casoraUI: UI,
     document: { querySelector: () => null, querySelectorAll: (sel) => { const m = /^\[([a-z-]+)\]$/.exec(sel); return m ? nodes.filter((n) => m[1] in n.attrs) : []; },
-      addEventListener: (t, f) => { listeners[t] = f; } },
+      addEventListener: (t, f) => { (listeners[t] = listeners[t] || []).push(f); } },
     setTimeout: (fn, ms) => { timers.push({ fn, ms, dead: false }); return timers.length; },
     clearTimeout: (id) => { if (timers[id - 1]) timers[id - 1].dead = true; },
     casoraKickAll: (reason, filter) => { kicks.push({ reason, filter }); } };
+  if (opts.kit) ctx._casoraSoftKit = { secCard: (watch, code, states) => ({ code, triggers_update: (watch || []).filter((id) => states[id]) }), layout: (o) => o };
   if (opts.ask !== false) ctx.casoraAsk = (w) => new Promise((resolve) => { asks.push({ w, resolve }); });
   ctx.window = ctx;
   vm.createContext(ctx);
@@ -93,9 +94,9 @@ const mount = (F, hass) => {
   return page;
 };
 const ev = (target, extra) => Object.assign({ target, composedPath: () => [target], preventDefault() {}, stopPropagation() {} }, extra);
-const type = (page, value) => { page.input.value = value; listeners.input(ev(page.input)); };
-const click = (target) => listeners.click(ev(target));
-const key = (k, target, extra) => listeners.keydown(ev(target, Object.assign({ key: k }, extra)));
+const type = (page, value) => { page.input.value = value; };
+const click = (target) => listeners.click.forEach((f) => f(ev(target)));
+const key = (k, target, extra) => listeners.keydown.forEach((f) => f(ev(target, Object.assign({ key: k }, extra))));
 const later = (ms) => { lastCtx.__now += ms; };
 
 // ── The tile: the count of every tracked flight, in the air or not; hidden without FlightRadar24 ──
@@ -448,6 +449,131 @@ const later = (ms) => { lastCtx.__now += ms; };
   click(page.add);
   assert.equal(page.msg.textContent, 'Bitte eine Flugkennung eingeben.', 'the draft is gone: the field reads empty');
   assert.equal(hass.calls.length, 1, 'nothing more was sent');
+}
+
+
+// ── The popup's two cards (the kit): the list follows the source, the form is never redrawn ──
+{
+  const F = runtime({ kit: true }); const hass = house([flight('a')]);
+  const pop = F.managePopup(hass);
+  const form0 = pop.fields.form.card, list0 = pop.fields.list.card;
+  assert.deepEqual(plain(pop.top), ['form'], 'the form sits on top');
+  assert.deepEqual(plain(list0.triggers_update), [SOURCE], 'the list card watches the source');
+  assert.deepEqual(plain(form0.triggers_update), [], 'the form card watches nothing');
+  // A kick (every minute, or after a started add) redraws the list card and never the form card.
+  const page = mount(F, hass);
+  type(page, 'KL1234'); click(page.add);
+  const wants = kicks[kicks.length - 1].filter;
+  assert.equal(wants({ _config: form0 }), false, 'a kick never redraws the form card');
+  assert.equal(wants({ _config: list0 }), true, 'a kick redraws the list card');
+  assert.equal(wants({ _config: { template: ['casora_flights'] } }), true, 'the Flights tile still redraws');
+}
+{
+  // The source is not there when the popup opens: the list card watches it for when it appears.
+  const F = runtime({ kit: true }); const hass = house([]);
+  hass.states = {};
+  const pop = F.managePopup(hass);
+  assert.ok(plain(pop.fields.list.card.triggers_update).includes(SOURCE), 'the list watches the source once it appears');
+}
+
+// ── Input contrast (popup §12): placeholder and border, 16 px so iOS does not zoom ──
+{
+  const F = runtime(); const hass = house([]);
+  const f = form(F, hass);
+  assert.ok(f.includes('::placeholder'), 'the placeholder has its own rule');
+  assert.ok(/inset 0 0 0 1px/.test(f), 'the field has a 1 px inset border');
+  assert.ok(/font-size:16px/.test(f), 'the field is at least 16 px');
+}
+{
+  const F = runtime(); const hass = house([flight('a')]);
+  assert.ok(list(F, hass).includes('|tone:accent'), 'the stop word is in the accent colour');
+}
+
+// ── What is sent: the field's value without any space; the field's current text, not an older draft ──
+{
+  const F = runtime(); const hass = house([]); const page = mount(F, hass);
+  type(page, ' KL 12 34 '); click(page.add);
+  assert.equal(hass.calls[0].data.value, 'KL1234', 'inner spaces are dropped');
+}
+{
+  const F = runtime(); const hass = house([]); const page = mount(F, hass);
+  type(page, 'T-AAAB'); click(page.add);
+  assert.equal(hass.calls[0].data.value, 'T-AAAB', 'dashes stay');
+}
+{
+  // The field changed without an input event (autofill, paste by the keyboard): its current value counts.
+  const F = runtime(); const hass = house([]); const page = mount(F, hass);
+  page.input.value = 'KL77';
+  click(page.add);
+  assert.equal(hass.calls[0].data.value, 'KL77', 'the current value of the field is sent');
+}
+{
+  // Text typed after the send stays when the add is confirmed; the sent text is cleared.
+  const F = runtime(); const hass = house([]); const page = mount(F, hass);
+  type(page, 'KL1234'); click(page.add);
+  page.input.value = 'KL9';
+  hass.set([flight('n', { flight_number: 'KL1234' })]);
+  list(F, hass);
+  assert.equal(page.msg.textContent, 'Flug wird verfolgt');
+  assert.equal(page.input.value, 'KL9', 'newer text is not cleared');
+  const G = runtime(); const h2 = house([]); const p2 = mount(G, h2);
+  type(p2, 'KL1234'); click(p2.add);
+  h2.set([flight('n', { flight_number: 'KL1234' })]);
+  list(G, h2);
+  assert.equal(p2.input.value, '', 'the sent text is cleared');
+}
+
+// ── One install: a second evaluation of the module adds no listeners ──
+{
+  const F = runtime();
+  vm.runInContext(SRC, lastCtx);
+  assert.equal(listeners.click.length, 1, 'one click listener after two evaluations');
+  assert.equal(listeners.keydown.length, 1, 'one keydown listener');
+  assert.equal(lastCtx._casoraFlights, F, 'the first module stays');
+}
+
+// ── Missing entities and a throwing call: the failed text, nothing stuck ──
+{
+  const F = runtime(); const hass = house([]); const page = mount(F, hass);
+  delete hass.entities[ADD]; delete hass.states[ADD];
+  type(page, 'KL1234'); click(page.add);
+  assert.equal(page.msg.textContent, 'Hinzufügen fehlgeschlagen. Prüfe die Flugkennung und die Verbindung zu FlightRadar24, dann versuche es erneut.', 'no add entity');
+  assert.equal(hass.calls.length, 0);
+  assert.equal(page.add.attrs['aria-disabled'], 'false');
+}
+{
+  const F = runtime(); const hass = house([flight('a')]); const page = mount(F, hass);
+  delete hass.entities[REMOVE]; delete hass.states[REMOVE];
+  click(page.stop(page.ids()[0])); asks[0].resolve(true); await flush();
+  assert.equal(page.stopMsg.textContent, 'Beenden fehlgeschlagen. Prüfe die Verbindung zu FlightRadar24, dann versuche es erneut.', 'no remove entity');
+  assert.equal(hass.calls.length, 0);
+  assert.ok(!list(F, hass).includes('|busy'));
+}
+{
+  const F = runtime(); const hass = house([flight('a')]); const page = mount(F, hass);
+  hass.callService = () => { throw new Error('sync'); };
+  type(page, 'KL5'); click(page.add);
+  await flush();
+  assert.ok(page.msg.textContent.startsWith('Hinzufügen fehlgeschlagen'), 'a synchronous throw while adding');
+  click(page.stop(page.ids()[0])); asks[0].resolve(true); await flush();
+  assert.ok(page.stopMsg.textContent.startsWith('Beenden fehlgeschlagen'), 'a synchronous throw while stopping');
+}
+
+// ── Narrow popups: the route drops the city names first, the IATA codes stay ──
+{
+  const F = runtime(); const hass = house([flight('a')]);
+  lastCtx.matchMedia = (q) => ({ matches: /max-width:\s*600px/.test(q) });
+  assert.ok(text(list(F, hass)).includes('AMS → LIS') && !list(F, hass).includes('Amsterdam'), 'narrow: IATA only');
+  lastCtx.matchMedia = () => ({ matches: false });
+  assert.ok(list(F, hass).includes('Amsterdam AMS → Lisbon LIS'), 'wide: city and code');
+}
+
+// ── The empty feedback rows take no height ──
+{
+  const F = runtime(); const hass = house([]);
+  const f = form(F, hass);
+  assert.ok(!/min-height:20px/.test(f), 'the feedback rows have no minimum height');
+  assert.ok(/data-flights-msg[^>]*>/.test(f) && /:empty\s*\{[^}]*display:none/.test(f), 'an empty feedback row is not shown');
 }
 
 console.log('flights_manage: ok');

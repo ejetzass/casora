@@ -11,6 +11,7 @@
 // Times: each airport's clock is Casora's clock formatter, read at the instant shifted by FlightRadar24's offset.
 // Redraws: the tile and the popups are drawn again each minute, and when a flight goes stale (filter: flights cards only).
 (() => {
+  if (window._casoraFlights) return;
   const PLATFORM = 'flightradar24';
   const TRACKED_KEY = 'additional_tracked';
 
@@ -78,7 +79,11 @@
   let minuteTimer = null;
   // Only the flights cards are drawn again: the tile (casora_flights) and the flight popup's cards (their code calls
   // window._casoraFlights). Other cards on the page keep their drawing.
-  const wantsFlights = (el) => /casora_flights|_casoraFlights/.test(JSON.stringify((el && el._config) || ''));
+  // The manage popup's form card is left out: a redraw must never replace the field (its focus and caret).
+  const wantsFlights = (el) => {
+    const cfg = JSON.stringify((el && el._config) || '');
+    return /casora_flights|_casoraFlights/.test(cfg) && !/manageSec\(\\?"form/.test(cfg);
+  };
   const scheduleMinute = (now) => {
     if (minuteTimer) return;
     minuteTimer = setTimeout(() => {
@@ -466,7 +471,7 @@
   const STOP_WORD = 'Verfolgung beenden';
   const STOP_ASK = 'Beendet die Verfolgung in FlightRadar24 und kann zugehörige Benachrichtigungen stoppen. Automationen können den Flug erneut hinzufügen.';
   const tr = (x) => (window.casoraTr ? window.casoraTr(x) : x);
-  const fresh = () => ({ draft: '', add: null, stop: null, asking: false });
+  const fresh = () => ({ add: null, stop: null, asking: false });
   let manage = fresh();
   const ADD_MSG = { empty: 'Bitte eine Flugkennung eingeben.', pending: 'Wird hinzugefügt …', confirmed: 'Flug wird verfolgt',
     tracked: 'Flug wird bereits verfolgt', unconfirmed: 'Hinzufügen nicht bestätigt. Prüfe die Verfolgung, bevor du es erneut versuchst.',
@@ -532,13 +537,20 @@
       deepAll('[data-flights-add]').forEach((b) => { b.setAttribute('aria-disabled', a && a.state === 'pending' ? 'true' : 'false'); });
     } catch (e) { /* no page: nothing to paint */ }
   };
-  const clearField = () => { try { deepAll('[data-flights-in]').forEach((i) => { i.value = ''; }); } catch (e) { /* no page */ } };
+  // Clears the field; with `only`, just when it still holds that sent text (text typed since the send stays).
+  const sentOf = (x) => String(x == null ? '' : x).replace(/\s+/g, '');
+  const clearField = (only) => {
+    try { deepAll('[data-flights-in]').forEach((i) => { if (only === undefined || sentOf(i.value) === only) i.value = ''; }); } catch (e) { /* no page */ }
+  };
+  const fieldValue = () => {
+    try { const i = deepAll('[data-flights-in]')[0]; return i ? sentOf(i.value) : ''; } catch (e) { return ''; }
+  };
   // The list card shows the busy row: the flights cards are drawn again (only those: the filter).
   const redraw = () => { try { if (window.casoraKickAll) window.casoraKickAll('flights', wantsFlights); } catch (e) { /* the next state push redraws */ } };
   const setState = (a, state) => {
     a.state = state;
     if (state !== 'pending' && a.timer) { clearTimeout(a.timer); a.timer = null; }
-    if (a === manage.add && (state === 'confirmed' || state === 'tracked')) { manage.draft = ''; clearField(); }
+    if (a === manage.add && (state === 'confirmed' || state === 'tracked')) clearField(a.sent);
     paint();
     redraw();
   };
@@ -551,9 +563,9 @@
 
   // Add: one call per attempt, no retry. The attempt is confirmed when a flight that was not listed before matches.
   const addDraft = (hass) => {
-    const value = manage.draft.trim();
+    const value = fieldValue();
     if (manage.add && manage.add.state === 'pending') return;
-    const a = manage.add = { ident: norm(value), state: null, base: [], timer: null };
+    const a = manage.add = { ident: norm(value), sent: value, state: null, base: [], timer: null };
     if (!a.ident) return setState(a, 'empty');
     if (trackedOf(hass).some((f) => idents(f).indexOf(a.ident) >= 0)) return setState(a, 'tracked');
     const entity = entityOf(hass, ADD_KEY);
@@ -605,26 +617,29 @@
 
   // The form: the field, the add button and the two feedback rows. The markup never changes (no value, no state), so
   // a redraw leaves the field alone; the module paints the feedback and the button into these nodes.
-  const FORM_HTML = '<style>[data-flights-add][aria-disabled="true"]{color:var(--casora-popup-sub-color,var(--secondary-text-color));opacity:.6;cursor:default;}</style>'
+  const FORM_HTML = '<style>[data-flights-add][aria-disabled="true"]{color:var(--casora-popup-sub-color,var(--secondary-text-color));opacity:.6;cursor:default;}'
+    + '[data-flights-in]::placeholder{color:inherit;opacity:.72;}[data-flights-msg]:empty,[data-flights-stop-msg]:empty{display:none;}</style>'
     + '<div style="display:flex;flex-direction:column;gap:8px;">'
     + '<div style="display:flex;gap:8px;align-items:center;">'
     + '<input data-flights-in type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="' + esc(PLACEHOLDER)
-    + '" aria-label="' + esc(PLACEHOLDER) + '" style="flex:1 1 auto;min-width:0;min-height:44px;box-sizing:border-box;font:inherit;padding:10px 12px;border-radius:12px;border:0;'
+    + '" aria-label="' + esc(PLACEHOLDER) + '" style="flex:1 1 auto;min-width:0;min-height:44px;box-sizing:border-box;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:0;box-shadow:inset 0 0 0 1px rgba(127,127,127,.55);'
     + 'background:var(--casora-popup-row-fill,rgba(127,127,127,.15));color:inherit;">'
     + '<span role="button" tabindex="0" data-flights-add aria-disabled="false" style="display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;'
     + 'padding:0 8px;box-sizing:border-box;font-weight:600;white-space:nowrap;cursor:pointer;color:var(--casora-popup-ui-action,var(--primary-color));">' + esc(tr('Hinzufügen')) + '</span></div>'
-    + '<div data-flights-msg aria-live="polite" style="min-height:20px;font-size:13px;color:var(--casora-popup-sub-color,var(--secondary-text-color));"></div>'
+    + '<div data-flights-msg aria-live="polite" style="font-size:13px;color:var(--casora-popup-sub-color,var(--secondary-text-color));"></div>'
     + '<div data-flights-stop-msg aria-live="polite" style="font-size:13px;color:var(--casora-popup-sub-color,var(--secondary-text-color));"></div></div>';
   // One row per tracked flight: the core's row (number, route, the stop word at the right, grey while stopping) as one
   // 44-high control that names its flight.
+  // A phone-width popup (the core's 600 px rule) drops the city names first: the IATA codes stay (as on the Flights tile).
+  const narrow = () => { try { return !!(window.matchMedia && window.matchMedia('(max-width: 600px)').matches); } catch (e) { return false; } };
   const rowHtml = (f) => {
     const key = idKey(f);
     const no = String(f.flight_number || f.callsign || f.id || '');
     const route = routeText({ origin: { city: f.airport_origin_city || '', iata: f.airport_origin_code_iata || '' },
-      destination: { city: f.airport_destination_city || '', iata: f.airport_destination_code_iata || '' } }, false);
+      destination: { city: f.airport_destination_city || '', iata: f.airport_destination_code_iata || '' } }, narrow());
     const U = ui();
     const busy = !!manage.stop && manage.stop.state === 'pending' && manage.stop.key === key;
-    const row = { label: no, sub: route || undefined, action: STOP_WORD, actionBusy: busy, tappable: true, noChev: true };
+    const row = { label: no, sub: route || undefined, action: STOP_WORD, actionTone: 'accent', actionBusy: busy, tappable: true, noChev: true };
     const groupHtml = U.group([row], null);
     return '<div data-flights-stop="' + esc(key) + '" role="button" tabindex="0" aria-label="' + esc(tr(STOP_WORD) + ': ' + no)
       + '" style="min-height:44px;cursor:pointer;">'
@@ -647,20 +662,24 @@
   };
   // The Manage flights popup: the form (no watched entity, so it is never replaced) and the list (redrawn when the
   // source changes: it and the count follow outside changes). Opening starts clean: no old feedback, no draft.
+  const sourceIds = (hass) => entries(hass).filter((e) => e.platform === PLATFORM && e.translation_key === TRACKED_KEY && e.entity_id)
+    .map((e) => e.entity_id).filter((x, i, a) => a.indexOf(x) === i);
   const managePopup = (hass) => {
     resetManage();
     if (!v3ready()) return { type: 'vertical-stack', cards: [] };
     const K = kit(), S = (hass && hass.states) || {};
     const card = (part, watch) => ({ card: K.secCard(watch, 'return window._casoraFlights ? window._casoraFlights.manageSec('
       + JSON.stringify(part) + ', states, hass) : "";', S) });
-    return K.layout({ fields: { form: card('form', []), list: card('list', watchOf(hass)) }, top: ['form'], stage: 'list', left: [], right: [] });
+    const list = card('list', watchOf(hass));
+    // The kit keeps only watched states that exist now: the source may appear later, so the list card keeps its id anyway.
+    list.card.triggers_update = sourceIds(hass);
+    return K.layout({ fields: { form: card('form', []), list }, top: ['form'], stage: 'list', left: [], right: [] });
   };
 
   // Input, click and keys: one capture listener each, found through the path (the popup sits in shadow roots).
   const pathOf = (ev) => (ev && ev.composedPath ? ev.composedPath() : [ev && ev.target]) || [];
   const hit = (ev, attr) => pathOf(ev).filter((el) => el && el.getAttribute && el.getAttribute(attr) != null)[0] || null;
   function hassNow() { const ha = document.querySelector('home-assistant'); return ha ? ha.hass : null; }
-  const manageInput = (ev) => { const el = hit(ev, 'data-flights-in'); if (el) manage.draft = String(el.value == null ? '' : el.value); };
   const manageClick = (ev) => {
     if (hit(ev, 'data-flights-add')) { addDraft(hassNow()); return; }
     const st = hit(ev, 'data-flights-stop');
@@ -681,7 +700,6 @@
       if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
       document.addEventListener('click', manageClick, true);
       document.addEventListener('keydown', manageKey, true);
-      document.addEventListener('input', manageInput, true);
     } catch (e) { /* no page */ }
   };
   installManage();
