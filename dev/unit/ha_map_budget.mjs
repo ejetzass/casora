@@ -1,9 +1,7 @@
 // @deckt: custom_components/casora/scripts/local/12-tanken.js#_casoraHaMap
-// Shared map accessors (ADR 0018, #682): window._casoraHaMap.ml finds HA's MapLibre map and .leaf finds its Leaflet map,
-// for the fuel map and the map tile alike. Covers the three places a map can be: HA 2026.10 with WebGL2 (MapLibre in the
-// engine), HA 2026.10 without WebGL2 (Leaflet in the engine, #253), and before 2026.10 (Leaflet on the element).
-// The same loader owns the live-map budget (#712): at most MAX_LIVE WebGL maps live at once, whoever asks.
-//   node dev/unit/ha_map_accessors.mjs
+// Shared map loader (window._casoraHaMap): it owns the live-map budget (#712): at most MAX_LIVE WebGL maps live at once,
+// whoever asks. (Where HA's map engine sits is covered by ha_map_create.mjs, through create().hook().)
+//   node dev/unit/ha_map_budget.mjs
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -24,27 +22,7 @@ vm.runInContext(src, ctx);
 
 const H = ctx._casoraHaMap;
 assert.ok(H, 'the shared loader is set up by 12-tanken.js');
-assert.equal(typeof H.ml, 'function', 'MapLibre accessor');
-assert.equal(typeof H.leaf, 'function', 'Leaflet accessor');
 
-const maplibre = { project() {} };
-const leaflet = { invalidateSize() {} };
-
-// HA 2026.10 with WebGL2: MapLibre inside the engine.
-assert.equal(H.ml({ _engine: { _map: maplibre } }), maplibre, 'MapLibre engine');
-assert.equal(H.leaf({ _engine: { _map: maplibre } }), null, 'no Leaflet beside MapLibre');
-
-// HA 2026.10 without WebGL2: Leaflet inside the engine.
-assert.equal(H.leaf({ _engine: { leafletMap: leaflet } }), leaflet, 'Leaflet fallback in the engine');
-assert.equal(H.ml({ _engine: { leafletMap: leaflet } }), null, 'no MapLibre on the Leaflet fallback');
-
-// Before HA 2026.10: Leaflet on the element itself.
-assert.equal(H.leaf({ leafletMap: leaflet }), leaflet, 'pre-2026.10 Leaflet place');
-assert.equal(H.ml({ leafletMap: leaflet }), null, 'no MapLibre before 2026.10');
-
-// Nothing there: null, no throw.
-assert.equal(H.leaf(null), null);
-assert.equal(H.ml(undefined), null);
 // Live-map budget: every map user takes a place; with 4 live the 5th stays plain until one stops, then goes live.
 assert.equal(H.MAX_LIVE, 4, 'four maps at once');
 const users = [{}, {}, {}, {}, {}];
@@ -64,4 +42,4 @@ H.free(w2);
 H.free(users[0]);
 assert.ok(!woken.includes('w2'), 'a map that gave up waiting is not told');
 
-console.log('ha_map_accessors: ok');
+console.log('ha_map_budget: ok');

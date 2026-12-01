@@ -171,8 +171,6 @@
   const ZOOM = 12;             // the cap on a fit: high enough that a short route fills the map like a long one
   const PARK_MS = 2000;        // a host that left the page waits this long for the same flight in a new host
   const MAPS = {};             // flight key -> the handle of the map of that flight; a host that is not in the page any more may hand it on
-  const HANDLERS = ['dragPan', 'scrollZoom', 'boxZoom', 'doubleClickZoom', 'touchZoomRotate', 'keyboard', 'dragRotate', 'touchPitch'];
-  const LEAF_HANDLERS = ['dragging', 'touchZoom', 'doubleClickZoom', 'scrollWheelZoom', 'boxZoom', 'keyboard', 'tap'];
   // No controls; the credit stays as a small line.
   const CSS = '.maplibregl-ctrl-top-left,.maplibregl-ctrl-top-right,.maplibregl-ctrl-scale,.maplibregl-ctrl-attrib-button,.leaflet-control-zoom{display:none!important}'
     + '.maplibregl-ctrl-attrib,.leaflet-control-attribution{font-size:9px!important;line-height:1.3!important;padding:1px 6px!important;border-radius:8px 0 0 0;'
@@ -202,7 +200,7 @@
     const held = MAPS[key];
     if (held && held.leftPage()) return held.move(host);
     const H = window._casoraHaMap, hass = hassNow();
-    const st = { stopped: false, wait: null, tick: null, m: null, ml: null, lf: null, L: null, layer: null, dark: null };
+    const st = { stopped: false, wait: null, tick: null, m: null, hook: null, ml: null, lf: null, L: null, layer: null, dark: null };
     const stop = () => {
       st.stopped = true;
       clearInterval(st.wait); clearInterval(st.tick); st.wait = st.tick = null;
@@ -245,18 +243,13 @@
     const step = () => {
       const m = st.m;
       if (st.stopped || !m) return;
-      const ml = H.ml(m), lf = H.leaf(m);
-      // The map's own style: the controls off, the credit small (once, whichever engine it builds).
-      if ((ml || lf) && m.shadowRoot && !m._casoraStyled) { m._casoraStyled = true; const s = document.createElement('style'); s.textContent = CSS; m.shadowRoot.appendChild(s); }
-      if (ml && !st.ml) {
-        st.ml = ml;
-        HANDLERS.forEach((x) => { if (ml[x] && ml[x].disable) ml[x].disable(); });
-      }
+      // The loader turns the gestures off and adds the map's style when an engine shows (hook).
+      const { ml, lf } = st.hook();
+      if (ml && !st.ml) st.ml = ml;
       if (lf && !st.lf) {
         st.lf = lf;
         // HA's Leaflet library comes with its engine (2026.10 and later), or sits on the element before that.
         st.L = (m._engine && m._engine.Leaflet) || m.Leaflet || null;
-        LEAF_HANDLERS.forEach((x) => { if (lf[x] && lf[x].disable) lf[x].disable(); });
       }
       if ((st.ml && st.ml.loaded()) || (st.lf && st.L)) {
         clearInterval(st.wait); st.wait = null;
@@ -271,15 +264,13 @@
     H.defined().then((ok) => {
       if (st.stopped) return;
       if (!ok) { fail(); return; }
-      const m = document.createElement('ha-map');
-      // HA's connection for a map outside HA's own context; without it there is no token.
-      m._connection = { connection: hass.connection, hassUrl: (u) => hass.hassUrl(u) };
       st.dark = host.getAttribute('data-theme') ? host.getAttribute('data-theme') === 'dark' : !!(hass.themes && hass.themes.darkMode);
-      m.themeMode = st.dark ? 'dark' : 'light';
-      m.entities = []; m.zoom = 4; m.interactiveZones = false; m.autoFit = false; m.clusterMarkers = false;
-      m.style.cssText = 'display:block;width:100%;height:100%;opacity:0;transition:opacity .35s ease;';
+      const made = H.create({ hass, theme: st.dark ? 'dark' : 'light', ml: CSS, leaf: CSS,
+        props: { entities: [], zoom: 4, interactiveZones: false, autoFit: false, clusterMarkers: false },
+        style: 'display:block;width:100%;height:100%;opacity:0;transition:opacity .35s ease;' });
+      const m = made.el;
       host.appendChild(m);
-      st.m = m; st.t0 = Date.now();
+      st.m = m; st.hook = made.hook; st.t0 = Date.now();
       st.wait = setInterval(step, 150);
     });
     // The host leaves the page: the map waits a moment for the same flight in a new host, else it stops.
