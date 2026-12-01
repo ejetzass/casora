@@ -324,7 +324,6 @@
   const UNIT_TABLE = {
     altitude: { aviation: [1, 0, 'ft'], metric: [0.3048, 0, 'm'], imperial: [1, 0, 'ft'] },
     speed: { aviation: [1, 0, 'kn'], metric: [1.852, 0, 'km/h'], imperial: [1.150779, 0, 'mph'] },
-    vspeed: { aviation: [1, 0, 'ft/min'], metric: [0.00508, 1, 'm/s'], imperial: [1, 0, 'ft/min'] },
   };
   const units = (hass) => {
     try { if (typeof window._casoraHoldModeRefresh === 'function') window._casoraHoldModeRefresh(); } catch (e) { /* the last value stands */ }
