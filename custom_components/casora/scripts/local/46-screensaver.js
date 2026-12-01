@@ -10,7 +10,7 @@
 // alternation („mix“, the kinds picked in casora_screensaver_mix) it is skipped instead. The same drawing serves the Studio's preview (mount into any box): all sizes are
 // container units, so it looks the same small and full screen. On the tablet the content wanders a few pixels three
 // times a minute, never together with the clock's digits, so nothing burns in (casora_screensaver_wander, false = off).
-//   window._casoraSaver.KINDS                  → [{ id, label, needs, draw?, has?, onlyIf? }] (a kind outside the built-in set: draw(ctx) its own drawing, has(c) whether it has something to show, onlyIf(hass) whether the Studio offers it)
+//   window._casoraSaver.KINDS                  → [{ id, label, needs, draw?, has?, patch?, onlyIf? }] (a kind outside the built-in set: draw(ctx) its own drawing, has(c) whether it has something to show, patch(host, html) changes the shown page in place and says true, onlyIf(hass) whether the Studio offers it)
 //   window._casoraSaver.words(lang, h, m)      → the time as people say it: [{ t, acc }] lines (nine languages)
 //   window._casoraSaver.dayShare(now, rise, set) → 0…1 share of the daylight that has passed, null at night
 //   window._casoraSaver.sky(share)             → the sky's colours for that share (null = night)
@@ -539,7 +539,7 @@
     var mine = Array.isArray(pick) ? ids.filter(function (id) { return pick.indexOf(id) > -1; }) : [];
     return mine.length ? mine : ids;
   };
-  // A kind listed in S.KINDS outside the built-in set may bring its own draw(ctx) and has(c); built-in kinds keep theirs.
+  // A kind listed in S.KINDS outside the built-in set may bring its own draw(ctx), has(c) and patch(host, html); built-in kinds keep theirs.
   var listed = function (id) { return DRAW[id] ? null : S.KINDS.filter(function (x) { return x.id === id; })[0]; };
   // Whether the house has something for this kind right now (c: { hass, vars, rooms, now }).
   S.has = function (id, c) {
@@ -1426,7 +1426,12 @@
       if (o.sample) ctx = S.sample(ctx);
       var html = S.html(k, ctx);
       api.kind = k;
-      if (html !== last) { last = html; host.innerHTML = html; }
+      if (html !== last) {
+        last = html;
+        var own = listed(k);
+        // A kind may change a page in place (patch(host, html) true) so a live element in it, such as a map, is not rebuilt.
+        if (!(own && own.patch && own.patch(host, html))) host.innerHTML = html;
+      }
       // Wander a few pixels so nothing burns in (not in a preview). o.drift: true, or a function asked every time
       // (the Studio switch). A call that sees a new minute (the one that changes the digits) keeps the step it had,
       // also when a throttled timer skipped the step's own moment: the step then follows with the next call.
