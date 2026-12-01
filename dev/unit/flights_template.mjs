@@ -65,6 +65,16 @@ assert.equal(VARS.casora_default_name, 'Flüge', 'the tile name stays Flüge');
   assert.ok(now > T0);
 }
 
+// ── The Dashboard redraws when the source changes: the hidden check reads the source's state, as the text does ──
+{
+  const hass = house();
+  fly(hass, [fl('h1')]);
+  const read = [];
+  const spy = new Proxy({}, { get: (_t, id) => { read.push(String(id)); return hass.states[id]; } });
+  vm.runInContext('(function(hass, states, variables){' + body(TPL.hidden) + '})', ctx)(hass, spy, VARS);
+  assert.ok(read.includes(SOURCE), 'the hidden check reads states of the source, so a change of the source re-runs it');
+}
+
 // ── No FlightRadar24: hidden ──
 {
   assert.equal(runTpl(TPL.hidden, { entities: {}, states: {}, connection: {} }, VARS), true);
