@@ -3039,7 +3039,11 @@
     "Werktag": "Werkdag",
     "Homeoffice": "Thuiswerken",
     "Noch keine Geräte": "Nog geen apparaten",
-    "Für alle ausblenden": "Voor iedereen verbergen"
+    "Für alle ausblenden": "Voor iedereen verbergen",
+    "Kein Kraftstoff gewählt": "Geen brandstof gekozen",
+    "Keine Preisquelle": "Geen prijsbron",
+    "Einstellen im Studio → Tanken": "Instellen in Studio → Brandstofprijzen",
+    "Günstigster Preis in der Nähe": "Laagste prijs in de buurt"
   },
   "patterns": [
     [

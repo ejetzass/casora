@@ -3021,7 +3021,11 @@
     "Werktag": "Workday",
     "Homeoffice": "Home office",
     "Noch keine Geräte": "No devices yet",
-    "Für alle ausblenden": "Hide for everyone"
+    "Für alle ausblenden": "Hide for everyone",
+    "Kein Kraftstoff gewählt": "No fuel chosen",
+    "Keine Preisquelle": "No fuel price source",
+    "Einstellen im Studio → Tanken": "Set up in Studio → Fuel prices",
+    "Günstigster Preis in der Nähe": "Cheapest price nearby"
   },
   "patterns": [
     [

@@ -3039,7 +3039,11 @@
     "Werktag": "Dia útil",
     "Homeoffice": "Teletrabalho",
     "Noch keine Geräte": "Ainda sem dispositivos",
-    "Für alle ausblenden": "Ocultar para todos"
+    "Für alle ausblenden": "Ocultar para todos",
+    "Kein Kraftstoff gewählt": "Nenhum combustível escolhido",
+    "Keine Preisquelle": "Sem fonte de preços",
+    "Einstellen im Studio → Tanken": "Configurar no Studio → Abastecer",
+    "Günstigster Preis in der Nähe": "Preço mais baixo por perto"
   },
   "patterns": [
     [

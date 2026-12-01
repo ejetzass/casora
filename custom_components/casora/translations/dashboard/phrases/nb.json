@@ -3032,7 +3032,11 @@
     "Werktag": "Arbeidsdag",
     "Homeoffice": "Hjemmekontor",
     "Noch keine Geräte": "Ingen enheter ennå",
-    "Für alle ausblenden": "Skjul for alle"
+    "Für alle ausblenden": "Skjul for alle",
+    "Kein Kraftstoff gewählt": "Ingen drivstoff valgt",
+    "Keine Preisquelle": "Ingen priskilde",
+    "Einstellen im Studio → Tanken": "Sett opp i Studio → Drivstoff",
+    "Günstigster Preis in der Nähe": "Billigste pris i nærheten"
   },
   "patterns": [
     [
