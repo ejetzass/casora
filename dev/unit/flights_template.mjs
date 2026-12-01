@@ -75,6 +75,15 @@ assert.equal(VARS.casora_default_name, 'Flüge', 'the tile name stays Flüge');
   assert.ok(read.includes(SOURCE), 'the hidden check reads states of the source, so a change of the source re-runs it');
 }
 
+// ── Names from FlightRadar24 are escaped even without the Casora helpers (no unescaped fallback) ──
+{
+  const hass = house();
+  fly(hass, [fl('x1', { airport_origin_city: '<img src=x onerror=1>Amsterdam' })]);
+  const html = String(runTpl(TPL.state_display, hass, VARS));
+  assert.ok(!html.includes('<img'), 'a city name with markup is not written as markup');
+  assert.ok(html.includes('&lt;img'), 'it is escaped');
+}
+
 // ── Both lines are left-aligned like the other tiles' state text (the wrapper sets the text start) ──
 {
   const hass = house();
