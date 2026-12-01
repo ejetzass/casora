@@ -21,8 +21,14 @@
           "airport_origin_city": "Amsterdam",
           "airport_destination_code_iata": "BBB",
           "airport_destination_city": "Lisbon",
-          "time_scheduled_arrival": 1795045200,
-          "time_estimated_arrival": 1795046100
+          "time_scheduled_arrival": 1796129400,
+          "time_estimated_arrival": 1796130900,
+          "airport_origin_timezone_offset": 3600,
+          "airport_origin_timezone_abbr": "CET",
+          "airport_destination_timezone_offset": 0,
+          "airport_destination_timezone_abbr": "WET",
+          "time_scheduled_departure": 1796119200,
+          "time_real_departure": 1796119920
         },
         {
           "id": "s2",
@@ -54,8 +60,13 @@
           "airport_origin_city": "Lisbon",
           "airport_destination_code_iata": "CCC",
           "airport_destination_city": "Madrid",
-          "time_scheduled_arrival": 1795052400,
-          "time_estimated_arrival": 1795053000
+          "time_scheduled_arrival": 1796135400,
+          "time_estimated_arrival": 1796135400,
+          "airport_origin_timezone_offset": 0,
+          "airport_origin_timezone_abbr": "WET",
+          "airport_destination_timezone_offset": 3600,
+          "airport_destination_timezone_abbr": "CET",
+          "time_scheduled_departure": 1796121000
         }
       ]
     }
