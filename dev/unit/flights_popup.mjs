@@ -1,7 +1,7 @@
 // Flights popups (scripts/local/53-flights.js): which popup a tap on the Flights tile opens, the list's rows, the flight
 // popup's texts, and the row's flight. Checked through the module's interface: the text the user reads and the target.
 //   node dev/unit/flights_popup.mjs
-// @deckt: custom_components/casora/scripts/local/53-flights.js#target,listModel,model,title,sec,openWith
+// @deckt: custom_components/casora/scripts/local/53-flights.js#model,title,sec,openRow
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -50,13 +50,19 @@ const inAir = (F, hass, flights) => {
   return T0 + MIN;
 };
 
+// A tap on a list row, as the browser does it: the row's flight key, HA's hass, the clock at `now`.
+const tap = (F, hass, key, now) => {
+  lastCtx.document.querySelector = (q) => (q === 'home-assistant' ? { hass } : null);
+  const Real = vm.runInContext('Date', lastCtx);
+  lastCtx.Date = class extends Real { static now() { return now; } };
+  F.openRow({ getAttribute: () => key });
+  lastCtx.Date = Real;
+};
+
 // ── One flight in the air: a tap opens its flight popup ──
 {
   const F = runtime(); const hass = house();
   const now = inAir(F, hass, [fl('a1', { flight_number: 'KL1234' })]);
-  const t = plain(F.target(hass, now));
-  assert.equal(t.kind, 'flight', 'one flight: its popup');
-  assert.equal(t.key, plain(F.airborne(hass, now))[0].key, 'the popup is for that flight');
   assert.equal(plain(F.title(hass, now)), 'KL1234', 'the flight popup is titled with the flight number');
 }
 
@@ -68,23 +74,27 @@ const inAir = (F, hass, flights) => {
     fl('b2', { flight_number: 'KL1100', time_estimated_arrival: sec('2026-12-01T11:30:00Z'), airport_origin_city: 'Lisbon',
       airport_origin_code_iata: 'LIS', airport_destination_city: 'Amsterdam', airport_destination_code_iata: 'AMS' }),
   ]);
-  assert.equal(F.target(hass, now).kind, 'list', 'two flights: the list');
-  const list = plain(F.listModel(hass, now));
-  assert.equal(list.title, 'Flüge', 'list title');
-  assert.equal(list.line, '2 in der Luft', 'the count under the title');
-  assert.deepEqual(list.rows.map((r) => r.label), ['KL1100', 'KL2000'], 'rows: the flight that lands first on top');
-  assert.equal(list.rows[0].route, 'Lisbon LIS → Amsterdam AMS', 'row: the route');
-  const row = list.rows[1];
-  const popup = plain(F.model(hass, F.flightOf(hass, row.key, now), now));
-  assert.equal(popup.title, 'KL2000', 'the row opens that flight');
-  assert.equal(F.listModel(hass, now).rows.length, 2);
+  assert.equal(F.title(hass, now), 'Flüge', 'two flights: the list, titled Flüge');
+  const calls = [];
+  lastCtx._casoraUI = { v3: () => true, esc: (t) => String(t), line: (t) => '<line>' + t + '</line>',
+    group: (rows) => '<group ' + JSON.stringify(rows) + '>', stage: (type, o) => (type === 'content' ? o.html : '<stage>') };
+  lastCtx._casoraSoftKit = { secCard: (w, code) => ({ code }), layout: (o) => o };
+  lastCtx.casoraPopup = { sub: (cfg) => calls.push(cfg), shown: { hasAttribute: () => true }, current: null };
+  assert.equal(F.sec('listhead', '', hass.states, hass, now), '<line>2 in der Luft</line>', 'the count under the title');
+  const html = F.sec('list', '', hass.states, hass, now);
+  const rows = [...html.matchAll(/data-casora-flight="([^"]*)"[^>]*><group (\[.*?\])>/g)].map((m) => ({ key: m[1].replace(/&quot;/g, '"'), one: JSON.parse(m[2])[0] }));
+  assert.deepEqual(rows.map((r) => r.one.label), ['KL1100', 'KL2000'], 'rows: the flight that lands first on top');
+  assert.equal(rows[0].one.value, 'Lisbon LIS → Amsterdam AMS', 'row: the route');
+  tap(F, hass, rows[1].key, now);
+  assert.equal(calls[0].title, 'KL2000', 'the row opens that flight');
 }
 
 // ── No flight in the air: no popup at all ──
 {
   const F = runtime(); const hass = house();
   hass.set([fl('c1', { tracked_type: 'schedule' })]);
-  assert.equal(F.target(hass, T0), null, 'nothing in the air: no target');
+  assert.equal(F.tile(hass, T0).hidden, true, 'nothing in the air: no tile, no popup');
+  assert.deepEqual(plain(F.popup(hass, T0)), { type: 'vertical-stack', cards: [] }, 'and no popup cards');
 }
 
 // ── Flight popup texts: airline · aircraft type, the progress "1:40 von 2:23" from real departure and estimated arrival ──
@@ -207,7 +217,8 @@ const inAir = (F, hass, flights) => {
   const f = fl('m1', { time_real_departure: sec('2026-12-01T08:12:00Z') });
   const now = inAir(F, hass, [f]);
   const key = F.airborne(hass, now)[0].key;
-  assert.equal(F.openWith(hass, key, now), true, 'the flight popup opens');
+  tap(F, hass, key, now);
+  assert.equal(calls.length, 1, 'the flight popup opens');
   // The flight lands while the popup is open: the feed now has the real arrival and no movement.
   const landedAt = sec('2026-12-01T11:33:00Z') * 1000;
   hass.set([{ ...f, on_ground: 1, latitude: f.latitude + 0.05, time_real_arrival: sec('2026-12-01T11:33:00Z') }]);
@@ -297,7 +308,8 @@ const inAir = (F, hass, flights) => {
     current: { title: 'Flüge', popup_styles: styles } };
   const now = inAir(F, hass, [fl('o1', { flight_number: 'KL7' }), fl('o2', { flight_number: 'KL8' })]);
   const key = F.airborne(hass, now)[0].key;
-  assert.equal(F.openWith(hass, key, now), true, 'the flight opens from the list');
+  tap(F, hass, key, now);
+  assert.equal(sub.length, 1, 'the flight opens from the list');
   assert.deepEqual(sub[0].popup_styles, styles, 'the sub page carries the list popup\'s popup_styles');
 }
 
@@ -312,7 +324,7 @@ const inAir = (F, hass, flights) => {
   const f = fl('d9', { time_real_departure: sec('2026-12-01T08:12:00Z') });
   const now = inAir(F, hass, [f]);
   const key = F.airborne(hass, now)[0].key;
-  F.openWith(hass, key, now);
+  tap(F, hass, key, now);
   // Landed and still listed.
   hass.set([{ ...f, on_ground: 1, time_real_arrival: sec('2026-12-01T11:33:00Z') }]);
   const later = sec('2026-12-01T11:40:00Z') * 1000;
@@ -336,7 +348,7 @@ const inAir = (F, hass, flights) => {
   const f = fl('n7', { time_real_departure: sec('2026-12-01T08:12:00Z') });
   const now = inAir(F, hass, [f]);
   const key = F.airborne(hass, now)[0].key;
-  F.openWith(hass, key, now);
+  tap(F, hass, key, now);
   hass.set([{ ...f, on_ground: 1, time_real_arrival: sec('2026-12-01T11:33:00Z') }]);
   const later = sec('2026-12-01T11:40:00Z') * 1000;
   const rows = JSON.parse(/^<group ([\s\S]*)>$/.exec(F.sec('rows', key, hass.states, hass, later))[1]);
@@ -386,7 +398,7 @@ const inAir = (F, hass, flights) => {
   for (const bad of [{}, { aircraft_photo_small: '', aircraft_photo_medium: null }, { aircraft_photo_medium: 'javascript:alert(1)' }, { aircraft_photo_small: 'x" onerror="y' }]) {
     const n = inAir(F, hass, [fl('p3', bad)]);
     assert.ok(rowsOf(null, n).startsWith('<group '), 'no usable photo: no markup, no gap: ' + JSON.stringify(bad));
-    assert.equal(plain(F.model(hass, F.flightOf(hass, F.airborne(hass, n)[0].key, n), n)).photo, null, 'the model has no photo');
+    assert.equal(plain(F.model(hass, F.airborne(hass, n)[0].flight, n)).photo, null, 'the model has no photo');
   }
   // A photo that fails to load is removed and not tried again, as if there were none.
   const n2 = inAir(F, hass, [fl('p4', { aircraft_photo_small: SMALL, aircraft_photo_medium: MEDIUM })]);

@@ -1,14 +1,13 @@
 // ── Flights: the FlightRadar24 source, the flights in the air, the Flights tile and the flight popups ─────
 // One module for everything flights (Casora's own popups, v3). Other code sees window._casoraFlights only:
-//   source(hass)  entity_id of the tracked-flights sensor, or null (the shared finder; no setting)
 //   present(hass) FlightRadar24 is installed
 //   airborne(hass, now)  the flights in the air: airborne movement seen, not a schedule; the one that lands first first
 //   tile / hidden / watch  the Home tile: line 1 flight, time until landing, +N; line 2 the route (IATA on a phone)
 //   model(hass, f, now)  the flight popup's text: airline line, Abflug and Ankunft (airport clock, home time, status,
 //                        day word), progress, time until landing; one status rule and one landing rule
 //   photoHtml / photoFailed  the aircraft photo's markup (model.photo; none, no markup) and its removal when it fails to load
-//   target / title / listModel / flightOf  which popup a tap opens: one flight → its popup, two or more → the list
-//   popup / openWith / openFlight / openRow / sec  the drawn popups (Casora's v3 kit); a list row opens its flight
+//   title / width / popup / sec / openRow  the drawn popups (Casora's v3 kit): one flight → its popup, two or more → the list; a list row opens its flight
+//   watch(hass)  the states the tile reads: the tracked-flights sensor (the shared finder, no setting), none without one
 // Times: each airport's clock is Casora's clock formatter, read at the instant shifted by FlightRadar24's offset.
 // Redraws: the tile and the popups are drawn again each minute, and when a flight goes stale (filter: flights cards only).
 (() => {
@@ -791,8 +790,7 @@
   };
   installManage();
 
-  window._casoraFlights = { source, present, airborne, tile, hidden, routeText, watch,
-    units, fmt, model, photoHtml, photoFailed, target, flightOf, title, listModel,
-    sec, popup, openWith, openFlight, openRow, mapFlight: flightFor, mapLabel: label, redraw: redrawFlights, width,
+  window._casoraFlights = { present, airborne, tile, hidden, watch,
+    model, photoHtml, photoFailed, title, sec, popup, openRow, mapFlight: flightFor, mapLabel: label, redraw: redrawFlights, width,
     manageTile, manageWatch, manageSec, managePopup };
 })();

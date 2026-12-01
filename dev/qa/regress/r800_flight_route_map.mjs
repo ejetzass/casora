@@ -43,7 +43,7 @@ const run = async (tag, webgl) => {
   SID = await page.evaluate((sid) => {
     const ha = document.querySelector('home-assistant');
     ha._updateHass({ entities: { ...ha.hass.entities, [sid]: { entity_id: sid, platform: 'flightradar24', translation_key: 'additional_tracked', device_id: 'qa-dev' } } });
-    return window._casoraFlights.source(ha.hass) || sid;
+    return window._casoraFlights.watch(ha.hass)[0] || sid;
   }, MADE_UP);
   const set = (lat) => fakeStates(page, { [SID]: { state: '1', attributes: { flights: [flight(lat)] } } }, { sticky: true });
   // The module sees the flight before it moves (the first position is a baseline, a changed one is movement), then the

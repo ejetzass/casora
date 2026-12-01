@@ -1,7 +1,7 @@
 // Flight units (scripts/local/53-flights.js): the one setting that sets every speed and altitude, its default from
 // HA's unit system, the one formatting function, and the popup's motion block with the track label. Synthetic only.
 //   node dev/unit/flights_units.mjs
-// @deckt: custom_components/casora/scripts/local/53-flights.js#units,fmt,model,sec
+// @deckt: custom_components/casora/scripts/local/53-flights.js#model,sec
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -26,44 +26,38 @@ const house = (length) => ({ config: { time_zone: 'Europe/Amsterdam', unit_syste
   [SOURCE]: { entity_id: SOURCE, platform: 'flightradar24', translation_key: 'additional_tracked', device_id: 'dev1' } },
   connection: { addEventListener() {} } });
 
+// The motion block of a flight popup, as the popup and the saver read it (F.model): speed and altitude in the setting's units.
+const flight = { id: 'a1', flight_number: 'KL1234', tracked_type: 'live', on_ground: 0, latitude: 10, longitude: 20,
+  altitude: 31000, ground_speed: 450, heading: 90 };
+const motion = (F, h, f = flight) => JSON.parse(JSON.stringify(F.model(h, f, Date.UTC(2026, 11, 1, 9)).motion.filter((r) => r.label !== 'Kurs über Grund').map((r) => r.value)));
+const NB = '\u00a0';
+
 // ── No stored value: HA's unit system decides (metric gives Metric, US gives Imperial) ──
 {
   const F = runtime();
-  assert.equal(F.units(house('km')), 'metric', 'a metric house shows Metric');
-  assert.equal(F.units(house('mi')), 'imperial', 'a US house shows Imperial');
-  assert.equal(F.units(house()), 'metric', 'no unit system known: Metric');
+  assert.deepEqual(motion(F, house('km')), ['833' + NB + 'km/h', '9,449' + NB + 'm'], 'a metric house shows Metric');
+  assert.deepEqual(motion(F, house('mi')), ['518' + NB + 'mph', '31,000' + NB + 'ft'], 'a US house shows Imperial');
+  assert.deepEqual(motion(F, house()), ['833' + NB + 'km/h', '9,449' + NB + 'm'], 'no unit system known: Metric');
 }
 
 // ── A stored choice wins over the house; an unknown stored value is ignored ──
 {
   const F = runtime();
   lastCtx._casoraFlightUnits = 'aviation';
-  assert.equal(F.units(house('km')), 'aviation', 'a stored Aviation wins in a metric house');
+  assert.deepEqual(motion(F, house('km')), ['450' + NB + 'kn', '31,000' + NB + 'ft'], 'a stored Aviation wins in a metric house');
   lastCtx._casoraFlightUnits = 'nonsense';
-  assert.equal(F.units(house('mi')), 'imperial', 'an unknown value falls back to the default');
+  assert.deepEqual(motion(F, house('mi')), ['518' + NB + 'mph', '31,000' + NB + 'ft'], 'an unknown value falls back to the default');
   lastCtx._casoraFlightUnits = '';
-  assert.equal(F.units(house('mi')), 'imperial', 'empty means no stored value');
+  assert.deepEqual(motion(F, house('mi')), ['518' + NB + 'mph', '31,000' + NB + 'ft'], 'empty means no stored value');
 }
 
-// ── The formatting function: the table of the setting, per choice ──
-// altitude 31000 ft, speed 450 kt, vertical speed -1500 ft/min
+// ── Readings: zero is a value, a missing or non-numeric reading leaves its row out ──
 {
   const F = runtime();
-  const NB = ' ';
-  const table = {
-    aviation: ['31,000' + NB + 'ft', '450' + NB + 'kn', '-1,500' + NB + 'ft/min'],
-    metric: ['9,449' + NB + 'm', '833' + NB + 'km/h', '-7.6' + NB + 'm/s'],
-    imperial: ['31,000' + NB + 'ft', '518' + NB + 'mph', '-1,500' + NB + 'ft/min'],
-  };
-  for (const [choice, [alt, spd, vs]] of Object.entries(table)) {
-    assert.equal(F.fmt('altitude', 31000, choice), alt, choice + ': altitude');
-    assert.equal(F.fmt('speed', 450, choice), spd, choice + ': speed');
-    assert.equal(F.fmt('vspeed', -1500, choice), vs, choice + ': vertical speed');
-  }
-  assert.equal(F.fmt('altitude', 0, 'metric'), '0' + NB + 'm', 'zero is a value');
-  assert.equal(F.fmt('altitude', null, 'metric'), '', 'a missing reading shows nothing');
-  assert.equal(F.fmt('speed', 'x', 'aviation'), '', 'a reading that is not a number shows nothing');
-  assert.equal(F.fmt('vspeed', -0.2, 'metric'), '0.0' + NB + 'm/s', 'no negative zero');
+  lastCtx._casoraFlightUnits = 'metric';
+  assert.deepEqual(motion(F, house(), { ...flight, altitude: 0 }), ['833' + NB + 'km/h', '0' + NB + 'm'], 'zero is a value');
+  assert.deepEqual(motion(F, house(), { ...flight, altitude: null }), ['833' + NB + 'km/h'], 'a missing reading shows nothing');
+  assert.deepEqual(motion(F, house(), { ...flight, ground_speed: 'x' }), ['9,449' + NB + 'm'], 'a reading that is not a number shows nothing');
 }
 
 // ── The flight popup: direction, speed and altitude as one block; the direction is the track, not the heading ──
