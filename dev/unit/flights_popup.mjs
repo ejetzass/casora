@@ -285,4 +285,44 @@ const inAir = (F, hass, flights) => {
   assert.equal(hit.filter({ _config: { template: ['casora_trash'] } }), false);
 }
 
+// ── A flight opened from a list row keeps the list popup's styles (popup_styles), as the sibling popups do ──
+{
+  const F = runtime(); const hass = house();
+  const sub = [];
+  const styles = [{ style: 'all', styles: '.header { padding-top: 14px; }' }];
+  lastCtx._casoraUI = { v3: () => true, esc: (t) => String(t), line: (t) => '<line>' + t + '</line>',
+    group: (rows) => '<group>' + rows.length + '</group>', stage: (type) => '<stage ' + type + '>' };
+  lastCtx._casoraSoftKit = { secCard: (w, code) => ({ code }), layout: (o) => o };
+  lastCtx.casoraPopup = { sub: (cfg) => sub.push(cfg), shown: { hasAttribute: (a) => a === 'open' },
+    current: { title: 'Flüge', popup_styles: styles } };
+  const now = inAir(F, hass, [fl('o1', { flight_number: 'KL7' }), fl('o2', { flight_number: 'KL8' })]);
+  const key = F.airborne(hass, now)[0].key;
+  assert.equal(F.openWith(hass, key, now), true, 'the flight opens from the list');
+  assert.deepEqual(sub[0].popup_styles, styles, 'the sub page carries the list popup\'s popup_styles');
+}
+
+// ── An open popup keeps its flight when FlightRadar24 drops it from the list: the last version it saw is kept ──
+{
+  const F = runtime(); const hass = house();
+  lastCtx._casoraUI = { v3: () => true, esc: (t) => String(t), line: (t) => '<line>' + t + '</line>',
+    group: (rows) => '<group>' + rows.length + '</group>', stage: (type, o) => '<stage ' + JSON.stringify({ type, ...o }) + '>' };
+  lastCtx._casoraSoftKit = { secCard: (w, code) => ({ code }), layout: (o) => o };
+  let open = true;
+  lastCtx.casoraPopup = { sub: () => {}, shown: { hasAttribute: (a) => a === 'open' && open }, current: null };
+  const f = fl('d9', { time_real_departure: sec('2026-12-01T08:12:00Z') });
+  const now = inAir(F, hass, [f]);
+  const key = F.airborne(hass, now)[0].key;
+  F.openWith(hass, key, now);
+  // Landed and still listed.
+  hass.set([{ ...f, on_ground: 1, time_real_arrival: sec('2026-12-01T11:33:00Z') }]);
+  const later = sec('2026-12-01T11:40:00Z') * 1000;
+  assert.ok(F.sec('stage', key, hass.states, hass, later).includes('"value":"gelandet 11:33"'), 'landed and listed: gelandet');
+  // FlightRadar24 drops it from the list: the open popup still shows it, as last seen.
+  hass.set([]);
+  assert.ok(F.sec('stage', key, hass.states, hass, later).includes('"value":"gelandet 11:33"'), 'dropped from the feed: the open popup keeps gelandet');
+  // Closed: gone.
+  open = false;
+  assert.equal(F.sec('stage', key, hass.states, hass, later), '', 'closed: nothing');
+}
+
 console.log('flights_popup: ok');

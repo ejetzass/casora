@@ -397,7 +397,7 @@
   const popup = (hass, now) => {
     const t = target(hass, now);
     if (!t || !v3ready()) { pinned = null; return { type: 'vertical-stack', cards: [] }; }
-    pinned = t.kind === 'flight' ? { key: t.key } : null;
+    pinned = t.kind === 'flight' ? { key: t.key, flight: flightOf(hass, t.key, now) } : null;
     return t.kind === 'flight' ? flightCards(hass, t.key) : listCards(hass);
   };
   // An open flight popup keeps its flight when the flight lands, with "gelandet {time}", until the popup is closed.
@@ -415,19 +415,26 @@
     for (const f of list) if (f && typeof f === 'object' && id + '|' + flightKey(f) === key) return f;
     return null;
   };
+  // The flight the popup draws: the one in the air, else (an open popup only) the flight as the feed last listed it;
+  // when FlightRadar24 drops the flight, the last version seen stays in the popup until it is closed.
   const flightFor = (hass, key, now) => {
-    const f = flightOf(hass, key, now);
-    if (f) return f;
-    return pinned && pinned.key === key && popupOpen() ? listedFlight(hass, key) : null;
+    const air = flightOf(hass, key, now);
+    if (!(pinned && pinned.key === key && popupOpen())) return air;
+    const seen = listedFlight(hass, key) || air;
+    if (seen) pinned.flight = seen;
+    return seen || pinned.flight || null;
   };
   // Opens the flight's popup as a sub page (back to the list). The popup pins the flight it shows.
   const openWith = (hass, key, now) => {
     const P = window.casoraPopup;
     const f = hass && P && P.sub ? flightFor(hass, key, now) : null;
     if (!f || !v3ready()) return false;
-    pinned = { key };
+    // The sub page keeps the open popup's look (popup_styles: row radius, plate animation, frost), as 17-update-detail.js does.
+    const prev = P.current;
+    pinned = { key, flight: f };
     P.sub({ title: flightNo(f), content: flightCards(hass, key), variant: 'v3',
-      style: window.casoraPopupWidth ? window.casoraPopupWidth('one') : undefined });
+      style: window.casoraPopupWidth ? window.casoraPopupWidth('one') : undefined,
+      popup_styles: prev && prev.popup_styles });
     return true;
   };
   const openFlight = (key) => {
