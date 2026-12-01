@@ -5,3 +5,7 @@ dashboards/casora/button_card_templates.json | wide | markup built from esc(), n
 dashboards/casora/button_card_templates.json | narrow | markup built from esc() and nw() parts only | 1
 dashboards/casora/button_card_templates.json | (F1.until ? ' · ' + nw(F1.until) : '') | nw() escapes its value before the span | 1
 custom_components/casora/scripts/local/53-flights.js | bar | the bar is built from esc() parts and numbers only | 1
+custom_components/casora/scripts/local/53b-flights-saver.js | (extra || '') | the part is built from esc() parts only (landing()) | 1
+custom_components/casora/scripts/local/53b-flights-saver.js | side(m.dep) | side() escapes every value | 1
+custom_components/casora/scripts/local/53b-flights-saver.js | side(m.arr, landing(m)) | side() and landing() escape every value | 1
+custom_components/casora/scripts/local/53b-flights-saver.js | motion | the rows are built from esc() parts only | 1
