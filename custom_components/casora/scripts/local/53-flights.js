@@ -22,5 +22,105 @@
 
   const present = (hass) => entries(hass).some((e) => e.platform === PLATFORM);
 
-  window._casoraFlights = { source, present };
+  // ── In the air ───────────────────────────────────────────────────────────────────────────────
+  // A tracked flight counts only on evidence of airborne movement: its position must have changed since this page
+  // first saw it. The first position seen is a baseline, a scheduled time proves nothing. Movement is good for ten
+  // minutes (HIDE); a frozen position after that is stale and drops out. A landed flight (on_ground 1) or one that
+  // is not live drops its evidence at once. A lost connection, a page reload or an unavailable source starts over.
+  // Evidence is per source and per flight key (ID and flight number), so a replaced or reused ID is a new flight.
+  const HIDE = 600000;
+  const evidence = new Map(); // key → { lat, lon, movedAt }
+  let connection = null;
+  let staleTimer = null;
+  let staleAt = 0;
+
+  const resetEvidence = () => { evidence.clear(); };
+
+  // Connection events and a new connection object both mean: no evidence carried over.
+  const hookConnection = (hass) => {
+    const c = hass && hass.connection;
+    if (!c || c === connection) return;
+    const first = connection === null;
+    connection = c;
+    if (!first) resetEvidence();
+    if (typeof c.addEventListener === 'function') {
+      c.addEventListener('disconnected', resetEvidence);
+      c.addEventListener('ready', resetEvidence);
+    }
+  };
+
+  const eligible = (f) => f.tracked_type === 'live' && f.on_ground === 0
+    && typeof f.latitude === 'number' && typeof f.longitude === 'number'
+    && isFinite(f.latitude) && isFinite(f.longitude)
+    && Math.abs(f.latitude) <= 90 && Math.abs(f.longitude) <= 180
+    && !(f.latitude === 0 && f.longitude === 0);
+
+  const flightKey = (f) => [f.id, f.flight_number, f.callsign, f.aircraft_registration].map((x) => String(x == null ? '' : x)).join('|');
+
+  // One observation: the first sight is a baseline, a changed position is movement, an equal one renews nothing.
+  const observe = (key, f, now) => {
+    const ev = evidence.get(key);
+    if (!ev) { evidence.set(key, { lat: f.latitude, lon: f.longitude, movedAt: null }); return; }
+    if (ev.lat !== f.latitude || ev.lon !== f.longitude) {
+      ev.lat = f.latitude; ev.lon = f.longitude; ev.movedAt = now;
+    }
+  };
+
+  // A page redraw is due when a flight in the air goes stale; the rule itself still decides on every call.
+  const scheduleStale = (at, now) => {
+    if (!(at > now)) return;
+    if (staleTimer && staleAt <= at) return;
+    if (staleTimer) clearTimeout(staleTimer);
+    staleAt = at;
+    staleTimer = setTimeout(() => {
+      staleTimer = null;
+      if (window.casoraKickAll) window.casoraKickAll('flights');
+    }, at - now);
+  };
+
+  const landing = (f) => {
+    const t = f.time_estimated_arrival != null ? f.time_estimated_arrival : f.time_scheduled_arrival;
+    return typeof t === 'number' && isFinite(t) ? t : null;
+  };
+
+  // The flights in the air now, the one that lands first first. Each row is plain data for the view.
+  const airborne = (hass, now) => {
+    hookConnection(hass);
+    const id = source(hass);
+    if (!id) return [];
+    const st = (hass.states || {})[id];
+    const list = st && st.attributes && Array.isArray(st.attributes.flights) ? st.attributes.flights : [];
+    if (!st || st.state === 'unavailable' || st.state === 'unknown') {
+      for (const k of [...evidence.keys()]) if (k.indexOf(id + '|') === 0) evidence.delete(k);
+      return [];
+    }
+    const listed = new Set();
+    const out = [];
+    let next = 0;
+    for (const f of list) {
+      if (!f || typeof f !== 'object') continue;
+      const key = id + '|' + flightKey(f);
+      listed.add(key);
+      if (!eligible(f)) { evidence.delete(key); continue; }
+      observe(key, f, now);
+      const ev = evidence.get(key);
+      if (!ev || ev.movedAt == null || now - ev.movedAt >= HIDE) continue;
+      const stale = ev.movedAt + HIDE;
+      if (!next || stale < next) next = stale;
+      out.push({
+        key,
+        label: String(f.flight_number || f.callsign || f.id || ''),
+        origin: { city: f.airport_origin_city || '', iata: f.airport_origin_code_iata || '' },
+        destination: { city: f.airport_destination_city || '', iata: f.airport_destination_code_iata || '' },
+        landing: landing(f),
+      });
+    }
+    for (const k of [...evidence.keys()]) if (k.indexOf(id + '|') === 0 && !listed.has(k)) evidence.delete(k);
+    if (next) scheduleStale(next, now);
+    out.sort((a, b) => (a.landing == null) - (b.landing == null) || (a.landing - b.landing)
+      || (a.label < b.label ? -1 : a.label > b.label ? 1 : 0) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+    return out;
+  };
+
+  window._casoraFlights = { source, present, airborne };
 })();
