@@ -342,7 +342,8 @@ window.CASORA_TILE_TYPES = [
   // Flights on Home (scripts/local/53-flights.js): the tile finds FlightRadar24's tracked-flights sensor itself. Offered
   // only with FlightRadar24 installed; without it there is no flights tile and no flights setting.
   { id: "casora_flights", label: "Flights", template: "casora_flights", domains: ["sensor"], ownData: true, icon: "flights",
-    color: "var(--casora-color-green, #30D158)", onlyIf: (hass) => !!(hass && hass.entities && Object.values(hass.entities).some((e) => e && e.platform === "flightradar24")),
+    color: "var(--casora-color-green, #30D158)",
+    onlyIf: (hass) => !!(hass && hass.entities && Object.values(hass.entities).some((e) => e && e.platform === "flightradar24")),
     fields: [ICON, { ...TITLE, placeholder: "Flights" }] },
   // Manage flights: the Home tile with the count of tracked flights; its popup lists them and adds or stops one.
   { id: "casora_manage_flights", label: "Manage flights", template: "casora_manage_flights", domains: ["sensor"], ownData: true, icon: "flights",
