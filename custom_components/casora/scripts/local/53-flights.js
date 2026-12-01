@@ -417,8 +417,8 @@
     const p = m.progress;
     const word = m.arr.landing || (m.arr.landed && m.arr.status) || '';
     if (!word && !p) return '';
-    const bar = p ? '<div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + esc(p.pct) + '" style="height:8px;border-radius:4px;overflow:hidden;margin-top:8px;'
-      + 'background:var(--casora-soft-control-fill,rgba(127,127,127,.3));"><i style="display:block;height:100%;width:' + esc(p.pct) + '%;border-radius:4px;'
+    const bar = p ? '<div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + esc(p.pct) + '" style="height:8px;border-radius:999px;overflow:hidden;margin-top:8px;'
+      + 'background:var(--casora-soft-control-fill,rgba(127,127,127,.3));"><i style="display:block;height:100%;width:' + esc(p.pct) + '%;border-radius:inherit;'
       + 'background:var(--casora-popup-accent,var(--primary-color));"></i></div><div style="font-size:13px;margin-top:4px;color:var(--casora-popup-sub-color,var(--secondary-text-color));">' + esc(p.text) + '</div>' : '';
     return '<div style="margin:12px 4px 0;">' + (word ? '<div style="font-size:19px;font-weight:700;">' + esc(word) + '</div>' : '') + bar + '</div>';
   };
