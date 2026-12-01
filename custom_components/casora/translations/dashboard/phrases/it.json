@@ -3045,7 +3045,24 @@
     "Abflug": "Partenza",
     "Ankunft": "Arrivo",
     "abgeflogen": "partito",
-    "gelandet": "atterrato"
+    "gelandet": "atterrato",
+    "Flüge verwalten": "Gestisci voli",
+    "1 verfolgter Flug": "1 volo seguito",
+    "Keine verfolgten Flüge": "Nessun volo seguito",
+    "Flugnummer, Rufzeichen oder Registrierung": "Numero di volo, call sign o immatricolazione",
+    "Wird hinzugefügt …": "Aggiunta in corso…",
+    "Flug wird verfolgt": "Il volo è seguito",
+    "Flug wird bereits verfolgt": "Il volo è già seguito",
+    "Bitte eine Flugkennung eingeben.": "Inserisci un identificativo di volo.",
+    "Hinzufügen nicht bestätigt. Prüfe die Verfolgung, bevor du es erneut versuchst.": "Aggiunta non confermata. Controlla il tracciamento prima di riprovare.",
+    "Hinzufügen fehlgeschlagen. Prüfe die Flugkennung und die Verbindung zu FlightRadar24, dann versuche es erneut.": "Aggiunta non riuscita. Controlla l'identificativo del volo e la connessione a FlightRadar24, poi riprova.",
+    "Keine Berechtigung, den Flug hinzuzufügen. Bitte einen Administrator, dir die Berechtigung zu geben.": "Nessuna autorizzazione ad aggiungere il volo. Chiedi a un amministratore di darti l'accesso.",
+    "Verfolgung beenden": "Interrompi il tracciamento",
+    "Verfolgung wird beendet …": "Interruzione del tracciamento…",
+    "Verfolgung beendet": "Tracciamento interrotto",
+    "Beenden nicht bestätigt. Prüfe die Verfolgung, bevor du es erneut versuchst.": "Interruzione non confermata. Controlla il tracciamento prima di riprovare.",
+    "Beenden fehlgeschlagen. Prüfe die Verbindung zu FlightRadar24, dann versuche es erneut.": "Interruzione non riuscita. Controlla la connessione a FlightRadar24, poi riprova.",
+    "Keine Berechtigung, die Verfolgung zu beenden. Bitte einen Administrator, dir die Berechtigung zu geben.": "Nessuna autorizzazione a interrompere il tracciamento. Chiedi a un amministratore di darti l'accesso."
   },
   "patterns": [
     [
@@ -5535,6 +5552,10 @@
     [
       "^(\\d+) in der Luft$",
       "{1} in aria"
+    ],
+    [
+      "^(\\d+) verfolgte Flüge$",
+      "{1} voli seguiti"
     ]
   ]
 }

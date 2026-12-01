@@ -3045,7 +3045,24 @@
     "Abflug": "Partida",
     "Ankunft": "Chegada",
     "abgeflogen": "partiu",
-    "gelandet": "aterrissou"
+    "gelandet": "aterrissou",
+    "Flüge verwalten": "Gerenciar voos",
+    "1 verfolgter Flug": "1 voo acompanhado",
+    "Keine verfolgten Flüge": "Nenhum voo acompanhado",
+    "Flugnummer, Rufzeichen oder Registrierung": "Número do voo, indicativo ou matrícula",
+    "Wird hinzugefügt …": "Adicionando…",
+    "Flug wird verfolgt": "O voo está sendo acompanhado",
+    "Flug wird bereits verfolgt": "O voo já está sendo acompanhado",
+    "Bitte eine Flugkennung eingeben.": "Digite um identificador de voo.",
+    "Hinzufügen nicht bestätigt. Prüfe die Verfolgung, bevor du es erneut versuchst.": "Inclusão não confirmada. Verifique o acompanhamento antes de tentar novamente.",
+    "Hinzufügen fehlgeschlagen. Prüfe die Flugkennung und die Verbindung zu FlightRadar24, dann versuche es erneut.": "Falha ao adicionar. Verifique o identificador do voo e a conexão com o FlightRadar24 e tente novamente.",
+    "Keine Berechtigung, den Flug hinzuzufügen. Bitte einen Administrator, dir die Berechtigung zu geben.": "Sem permissão para adicionar o voo. Peça a um administrador que lhe dê acesso.",
+    "Verfolgung beenden": "Parar de acompanhar",
+    "Verfolgung wird beendet …": "Parando de acompanhar…",
+    "Verfolgung beendet": "Acompanhamento interrompido",
+    "Beenden nicht bestätigt. Prüfe die Verfolgung, bevor du es erneut versuchst.": "Parada não confirmada. Verifique o acompanhamento antes de tentar novamente.",
+    "Beenden fehlgeschlagen. Prüfe die Verbindung zu FlightRadar24, dann versuche es erneut.": "Falha ao parar. Verifique a conexão com o FlightRadar24 e tente novamente.",
+    "Keine Berechtigung, die Verfolgung zu beenden. Bitte einen Administrator, dir die Berechtigung zu geben.": "Sem permissão para parar de acompanhar. Peça a um administrador que lhe dê acesso."
   },
   "patterns": [
     [
@@ -5535,6 +5552,10 @@
     [
       "^(\\d+) in der Luft$",
       "{1} no ar"
+    ],
+    [
+      "^(\\d+) verfolgte Flüge$",
+      "{1} voos acompanhados"
     ]
   ]
 }

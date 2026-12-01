@@ -3045,7 +3045,24 @@
     "Abflug": "Vertrek",
     "Ankunft": "Aankomst",
     "abgeflogen": "vertrokken",
-    "gelandet": "geland"
+    "gelandet": "geland",
+    "Flüge verwalten": "Vluchten beheren",
+    "1 verfolgter Flug": "1 gevolgde vlucht",
+    "Keine verfolgten Flüge": "Geen gevolgde vluchten",
+    "Flugnummer, Rufzeichen oder Registrierung": "Vluchtnummer, roepnaam of registratie",
+    "Wird hinzugefügt …": "Wordt toegevoegd…",
+    "Flug wird verfolgt": "Vlucht wordt gevolgd",
+    "Flug wird bereits verfolgt": "Vlucht wordt al gevolgd",
+    "Bitte eine Flugkennung eingeben.": "Vul een vluchtidentificatie in.",
+    "Hinzufügen nicht bestätigt. Prüfe die Verfolgung, bevor du es erneut versuchst.": "Toevoegen niet bevestigd. Controleer het volgen voordat je het opnieuw probeert.",
+    "Hinzufügen fehlgeschlagen. Prüfe die Flugkennung und die Verbindung zu FlightRadar24, dann versuche es erneut.": "Toevoegen mislukt. Controleer de vluchtidentificatie en de verbinding met FlightRadar24, probeer het daarna opnieuw.",
+    "Keine Berechtigung, den Flug hinzuzufügen. Bitte einen Administrator, dir die Berechtigung zu geben.": "Geen toestemming om de vlucht toe te voegen. Vraag een beheerder om je toegang te geven.",
+    "Verfolgung beenden": "Volgen stoppen",
+    "Verfolgung wird beendet …": "Volgen wordt gestopt…",
+    "Verfolgung beendet": "Volgen gestopt",
+    "Beenden nicht bestätigt. Prüfe die Verfolgung, bevor du es erneut versuchst.": "Stoppen niet bevestigd. Controleer het volgen voordat je het opnieuw probeert.",
+    "Beenden fehlgeschlagen. Prüfe die Verbindung zu FlightRadar24, dann versuche es erneut.": "Stoppen mislukt. Controleer de verbinding met FlightRadar24 en probeer het daarna opnieuw.",
+    "Keine Berechtigung, die Verfolgung zu beenden. Bitte einen Administrator, dir die Berechtigung zu geben.": "Geen toestemming om het volgen te stoppen. Vraag een beheerder om je toegang te geven."
   },
   "patterns": [
     [
@@ -5535,6 +5552,10 @@
     [
       "^(\\d+) in der Luft$",
       "{1} onderweg"
+    ],
+    [
+      "^(\\d+) verfolgte Flüge$",
+      "{1} gevolgde vluchten"
     ]
   ]
 }

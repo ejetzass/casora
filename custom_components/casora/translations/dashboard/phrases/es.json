@@ -3045,7 +3045,24 @@
     "Abflug": "Salida",
     "Ankunft": "Llegada",
     "abgeflogen": "salió",
-    "gelandet": "aterrizó"
+    "gelandet": "aterrizó",
+    "Flüge verwalten": "Gestionar vuelos",
+    "1 verfolgter Flug": "1 vuelo seguido",
+    "Keine verfolgten Flüge": "Ningún vuelo seguido",
+    "Flugnummer, Rufzeichen oder Registrierung": "Número de vuelo, indicativo o matrícula",
+    "Wird hinzugefügt …": "Añadiendo…",
+    "Flug wird verfolgt": "El vuelo se sigue",
+    "Flug wird bereits verfolgt": "El vuelo ya se sigue",
+    "Bitte eine Flugkennung eingeben.": "Introduce un identificador de vuelo.",
+    "Hinzufügen nicht bestätigt. Prüfe die Verfolgung, bevor du es erneut versuchst.": "Añadido no confirmado. Comprueba el seguimiento antes de volver a intentarlo.",
+    "Hinzufügen fehlgeschlagen. Prüfe die Flugkennung und die Verbindung zu FlightRadar24, dann versuche es erneut.": "Error al añadir. Comprueba el identificador del vuelo y la conexión con FlightRadar24, y vuelve a intentarlo.",
+    "Keine Berechtigung, den Flug hinzuzufügen. Bitte einen Administrator, dir die Berechtigung zu geben.": "Sin permiso para añadir el vuelo. Pide a un administrador que te dé acceso.",
+    "Verfolgung beenden": "Dejar de seguir",
+    "Verfolgung wird beendet …": "Dejando de seguir…",
+    "Verfolgung beendet": "Seguimiento detenido",
+    "Beenden nicht bestätigt. Prüfe die Verfolgung, bevor du es erneut versuchst.": "Parada no confirmada. Comprueba el seguimiento antes de volver a intentarlo.",
+    "Beenden fehlgeschlagen. Prüfe die Verbindung zu FlightRadar24, dann versuche es erneut.": "Error al dejar de seguir. Comprueba la conexión con FlightRadar24 y vuelve a intentarlo.",
+    "Keine Berechtigung, die Verfolgung zu beenden. Bitte einen Administrator, dir die Berechtigung zu geben.": "Sin permiso para dejar de seguir. Pide a un administrador que te dé acceso."
   },
   "patterns": [
     [
@@ -5535,6 +5552,10 @@
     [
       "^(\\d+) in der Luft$",
       "{1} en el aire"
+    ],
+    [
+      "^(\\d+) verfolgte Flüge$",
+      "{1} vuelos seguidos"
     ]
   ]
 }
