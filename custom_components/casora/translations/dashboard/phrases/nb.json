@@ -3034,7 +3034,11 @@
     "Werktag": "Arbeidsdag",
     "Homeoffice": "Hjemmekontor",
     "Noch keine Geräte": "Ingen enheter ennå",
-    "Für alle ausblenden": "Skjul for alle"
+    "Für alle ausblenden": "Skjul for alle",
+    "Abflug": "Avgang",
+    "Ankunft": "Ankomst",
+    "abgeflogen": "avgått",
+    "gelandet": "landet"
   },
   "patterns": [
     [
@@ -5492,6 +5496,34 @@
     [
       "^Wetterwarnung: (.+)$",
       "Farevarsel: {1}"
+    ],
+    [
+      "^abgeflogen (.+)$",
+      "avgått {1}"
+    ],
+    [
+      "^gelandet (.+)$",
+      "landet {1}"
+    ],
+    [
+      "^(\\d+) Min\\. später$",
+      "{1} min forsinket"
+    ],
+    [
+      "^(\\d+) Min\\. früher$",
+      "{1} min tidlig"
+    ],
+    [
+      "^landet in (.+)$",
+      "lander om {1}"
+    ],
+    [
+      "^(\\d+:\\d\\d) von (\\d+:\\d\\d)$",
+      "{1} av {2}"
+    ],
+    [
+      "^(\\d+) in der Luft$",
+      "{1} i luften"
     ]
   ]
 }

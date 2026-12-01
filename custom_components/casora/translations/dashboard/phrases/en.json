@@ -3023,7 +3023,11 @@
     "Werktag": "Workday",
     "Homeoffice": "Home office",
     "Noch keine Geräte": "No devices yet",
-    "Für alle ausblenden": "Hide for everyone"
+    "Für alle ausblenden": "Hide for everyone",
+    "Abflug": "Departure",
+    "Ankunft": "Arrival",
+    "abgeflogen": "departed",
+    "gelandet": "landed"
   },
   "patterns": [
     [
@@ -5481,6 +5485,34 @@
     [
       "^Wetterwarnung: (.+)$",
       "Weather warning: {1}"
+    ],
+    [
+      "^abgeflogen (.+)$",
+      "departed {1}"
+    ],
+    [
+      "^gelandet (.+)$",
+      "landed {1}"
+    ],
+    [
+      "^(\\d+) Min\\. später$",
+      "{1} min late"
+    ],
+    [
+      "^(\\d+) Min\\. früher$",
+      "{1} min early"
+    ],
+    [
+      "^landet in (.+)$",
+      "lands in {1}"
+    ],
+    [
+      "^(\\d+:\\d\\d) von (\\d+:\\d\\d)$",
+      "{1} of {2}"
+    ],
+    [
+      "^(\\d+) in der Luft$",
+      "{1} in the air"
     ]
   ]
 }

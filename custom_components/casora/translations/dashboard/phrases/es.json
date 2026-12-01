@@ -3041,7 +3041,11 @@
     "Werktag": "Día laborable",
     "Homeoffice": "Teletrabajo",
     "Noch keine Geräte": "Aún no hay dispositivos",
-    "Für alle ausblenden": "Ocultar para todos"
+    "Für alle ausblenden": "Ocultar para todos",
+    "Abflug": "Salida",
+    "Ankunft": "Llegada",
+    "abgeflogen": "salió",
+    "gelandet": "aterrizó"
   },
   "patterns": [
     [
@@ -5499,6 +5503,34 @@
     [
       "^Wetterwarnung: (.+)$",
       "Aviso meteorológico: {1}"
+    ],
+    [
+      "^abgeflogen (.+)$",
+      "salió {1}"
+    ],
+    [
+      "^gelandet (.+)$",
+      "aterrizó {1}"
+    ],
+    [
+      "^(\\d+) Min\\. später$",
+      "{1} min de retraso"
+    ],
+    [
+      "^(\\d+) Min\\. früher$",
+      "{1} min antes"
+    ],
+    [
+      "^landet in (.+)$",
+      "aterriza en {1}"
+    ],
+    [
+      "^(\\d+:\\d\\d) von (\\d+:\\d\\d)$",
+      "{1} de {2}"
+    ],
+    [
+      "^(\\d+) in der Luft$",
+      "{1} en el aire"
     ]
   ]
 }

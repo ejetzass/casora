@@ -3041,7 +3041,11 @@
     "Werktag": "Giorno feriale",
     "Homeoffice": "Smart working",
     "Noch keine Geräte": "Ancora nessun dispositivo",
-    "Für alle ausblenden": "Nascondi per tutti"
+    "Für alle ausblenden": "Nascondi per tutti",
+    "Abflug": "Partenza",
+    "Ankunft": "Arrivo",
+    "abgeflogen": "partito",
+    "gelandet": "atterrato"
   },
   "patterns": [
     [
@@ -5499,6 +5503,34 @@
     [
       "^Wetterwarnung: (.+)$",
       "Allerta meteo: {1}"
+    ],
+    [
+      "^abgeflogen (.+)$",
+      "partito {1}"
+    ],
+    [
+      "^gelandet (.+)$",
+      "atterrato {1}"
+    ],
+    [
+      "^(\\d+) Min\\. später$",
+      "{1} min di ritardo"
+    ],
+    [
+      "^(\\d+) Min\\. früher$",
+      "{1} min in anticipo"
+    ],
+    [
+      "^landet in (.+)$",
+      "atterra tra {1}"
+    ],
+    [
+      "^(\\d+:\\d\\d) von (\\d+:\\d\\d)$",
+      "{1} di {2}"
+    ],
+    [
+      "^(\\d+) in der Luft$",
+      "{1} in aria"
     ]
   ]
 }

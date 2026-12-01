@@ -3041,7 +3041,11 @@
     "Werktag": "Dzień roboczy",
     "Homeoffice": "Praca zdalna",
     "Noch keine Geräte": "Jeszcze brak urządzeń",
-    "Für alle ausblenden": "Ukryj dla wszystkich"
+    "Für alle ausblenden": "Ukryj dla wszystkich",
+    "Abflug": "Wylot",
+    "Ankunft": "Przylot",
+    "abgeflogen": "odleciał",
+    "gelandet": "wylądował"
   },
   "patterns": [
     [
@@ -5499,6 +5503,34 @@
     [
       "^Wetterwarnung: (.+)$",
       "Ostrzeżenie pogodowe: {1}"
+    ],
+    [
+      "^abgeflogen (.+)$",
+      "odleciał {1}"
+    ],
+    [
+      "^gelandet (.+)$",
+      "wylądował {1}"
+    ],
+    [
+      "^(\\d+) Min\\. später$",
+      "{1} min opóźnienia"
+    ],
+    [
+      "^(\\d+) Min\\. früher$",
+      "{1} min wcześniej"
+    ],
+    [
+      "^landet in (.+)$",
+      "ląduje za {1}"
+    ],
+    [
+      "^(\\d+:\\d\\d) von (\\d+:\\d\\d)$",
+      "{1} z {2}"
+    ],
+    [
+      "^(\\d+) in der Luft$",
+      "{1} w powietrzu"
     ]
   ]
 }
