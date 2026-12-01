@@ -179,7 +179,11 @@ const blocks = (html, cls) => [...String(html).matchAll(new RegExp('<div class="
   const hass = house();
   fly(hass, [fl('w1'), fl('w2', { flight_number: 'KL2000', time_estimated_arrival: T0 / 1000 + 9000 })]);
   const out = runTpl(TPL.state_display, hass, VARS);
-  assert.ok(out.includes('<span style="white-space:nowrap">landet in 49 Min.</span>'), 'the landing text is one unbreakable run');
-  assert.ok(out.includes('<span style="white-space:nowrap">+1</span>'), 'the counter is one unbreakable run');
+  // Each form's own block: the wide line 1 and the phone line 2 both hold the landing text as one unbreakable run.
+  const inner = (cls) => [...String(out).matchAll(new RegExp('<div class="' + cls + '"[^>]*>([\\s\\S]*?)<\\/div>', 'g'))].map((m) => m[1]);
+  assert.ok(inner('flt-w')[0].includes('<span style="white-space:nowrap">landet in 49 Min.</span>'), 'wide: the landing text is one unbreakable run');
+  assert.ok(inner('flt-n')[1].includes('<span style="white-space:nowrap">landet in 49 Min.</span>'), 'phone: the landing text is one unbreakable run');
+  assert.ok(inner('flt-w')[0].includes('<span style="white-space:nowrap">+1</span>'), 'wide: the counter is one unbreakable run');
+  assert.ok(inner('flt-n')[0].includes('<span style="white-space:nowrap">+1</span>'), 'phone: the counter is one unbreakable run');
 }
 console.log('flights_template: ok');

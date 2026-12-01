@@ -425,6 +425,6 @@
   const openRow = (el) => openFlight(el && el.getAttribute ? el.getAttribute('data-casora-flight') : null);
 
   window._casoraFlights = { source, present, airborne, tile, hidden, routeText, watch,
-    model, target, flightOf, title, listModel, statusOf, landingIn, duration, esc,
+    model, target, flightOf, title, listModel,
     sec, popup, openWith, openFlight, openRow };
 })();

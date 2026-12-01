@@ -1,7 +1,7 @@
 // Flight status and time until landing (scripts/local/53-flights.js): one status rule for departure and arrival, one
 // landing rule for the tile and the popup, the duration format. Checked through the model the popup shows.
 //   node dev/unit/flights_status.mjs
-// @deckt: custom_components/casora/scripts/local/53-flights.js#model,landingIn,duration,status
+// @deckt: custom_components/casora/scripts/local/53-flights.js#model,airborne
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -58,17 +58,6 @@ function NOW0() { return sec('2026-12-01T09:00:00Z') * 1000; }
   assert.equal(arr.arr.landing, null, 'landed: no time until landing');
 }
 
-// ── Duration format: "{h} Std. {m} Min.", under an hour "{m} Min.", whole hours "{h} Std." ──
-{
-  const F = runtime();
-  assert.equal(F.duration(80), '1 Std. 20 Min.');
-  assert.equal(F.duration(120), '2 Std.');
-  assert.equal(F.duration(20), '20 Min.');
-  assert.equal(F.duration(59), '59 Min.');
-  assert.equal(F.duration(60), '1 Std.');
-  assert.equal(F.duration(61), '1 Std. 1 Min.');
-}
-
 // ── Landing: counts to the estimate, else the schedule; hidden under 1 minute, after the time, after landing ──
 const landing = (F, f, now) => plain(F.model(hass, f, now)).arr.landing;
 {
@@ -78,6 +67,10 @@ const landing = (F, f, now) => plain(F.model(hass, f, now)).arr.landing;
   assert.equal(landing(F, f, (est - 80 * 60) * 1000), 'landet in 1 Std. 20 Min.', '80 min to go');
   assert.equal(landing(F, f, (est - 120 * 60) * 1000), 'landet in 2 Std.', '120 min to go');
   assert.equal(landing(F, f, (est - 20 * 60) * 1000), 'landet in 20 Min.', '20 min to go');
+  // The duration form: "{h} Std. {m} Min.", under an hour "{m} Min.", whole hours "{h} Std.".
+  assert.equal(landing(F, f, (est - 59 * 60) * 1000), 'landet in 59 Min.', 'under an hour');
+  assert.equal(landing(F, f, (est - 60 * 60) * 1000), 'landet in 1 Std.', 'one whole hour');
+  assert.equal(landing(F, f, (est - 61 * 60) * 1000), 'landet in 1 Std. 1 Min.', 'one hour and a minute');
   assert.equal(landing(F, f, (est - 30) * 1000), null, 'under one minute: hidden');
   assert.equal(landing(F, f, (est + 60) * 1000), null, 'the estimate has passed in the air: hidden');
   assert.equal(landing(F, flight({ time_estimated_arrival: est, time_real_arrival: est - 60 }), (est - 80 * 60) * 1000), null,

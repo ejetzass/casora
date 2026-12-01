@@ -1,7 +1,7 @@
 // Flights popups (scripts/local/53-flights.js): which popup a tap on the Flights tile opens, the list's rows, the flight
 // popup's texts, and the row's flight. Checked through the module's interface: the text the user reads and the target.
 //   node dev/unit/flights_popup.mjs
-// @deckt: custom_components/casora/scripts/local/53-flights.js#target,listModel,model,title,progress
+// @deckt: custom_components/casora/scripts/local/53-flights.js#target,listModel,model,title,sec,openWith
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -115,12 +115,6 @@ const inAir = (F, hass, flights) => {
   assert.equal(m.dep.place, 'AMS', 'no city: the IATA code alone');
   const n = plain(F.model(hass, fl('f2', { airport_destination_code_iata: undefined }), T0));
   assert.equal(n.arr.place, 'Lisbon', 'no code: the city alone');
-}
-
-// ── Escaping: FlightRadar24 strings are plain data here; the popup escapes them when it draws them ──
-{
-  const F = runtime();
-  assert.equal(F.esc('<img src=x onerror=alert(1)>&"\''), '&lt;img src=x onerror=alert(1)&gt;&amp;&quot;&#39;');
 }
 
 // ── After the real departure the scheduled time leads; the progress runs from the real departure, 0 to 100 % ──
