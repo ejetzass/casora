@@ -15,7 +15,7 @@ const SOURCE = 'sensor.flight_tracker_one_tracked';
 const runtime = () => {
   const ctx = {
     console,
-    localStorage: { getItem: () => null, setItem() {} },
+   
     document: { querySelector: () => null, querySelectorAll: () => [] },
     setTimeout: () => ({}), clearTimeout: () => {},
     casoraKickAll: () => {},

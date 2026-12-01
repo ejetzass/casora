@@ -7,7 +7,7 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const ctx = { console, setTimeout: () => 0, clearTimeout: () => 0, localStorage: { getItem: () => null, setItem() {} }, document: { querySelector: () => null, querySelectorAll: () => [] } };
+const ctx = { console, setTimeout: () => 0, clearTimeout: () => 0, document: { querySelector: () => null, querySelectorAll: () => [] } };
 ctx.window = ctx;
 vm.createContext(ctx);
 vm.runInContext(read('custom_components/casora/scripts/local/53-flights.js'), ctx);

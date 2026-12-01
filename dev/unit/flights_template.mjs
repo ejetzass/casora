@@ -15,7 +15,7 @@ const SOURCE = 'sensor.flight_tracker_one_tracked';
 const T0 = 1800000000000;
 
 const ctx = {
-  console, localStorage: { getItem: () => null, setItem() {} },
+  console,
   document: { querySelector: () => null, querySelectorAll: () => [] },
   setTimeout: () => ({}), clearTimeout: () => {}, casoraKickAll: () => {},
 };

@@ -20,7 +20,7 @@ const runtime = () => {
   kicks = [];
   const ctx = {
     console,
-    localStorage: { getItem: () => null, setItem() {} },
+   
     document: { querySelector: () => null, querySelectorAll: () => [] },
     setTimeout: (fn, ms) => { const t = { fn, ms, live: true }; timers.push(t); return t; },
     clearTimeout: (t) => { if (t) t.live = false; },
