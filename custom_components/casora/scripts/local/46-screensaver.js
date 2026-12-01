@@ -10,7 +10,7 @@
 // alternation („mix“, the kinds picked in casora_screensaver_mix) it is skipped instead. The same drawing serves the Studio's preview (mount into any box): all sizes are
 // container units, so it looks the same small and full screen. On the tablet the content wanders a few pixels three
 // times a minute, never together with the clock's digits, so nothing burns in (casora_screensaver_wander, false = off).
-//   window._casoraSaver.KINDS                  → [{ id, label, needs, draw?, has? }] (draw(ctx): own drawing for a kind outside the built-in set; has(c): whether it has something to show)
+//   window._casoraSaver.KINDS                  → [{ id, label, needs, draw?, has?, onlyIf? }] (a kind outside the built-in set: draw(ctx) its own drawing, has(c) whether it has something to show, onlyIf(hass) whether the Studio offers it)
 //   window._casoraSaver.words(lang, h, m)      → the time as people say it: [{ t, acc }] lines (nine languages)
 //   window._casoraSaver.dayShare(now, rise, set) → 0…1 share of the daylight that has passed, null at night
 //   window._casoraSaver.sky(share)             → the sky's colours for that share (null = night)

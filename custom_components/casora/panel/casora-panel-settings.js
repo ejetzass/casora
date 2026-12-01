@@ -1643,9 +1643,11 @@
       this._csSaverLive = live;
       const chips = el("div", "cs-saver-chips");
       chips.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;";
+      // A kind may say onlyIf(hass), like a tile type: Flights only with a FlightRadar24 source.
+      const kinds = () => SV.KINDS.filter((k) => !k.onlyIf || k.onlyIf(this._hass));
       const paint = () => {
         chips.textContent = "";
-        [{ id: "mix", label: "One after the other" }].concat(SV.KINDS).forEach((k) => {
+        [{ id: "mix", label: "One after the other" }].concat(kinds()).forEach((k) => {
           const c = btn(t(k.label), () => {
             if (show === k.id) return;
             show = k.id;
@@ -1837,7 +1839,7 @@
         lists.textContent = "";
         const hass = this._hass;
         if (show === "mix") {
-          pickList("casora_screensaver_mix", SV.KINDS.map((k) => ({ id: k.id, label: k.label, icon: k.icon, tone: k.tone, sub: k.needs })), "Take turns",
+          pickList("casora_screensaver_mix", kinds().map((k) => ({ id: k.id, label: k.label, icon: k.icon, tone: k.tone, sub: k.needs })), "Take turns",
             "All of them take turns, five minutes each. Tap one to leave it out. One with nothing to show right now is skipped.",
             "Only the ones picked here take turns, five minutes each. One with nothing to show right now is skipped.", "");
           // Cameras in rotation: their row under the list like calendars and photos, on the block's edge (r545).

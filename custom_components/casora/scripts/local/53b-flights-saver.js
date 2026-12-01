@@ -69,5 +69,5 @@
   };
 
   // Its own id: a listed id equal to a built-in kind is drawn by the built-in one (screensaver_own_draw.mjs).
-  S.KINDS.push({ id: 'fluege', label: 'Flights', icon: 'mdi:airplane', tone: '#5B8FC9', draw, has });
+  S.KINDS.push({ id: 'fluege', label: 'Flights', icon: 'mdi:airplane', tone: '#5B8FC9', draw, has, onlyIf: (hass) => F.present(hass) });
 })();
