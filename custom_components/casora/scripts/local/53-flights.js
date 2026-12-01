@@ -78,7 +78,7 @@
   let minuteTimer = null;
   // Only the flights cards are drawn again: the tile (casora_flights) and the flight popup's cards (their code calls
   // window._casoraFlights). Other cards on the page keep their drawing.
-  const wantsFlights = (el) => /casora_flights|_casoraFlights/.test(JSON.stringify((el && el._config) || ''));
+  const wantsFlights = (el) => /casora_flights|casora_manage_flights|_casoraFlights/.test(JSON.stringify((el && el._config) || ''));
   const scheduleMinute = (now) => {
     if (minuteTimer) return;
     minuteTimer = setTimeout(() => {
@@ -451,7 +451,215 @@
   };
   const openRow = (el) => openFlight(el && el.getAttribute ? el.getAttribute('data-casora-flight') : null);
 
+  // ── Manage flights: the popup lists every tracked flight and adds or stops one ────────────────────────
+  // Add and stop write only through FlightRadar24's own text entities (Add to track, Remove from track), found by the
+  // shared finder. A command counts as done only when the tracked list confirms it. Stop asks first: the first tap
+  // turns the action into "Bestätigen" for 4 s. Each wait is bounded (30 s), with no retry. The feedback is moved
+  // by paint() without redrawing the field, so the focus stays.
+  const ADD_KEY = 'add_track';
+  const REMOVE_KEY = 'remove_track';
+  const WAIT = 30000;
+  const ARM_FOR = 4000;
+  const MANAGE_NAME = 'Flüge verwalten';
+  const PLACEHOLDER = 'Flugnummer, Rufzeichen oder Registrierung';
+  const manage = { draft: '', add: null, stop: null, armed: null, armTimer: null };
+  const ADD_MSG = { empty: 'Bitte eine Flugkennung eingeben.', pending: 'Wird hinzugefügt …', confirmed: 'Flug wird verfolgt',
+    tracked: 'Flug wird bereits verfolgt', unconfirmed: 'Hinzufügen nicht bestätigt. Prüfe die Verfolgung, bevor du es erneut versuchst.',
+    failed: 'Hinzufügen fehlgeschlagen. Prüfe die Flugkennung und die Verbindung zu FlightRadar24, dann versuche es erneut.',
+    denied: 'Keine Berechtigung, den Flug hinzuzufügen. Bitte einen Administrator, dir die Berechtigung zu geben.' };
+  const STOP_MSG = { pending: 'Verfolgung wird beendet …', confirmed: 'Verfolgung beendet',
+    unconfirmed: 'Beenden nicht bestätigt. Prüfe die Verfolgung, bevor du es erneut versuchst.',
+    failed: 'Beenden fehlgeschlagen. Prüfe die Verbindung zu FlightRadar24, dann versuche es erneut.',
+    denied: 'Keine Berechtigung, die Verfolgung zu beenden. Bitte einen Administrator, dir die Berechtigung zu geben.' };
+
+  // Every flight the source lists (in the air or not): the tracked list the manage popup shows and counts.
+  const trackedOf = (hass) => {
+    const id = source(hass);
+    const st = id && hass && hass.states ? hass.states[id] : null;
+    const list = st && st.attributes && Array.isArray(st.attributes.flights) ? st.attributes.flights : [];
+    return list.filter((f) => f && typeof f === 'object');
+  };
+  const idOf = (f) => String(f.id == null ? '' : f.id);
+  const idents = (f) => [f.flight_number, f.callsign, f.aircraft_registration]
+    .filter((x) => x != null && String(x).trim() !== '').map((x) => String(x).trim().toUpperCase());
+  const identOf = (f) => String(f.flight_number || f.callsign || f.aircraft_registration || '').trim();
+  const countText = (n) => (n === 0 ? 'Keine verfolgten Flüge' : n === 1 ? '1 verfolgter Flug' : n + ' verfolgte Flüge');
+  // The Home tile: named "Flüge verwalten", always there with FlightRadar24; the state line is the count.
+  const manageTile = (hass) => ({ hidden: !present(hass), name: MANAGE_NAME, state: countText(trackedOf(hass).length) });
+
+  const entityOf = (hass, key) => {
+    const D = window.casoraDevice;
+    return D && typeof D.byKey === 'function' ? D.byKey(hass, PLATFORM, key, 'text') : null;
+  };
+  // A refused call (the user may not use the entity) is named apart from a failed one: the fix is a permission.
+  const refused = (e) => !!e && (e.code === 'unauthorized' || /unauthori[sz]ed/i.test(String(e.message || '')));
+  const send = (hass, entity, value, attempt, onFail) => {
+    let sent;
+    try { sent = Promise.resolve(hass.callService('text', 'set_value', { value }, { entity_id: entity })); }
+    catch (e) { sent = Promise.reject(e); }
+    sent.then(null, (e) => { if (attempt.state === 'pending') onFail(refused(e) ? 'denied' : 'failed'); });
+  };
+
+  // Redraws the feedback and the stop actions in the open popup, without drawing the field again.
+  const deepAll = (sel, root, out) => {
+    out = out || []; root = root || document;
+    if (!root || !root.querySelectorAll) return out;
+    [].forEach.call(root.querySelectorAll(sel), (x) => out.push(x));
+    [].forEach.call(root.querySelectorAll('*'), (el) => { if (el.shadowRoot) deepAll(sel, el.shadowRoot, out); });
+    return out;
+  };
+  const paint = () => {
+    try {
+      const a = manage.add, s = manage.stop;
+      deepAll('[data-flights-msg]').forEach((m) => { m.textContent = a && ADD_MSG[a.state] ? ADD_MSG[a.state] : ''; });
+      deepAll('[data-flights-stop-msg]').forEach((m) => { m.textContent = s && STOP_MSG[s.state] ? STOP_MSG[s.state] : ''; });
+      deepAll('[data-flights-stop]').forEach((b) => {
+        b.textContent = manage.armed === b.getAttribute('data-flights-stop') ? 'Bestätigen' : 'Verfolgung beenden';
+      });
+      deepAll('[data-flights-add]').forEach((b) => { b.setAttribute('aria-disabled', a && a.state === 'pending' ? 'true' : 'false'); });
+    } catch (e) { /* no page: nothing to paint */ }
+  };
+  const setState = (a, state) => {
+    a.state = state;
+    if (a.timer) { clearTimeout(a.timer); a.timer = null; }
+    if (state === 'confirmed' || state === 'tracked') manage.draft = '';
+    paint();
+  };
+
+  // Add: one call per attempt, no retry. The attempt is confirmed when a new flight matches the identifier.
+  const addFlight = (hass, text) => {
+    const value = String(text == null ? '' : text).trim();
+    if (manage.add && manage.add.state === 'pending') return manage.add;
+    const a = { ident: value.toUpperCase(), state: null, base: [], timer: null };
+    manage.add = a;
+    if (!value) a.state = 'empty';
+    else if (trackedOf(hass).some((f) => idents(f).indexOf(a.ident) >= 0)) a.state = 'tracked';
+    else {
+      const entity = entityOf(hass, ADD_KEY);
+      if (!entity) a.state = 'failed';
+      else {
+        a.state = 'pending';
+        a.base = trackedOf(hass).map(idOf);
+        a.timer = setTimeout(() => { if (a.state === 'pending') setState(a, 'unconfirmed'); }, WAIT);
+        send(hass, entity, value, a, (state) => setState(a, state));
+      }
+    }
+    paint();
+    return a;
+  };
+  // Stop: the first tap arms the confirmation; the second sends the removal by flight number, callsign or registration.
+  const stopTap = (hass, id, now) => {
+    const key = String(id);
+    if (manage.stop && manage.stop.state === 'pending') return 'busy';
+    const f = trackedOf(hass).filter((x) => idOf(x) === key)[0];
+    if (!f) return 'missing';
+    if (manage.armed !== key) {
+      manage.armed = key;
+      if (manage.armTimer) clearTimeout(manage.armTimer);
+      manage.armTimer = setTimeout(() => { manage.armed = null; manage.armTimer = null; paint(); }, ARM_FOR);
+      paint();
+      return 'armed';
+    }
+    manage.armed = null;
+    if (manage.armTimer) { clearTimeout(manage.armTimer); manage.armTimer = null; }
+    const value = identOf(f);
+    const entity = entityOf(hass, REMOVE_KEY);
+    const a = manage.stop = { id: key, state: 'pending', timer: null };
+    if (!value || !entity) { a.state = 'failed'; paint(); return 'failed'; }
+    a.timer = setTimeout(() => { if (a.state === 'pending') setState(a, 'unconfirmed'); }, WAIT);
+    send(hass, entity, value, a, (state) => setState(a, state));
+    paint();
+    return 'pending';
+  };
+  // Settles an attempt at render time, when the list shows (or no longer shows) the flight it waited for.
+  const confirmAdd = (hass) => {
+    const a = manage.add;
+    if (!a || a.state !== 'pending') return;
+    if (trackedOf(hass).some((f) => a.base.indexOf(idOf(f)) < 0 && idents(f).indexOf(a.ident) >= 0)) setState(a, 'confirmed');
+  };
+  const confirmStop = (hass) => {
+    const s = manage.stop;
+    if (!s || s.state !== 'pending') return;
+    if (!trackedOf(hass).some((f) => idOf(f) === s.id)) setState(s, 'confirmed');
+  };
+
+  // The popup's HTML: the field and the add button, the feedback, then one row per tracked flight (or the empty text).
+  const rowHtml = (f, stopping) => {
+    const id = idOf(f);
+    const route = routeText({ origin: { city: f.airport_origin_city || '', iata: f.airport_origin_code_iata || '' },
+      destination: { city: f.airport_destination_city || '', iata: f.airport_destination_code_iata || '' } }, false);
+    return '<div data-flights-row="' + esc(id) + '" style="display:flex;align-items:center;gap:12px;padding:10px 0;">'
+      + '<div style="min-width:0;flex:1 1 auto;"><div style="font-weight:700;">' + esc(String(f.flight_number || f.callsign || f.id || '')) + '</div>'
+      + (route ? '<div style="font-size:13px;opacity:.8;">' + esc(route) + '</div>' : '') + '</div>'
+      + '<span role="button" tabindex="0" data-flights-stop="' + esc(id) + '" style="font-weight:600;white-space:nowrap;cursor:pointer;color:var(--primary-color,#0a84ff);">'
+      + esc(manage.armed === id ? 'Bestätigen' : 'Verfolgung beenden') + '</span></div>';
+  };
+  const manageHtml = (hass, now) => {
+    confirmAdd(hass);
+    confirmStop(hass);
+    const a = manage.add, s = manage.stop;
+    const busy = !!a && a.state === 'pending';
+    const msg = a && ADD_MSG[a.state] ? ADD_MSG[a.state] : '';
+    const rows = trackedOf(hass);
+    const form = '<div style="display:flex;gap:8px;align-items:center;">'
+      + '<input data-flights-in type="text" autocomplete="off" placeholder="' + esc(PLACEHOLDER) + '" value="' + esc(manage.draft)
+      + '" style="flex:1 1 auto;min-width:0;font:inherit;padding:10px 12px;border-radius:12px;border:0;background:var(--casora-popup-row-fill,rgba(127,127,127,.15));color:inherit;">'
+      + '<span role="button" tabindex="0" data-flights-add aria-disabled="' + (busy ? 'true' : 'false')
+      + '" style="font-weight:600;white-space:nowrap;cursor:pointer;color:var(--primary-color,#0a84ff);">Hinzufügen</span></div>'
+      + '<div data-flights-msg style="min-height:20px;font-size:13px;opacity:.9;">' + esc(msg) + '</div>';
+    const list = rows.length ? rows.map((f) => rowHtml(f)).join('')
+      : '<div style="opacity:.8;">' + esc('Keine verfolgten Flüge') + '</div>';
+    const stopMsg = s && STOP_MSG[s.state] ? STOP_MSG[s.state] : '';
+    return '<div style="display:flex;flex-direction:column;gap:12px;">' + form + '<div>' + list + '</div>'
+      + '<div data-flights-stop-msg style="min-height:20px;font-size:13px;opacity:.9;">' + esc(stopMsg) + '</div></div>';
+  };
+  // The card's part: the page's own stage (UI.stage, S8 content) when the kit is there.
+  const manageSec = (states, hass, at) => {
+    const h = states && hass && states !== hass.states ? Object.assign({}, hass, { states }) : hass;
+    const now = at == null ? Date.now() : at;
+    const html = manageHtml(h, now);
+    const U = ui();
+    return U && U.stage ? U.stage('content', { html }) : html;
+  };
+  // The Manage flights popup: one card, redrawn when the source changes (the list and the count follow outside changes).
+  const managePopup = (hass) => {
+    if (!v3ready()) return { type: 'vertical-stack', cards: [] };
+    const K = kit(), S = (hass && hass.states) || {}, w = watchOf(hass);
+    const card = { card: K.secCard(w, 'return window._casoraFlights ? window._casoraFlights.manageSec(states, hass) : "";', S) };
+    return K.layout({ fields: { stage: card }, top: [], stage: 'stage', left: [], right: [] });
+  };
+
+  // Input, click and keys: one capture listener each, found through the path (the popup sits in shadow roots).
+  const pathOf = (ev) => (ev && ev.composedPath ? ev.composedPath() : [ev && ev.target]) || [];
+  const hit = (ev, attr) => pathOf(ev).filter((el) => el && el.getAttribute && el.getAttribute(attr) != null)[0] || null;
+  const hassNow = () => { const ha = document.querySelector('home-assistant'); return ha ? ha.hass : null; };
+  const manageInput = (ev) => { const el = hit(ev, 'data-flights-in'); if (el) manage.draft = String(el.value == null ? '' : el.value); };
+  const manageClick = (ev) => {
+    if (hit(ev, 'data-flights-add')) { addFlight(hassNow(), manage.draft); return; }
+    const st = hit(ev, 'data-flights-stop');
+    if (st) stopTap(hassNow(), st.getAttribute('data-flights-stop'), Date.now());
+  };
+  const manageKey = (ev) => {
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    const el = hit(ev, 'data-flights-add') || hit(ev, 'data-flights-stop') || (ev.key === 'Enter' ? hit(ev, 'data-flights-in') : null);
+    if (!el) return;
+    if (ev.preventDefault) ev.preventDefault();
+    if (el.getAttribute('data-flights-in') != null) addFlight(hassNow(), manage.draft);
+    else if (el.getAttribute('data-flights-add') != null) addFlight(hassNow(), manage.draft);
+    else stopTap(hassNow(), el.getAttribute('data-flights-stop'), Date.now());
+  };
+  const installManage = () => {
+    try {
+      if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
+      document.addEventListener('click', manageClick, true);
+      document.addEventListener('keydown', manageKey, true);
+      document.addEventListener('input', manageInput, true);
+    } catch (e) { /* no page */ }
+  };
+  installManage();
+
   window._casoraFlights = { source, present, airborne, tile, hidden, routeText, watch,
     model, target, flightOf, title, listModel,
-    sec, popup, openWith, openFlight, openRow };
+    sec, popup, openWith, openFlight, openRow,
+    manageTile, manageHtml, manageSec, managePopup, addFlight, stopTap };
 })();
