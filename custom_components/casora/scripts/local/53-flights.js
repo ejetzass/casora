@@ -293,7 +293,7 @@
     return { title: TILE_NAME, line: rows.length + ' in der Luft',
       rows: rows.map((r) => ({ key: r.key, label: r.label, route: routeText(r, false) })) };
   };
-  const escape = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // ── Popups (browser): Casora's v3 kit draws the parts live; the text is the model above ─────────
   // The flight popup: head (airline · aircraft), the Bühne (progress), the rows (Abflug, Ankunft, landet in). The
@@ -317,9 +317,12 @@
     const now = Date.now();
     if (part === 'listhead') return U.line(listModel(h, now).line, []);
     if (part === 'list') {
-      const html = listModel(h, now).rows.map((r) => '<div data-casora-flight="' + escape(r.key)
-        + '" role="button" tabindex="0" onclick="window._casoraFlights && window._casoraFlights.openRow(this)">'
-        + U.group([{ label: r.label, value: r.route, tappable: true }]) + '</div>').join('');
+      const html = listModel(h, now).rows.map((r) => {
+        const one = [{ label: r.label, value: r.route, tappable: true }];
+        return '<div data-casora-flight="' + esc(r.key)
+          + '" role="button" tabindex="0" onclick="window._casoraFlights && window._casoraFlights.openRow(this)">'
+          + U.group(one, null) + '</div>';
+      }).join('');
       return U.stage('content', { html });
     }
     const f = flightOf(h, key, now);
@@ -360,6 +363,6 @@
   const openRow = (el) => openFlight(el && el.getAttribute ? el.getAttribute('data-casora-flight') : null);
 
   window._casoraFlights = { source, present, airborne, tile, hidden, routeText, watch,
-    model, target, flightOf, title, listModel, statusOf, landingIn, duration, escape,
+    model, target, flightOf, title, listModel, statusOf, landingIn, duration, esc,
     sec, popup, openFlight, openRow };
 })();

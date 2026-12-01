@@ -1,0 +1,1 @@
+custom_components/casora/scripts/local/53-flights.js | U.group(one, null) | UI.group escapes its rows (label, value); the list row wraps it with the escaped flight key | 1

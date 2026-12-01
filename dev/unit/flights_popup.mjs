@@ -121,7 +121,7 @@ const inAir = (F, hass, flights) => {
 // ── Escaping: FlightRadar24 strings are plain data here; the popup escapes them when it draws them ──
 {
   const F = runtime();
-  assert.equal(F.escape('<img src=x onerror=alert(1)>&"\''), '&lt;img src=x onerror=alert(1)&gt;&amp;&quot;&#39;');
+  assert.equal(F.esc('<img src=x onerror=alert(1)>&"\''), '&lt;img src=x onerror=alert(1)&gt;&amp;&quot;&#39;');
 }
 
 console.log('flights_popup: ok');
