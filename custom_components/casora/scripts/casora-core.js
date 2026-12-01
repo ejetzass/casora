@@ -17314,11 +17314,19 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
   // with a line to the next | what happened. Same source: only what differs („Entriegelt“), else the whole text. A
   // day line („Gestern“, weekday) above the first entry of an earlier day; the relative time under the newest few.
   var TL_REL = 3;
+  // 12 or 24 hours like the dashboard clock, for every module: the profile's time format first, else the HA user's
+  // language (the browser's language when HA gives none). The one rule; modules call window.casoraUse12(hass).
+  function use12Of(h) {
+    var f = h && h.locale && h.locale.time_format;
+    if (f === '12') return true;
+    if (f === '24') return false;
+    var lang = (h && h.locale && h.locale.language) || (h && h.language) || (window.casoraLocale ? window.casoraLocale() : undefined);
+    try { return !!new Intl.DateTimeFormat(lang, { hour: 'numeric' }).resolvedOptions().hour12; } catch (e) { return false; }
+  }
+  window.casoraUse12 = use12Of;
   function hmOf(ms) {
-    var h = hassOf(), f = h && h.locale && h.locale.time_format;
-    var use12 = f === '12' ? true : f === '24' ? false : (function () {
-      try { return !!new Intl.DateTimeFormat(window.casoraLocale ? window.casoraLocale() : undefined, { hour: 'numeric' }).resolvedOptions().hour12; } catch (e) { return false; }
-    })();
+    var h = hassOf();
+    var use12 = use12Of(h);
     if (typeof window.casoraClockText === 'function') return window.casoraClockText(h, use12, new Date(ms));
     var d = new Date(ms);
     return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');

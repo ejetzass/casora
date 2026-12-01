@@ -5,13 +5,10 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
+import { CORE_CLOCK } from './flights_fixtures.mjs';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 const SRC = read('custom_components/casora/scripts/local/53-flights.js');
-const CORE = read('custom_components/casora/scripts/casora-core.js');
-const START = 'window.casoraClockText = function (hass, use12, now) {';
-const a = CORE.indexOf(START);
-const CLOCK = CORE.slice(a, CORE.indexOf('\n    };', a) + '\n    };'.length);
 
 const runtime = () => {
   const ctx = { console, document: { querySelector: () => null, querySelectorAll: () => [] },
@@ -19,7 +16,7 @@ const runtime = () => {
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(read('custom_components/casora/scripts/local/00-finder.js'), ctx);
-  vm.runInContext(CLOCK, ctx);
+  vm.runInContext(CORE_CLOCK, ctx);
   vm.runInContext(SRC, ctx);
   return ctx._casoraFlights;
 };

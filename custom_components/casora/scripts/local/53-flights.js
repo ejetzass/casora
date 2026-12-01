@@ -78,10 +78,6 @@
     }, at - now);
   };
 
-  const landing = (f) => {
-    const t = f.time_estimated_arrival != null ? f.time_estimated_arrival : f.time_scheduled_arrival;
-    return typeof t === 'number' && isFinite(t) ? t : null;
-  };
 
   // The flights in the air now, the one that lands first first. Each row is plain data for the view.
   const airborne = (hass, now) => {
@@ -115,7 +111,7 @@
         label: String(f.flight_number || f.callsign || f.id || ''),
         origin: { city: f.airport_origin_city || '', iata: f.airport_origin_code_iata || '' },
         destination: { city: f.airport_destination_city || '', iata: f.airport_destination_code_iata || '' },
-        landing: landing(f),
+        landing: arrivalOf(f),
         flight: f,
       });
     }
@@ -167,18 +163,15 @@
   const NOT_YET = MIN;       // the time until landing is hidden under one minute
 
   const epoch = (v) => (typeof v === 'number' && isFinite(v) && v > 0 ? v * 1000 : null);
+  // The one arrival rule (landing and progress): the estimate, else the schedule. Milliseconds, or null.
+  const arrivalOf = (f) => epoch(f.time_estimated_arrival) ?? epoch(f.time_scheduled_arrival);
   const offsetOf = (f, side) => {
     const v = f['airport_' + side + '_timezone_offset'];
     return typeof v === 'number' && isFinite(v) && Math.abs(v) <= 14 * 3600 ? v : null;
   };
-  const use12 = () => {
-    try {
-      const loc = window.casoraLocale ? window.casoraLocale() : 'de-DE';
-      return !!new Intl.DateTimeFormat(loc, { hour: 'numeric' }).resolvedOptions().hour12;
-    } catch (e) { return false; }
-  };
-  const coreClock = (zone, ms) => (typeof window.casoraClockText === 'function'
-    ? window.casoraClockText({ locale: { time_zone: 'server' }, config: { time_zone: zone } }, use12(), new Date(ms))
+  // 12 or 24 hours: the core's rule (casoraUse12: the profile first, then the language), passed in per call.
+  const coreClock = (zone, ms, twelve) => (typeof window.casoraClockText === 'function'
+    ? window.casoraClockText({ locale: { time_zone: 'server' }, config: { time_zone: zone } }, twelve, new Date(ms))
     : null);
   const validZone = (z) => {
     if (!z) return null;
@@ -193,13 +186,13 @@
     return (Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ms / 1000) * 1000) / 1000;
   };
   const homeCity = (zone) => (zone.indexOf('/') < 0 || zone.indexOf('Etc/') === 0 ? zone : zone.split('/').pop().replace(/_/g, ' '));
-  const clockOf = (ms, off) => (off == null ? null : coreClock('UTC', ms + off * 1000));
+  const clockOf = (ms, off, twelve) => (off == null ? null : coreClock('UTC', ms + off * 1000, twelve));
   // { clock, city } of the home zone, or null when it is not set or shows the same offset as the airport.
-  const homeOf = (hass, ms, off) => {
+  const homeOf = (hass, ms, off, twelve) => {
     const zone = validZone(hass && hass.config && hass.config.time_zone);
     if (!zone || off == null) return null;
     if (zoneSeconds(zone, ms) === off) return null;
-    const clock = coreClock(zone, ms);
+    const clock = coreClock(zone, ms, twelve);
     return clock ? { clock, city: homeCity(zone) } : null;
   };
 
@@ -230,7 +223,7 @@
   // minute, when the time has passed, and after the real landing.
   const landingIn = (f, now) => {
     if (!f || epoch(f.time_real_arrival) != null) return null;
-    const t = epoch(f.time_estimated_arrival) ?? epoch(f.time_scheduled_arrival);
+    const t = arrivalOf(f);
     if (t == null) return null;
     const left = t - now;
     if (left < NOT_YET) return null;
@@ -240,7 +233,7 @@
   // Progress from the real departure (else the estimate, else the schedule) to the estimated arrival (else scheduled).
   const progressOf = (f, now) => {
     const base = epoch(f.time_real_departure) ?? epoch(f.time_estimated_departure) ?? epoch(f.time_scheduled_departure);
-    const arr = epoch(f.time_estimated_arrival) ?? epoch(f.time_scheduled_arrival);
+    const arr = arrivalOf(f);
     if (base == null || arr == null || arr <= base) return null;
     const total = arr - base;
     const flown = Math.min(total, Math.max(0, now - base));
@@ -249,29 +242,48 @@
 
   const place = (f, side) => [f['airport_' + side + '_city'], f['airport_' + side + '_code_iata']]
     .filter((x) => x != null && String(x).trim() !== '').map(String).join(' ');
+  // The day marker of an airport line: the airport's local calendar day against today at home (HA's zone). Today has
+  // no marker; Morgen and Gestern are the dashboard's own phrases; further away a German weekday and the short date,
+  // as the football tile does. Nothing without an HA zone or the airport's offset.
+  const DAY_MS = 86400000;
+  const WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  const dayWord = (zone, ms, off, now) => {
+    if (!zone || off == null) return '';
+    const n = Math.floor((ms + off * 1000) / DAY_MS) - Math.floor((now + zoneSeconds(zone, now) * 1000) / DAY_MS);
+    if (n === 0) return '';
+    if (n === 1) return 'Morgen';
+    if (n === -1) return 'Gestern';
+    const d = new Date(Math.floor((ms + off * 1000) / DAY_MS) * DAY_MS);
+    return WEEKDAYS[d.getUTCDay()] + ' ' + String(d.getUTCDate()).padStart(2, '0') + '.' + String(d.getUTCMonth() + 1).padStart(2, '0') + '.';
+  };
   const flightNo = (f) => String(f.flight_number || f.callsign || f.id || '');
   // One side of the flight: the leading time is the estimate (else the schedule); after the real time it is the
   // schedule, and the real time is named in the status. Line: "09:00 (10:00 Amsterdam) · abgeflogen 09:12".
-  const sideOf = (hass, f, isDep) => {
+  const sideOf = (hass, f, isDep, twelve, now) => {
     const stamp = isDep ? 'departure' : 'arrival';
     const off = offsetOf(f, isDep ? 'origin' : 'destination');
     const t = { sched: epoch(f['time_scheduled_' + stamp]), est: epoch(f['time_estimated_' + stamp]), real: epoch(f['time_real_' + stamp]) };
     const lead = t.real != null ? (t.sched ?? t.est) : (t.est ?? t.sched);
-    const clock = (ms) => clockOf(ms, off);
+    const clock = (ms) => clockOf(ms, off, twelve);
     const at = lead == null ? null : clock(lead);
-    const home = at && lead != null ? homeOf(hass, lead, off) : null;
+    const home = at && lead != null ? homeOf(hass, lead, off, twelve) : null;
     const status = statusOf(isDep ? 'departure' : 'arrival', t, clock);
     const first = at ? at + (home ? ' (' + home.clock + ' ' + home.city + ')' : '') : null;
-    return { label: isDep ? 'Abflug' : 'Ankunft', place: place(f, isDep ? 'origin' : 'destination'),
+    const zone = validZone(hass && hass.config && hass.config.time_zone);
+    const day = lead != null ? dayWord(zone, lead, off, now) : '';
+    const where = place(f, isDep ? 'origin' : 'destination');
+    return { label: isDep ? 'Abflug' : 'Ankunft', place: where && day ? where + ' · ' + day : where, day, status,
       line: [first, status].filter(Boolean).join(' · ') };
   };
 
   // The flight popup's model: the text the user reads. Strings are plain data; the drawing escapes them.
   const model = (hass, f, now) => {
-    const dep = sideOf(hass, f, true);
-    const arr = sideOf(hass, f, false);
+    const twelve = window.casoraUse12 ? window.casoraUse12(hass) : false;
+    const dep = sideOf(hass, f, true, twelve, now);
+    const arr = sideOf(hass, f, false, twelve, now);
     const sub = [f.airline_short || f.airline, f.aircraft_model].filter((x) => x != null && String(x).trim() !== '').join(' · ');
-    return { title: flightNo(f), sub, dep, arr: Object.assign(arr, { landing: landingIn(f, now) }), progress: progressOf(f, now) };
+    const landed = epoch(f.time_real_arrival) != null;
+    return { title: flightNo(f), sub, dep, arr: Object.assign(arr, { landing: landingIn(f, now), landed }), progress: progressOf(f, now) };
   };
 
   // Which popup a tap on the tile opens: one flight → its popup, two or more → the list, none → nothing.
@@ -305,24 +317,35 @@
   const watchOf = (hass) => { const s = source(hass); return s ? [s] : []; };
   const callOf = (part, key) => 'return window._casoraFlights ? window._casoraFlights.sec('
     + JSON.stringify(part) + ', ' + JSON.stringify(key || '') + ', states, hass, this) : "";';
-  const rowsOf = (m) => {
-    // subWrap: the time line is read whole (the status must not be cut at phone width).
-    const rows = [{ label: m.dep.label, value: m.dep.place, sub: m.dep.line, subWrap: true },
-      { label: m.arr.label, value: m.arr.place, sub: m.arr.line, subWrap: true }];
-    if (m.arr.landing) rows.push({ label: m.arr.landing, tappable: false });
-    return rows;
+  // The rows: Abflug and Ankunft only; the time until landing is the stage's value (popup v3 §3: nothing twice).
+  // subWrap: the time line is read whole (the status must not be cut at phone width).
+  const rowsOf = (m) => [{ label: m.dep.label, value: m.dep.place, sub: m.dep.line, subWrap: true },
+    { label: m.arr.label, value: m.arr.place, sub: m.arr.line, subWrap: true }];
+  // The stage: a flat S4 panel, no dial (popup v3 §4.6 is S4 for a program with an end; decided for now: until the map
+  // takes the stage in #686, the dial is not used). The big value is the time until landing; when it is hidden, the
+  // arrival status after a landing, else the bar text alone. The bar sits under the value, the "von" line under it.
+  const stageOf = (m) => {
+    const U = ui();
+    const p = m.progress;
+    const pct = p ? p.pct / 100 : undefined;
+    if (m.arr.landing) return U.stage('progress', { dial: false, value: m.arr.landing, progress: pct, program: p ? p.text : undefined });
+    if (m.arr.landed && m.arr.status) return U.stage('progress', { dial: false, value: m.arr.status, progress: pct, program: p ? p.text : undefined });
+    if (p) return U.stage('progress', { dial: false, value: p.text, progress: pct });
+    return U.stage('progress', { dial: false, value: '–', progress: 0 });
   };
-  const sec = (part, key, states, hass) => {
+  // at: the clock to draw at (the browser leaves it out and gets the real time; the tests pass a fixed one).
+  const sec = (part, key, states, hass, at) => {
     const U = ui();
     if (!U || !hass) return '';
     const h = states && states !== hass.states ? Object.assign({}, hass, { states }) : hass;
-    const now = Date.now();
+    const now = at == null ? Date.now() : at;
     if (part === 'listhead') return U.line(listModel(h, now).line, []);
     if (part === 'list') {
       const html = listModel(h, now).rows.map((r) => {
         const one = [{ label: r.label, value: r.route, tappable: true }];
         return '<div data-casora-flight="' + esc(r.key)
-          + '" role="button" tabindex="0" onclick="window._casoraFlights && window._casoraFlights.openRow(this)">'
+          + '" role="button" tabindex="0" onclick="window._casoraFlights && window._casoraFlights.openRow(this)"'
+          + ' onkeydown="if (event.key === \'Enter\' || event.key === \' \') { event.preventDefault(); window._casoraFlights && window._casoraFlights.openRow(this); }">'
           + U.group(one, null) + '</div>';
       }).join('');
       return U.stage('content', { html });
@@ -331,7 +354,7 @@
     if (!f) return '';
     const m = model(h, f, now);
     if (part === 'head') return U.line(m.sub, []);
-    if (part === 'stage') return m.progress ? U.stage('progress', { value: m.progress.text, progress: m.progress.pct / 100 }) : '';
+    if (part === 'stage') return stageOf(m);
     if (part === 'rows') return U.group(rowsOf(m));
     return '';
   };

@@ -50,6 +50,10 @@ const PINS = [
   ['landet in 2 Std.', 'lands in 2 h', 'landt over 2 u'],
   ['landet in 20 Min.', 'lands in 20 min', 'landt over 20 min'],
   ['1:40 von 3:35', '1:40 of 3:35', '1:40 van 3:35'],
+  ['Morgen', 'Tomorrow', 'Morgen'],
+  ['Gestern', 'Yesterday', 'Gisteren'],
+  ['Lisbon LIS · Morgen', 'Lisbon LIS · Tomorrow', 'Lisbon LIS · Morgen'],
+  ['Amsterdam AMS · Gestern', 'Amsterdam AMS · Yesterday', 'Amsterdam AMS · Gisteren'],
 ];
 for (const [de, en, nl] of PINS) {
   assert.equal(EN(de), en, `en: ${de}`);

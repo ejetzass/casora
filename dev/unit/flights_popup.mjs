@@ -5,23 +5,22 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
+import { CORE_CLOCK } from './flights_fixtures.mjs';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 const SRC = read('custom_components/casora/scripts/local/53-flights.js');
-const CORE = read('custom_components/casora/scripts/casora-core.js');
-const START = 'window.casoraClockText = function (hass, use12, now) {';
-const a = CORE.indexOf(START);
-const CLOCK = CORE.slice(a, CORE.indexOf('\n    };', a) + '\n    };'.length);
 const SOURCE = 'sensor.flight_tracker_one_tracked';
 
+let lastCtx = null;
 const runtime = () => {
   const ctx = { console, document: { querySelector: () => null, querySelectorAll: () => [] },
     setTimeout: () => ({}), clearTimeout: () => {}, casoraKickAll: () => {}, casoraLocale: () => 'de-DE' };
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(read('custom_components/casora/scripts/local/00-finder.js'), ctx);
-  vm.runInContext(CLOCK, ctx);
+  vm.runInContext(CORE_CLOCK, ctx);
   vm.runInContext(SRC, ctx);
+  lastCtx = ctx;
   return ctx._casoraFlights;
 };
 const plain = (x) => JSON.parse(JSON.stringify(x));
@@ -122,6 +121,83 @@ const inAir = (F, hass, flights) => {
 {
   const F = runtime();
   assert.equal(F.esc('<img src=x onerror=alert(1)>&"\''), '&lt;img src=x onerror=alert(1)&gt;&amp;&quot;&#39;');
+}
+
+// ── After the real departure the scheduled time leads; the progress runs from the real departure, 0 to 100 % ──
+{
+  const F = runtime(); const hass = house();
+  const f = fl('g1', { time_scheduled_departure: sec('2026-12-01T08:00:00Z'), time_estimated_departure: sec('2026-12-01T08:10:00Z'),
+    time_real_departure: sec('2026-12-01T08:12:00Z'), time_scheduled_arrival: sec('2026-12-01T11:10:00Z'),
+    time_estimated_arrival: sec('2026-12-01T11:35:00Z') });
+  const m = plain(F.model(hass, f, sec('2026-12-01T09:40:00Z') * 1000));
+  assert.equal(m.dep.line, '09:00 · abgeflogen 09:12', 'after the real departure the scheduled time leads, not the estimate');
+  assert.equal(m.progress.text, '1:28 von 3:23', 'progress runs from the real departure (not the schedule) to the estimated arrival');
+  assert.equal(m.progress.pct, 43, 'progress percentage');
+  assert.equal(plain(F.model(hass, f, sec('2026-12-01T07:00:00Z') * 1000)).progress.text, '0:00 von 3:23', 'before the departure: 0 %');
+  assert.equal(plain(F.model(hass, f, sec('2026-12-01T13:00:00Z') * 1000)).progress.text, '3:23 von 3:23', 'after the arrival: 100 %');
+  assert.equal(plain(F.model(hass, f, sec('2026-12-01T13:00:00Z') * 1000)).progress.pct, 100, 'after the arrival: 100 pct');
+}
+
+// ── The drawn parts (what the user sees), through the module's sec() with fake Casora UI pieces that return text ──
+// The stage is S4 without a dial (popup v3 §4.6): the big value, the 8 px bar, the "von" line under it. The rows are
+// Abflug and Ankunft only: the landing time is the stage's value, never a row too (popup v3 §3).
+{
+  const F = runtime(); const hass = house();
+  const parse = (out) => { const m = /^<(\w+) ([\s\S]*)>$/.exec(out); assert.ok(m, 'drawn part: ' + out); return { kind: m[1], body: m[2] }; };
+  lastCtx._casoraUI = {
+    v3: () => true, esc: (t) => String(t),
+    line: (t) => '<line ' + JSON.stringify(t) + '>',
+    group: (rows) => '<group ' + JSON.stringify(rows) + '>',
+    stage: (type, o) => '<stage ' + JSON.stringify({ type, ...o }) + '>',
+  };
+  // In the air at T0 + 1 min (09:01 UTC): the flight is seen moving, then drawn.
+  const f = fl('k1', { time_real_departure: sec('2026-12-01T08:12:00Z') });
+  const now = inAir(F, hass, [f]);
+  const key = F.airborne(hass, now)[0].key;
+  const st = parse(F.sec('stage', key, hass.states, hass, now));
+  assert.equal(st.kind, 'stage', 'the stage is drawn');
+  const sv = JSON.parse(st.body);
+  assert.equal(sv.type, 'progress', 'the stage is the S4 progress');
+  assert.equal(sv.dial, false, 'no dial: the flat panel (popup v3 §4.6, decided for the panel)');
+  assert.equal(sv.value, 'landet in 2 Std. 34 Min.', 'the big value is the time until landing (11:35 less 09:01)');
+  assert.equal(sv.progress, 0.24, 'the 8 px bar at the progress: 49 of 203 minutes');
+  assert.equal(sv.program, '0:49 von 3:23', 'the "von" line under the bar');
+  const rp = parse(F.sec('rows', key, hass.states, hass, now));
+  assert.equal(rp.kind, 'group', 'the rows are a group');
+  const rows = JSON.parse(rp.body);
+  assert.deepEqual(rows.map((x) => x.label), ['Abflug', 'Ankunft'], 'rows: Abflug and Ankunft only, no "landet in" row');
+  assert.equal(rows[1].sub.includes('landet'), false, 'the arrival row does not repeat the landing time');
+  assert.equal(rows[0].subWrap, true, 'the time line wraps, it is never cut');
+}
+// A landed flight's stage says the arrival status; a passed estimate shows the bar text alone; never an empty stage.
+{
+  const F = runtime(); const hass = house();
+  const landed = fl('l1', { time_real_arrival: sec('2026-12-01T11:33:00Z') });
+  const stageOf = (f, now) => { hass.set([{ ...f, latitude: f.latitude }]); return F.model(hass, f, now); };
+  const m1 = plain(stageOf(landed, sec('2026-12-01T11:40:00Z') * 1000));
+  assert.equal(m1.arr.status, 'gelandet 11:33', 'landed: the status is the stage value');
+  const passed = fl('l2', { time_estimated_arrival: sec('2026-12-01T09:30:00Z') });
+  const m2 = plain(F.model(hass, passed, sec('2026-12-01T09:40:00Z') * 1000));
+  assert.equal(m2.arr.landing, null, 'the estimate passed: no landing text');
+  assert.ok(m2.progress, 'the bar text is there: the stage is not empty');
+}
+
+// ── The list's rows: the flight key is escaped in the attribute, and Enter or Space opens the row like a tap ──
+{
+  const F = runtime(); const hass = house();
+  const now = inAir(F, hass, [fl('q"1', { flight_number: 'KL5', time_estimated_arrival: sec('2026-12-01T12:00:00Z') }),
+    fl('q2', { flight_number: 'KL6' })]);
+  lastCtx._casoraUI = {
+    v3: () => true, esc: (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
+    line: (t) => '<line>' + t + '</line>', group: (rows) => '<group>' + rows.map((r) => r.label).join('|') + '</group>',
+    stage: (type, o) => '<stage ' + type + '>' + (o.html || '') + '</stage>',
+  };
+  const out = F.sec('list', '', hass.states, hass, now);
+  assert.ok(out.includes('data-casora-flight="' + SOURCE + '|q&quot;1|'), 'the key is escaped in the attribute');
+  assert.ok(!out.includes('data-casora-flight="sensor.flight_tracker_one_additional_tracked|q"1'), 'no raw quote in the attribute');
+  assert.ok(/onkeydown="[^"]*Enter/.test(out) && /onkeydown="[^"]*' '/.test(out.replace(/&#39;/g, "'")), 'Enter and Space open the row');
+  assert.ok(/role="button"/.test(out) && /tabindex="0"/.test(out), 'the row is a button in the keyboard order');
+  void now;
 }
 
 console.log('flights_popup: ok');
