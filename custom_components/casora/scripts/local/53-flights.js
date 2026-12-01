@@ -327,8 +327,9 @@
   const kit = () => window._casoraSoftKit;
   const v3ready = () => { const U = ui(), K = kit(); return !!(U && K && U.v3 && U.v3() && U.stage && K.secCard && K.layout); };
   const watchOf = (hass) => { const s = source(hass); return s ? [s] : []; };
+  // The card's code draws one part at the real time (sec's clock argument is left out: this is the card's element).
   const callOf = (part, key) => 'return window._casoraFlights ? window._casoraFlights.sec('
-    + JSON.stringify(part) + ', ' + JSON.stringify(key || '') + ', states, hass, this) : "";';
+    + JSON.stringify(part) + ', ' + JSON.stringify(key || '') + ', states, hass) : "";';
   // The rows: Abflug and Ankunft only; the time until landing is the stage's value (popup v3 §3: nothing twice).
   // subWrap: the time line is read whole (the status must not be cut at phone width).
   const rowsOf = (m) => [{ label: m.dep.label, value: m.dep.place, sub: m.dep.line, subWrap: true },

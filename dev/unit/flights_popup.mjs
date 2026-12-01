@@ -237,4 +237,26 @@ const inAir = (F, hass, flights) => {
   void now;
 }
 
+// ── The popup's cards, run the way button-card runs a card's code (this = the element) ──
+{
+  const F = runtime(); const hass = house();
+  lastCtx._casoraUI = {
+    v3: () => true, esc: (t) => String(t),
+    line: (t) => '<line ' + JSON.stringify(t) + '>',
+    group: (rows) => '<group ' + JSON.stringify(rows) + '>',
+    stage: (type, o) => '<stage ' + JSON.stringify({ type, ...o }) + '>',
+  };
+  lastCtx._casoraSoftKit = { secCard: (watch, code) => ({ code }), layout: (o) => o };
+  const f = fl('c1', { time_real_departure: sec('2026-12-01T08:12:00Z') });
+  const now = inAir(F, hass, [f]);
+  const cards = F.popup(hass, now).fields;
+  // The card draws at the real clock (Date.now): pinned here to the fixture's instant.
+  vm.runInContext('Date.now = () => ' + now, lastCtx);
+  const drawn = (card) => vm.runInContext('(function (states, hass) {' + card.code + '})', lastCtx).call({ tagName: 'BUTTON-CARD' }, hass.states, hass);
+  const stage = drawn(cards.stage.card);
+  assert.ok(stage.startsWith('<stage ') && stage.includes('"dial":false'), 'the stage card draws the flat panel');
+  assert.ok(drawn(cards.rows.card).startsWith('<group '), 'the rows card draws the group');
+  assert.ok(drawn(cards.head.card).startsWith('<line '), 'the head card draws the line');
+}
+
 console.log('flights_popup: ok');
