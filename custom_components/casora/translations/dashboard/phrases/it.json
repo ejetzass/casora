@@ -5521,6 +5521,10 @@
       "{1} min in anticipo"
     ],
     [
+      "^landet in (\\d+) Std\\.$",
+      "atterra tra {1} h"
+    ],
+    [
       "^landet in (.+)$",
       "atterra tra {1}"
     ],

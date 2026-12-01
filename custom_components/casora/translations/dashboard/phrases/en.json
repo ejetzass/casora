@@ -5503,6 +5503,10 @@
       "{1} min early"
     ],
     [
+      "^landet in (\\d+) Std\\.$",
+      "lands in {1} h"
+    ],
+    [
       "^landet in (.+)$",
       "lands in {1}"
     ],

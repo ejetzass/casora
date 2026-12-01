@@ -5521,6 +5521,10 @@
       "{1} min eerder"
     ],
     [
+      "^landet in (\\d+) Std\\.$",
+      "landt over {1} u"
+    ],
+    [
       "^landet in (.+)$",
       "landt over {1}"
     ],

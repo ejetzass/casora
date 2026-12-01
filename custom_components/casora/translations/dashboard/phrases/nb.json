@@ -5514,6 +5514,10 @@
       "{1} min tidlig"
     ],
     [
+      "^landet in (\\d+) Std\\.$",
+      "lander om {1} t"
+    ],
+    [
       "^landet in (.+)$",
       "lander om {1}"
     ],
