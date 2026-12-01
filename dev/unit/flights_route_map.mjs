@@ -373,4 +373,12 @@ const popupHouse = ({ ok = true } = {}) => {
   assert.equal(F.width(hass, now), 'one', 'without the map: one column as before');
 }
 
+// With the map the two columns stay as they are (no column balance moving the text under the map)
+{
+  const { w, F, hass, now } = popupHouse();
+  assert.equal(F.popup(hass, now).noBalance, true, 'map left, text right: the balance rule leaves them');
+  w._casoraHaMap.ok = () => false;
+  assert.ok(!F.popup(hass, now).noBalance, 'without the map the layout is as before');
+}
+
 console.log('flights_route_map: ok');

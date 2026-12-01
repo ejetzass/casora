@@ -421,7 +421,8 @@
     const K = kit(), S = (hass && hass.states) || {}, w = watchOf(hass);
     const f = { head: { card: K.secCard(w, callOf('head', key), S) }, stage: { card: K.secCard(w, callOf('stage', key), S) },
       rows: { card: K.secCard(w, callOf('rows', key), S) } };
-    return K.layout({ fields: f, top: ['head'], stage: 'stage', left: [], right: ['rows'] });
+    // With the map, map left and text right stay as they are: the column balance (text under the map) is off.
+    return K.layout({ fields: f, top: ['head'], stage: 'stage', left: [], right: ['rows'], noBalance: mapOn() });
   };
   const listCards = (hass) => {
     const K = kit(), S = (hass && hass.states) || {}, w = watchOf(hass);
