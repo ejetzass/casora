@@ -2774,7 +2774,7 @@ const SECTIONS = [
         options: ["", "m", "km", "ft_m"], optionLabels: { "": "Feet", m: "Meters", km: "Kilometers", ft_m: "Feet and meters" },
         when: (v, hass) => { const F = window.casoraFlightsMod && window.casoraFlightsMod(); return !!(F && F.present(hass)); } },
       { key: "casora_flights_speed_unit", sub: "chrome", label: "Ground speed", type: "select", auto: true, scope: "dashboard",
-        options: ["", "kmh", "mph"], optionLabels: { "": "Knots", kmh: "Kilometers per hour", mph: "Miles per hour" },
+        options: ["", "kmh", "mph", "kn_kmh", "kn_mph"], optionLabels: { "": "Knots", kmh: "Kilometers per hour", mph: "Miles per hour", kn_kmh: "Knots and kilometers per hour", kn_mph: "Knots and miles per hour" },
         when: (v, hass) => { const F = window.casoraFlightsMod && window.casoraFlightsMod(); return !!(F && F.present(hass)); } },
       { key: "casora_flights_vspeed_unit", sub: "chrome", label: "Vertical speed", type: "select", auto: true, scope: "dashboard",
         options: ["", "ms"], optionLabels: { "": "Feet per minute", ms: "Meters per second" },

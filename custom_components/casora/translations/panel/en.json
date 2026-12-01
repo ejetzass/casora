@@ -21,7 +21,9 @@
     "Lights": "Lighting",
     "At most {n} km": "At most {n} km",
     "At least {n} km": "At least {n} km",
-    "The sensor decides": "The sensor decides"
+    "The sensor decides": "The sensor decides",
+    "Knots and kilometers per hour": "Knots and kilometers per hour",
+    "Knots and miles per hour": "Knots and miles per hour"
   },
   "patterns": [
     [

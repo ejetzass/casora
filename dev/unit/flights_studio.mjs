@@ -13,7 +13,7 @@ assert.ok(field, 'the setting is a field of the dashboard settings');
 assert.equal(field.scope, 'dashboard', 'Dashboard settings scope: every room carries it, new rooms inherit it');
 assert.equal(field.type, 'select');
 // Units of the flight displays: three Dashboard-scope selects in the same section, defaults = the source units.
-const UNITS = { casora_flights_altitude_unit: ['', 'm', 'km', 'ft_m'], casora_flights_speed_unit: ['', 'kmh', 'mph'], casora_flights_vspeed_unit: ['', 'ms'] };
+const UNITS = { casora_flights_altitude_unit: ['', 'm', 'km', 'ft_m'], casora_flights_speed_unit: ['', 'kmh', 'mph', 'kn_kmh', 'kn_mph'], casora_flights_vspeed_unit: ['', 'ms'] };
 const flightsSection = I.SECTIONS.find((s) => s.label === 'General').fields.filter((f) => f.key === 'casora_flights_source' || f.key === 'casora_flights_timezones' || UNITS[f.key]);
 assert.deepEqual(flightsSection.map((f) => f.key), ['casora_flights_source', 'casora_flights_altitude_unit', 'casora_flights_speed_unit', 'casora_flights_vspeed_unit', 'casora_flights_timezones']);
 // The zone-name switch: Dashboard scope, off by default, a draft like the units (Save or Discard).
@@ -27,6 +27,16 @@ for (const [key, opts] of Object.entries(UNITS)) {
   assert.equal(f.type, 'select');
   assert.deepEqual(f.options, opts, key + ': the source unit is the empty value');
 }
+// The two knots pairs of the speed select: the label is the English key, and every panel language translates it.
+const speedField = I.SECTIONS.find((s) => s.label === 'General').fields.find((x) => x.key === 'casora_flights_speed_unit');
+assert.equal(speedField.optionLabels.kn_kmh, 'Knots and kilometers per hour', 'kn_kmh has its label');
+assert.equal(speedField.optionLabels.kn_mph, 'Knots and miles per hour', 'kn_mph has its label');
+const PANEL = Object.fromEntries(['de', 'en', 'nl', 'es', 'fr', 'it', 'pl', 'pt', 'nb'].map((l) => [l, JSON.parse(read('custom_components/casora/translations/panel/' + l + '.json')).exact]));
+const PAIR_LABELS = {
+  'Knots and kilometers per hour': { de: 'Knoten und Kilometer pro Stunde', en: 'Knots and kilometers per hour', nl: 'Knopen en kilometer per uur', es: 'Nudos y kilómetros por hora', fr: 'Nœuds et kilomètres par heure', it: 'Nodi e chilometri orari', pl: 'Węzły i kilometry na godzinę', pt: 'Nós e quilómetros por hora', nb: 'Knop og kilometer per time' },
+  'Knots and miles per hour': { de: 'Knoten und Meilen pro Stunde', en: 'Knots and miles per hour', nl: 'Knopen en mijl per uur', es: 'Nudos y millas por hora', fr: 'Nœuds et miles par heure', it: 'Nodi e miglia orari', pl: 'Węzły i mile na godzinę', pt: 'Nós e milhas por hora', nb: 'Knop og engelske mil per time' },
+};
+for (const [key, byLang] of Object.entries(PAIR_LABELS)) for (const [l, word] of Object.entries(byLang)) assert.equal(PANEL[l][key], word, l + ': ' + key);
 const tile = I.TILE_TYPES.find((t) => t.id === 'casora_flights');
 assert.ok(tile && tile.noEntity, 'Manage flights is a tile that needs no entity');
 
