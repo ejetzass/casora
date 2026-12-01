@@ -53,7 +53,7 @@
   // whatever HA's mode is). The page is drawn anew when its text changes: the map element takes the same flight's map over.
   const mapOf = (row, f, dark) => {
     const M = window._casoraFlightsMap;
-    return M && M.usable() ? '<casora-flight-map data-key="' + esc(row.key) + '" data-names="city" data-theme="' + (dark ? 'dark' : 'light') + '" role="img" aria-label="'
+    return M && M.usable('saver') ? '<casora-flight-map data-key="' + esc(row.key) + '" data-names="city" data-theme="' + (dark ? 'dark' : 'light') + '" role="img" aria-label="'
       + esc(F.mapLabel(f)) + '" style="--casora-popup-accent:#E08A5C;height:100%"></casora-flight-map>' : '';
   };
 

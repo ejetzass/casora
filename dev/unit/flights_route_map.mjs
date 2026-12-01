@@ -256,6 +256,20 @@ const settle = async () => { for (let i = 0; i < 5; i++) await new Promise((r) =
   assert.equal(engines[0].parentNode, null, 'the half-built ha-map is taken out');
 }
 
+// A map that fails in the popup leaves the saver's map alone, and the other way round
+for (const [failing, other] of [[null, 'city'], ['city', null]]) {
+  const { w, host, M } = house();
+  if (failing) host.setAttribute('data-names', failing);
+  M.attach(host);
+  await settle();
+  const real = w.Date;
+  w.Date = class extends real { static now() { return real.now() + 60000; } };
+  w.tick();
+  const usable = (names) => M.usable(names ? 'saver' : undefined);
+  assert.equal(usable(failing), false, 'the failed map is plain');
+  assert.equal(usable(other), true, 'the other one can still try its map');
+}
+
 // No free place (four maps live): the host stays plain until one stops, then the popup is drawn again with the map
 {
   const { w, host, engines, M } = house();

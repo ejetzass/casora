@@ -9,7 +9,8 @@
 //                   route of one flight and follows it; on a failed map or without a free place the host stays plain.
 //                   A host drawn again for the same flight takes the map over (the screensaver draws its page anew).
 //                   Host attributes: data-key (the flight), data-names="city", data-theme="dark|light" (else HA's mode)
-//   usable()        the map can be tried: the loader is there, HA's map service exists, and it has not failed here
+//   usable(who)     the map can be tried: the loader is there, HA's map service exists, and it has not failed here. The popup and
+//                   the saver (who = 'saver') each have their own failure: one going plain leaves the other alone
 // The great circle takes the distance function Casora already has (window._casoraPerson.dist, 15-person.js).
 (() => {
   if (window._casoraFlightsMap) return;
@@ -175,14 +176,15 @@
   const CSS = '.maplibregl-ctrl-top-left,.maplibregl-ctrl-top-right,.maplibregl-ctrl-scale,.maplibregl-ctrl-attrib-button,.leaflet-control-zoom{display:none!important}'
     + '.maplibregl-ctrl-attrib,.leaflet-control-attribution{font-size:9px!important;line-height:1.3!important;padding:1px 6px!important;border-radius:8px 0 0 0;'
     + 'background:rgba(255,255,255,.7)!important;color:#444!important}.maplibregl-ctrl-attrib-inner{display:block!important}.maplibregl-ctrl-attrib a,.leaflet-control-attribution a{color:inherit!important}';
-  let down = false;
-  const WAITING = {};          // stands in for a host that was refused a place: the host is gone when the popup is drawn plain
+  const down = { popup: false, saver: false };
+  const WAITING = { popup: {}, saver: {} };   // stands in for a host that was refused a place: the host is gone when the page is drawn plain
+  const whoOf = (host) => (host.getAttribute('data-names') === 'city' ? 'saver' : 'popup');
   const hassNow = () => { const ha = document.querySelector('home-assistant'); return ha && ha.hass; };
   const redraw = () => { try { const F = window._casoraFlights; if (F && F.redraw) F.redraw(); } catch (e) { /* the next state push redraws */ } };
-  const setDown = (v) => { if (down === v) return; down = v; redraw(); };
-  const usable = () => { const H = window._casoraHaMap; return !!(H && H.ok() && !down); };
+  const setDown = (who, v) => { if (down[who] === v) return; down[who] = v; redraw(); };
+  const usable = (who) => { const H = window._casoraHaMap; return !!(H && H.ok() && !down[who || 'popup']); };
   // A new popup starts with a fresh try.
-  const reset = () => { down = false; const H = window._casoraHaMap; if (H) H.free(WAITING); };
+  const reset = () => { down.popup = false; const H = window._casoraHaMap; if (H) H.free(WAITING.popup); };
   const colorOf = (host) => {
     try {
       const st = getComputedStyle(host);
@@ -193,7 +195,7 @@
 
   const attach = (first) => {
     let host = first;
-    const key = host.getAttribute('data-key');
+    const key = host.getAttribute('data-key'), who = whoOf(host);
     const own = {};              // the map's place in the budget (the host can change)
     // A host drawn again for the same flight (the new host may connect before or after the old one leaves): same map.
     const held = MAPS[key];
@@ -206,12 +208,12 @@
       if (st.m) { st.m.remove(); st.m = null; }
       if (H) H.free(own);
     };
-    const fail = () => { stop(); setDown(true); };
+    const fail = () => { stop(); setDown(who, true); };
     if (!H || !hass || !H.ok()) { fail(); return { stop, release: stop }; }
     if (!H.take(own, null)) {
       // No free place: plain, and told when one opens.
-      H.take(WAITING, () => { H.free(WAITING); setDown(false); });
-      setDown(true);
+      H.take(WAITING[who], () => { H.free(WAITING[who]); setDown(who, false); });
+      setDown(who, true);
       return { stop, release: stop };
     }
     const paint = (fit) => {
