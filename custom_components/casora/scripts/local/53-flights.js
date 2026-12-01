@@ -70,11 +70,14 @@
   // The countdown ("landet in") moves every minute: while a flight is in the air, the tile and the popups are drawn
   // again at the next minute (casoraKickAll, the core's redraw of the cards).
   let minuteTimer = null;
+  // Only the flights cards are drawn again: the tile (casora_flights) and the flight popup's cards (their code calls
+  // window._casoraFlights). Other cards on the page keep their drawing.
+  const wantsFlights = (el) => /casora_flights|_casoraFlights/.test(JSON.stringify((el && el._config) || ''));
   const scheduleMinute = (now) => {
     if (minuteTimer) return;
     minuteTimer = setTimeout(() => {
       minuteTimer = null;
-      if (window.casoraKickAll) window.casoraKickAll('flights');
+      if (window.casoraKickAll) window.casoraKickAll('flights', wantsFlights);
     }, MIN - (now % MIN));
   };
 
@@ -86,7 +89,7 @@
     staleAt = at;
     staleTimer = setTimeout(() => {
       staleTimer = null;
-      if (window.casoraKickAll) window.casoraKickAll('flights');
+      if (window.casoraKickAll) window.casoraKickAll('flights', wantsFlights);
     }, at - now);
   };
 

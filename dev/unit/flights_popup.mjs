@@ -227,13 +227,22 @@ const inAir = (F, hass, flights) => {
   const timers = []; const kicks = [];
   lastCtx.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length; };
   lastCtx.clearTimeout = () => {};
-  lastCtx.casoraKickAll = (reason) => { kicks.push(reason); };
+  lastCtx.casoraKickAll = (reason, filter) => { kicks.push({ reason, filter }); };
   const now = inAir(F, hass, [fl('n1')]);
   F.airborne(hass, now); // the tile's own redraw reads the flights at this moment
   const minute = timers.filter((t) => t.ms <= 60000 && t.ms > 0);
   assert.equal(minute.length, 1, 'one timer for the next minute while a flight is in the air');
   minute[0].fn();
-  assert.deepEqual(kicks, ['flights'], 'the timer asks Casora to draw the flights again');
+  assert.equal(kicks.length, 1, 'the timer asks Casora to draw again once');
+  assert.equal(kicks[0].reason, 'flights');
+  // Only the flights cards are drawn again, not every card on the page.
+  const wants = kicks[0].filter;
+  assert.equal(typeof wants, 'function', 'a filter: the other cards are not drawn');
+  assert.equal(wants({ _config: { template: ['casora_entity', 'casora_flights'] } }), true, 'the flights tile is drawn');
+  assert.equal(wants({ _config: { custom_fields: { x: 'return window._casoraFlights.sec("stage", "k", states, hass);' } } }), true,
+    'a flights popup card is drawn');
+  assert.equal(wants({ _config: { template: ['casora_trash'] } }), false, 'a waste tile is not drawn');
+  assert.equal(wants({ _config: { template: ['casora_entity'] } }), false, 'a plain tile is not drawn');
   void now;
 }
 
@@ -257,6 +266,23 @@ const inAir = (F, hass, flights) => {
   assert.ok(stage.startsWith('<stage ') && stage.includes('"dial":false'), 'the stage card draws the flat panel');
   assert.ok(drawn(cards.rows.card).startsWith('<group '), 'the rows card draws the group');
   assert.ok(drawn(cards.head.card).startsWith('<line '), 'the head card draws the line');
+}
+
+// ── A stale flight's redraw is also limited to the flights cards ──
+{
+  const F = runtime(); const hass = house();
+  const kicks = [];
+  lastCtx.setTimeout = (fn, ms) => { if (ms > 60000) kicks.push(fn); return 1; };
+  lastCtx.casoraKickAll = (reason, filter) => { kicks.push({ reason, filter }); };
+  const f = fl('s1');
+  const now = inAir(F, hass, [f]);
+  F.airborne(hass, now);
+  const stale = kicks.filter((k) => typeof k === 'function');
+  assert.equal(stale.length, 1, 'one timer for the stale moment');
+  stale[0]();
+  const hit = kicks.filter((k) => k && k.reason === 'flights')[0];
+  assert.equal(typeof hit.filter, 'function', 'the stale redraw is limited to the flights cards');
+  assert.equal(hit.filter({ _config: { template: ['casora_trash'] } }), false);
 }
 
 console.log('flights_popup: ok');
