@@ -165,7 +165,8 @@ const stepped = (f, dLat = 0.05) => ({ ...f, latitude: f.latitude + dLat }); // 
 const bad = {
   'landed (on_ground 1)': { on_ground: 1 },
   'ground flag missing': { on_ground: undefined },
-  'ground flag as text': { on_ground: '0' },
+  'ground flag as text 1': { on_ground: '1' },
+  'ground flag true': { on_ground: true },
   'schedule stub': { tracked_type: 'schedule' },
   'registration stub with coordinates': { tracked_type: 'aircraft' },
   'tracked type missing': { tracked_type: undefined },
@@ -202,6 +203,14 @@ for (const [name, extra] of Object.entries(bad)) {
   hass.set([late, soon]); air(hass, T0);
   hass.set([stepped(late), stepped(soon)]);
   assert.deepEqual(labels(air(hass, T0 + MIN)), ['XY100', 'XY200'], 'sorted by the landing time');
+}
+
+// ── The ground flag as the old branch read it: 0, '0' and false are airborne; anything else is not ──
+for (const [name, value] of [['0', 0], ["'0'", '0'], ['false', false]]) {
+  runtime(); const hass = house();
+  hass.set([fl('g0', { on_ground: value })]); air(hass, T0);
+  hass.set([stepped(fl('g0', { on_ground: value }))]);
+  assert.deepEqual(labels(air(hass, T0 + MIN)), ['XY123'], `on_ground ${name}: airborne`);
 }
 
 console.log('flights_airborne: ok');

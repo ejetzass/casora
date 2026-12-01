@@ -49,7 +49,9 @@
     }
   };
 
-  const eligible = (f) => f.tracked_type === 'live' && f.on_ground === 0
+  // The ground flag: 0, '0' and false mean airborne (the old branch's reading); 1, '1', true, a missing flag do not.
+  const airFlag = (v) => v === 0 || v === '0' || v === false;
+  const eligible = (f) => f.tracked_type === 'live' && airFlag(f.on_ground)
     && typeof f.latitude === 'number' && typeof f.longitude === 'number'
     && isFinite(f.latitude) && isFinite(f.longitude)
     && Math.abs(f.latitude) <= 90 && Math.abs(f.longitude) <= 180
