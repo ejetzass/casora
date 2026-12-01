@@ -1419,8 +1419,8 @@
   // The text column of the globe layout. Without a known progress there is no bar and no percent; a time that is not known has no line.
   S.flightColumnHtml = function (r, v, eta, now) {
     var F = FL(), f = r.entry, pct = v && v.progress != null ? v.progress : null, hasPct = pct != null, rem = F ? F.remaining(f, now) : null, dur = F ? F.duration(f) : null;
-    // One unbreakable line: a dot between two parts never starts or ends a line.
-    var stat = dots([r.altitude, r.speed]);
+    // Altitude and speed each on their own line; a missing one is left out.
+    var statHtml = [r.altitude, r.speed].filter(Boolean).map(function (x) { return '<h3 data-no-i18n>' + esc(x) + '</h3>'; }).join('');
     var total = F ? F.hmLabel('Gesamt', dur) : '', barHtml = hasPct ? F.progressBar(pct, u(10), u(40)) : '';
     // The route line: "City (CODE) → City (CODE)", the code small. A side with no city shows its code alone, a side with neither shows
     // an em dash (the arrow stays), both sides empty no line. The line wraps (no ellipsis). Under the flight number: "airline · model", a missing part left out.
@@ -1434,7 +1434,7 @@
     // block share a row for a landscape screen).
     return '<div class="cs-meta cs-fl-meta"><div class="cs-fl-a">' + (sides.length ? '<div class="cs-cap cs-fl-route" data-no-i18n>' + sides.join(' → ') + '</div>' : '')
       + '<h2 data-no-i18n>' + esc(r.label) + '</h2>' + (airline ? '<div class="cs-fl-air" data-no-i18n>' + esc(airline) + '</div>' : '')
-      + (stat ? '<h3 data-no-i18n>' + esc(stat) + '</h3>' : '')
+      + statHtml
       + '</div><div class="cs-fl-b">'
       + (hasPct ? '<span aria-hidden="true">' + barHtml + '</span>' : '')
       + (hasPct || total ? '<div class="cs-tt">' + (hasPct ? '<span>' + esc(F.progressText(pct)) + '</span>' : '') + (total ? '<span class="cs-fl-tot">' + esc(total) + '</span>' : '') + '</div>' : '')

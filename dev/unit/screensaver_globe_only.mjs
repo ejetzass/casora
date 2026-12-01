@@ -111,7 +111,7 @@ for (const v of [undefined, '', 'globe', 'junk']) {
   const at = (s) => { const i = col.indexOf(s); assert.ok(i > 0, s + ' is in the column'); return i; };
   const order = [at('<div class="cs-cap cs-fl-route" data-no-i18n>'), at('<h2 data-no-i18n>XY1</h2>'), at('<h3'), at('<span data-flights-bar'), at('Restzeit'), at('class="cs-fl-arr"')];
   assert.deepEqual(order, [...order].sort((a, b) => a - b), 'caption, flight number, altitude and speed, bar, time left, arrival');
-  assert.match(col, /<h3[^>]*>35,000 ft · 450 Knoten<\/h3>/, 'altitude and ground speed in the saved units, joined so the dot cannot sit at a line edge');
+  assert.match(col, /<h3[^>]*>35,000\u00a0ft<\/h3><h3[^>]*>450\u00a0Knoten<\/h3>/, 'altitude and ground speed each on their own line, in the saved units');
   const row = col.match(/<div class="cs-tt">(.*?)<\/div>/)[1];
   assert.match(row, /^<span>\d+[  ]?%<\/span><span class="cs-fl-tot">Gesamt 5:23 Std\.<\/span>$/, 'percent left, total right: ' + row);
   assert.match(col.replace(/<[^>]+>/g, ''), /Restzeit[ \u00a0]1:23\u00a0Std\./, 'time left');

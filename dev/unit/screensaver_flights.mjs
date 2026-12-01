@@ -591,6 +591,16 @@ const defaultHas = (R) => (id) => R.S.has(id, { hass: R.hass, vars: {}, rooms: [
   const h = at(R, SLOT0 + 2000);
   assert.match(h, /35,000\u00a0ft\u00a0·\u00a010,668\u00a0m/, 'feet and meters on the screensaver');
 }
+// Altitude and speed each get their own line of the text column; the speed shows knots with its second unit.
+{
+  const R = runtime();
+  warm(R);
+  R.vars = { kind: 'flights', casora_flights_altitude_unit: 'ft_m', casora_flights_speed_unit: 'kn_kmh' };
+  move(R, 1);
+  at(R, SLOT0 + 1000);
+  const h = at(R, SLOT0 + 2000);
+  assert.match(h, /<h3[^>]*>35,000\u00a0ft\u00a0·\u00a010,668\u00a0m<\/h3><h3[^>]*>450\u00a0Knoten\u00a0·\u00a0833\u00a0km\/h<\/h3>/, 'altitude and speed on separate lines');
+}
 // Preview: with FlightRadar24 there but nothing qualifying, the preview shows the sky, as at runtime, and no invented flight.
 // A flight that qualifies shows in the preview as well.
 {
