@@ -549,8 +549,24 @@
     };
     return { el: m, hook: hook };
   };
-  // Shared with the map tile (44-landkarte.js): whether HA's map service exists, loading ha-map, creating one.
+  // Shared with the map tile (44-landkarte.js) and the flights map: whether HA's map service exists, loading ha-map, creating one.
   window._casoraHaMap = { ok: mapOk, defined: haMapDefined, create: haMapCreate };
+  // The live-map budget is here too (#712): WebGL contexts are few, so a map user takes a place before it builds a map.
+  // Over the limit it waits (stays plain) and is told by onFree when a place opens. The fuel map stays outside it.
+  var MAX_LIVE = 4, mapLive = new Set(), mapWaiting = new Map();
+  var mapTake = function (user, onFree) {
+    if (mapLive.has(user)) return true;
+    if (mapLive.size >= MAX_LIVE) { mapWaiting.set(user, onFree); return false; }
+    mapWaiting.delete(user);
+    mapLive.add(user);
+    return true;
+  };
+  var mapFree = function (user) {
+    mapWaiting.delete(user);
+    if (!mapLive.delete(user)) return;
+    Array.from(mapWaiting.values()).forEach(function (f) { if (f) f(); });
+  };
+  Object.assign(window._casoraHaMap, { MAX_LIVE: MAX_LIVE, take: mapTake, free: mapFree, liveCount: function () { return mapLive.size; } });
   var hmStyleMl = '.maplibregl-canvas{filter:var(--ct-filter,none)}.maplibregl-ctrl-top-left,.maplibregl-ctrl-top-right,.maplibregl-ctrl-scale{display:none!important}'
     + '.maplibregl-ctrl-attrib{font-size:9px!important;line-height:1.3!important;padding:1px 6px!important;border-radius:8px 0 0 0;background:var(--ct-att-bg)!important;color:var(--ct-att-fg)!important}'
     + '.maplibregl-ctrl-attrib a{color:inherit!important}.maplibregl-ctrl-attrib-button{display:none!important}';
