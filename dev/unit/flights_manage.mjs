@@ -31,7 +31,7 @@ const el = (attrs, extra) => Object.assign({ attrs: Object.assign({}, attrs), va
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // The core's kit as far as the module uses it: rows escape their texts, the stage passes its html through.
 const UI = { v3: () => true, stage: (_k, o) => o.html,
-  group: (rows) => rows.map((r) => '<row>' + esc(r.label) + '|' + esc(r.sub || '') + '|' + esc(r.action || '') + (r.actionBusy ? '|busy' : '') + '</row>').join('') };
+  group: (rows) => rows.map((r) => '<row>' + esc(r.label) + '|' + esc(r.sub || '') + '|' + esc(r.action || '') + (r.actionBusy ? '|busy' : '') + (r.noChev ? '|nochev' : '') + '</row>').join('') };
 const runtime = (opts = {}) => {
   timers = []; listeners = {}; nodes = []; asks = []; kicks = [];
   const ctx = { console, casoraLocale: () => 'de-DE', __now: T0, _casoraUI: UI,
@@ -164,6 +164,7 @@ const later = (ms) => { lastCtx.__now += ms; };
   assert.equal(html.split('data-flights-stop=').length - 1, 2, 'one stop target per row');
   assert.ok(html.includes('aria-label="Verfolgung beenden: KL1234"'), 'each stop control names its flight');
   assert.ok(/min-height:44px/.test(html), 'the stop control is at least 44 high');
+  assert.equal(html.split('|nochev').length - 1, 2, 'no arrow beside the stop word (never two controls in a row)');
   assert.ok(!/Alle|Clear|clear/.test(html), 'no stop-all control');
 }
 {
