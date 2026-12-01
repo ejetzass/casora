@@ -71,8 +71,8 @@ const inAir = (F, hass, flights, now = T0 + MIN) => {
   const t = plain(F.tile(hass, now));
   assert.equal(t.hidden, false, 'shown with a flight in the air');
   assert.equal(t.name, 'Flüge');
-  assert.equal(t.first.full, 'KL1234', 'line 1: the flight number, no counter');
-  assert.equal(t.first.short, 'KL1234');
+  assert.equal(t.first.full, 'KL1234 · landet in 1 Std. 19 Min.', 'line 1: the flight number and the time until landing (80 min less 1 min)');
+  assert.equal(t.first.short, 'KL1234 · landet in 1 Std. 19 Min.', 'line 1 is never cut: its short form keeps it');
   assert.equal(t.route.full, 'Amsterdam AMS → Lisbon LIS', 'line 2: city and IATA on both sides');
   assert.equal(t.route.short, 'AMS → LIS', 'narrow: the cities drop, the IATA codes stay');
   assert.equal(t.idle, null);
@@ -89,8 +89,8 @@ const inAir = (F, hass, flights, now = T0 + MIN) => {
   const now = inAir(F, hass, flights);
   const three = plain(F.tile(hass, now));
   assert.equal(three.name, 'Flüge', 'the name never changes to a count');
-  assert.equal(three.first.full, 'KL1100 +2', 'the flight that lands first, plus +2 for the other two');
-  assert.equal(three.first.short, 'KL1100 +2', 'the counter is never cut: its short form keeps it');
+  assert.equal(three.first.full, 'KL1100 · landet in 49 Min. +2', 'the flight that lands first, the time until landing, plus +2 for the other two');
+  assert.equal(three.first.short, 'KL1100 · landet in 49 Min. +2', 'the counter is never cut: its short form keeps it');
   assert.equal(three.route.full, 'Amsterdam AMS → Lisbon LIS');
 
   const two = plain(F.tile(house(), T0));
@@ -102,7 +102,7 @@ const inAir = (F, hass, flights, now = T0 + MIN) => {
     fl('d2', { flight_number: 'KL1100', time_estimated_arrival: T0 / 1000 + 3000 })];
   const now = inAir(F, hass, flights);
   const t = plain(F.tile(hass, now));
-  assert.equal(t.first.full, 'KL1100 +1', 'two in the air: +1');
+  assert.equal(t.first.full, 'KL1100 · landet in 49 Min. +1', 'two in the air: +1');
   assert.equal(t.name, 'Flüge');
 }
 

@@ -135,7 +135,7 @@ assert.equal(VARS.casora_default_name, 'Flüge', 'the tile name stays Flüge');
   const hass = house();
   fly(hass, [fl('c1'), fl('c2', { flight_number: 'KL2000', time_estimated_arrival: T0 / 1000 + 9000 })]);
   const t = text(runTpl(TPL.state_display, hass, VARS));
-  assert.ok(t.includes('KL1100 +1'), 'two in the air: the one that lands first, +1');
+  assert.ok(t.includes('KL1100 · landet in') && t.includes(' +1'), 'two in the air: the one that lands first, its time until landing, +1');
 }
 {
   const hass = house();
