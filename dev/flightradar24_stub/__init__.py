@@ -1,7 +1,7 @@
 """FlightRadar24 stub: a test-only stand-in for the HACS integration (domain flightradar24).
 
 Cut down to what Casora's flights feature reads (ticket #683): sensor additional_tracked (attribute flights, the
-tracked flights) and sensor current_in_area (attribute flights, the flights overhead, never tracked flights). Real
+tracked flights) and sensor in_area (attribute flights, the flights overhead, never tracked flights), and the text entities add_track and remove_track (text.py). Real
 sensor entities with the translation keys, unique ids as FlightRadar24 gives them (<entry unique id>-<key>), one
 device per config entry. Device names are made up, so entity ids differ from any exported house.
 
@@ -21,7 +21,7 @@ from homeassistant.config_entries import SOURCE_IMPORT, ConfigEntry
 from homeassistant.core import HomeAssistant
 
 DOMAIN = "flightradar24"
-PLATFORMS = ["sensor"]
+PLATFORMS = ["sensor", "text"]
 HERE = Path(__file__).parent
 
 
@@ -44,13 +44,38 @@ def _shifted(tracked: list[dict], anchor: str) -> list[dict]:
     return out
 
 
-class Tracker:
-    """The flights of one instance: tracked ones and the ones overhead."""
+def _idents(flight: dict) -> set[str]:
+    return {str(flight[k]).upper() for k in ("flight_number", "callsign", "aircraft_registration") if flight.get(k)}
 
-    def __init__(self, name: str, tracked: list[dict], overhead: list[dict]) -> None:
+
+class Tracker:
+    """The flights of one instance: the tracked ones, the ones overhead, and the catalog the add command finds."""
+
+    def __init__(self, name: str, tracked: list[dict], overhead: list[dict], catalog: list[dict]) -> None:
         self.name = name
         self.tracked = tracked
         self.overhead = overhead
+        self.catalog = catalog
+        self.sensors: list = []
+
+    def command(self, action: str, value: str) -> None:
+        """Add or remove one flight by its identifier. Unknown or already tracked (add) → logged, nothing changes."""
+        key = value.strip().upper()
+        if not key:
+            return
+        if action == "add":
+            if any(key in _idents(f) for f in self.tracked):
+                return
+            for flight in self.catalog:
+                if key in _idents(flight):
+                    self.tracked.append(copy.deepcopy(flight))
+                    return
+            _LOGGER.error("FlightRadar24 stub: Add Track - no flight found by %s", value)
+            return
+        before = len(self.tracked)
+        self.tracked = [f for f in self.tracked if key not in _idents(f)]
+        if len(self.tracked) == before:
+            _LOGGER.error("FlightRadar24 stub: Remove Track - no flight found by %s", value)
 
 
 async def async_setup(hass: HomeAssistant, config) -> bool:
@@ -70,7 +95,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     rows = scenario["instances"]
     row = rows[(entry.data["number"] - 1) % len(rows)]
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = Tracker(
-        row["name"], _shifted(row["tracked"], scenario["anchor"]), copy.deepcopy(scenario["overhead"]))
+        row["name"], _shifted(row["tracked"], scenario["anchor"]), copy.deepcopy(scenario["overhead"]),
+        _shifted(scenario.get("catalog", []), scenario["anchor"]))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 

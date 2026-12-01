@@ -6,7 +6,11 @@
   "entity": {
     "sensor": {
       "additional_tracked": { "name": "Additional tracked" },
-      "current_in_area": { "name": "Current in area" }
+      "in_area": { "name": "Current in area" }
+    },
+    "text": {
+      "add_track": { "name": "Add to track" },
+      "remove_track": { "name": "Remove from track" }
     }
   }
 }

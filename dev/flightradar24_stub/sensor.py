@@ -9,8 +9,10 @@ from .entity import StubEntity
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:
     tracker = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities([Flights(entry, tracker, "additional_tracked", "tracked"),
-                        Flights(entry, tracker, "current_in_area", "overhead")])
+    sensors = [Flights(entry, tracker, "additional_tracked", "tracked"),
+               Flights(entry, tracker, "in_area", "overhead")]
+    tracker.sensors.extend(sensors)
+    async_add_entities(sensors)
 
 
 class Flights(StubEntity, SensorEntity):

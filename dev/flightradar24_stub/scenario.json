@@ -72,6 +72,26 @@
       ]
     }
   ],
+  "catalog": [
+    {
+      "id": "c1",
+      "flight_number": "XY321",
+      "callsign": "TST321",
+      "aircraft_registration": "T-EEEE",
+      "tracked_type": "schedule",
+      "latitude": 13.0,
+      "longitude": 23.0,
+      "on_ground": 1,
+      "airline_short": "Testair",
+      "airport_origin_code_iata": "AAA",
+      "airport_origin_city": "Amsterdam",
+      "airport_destination_code_iata": "CCC",
+      "airport_destination_city": "Madrid",
+      "airport_origin_timezone_offset": 3600,
+      "airport_destination_timezone_offset": 3600,
+      "time_scheduled_departure": 1796125000
+    }
+  ],
   "overhead": [
     {
       "id": "o1",

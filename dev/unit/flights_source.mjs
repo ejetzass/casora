@@ -32,13 +32,13 @@ assert.equal(F.source(h), null, 'another integration with the same key is no Fli
 assert.equal(F.present(h), false);
 
 // The "current in area" sensor is never the source, on its own or next to nothing else.
-h = house({ 'sensor.flight_tracker_one_overhead': { key: 'current_in_area' } });
+h = house({ 'sensor.flight_tracker_one_overhead': { key: 'in_area' } });
 assert.equal(F.source(h), null, 'current in area is never tracked flights');
 assert.equal(F.present(h), true, 'FlightRadar24 is there, though: the integration counts as present');
 
 // The tracked-flights sensor is found by its key, whatever it is called.
 h = house({
-  'sensor.flight_tracker_one_overhead': { key: 'current_in_area' },
+  'sensor.flight_tracker_one_overhead': { key: 'in_area' },
   'sensor.anything_at_all': { key: TRACKED },
 });
 assert.equal(F.source(h), 'sensor.anything_at_all');
