@@ -283,6 +283,25 @@ for (const [failing, other] of [[null, 'city'], ['city', null]]) {
   assert.equal(usable(other), true, 'the other one can still try its map');
 }
 
+// A fresh try for the saver's map clears only the saver's failure
+{
+  const { w, host, M } = house();
+  host.setAttribute('data-names', 'city');
+  const popupHost = new w.FakeEl('casora-flight-map');
+  popupHost.isConnected = true; popupHost.setAttribute('data-key', 'k2');
+  M.attach(host);
+  M.attach(popupHost);
+  await settle();
+  const real = w.Date;
+  w.Date = class extends real { static now() { return real.now() + 60000; } };
+  w.tick();
+  assert.equal(M.usable('saver'), false, 'the saver\'s map failed');
+  assert.equal(M.usable(), false, 'the popup\'s map failed too');
+  M.reset('saver');
+  assert.equal(M.usable('saver'), true, 'a fresh try for the saver: it can try its map');
+  assert.equal(M.usable(), false, 'the popup keeps its own failure');
+}
+
 // No free place (four maps live): the host stays plain until one stops, then the popup is drawn again with the map
 {
   const { w, host, engines, M } = house();

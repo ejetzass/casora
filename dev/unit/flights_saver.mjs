@@ -173,6 +173,20 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   assert.ok(!drawAt(S, hass, now).includes('casora-flight-map'), 'without the map module the kind still draws, plain');
 }
 
+// ── A failed map does not end the saver's map: the next turn tries it again (a wall tablet runs for days) ──
+{
+  const { box, S, F } = page(); const hass = house();
+  inAir(F, hass, [fl('r1')]);
+  // The map module as the saver sees it: down after a failure until the saver asks for a fresh try.
+  let down = false;
+  box._casoraFlightsMap = { usable: (who) => who === 'saver' && !down, reset: (who) => { if (who === 'saver') down = false; } };
+  const now = T0 + MIN;
+  assert.ok(drawAt(S, hass, now).includes('casora-flight-map'), 'the turn starts with the map');
+  down = true;  // the map fails during the turn
+  assert.ok(!drawAt(S, hass, now + 1000).includes('casora-flight-map'), 'the same turn stays plain');
+  assert.ok(drawAt(S, hass, now + 5 * MIN).includes('casora-flight-map'), 'the next turn tries the map again');
+}
+
 // ── Text and markup are escaped; no photo, and a plain map area when no map can be tried ──
 {
   const { box, S, F } = page(); const hass = house(); box.mapOk = false;

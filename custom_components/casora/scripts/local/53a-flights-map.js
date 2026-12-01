@@ -9,6 +9,7 @@
 //                   route of one flight and follows it; on a failed map or without a free place the host stays plain.
 //                   A host drawn again for the same flight takes the map over (the screensaver draws its page anew).
 //                   Host attributes: data-key (the flight), data-names="city", data-theme="dark|light" (else HA's mode)
+//   reset(who)      a fresh try after a failure (a new popup; the saver asks it at each new turn)
 //   usable(who)     the map can be tried: the loader is there, HA's map service exists, and it has not failed here. The popup and
 //                   the saver (who = 'saver') each have their own failure: one going plain leaves the other alone
 // The great circle takes the distance function Casora already has (window._casoraPerson.dist, 15-person.js).
@@ -183,8 +184,8 @@
   const redraw = () => { try { const F = window._casoraFlights; if (F && F.redraw) F.redraw(); } catch (e) { /* the next state push redraws */ } };
   const setDown = (who, v) => { if (down[who] === v) return; down[who] = v; redraw(); };
   const usable = (who) => { const H = window._casoraHaMap; return !!(H && H.ok() && !down[who || 'popup']); };
-  // A new popup starts with a fresh try.
-  const reset = () => { down.popup = false; const H = window._casoraHaMap; if (H) H.free(WAITING.popup); };
+  // A new popup (or, who = 'saver', a new saver turn) starts with a fresh try.
+  const reset = (who) => { who = who || 'popup'; down[who] = false; const H = window._casoraHaMap; if (H) H.free(WAITING[who]); };
   const colorOf = (host) => {
     try {
       const st = getComputedStyle(host);

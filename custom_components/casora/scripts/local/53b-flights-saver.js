@@ -60,7 +60,11 @@
   const draw = (ctx) => {
     const now = +ctx.now, rows = rowsAt(ctx.hass, now);
     if (!rows.length) return '';
+    const before = turn.key + '|' + turn.slot;
     const row = pick(rows, now), f = row.flight, dark = !!ctx.dark || isNight(ctx);
+    const M = window._casoraFlightsMap;
+    // A new turn tries the map again after a failure: a wall tablet runs for days.
+    if (M && before !== turn.key + '|' + turn.slot) M.reset('saver');
     const m = F.model(ctx.hass, f, now);
     const motion = m.motion.map((r) => '<div><div class="fl-lab">' + esc(tr(r.label)) + '</div><b>' + esc(r.value) + '</b></div>').join('');
     return '<style>' + CSS + '</style><div class="fl ' + (dark ? 'fl-dark' : 'fl-light') + '"><div class="fl-map">' + mapOf(row, f, dark) + '</div>'
