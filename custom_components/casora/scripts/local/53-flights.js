@@ -306,8 +306,9 @@
   const callOf = (part, key) => 'return window._casoraFlights ? window._casoraFlights.sec('
     + JSON.stringify(part) + ', ' + JSON.stringify(key || '') + ', states, hass, this) : "";';
   const rowsOf = (m) => {
-    const rows = [{ label: m.dep.label, value: m.dep.place, sub: m.dep.line },
-      { label: m.arr.label, value: m.arr.place, sub: m.arr.line }];
+    // subWrap: the time line is read whole (the status must not be cut at phone width).
+    const rows = [{ label: m.dep.label, value: m.dep.place, sub: m.dep.line, subWrap: true },
+      { label: m.arr.label, value: m.arr.place, sub: m.arr.line, subWrap: true }];
     if (m.arr.landing) rows.push({ label: m.arr.landing, tappable: false });
     return rows;
   };
