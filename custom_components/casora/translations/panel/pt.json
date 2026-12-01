@@ -1,6 +1,7 @@
 {
   "_comment": "Tradução do painel do Casora. Chave = texto original em inglês do painel. Nova língua: cria o ficheiro <código>.json e depois executa tools/build-panel-i18n.py.",
   "exact": {
+    "Flights": "Voos",
     "Hide when the title contains": "Ocultar quando o título contém",
     "Separate entries with commas. An entry is a word or a phrase and matches whole words only; capitals do not matter. The calendar popup still shows them.": "Separa as entradas por vírgulas. Uma entrada é uma palavra ou uma frase e só corresponde a palavras inteiras; maiúsculas e minúsculas não contam. A janela do calendário continua a mostrá-las.",
     "Add sensor or event": "Adicionar sensor ou evento",

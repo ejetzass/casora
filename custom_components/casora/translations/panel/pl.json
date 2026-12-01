@@ -1,6 +1,7 @@
 {
   "_comment": "Tłumaczenie panelu Casora na polski. Klucz = oryginalny angielski tekst panelu. Nowy język: utwórz plik <kod>.json, potem uruchom tools/build-panel-i18n.py.",
   "exact": {
+    "Flights": "Loty",
     "Hide when the title contains": "Ukryj, gdy tytuł zawiera",
     "Separate entries with commas. An entry is a word or a phrase and matches whole words only; capitals do not matter. The calendar popup still shows them.": "Oddziel wpisy przecinkami. Wpis to słowo lub fraza i pasuje tylko do całych słów; wielkość liter nie ma znaczenia. Okno kalendarza nadal je pokazuje.",
     "Add sensor or event": "Dodaj czujnik lub zdarzenie",

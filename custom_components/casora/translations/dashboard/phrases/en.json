@@ -1,5 +1,7 @@
 {
   "exact": {
+    "Flüge": "Flights",
+    "Kein Flug in der Luft": "No flight in the air",
     "Nur ansehen": "View only",
     "Nur ansehen – hier wird nichts geschaltet": "View only – nothing switches here",
     "Alle Änderungen": "All changes",

@@ -1,5 +1,7 @@
 {
   "exact": {
+    "Flüge": "Vols",
+    "Kein Flug in der Luft": "Aucun vol en l'air",
     "Nur ansehen": "Lecture seule",
     "Nur ansehen – hier wird nichts geschaltet": "Lecture seule – rien n’est commandé ici",
     "Alle Änderungen": "Toutes les modifications",

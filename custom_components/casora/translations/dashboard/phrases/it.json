@@ -1,5 +1,7 @@
 {
   "exact": {
+    "Flüge": "Voli",
+    "Kein Flug in der Luft": "Nessun volo in aria",
     "Nur ansehen": "Solo visualizzazione",
     "Nur ansehen – hier wird nichts geschaltet": "Solo visualizzazione – qui non si aziona nulla",
     "Alle Änderungen": "Tutte le modifiche",
