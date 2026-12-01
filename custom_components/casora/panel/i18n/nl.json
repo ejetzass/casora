@@ -3257,7 +3257,8 @@
 "Choose calendars":"Agenda’s kiezen",
 "Choose photos":"Foto’s kiezen",
 "All photos":"Alle foto’s",
-"Cheapest price nearby":"Laagste prijs in de buurt"
+"Cheapest price nearby":"Laagste prijs in de buurt",
+"Fuel prices tile":"Brandstofprijzen"
 },
 "patterns":[
 ["^Phone differs in (\\d+) settings$","Telefoon wijkt af bij {1} instellingen"],

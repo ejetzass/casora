@@ -3257,7 +3257,8 @@
 "Choose calendars":"Elegir calendarios",
 "Choose photos":"Elegir fotos",
 "All photos":"Todas las fotos",
-"Cheapest price nearby":"Precio más bajo cerca"
+"Cheapest price nearby":"Precio más bajo cerca",
+"Fuel prices tile":"Precios de combustible"
 },
 "patterns":[
 ["^Phone differs in (\\d+) settings$","El móvil difiere en {1} ajustes"],

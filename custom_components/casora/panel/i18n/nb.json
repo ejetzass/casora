@@ -3257,7 +3257,8 @@
 "Choose calendars":"Velg kalendere",
 "Choose photos":"Velg bilder",
 "All photos":"Alle bilder",
-"Cheapest price nearby":"Billigste pris i nærheten"
+"Cheapest price nearby":"Billigste pris i nærheten",
+"Fuel prices tile":"Drivstoffpriser"
 },
 "patterns":[
 ["^Phone differs in (\\d+) settings$","Mobil avviker i {1} innstillinger"],
