@@ -350,7 +350,7 @@
       }).join('');
       return U.stage('content', { html });
     }
-    const f = flightOf(h, key, now);
+    const f = flightFor(h, key, now);
     if (!f) return '';
     const m = model(h, f, now);
     if (part === 'head') return U.line(m.sub, []);
@@ -372,22 +372,47 @@
   // The popup the tile opens; nothing when no flight is in the air or the v3 kit is not there.
   const popup = (hass, now) => {
     const t = target(hass, now);
-    if (!t || !v3ready()) return { type: 'vertical-stack', cards: [] };
+    if (!t || !v3ready()) { pinned = null; return { type: 'vertical-stack', cards: [] }; }
+    pinned = t.kind === 'flight' ? { key: t.key } : null;
     return t.kind === 'flight' ? flightCards(hass, t.key) : listCards(hass);
   };
-  // A list row opens that flight's popup as a sub page (back to the list).
-  const openFlight = (key) => {
-    const ha = document.querySelector('home-assistant');
-    const hass = ha && ha.hass;
+  // An open flight popup keeps its flight when the flight lands, with "gelandet {time}", until the popup is closed.
+  // The tile and the list drop a landed flight at once (airborne()); only the open popup keeps it.
+  let pinned = null;
+  const popupOpen = () => {
     const P = window.casoraPopup;
-    const f = hass && P && P.sub ? flightOf(hass, key, Date.now()) : null;
-    if (!f || !v3ready()) return;
+    const el = P && P.shown;
+    return !!(el && el.hasAttribute && el.hasAttribute('open'));
+  };
+  const listedFlight = (hass, key) => {
+    const id = source(hass);
+    const st = id && hass.states ? hass.states[id] : null;
+    const list = st && st.attributes && Array.isArray(st.attributes.flights) ? st.attributes.flights : [];
+    for (const f of list) if (f && typeof f === 'object' && id + '|' + flightKey(f) === key) return f;
+    return null;
+  };
+  const flightFor = (hass, key, now) => {
+    const f = flightOf(hass, key, now);
+    if (f) return f;
+    return pinned && pinned.key === key && popupOpen() ? listedFlight(hass, key) : null;
+  };
+  // Opens the flight's popup as a sub page (back to the list). The popup pins the flight it shows.
+  const openWith = (hass, key, now) => {
+    const P = window.casoraPopup;
+    const f = hass && P && P.sub ? flightFor(hass, key, now) : null;
+    if (!f || !v3ready()) return false;
+    pinned = { key };
     P.sub({ title: flightNo(f), content: flightCards(hass, key), variant: 'v3',
       style: window.casoraPopupWidth ? window.casoraPopupWidth('one') : undefined });
+    return true;
+  };
+  const openFlight = (key) => {
+    const ha = document.querySelector('home-assistant');
+    openWith(ha && ha.hass, key, Date.now());
   };
   const openRow = (el) => openFlight(el && el.getAttribute ? el.getAttribute('data-casora-flight') : null);
 
   window._casoraFlights = { source, present, airborne, tile, hidden, routeText, watch,
     model, target, flightOf, title, listModel, statusOf, landingIn, duration, esc,
-    sec, popup, openFlight, openRow };
+    sec, popup, openWith, openFlight, openRow };
 })();

@@ -200,4 +200,31 @@ const inAir = (F, hass, flights) => {
   void now;
 }
 
+// ── An open flight popup keeps a flight that lands while it is open, with "gelandet {time}", until it is closed; the
+// tile and the list drop it at once ──
+{
+  const F = runtime(); const hass = house();
+  const calls = [];
+  lastCtx._casoraUI = { v3: () => true, esc: (t) => String(t), line: (t) => '<line>' + t + '</line>',
+    group: (rows) => '<group ' + JSON.stringify(rows) + '>', stage: (type, o) => '<stage ' + JSON.stringify({ type, ...o }) + '>' };
+  lastCtx._casoraSoftKit = { secCard: (w, code) => ({ code }), layout: (o) => o };
+  let open = true;
+  lastCtx.casoraPopup = { sub: (cfg) => calls.push(cfg), shown: { hasAttribute: (a) => a === 'open' && open } };
+  const f = fl('m1', { time_real_departure: sec('2026-12-01T08:12:00Z') });
+  const now = inAir(F, hass, [f]);
+  const key = F.airborne(hass, now)[0].key;
+  assert.equal(F.openWith(hass, key, now), true, 'the flight popup opens');
+  // The flight lands while the popup is open: the feed now has the real arrival and no movement.
+  const landedAt = sec('2026-12-01T11:33:00Z') * 1000;
+  hass.set([{ ...f, on_ground: 1, latitude: f.latitude + 0.05, time_real_arrival: sec('2026-12-01T11:33:00Z') }]);
+  const later = landedAt + 60000;
+  assert.equal(F.airborne(hass, later).length, 0, 'the tile and the list drop the landed flight at once');
+  assert.equal(F.tile(hass, later).hidden, true, 'the tile is off the Dashboard');
+  const stage = F.sec('stage', key, hass.states, hass, later);
+  assert.ok(stage.includes('"value":"gelandet 11:33"'), 'the open popup keeps it: gelandet 11:33 on the stage');
+  // Closed: the popup no longer shows the landed flight.
+  open = false;
+  assert.equal(F.sec('stage', key, hass.states, hass, later), '', 'closed: the landed flight is gone');
+}
+
 console.log('flights_popup: ok');
