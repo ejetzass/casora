@@ -369,6 +369,8 @@
   const mapOn = () => { const M = window._casoraFlightsMap; return !!(M && M.usable()); };
   const label = (f) => tr('Karte mit der Route von ' + (f.airport_origin_city || f.airport_origin_code_iata || '–')
     + ' nach ' + (f.airport_destination_city || f.airport_destination_code_iata || '–'));
+  // The popup's width kind for the popup frame: with the map the flight popup has two columns (map left, text right).
+  const width = (hass, now) => { const t = target(hass, now); return t && t.kind === 'flight' && mapOn() ? 'two' : 'one'; };
   const mapStage = (f, key) => ui().stage('image', { html: '<div style="aspect-ratio:1/1;max-height:62vh;width:100%;">'
     + '<casora-flight-map data-key="' + esc(key) + '" role="img" aria-label="' + esc(label(f)) + '" style="height:100%;"></casora-flight-map></div>' });
   // The time until landing (or the landed status) and the bar, under Ankunft.
@@ -468,7 +470,7 @@
     pinned = { key, flight: f };
     if (window._casoraFlightsMap) window._casoraFlightsMap.reset();
     P.sub({ title: flightNo(f), content: flightCards(hass, key), variant: 'v3',
-      style: window.casoraPopupWidth ? window.casoraPopupWidth('one') : undefined,
+      style: window.casoraPopupWidth ? window.casoraPopupWidth(mapOn() ? 'two' : 'one') : undefined,
       popup_styles: prev && prev.popup_styles });
     return true;
   };
@@ -728,6 +730,6 @@
 
   window._casoraFlights = { source, present, airborne, tile, hidden, routeText, watch,
     model, target, flightOf, title, listModel,
-    sec, popup, openWith, openFlight, openRow, mapFlight: flightFor, redraw: redrawFlights,
+    sec, popup, openWith, openFlight, openRow, mapFlight: flightFor, redraw: redrawFlights, width,
     manageTile, manageWatch, manageSec, managePopup };
 })();

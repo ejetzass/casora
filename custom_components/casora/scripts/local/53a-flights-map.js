@@ -120,7 +120,13 @@
   const kindIs = (k) => ['==', ['get', 'kind'], k];
   const drawMaplibre = (ml, route, look) => {
     const src = ml.getSource(SRC);
-    if (src) { src.setData(route.geo); return; }
+    const ink = look && look.dark ? ['#f4ede4', '#1e1a16'] : ['#2a2520', '#ffffff'];
+    if (src) {
+      src.setData(route.geo);
+      // The map's light or dark mode can change while it is open: the names follow.
+      if (ml.setPaintProperty) { ml.setPaintProperty(SRC + '-name', 'text-color', ink[0]); ml.setPaintProperty(SRC + '-name', 'text-halo-color', ink[1]); }
+      return;
+    }
     const color = (look && look.color) || '#d9822b';
     ml.addSource(SRC, { type: 'geojson', data: route.geo });
     if (!ml.hasImage(PLANE_ID)) ml.addImage(PLANE_ID, planeImage(color), { pixelRatio: 2 });
@@ -132,7 +138,7 @@
       paint: { 'circle-radius': 5, 'circle-color': '#ffffff', 'circle-stroke-color': color, 'circle-stroke-width': 3 } });
     ml.addLayer({ id: SRC + '-name', type: 'symbol', source: SRC, filter: kindIs('airport'),
       layout: { 'text-field': ['get', 'label'], 'text-size': 12, 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-font': ['noto_sans_regular'] },
-      paint: { 'text-color': '#2a2520', 'text-halo-color': '#ffffff', 'text-halo-width': 2 } });
+      paint: { 'text-color': ink[0], 'text-halo-color': ink[1], 'text-halo-width': 2 } });
     ml.addLayer({ id: SRC + '-aircraft', type: 'symbol', source: SRC, filter: kindIs('aircraft'),
       layout: { 'icon-image': PLANE_ID, 'icon-rotate': ['get', 'heading'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
   };
@@ -198,7 +204,7 @@
       const F = window._casoraFlights, h = hassNow();
       const route = routeOf(F && h ? F.mapFlight(h, key, Date.now()) : null);
       if (!route) return;
-      const look = { color: colorOf(host) };
+      const look = { color: colorOf(host), dark: st.dark };
       if (st.ml) { drawMaplibre(st.ml, route, look); if (fit) fitMaplibre(st.ml, route.bounds); }
       else if (st.lf) { st.layer = drawLeaflet(st.L, st.lf, route, look, st.layer); if (fit) fitLeaflet(st.lf, route.bounds); }
     };

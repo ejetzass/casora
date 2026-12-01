@@ -20936,7 +20936,7 @@
         "dismissable": true,
         "dismiss_on_background": true,
         "title": "[[[ return window._casoraFlights ? window._casoraFlights.title(hass, Date.now()) : 'Flüge'; ]]]",
-        "style": "[[[\n  /* One column, 552 wide (the flight popup and the list). */\n  return window.casoraPopupWidth ? window.casoraPopupWidth('one') : '';\n]]]\n",
+        "style": "[[[\n  /* One column, 552 wide (the list, and the flight popup without a map); two columns, 900 wide, for the flight popup with its map. */\n  return window.casoraPopupWidth ? window.casoraPopupWidth(window._casoraFlights && window._casoraFlights.width ? window._casoraFlights.width(hass, Date.now()) : 'one') : '';\n]]]\n",
         "variant": "v3",
         "popup_styles": [
           {

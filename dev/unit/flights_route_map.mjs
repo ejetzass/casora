@@ -365,4 +365,12 @@ const popupHouse = ({ ok = true } = {}) => {
   assert.equal(w.kicks.at(-1).filter(mapCard), true, 'a map that goes or comes draws the stage again');
 }
 
+// The flight popup is two columns wide with the map, one column without it (the frame is told through the template's style)
+{
+  const { w, F, hass, now } = popupHouse();
+  assert.equal(F.width(hass, now), 'two', 'with the map: map left, text right');
+  w._casoraHaMap.ok = () => false;
+  assert.equal(F.width(hass, now), 'one', 'without the map: one column as before');
+}
+
 console.log('flights_route_map: ok');
