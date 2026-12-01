@@ -1,3 +1,4 @@
+// @deckt: custom_components/casora/scripts/local/12-tanken.js#_casoraHaMap
 // Shared map accessors (ADR 0018, #682): window._casoraHaMap.ml finds HA's MapLibre map and .leaf finds its Leaflet map,
 // for the fuel map and the map tile alike. Covers the three places a map can be: HA 2026.10 with WebGL2 (MapLibre in the
 // engine), HA 2026.10 without WebGL2 (Leaflet in the engine, #253), and before 2026.10 (Leaflet on the element).
