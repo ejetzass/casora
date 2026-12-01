@@ -122,5 +122,34 @@
     return out;
   };
 
-  window._casoraFlights = { source, present, airborne };
+  // ── Tile view (Home) ────────────────────────────────────────────────────────────────────────
+  // The tile is named "Flüge" always. Line 1: the flight that lands first, with "+N" for the others in the air.
+  // Line 2: the route. The short forms (IATA only) are for a narrow tile; the template picks by width.
+  const TILE_NAME = 'Flüge';
+  const IDLE = 'Kein Flug in der Luft';
+
+  const sideText = (s, short) => (short ? (s.iata || s.city || '') : [s.city, s.iata].filter(Boolean).join(' '));
+  const routeText = (row, short) => [sideText(row.origin, short), sideText(row.destination, short)]
+    .filter(Boolean).join(' → ');
+
+  // Dashboard: hidden unless a tracked flight is in the air. Studio preview (opts.preview): shown, with the state text.
+  const tile = (hass, now, opts) => {
+    const preview = !!(opts && opts.preview);
+    if (!present(hass)) return { hidden: true, name: TILE_NAME, first: null, route: null, idle: null };
+    const rows = airborne(hass, now);
+    if (!rows.length) return { hidden: !preview, name: TILE_NAME, first: null, route: null, idle: preview ? IDLE : null };
+    const lead = rows[0];
+    const more = rows.length - 1;
+    const line1 = String(lead.label) + (more > 0 ? ' +' + more : '');
+    return {
+      hidden: false, name: TILE_NAME, idle: null,
+      first: { full: line1, short: line1 },
+      route: { full: routeText(lead, false), short: routeText(lead, true) },
+    };
+  };
+  const hidden = (hass, now) => tile(hass, now).hidden;
+  // The source's state is read by the template, so the tile redraws when the source changes.
+  const watch = (hass) => { const id = source(hass); return id ? [id] : []; };
+
+  window._casoraFlights = { source, present, airborne, tile, hidden, routeText, watch };
 })();
