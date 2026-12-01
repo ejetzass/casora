@@ -268,6 +268,7 @@ const MODULES = [
   '52-klingel-moment',
   '52-photo-weather',
   '53-flights',
+  '53a-flights-map',
 ];
 
 const START_MODULES = MODULES.slice(0, 5);

@@ -5554,6 +5554,10 @@
     [
       "^(\\d+) verfolgte Flüge$",
       "{1} fly som følges"
+    ],
+    [
+      "^Karte mit der Route von (.+) nach (.+)$",
+      "Kart over ruten fra {1} til {2}"
     ]
   ]
 }

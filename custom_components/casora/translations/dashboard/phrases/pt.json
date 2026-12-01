@@ -5561,6 +5561,10 @@
     [
       "^(\\d+) verfolgte Flüge$",
       "{1} voos acompanhados"
+    ],
+    [
+      "^Karte mit der Route von (.+) nach (.+)$",
+      "Mapa da rota de {1} para {2}"
     ]
   ]
 }

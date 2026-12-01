@@ -306,4 +306,12 @@ for (const lang of LANGS) assert.equal(load(lang)(CONFIRM_DE), CONFIRM[lang], `$
   assert.equal(tr('1 verfolgter Flug'), '1 śledzony lot', 'pl: 1');
 }
 
+// The map's label for screen readers (confirmed text), with the departure and arrival city in it.
+const MAP_LABEL = {
+  en: 'Map of the route from Amsterdam to Lisbon', es: 'Mapa de la ruta de Amsterdam a Lisbon', fr: 'Carte de l\'itinéraire de Amsterdam à Lisbon',
+  it: 'Mappa del percorso da Amsterdam a Lisbon', nl: 'Kaart met de route van Amsterdam naar Lisbon', pl: 'Mapa trasy z Amsterdam do Lisbon',
+  pt: 'Mapa da rota de Amsterdam para Lisbon', nb: 'Kart over ruten fra Amsterdam til Lisbon',
+};
+for (const lang of LANGS) assert.equal(load(lang)('Karte mit der Route von Amsterdam nach Lisbon'), MAP_LABEL[lang], `${lang}: the map label`);
+
 console.log(`flights_i18n: ok (${TEXTS.length} texts in ${LANGS.length} languages)`);

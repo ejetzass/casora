@@ -80,15 +80,18 @@
   // Only the flights cards are drawn again: the tile (casora_flights) and the flight popup's cards (their code calls
   // window._casoraFlights). Other cards on the page keep their drawing.
   // The manage popup's form card is left out: a redraw must never replace the field (its focus and caret).
-  const wantsFlights = (el) => {
+  // The stage card is left out while it holds the map (a redraw would build the map again) unless `force`: the map came or went.
+  const wantsFlights = (el, force) => {
     const cfg = JSON.stringify((el && el._config) || '');
-    return /casora_flights|_casoraFlights/.test(cfg) && !/manageSec\(\\?"form/.test(cfg);
+    return /casora_flights|_casoraFlights/.test(cfg) && !/manageSec\(\\?"form/.test(cfg)
+      && (force || !(mapOn() && /\bsec\(\\?"stage/.test(cfg)));
   };
+  const redrawFlights = (force) => { if (window.casoraKickAll) window.casoraKickAll('flights', (el) => wantsFlights(el, force)); };
   const scheduleMinute = (now) => {
     if (minuteTimer) return;
     minuteTimer = setTimeout(() => {
       minuteTimer = null;
-      if (window.casoraKickAll) window.casoraKickAll('flights', wantsFlights);
+      redrawFlights(false);
     }, MIN - (now % MIN));
   };
 
@@ -100,7 +103,7 @@
     staleAt = at;
     staleTimer = setTimeout(() => {
       staleTimer = null;
-      if (window.casoraKickAll) window.casoraKickAll('flights', wantsFlights);
+      redrawFlights(false);
     }, at - now);
   };
 
@@ -361,6 +364,23 @@
   // The stage: a flat S4 panel, no dial (popup v3 §4.6 is S4 for a program with an end; decided for now: until the map
   // takes the stage in #686, the dial is not used). The big value is the time until landing; when it is hidden, the
   // arrival status after a landing, else the bar text alone. The bar sits under the value, the "von" line under it.
+  // The map is the stage when it can be tried (the shared loader and HA's map service are there, and it has not failed
+  // here); then the time until landing and the progress move into a row under Ankunft. Otherwise the panel below.
+  const mapOn = () => { const M = window._casoraFlightsMap; return !!(M && M.usable()); };
+  const label = (f) => tr('Karte mit der Route von ' + (f.airport_origin_city || f.airport_origin_code_iata || '–')
+    + ' nach ' + (f.airport_destination_city || f.airport_destination_code_iata || '–'));
+  const mapStage = (f, key) => ui().stage('image', { html: '<div style="aspect-ratio:1/1;max-height:62vh;width:100%;">'
+    + '<casora-flight-map data-key="' + esc(key) + '" role="img" aria-label="' + esc(label(f)) + '" style="height:100%;"></casora-flight-map></div>' });
+  // The time until landing (or the landed status) and the bar, under Ankunft.
+  const landingRow = (m) => {
+    const p = m.progress;
+    const word = m.arr.landing || (m.arr.landed && m.arr.status) || '';
+    if (!word && !p) return '';
+    const bar = p ? '<div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + esc(p.pct) + '" style="height:8px;border-radius:4px;overflow:hidden;margin-top:8px;'
+      + 'background:var(--casora-soft-control-fill,rgba(127,127,127,.3));"><i style="display:block;height:100%;width:' + esc(p.pct) + '%;border-radius:4px;'
+      + 'background:var(--casora-popup-accent,var(--primary-color));"></i></div><div style="font-size:13px;margin-top:4px;color:var(--casora-popup-sub-color,var(--secondary-text-color));">' + esc(p.text) + '</div>' : '';
+    return '<div style="margin:12px 4px 0;">' + (word ? '<div style="font-size:19px;font-weight:700;">' + esc(word) + '</div>' : '') + bar + '</div>';
+  };
   const stageOf = (m) => {
     const U = ui();
     const p = m.progress;
@@ -391,8 +411,8 @@
     if (!f) return '';
     const m = model(h, f, now);
     if (part === 'head') return U.line(m.sub, []);
-    if (part === 'stage') return stageOf(m);
-    if (part === 'rows') return U.group(rowsOf(m));
+    if (part === 'stage') return mapOn() ? mapStage(f, key) : stageOf(m);
+    if (part === 'rows') return U.group(rowsOf(m)) + (mapOn() ? landingRow(m) : '');
     return '';
   };
   const flightCards = (hass, key) => {
@@ -411,6 +431,7 @@
     const t = target(hass, now);
     if (!t || !v3ready()) { pinned = null; return { type: 'vertical-stack', cards: [] }; }
     pinned = t.kind === 'flight' ? { key: t.key, flight: flightOf(hass, t.key, now) } : null;
+    if (window._casoraFlightsMap) window._casoraFlightsMap.reset();  // a newly opened popup tries the map again
     return t.kind === 'flight' ? flightCards(hass, t.key) : listCards(hass);
   };
   // An open flight popup keeps its flight when the flight lands, with "gelandet {time}", until the popup is closed.
@@ -445,6 +466,7 @@
     // The sub page keeps the open popup's look (popup_styles: row radius, plate animation, frost), as 17-update-detail.js does.
     const prev = P.current;
     pinned = { key, flight: f };
+    if (window._casoraFlightsMap) window._casoraFlightsMap.reset();
     P.sub({ title: flightNo(f), content: flightCards(hass, key), variant: 'v3',
       style: window.casoraPopupWidth ? window.casoraPopupWidth('one') : undefined,
       popup_styles: prev && prev.popup_styles });
@@ -706,6 +728,6 @@
 
   window._casoraFlights = { source, present, airborne, tile, hidden, routeText, watch,
     model, target, flightOf, title, listModel,
-    sec, popup, openWith, openFlight, openRow,
+    sec, popup, openWith, openFlight, openRow, mapFlight: flightFor, redraw: redrawFlights,
     manageTile, manageWatch, manageSec, managePopup };
 })();
