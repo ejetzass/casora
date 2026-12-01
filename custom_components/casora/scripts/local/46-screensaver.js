@@ -1369,7 +1369,7 @@
     var tintHtml = ctx.tint && ctx.media && TINT_KINDS.indexOf(k) > -1 ? '<div class="cs-tint" style="--cs-t:' + esc(ctx.tint) + '"></div>' : '';
     // A kind listed in S.KINDS may bring its own draw(ctx) (a module outside this file); built-in kinds keep theirs.
     var own = S.KINDS.filter(function (x) { return x.id === k && typeof x.draw === 'function'; })[0];
-    return '<div class="cs-sv cs-' + k + cls + '" data-kind="' + k + '"' + (tintHtml ? ' data-tint="1"' : '') + '>' + tintHtml + (DRAW[k] || own.draw)(ctx) + '</div>';
+    return '<div class="cs-sv cs-' + esc(k) + cls + '" data-kind="' + esc(k) + '"' + (tintHtml ? ' data-tint="1"' : '') + '>' + tintHtml + (DRAW[k] || own.draw)(ctx) + '</div>';
   };
   // The wander against burn-in (#230). A step every twenty seconds, at :10, :30 and :50 of the minute: the glide of
   // four seconds is over before the minute ends, so the layout never moves while the clock's digits change.
