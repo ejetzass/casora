@@ -3055,7 +3055,8 @@
     "Verfolgung beendet": "Sporing avsluttet",
     "Beenden nicht bestätigt. Prüfe die Verfolgung, bevor du es erneut versuchst.": "Avslutning ikke bekreftet. Sjekk sporingen før du prøver igjen.",
     "Beenden fehlgeschlagen. Prüfe die Verbindung zu FlightRadar24, dann versuche es erneut.": "Avslutning mislyktes. Sjekk tilkoblingen til FlightRadar24 og prøv igjen.",
-    "Keine Berechtigung, die Verfolgung zu beenden. Bitte einen Administrator, dir die Berechtigung zu geben.": "Ingen tilgang til å avslutte sporingen. Be en administrator om å gi deg tilgang."
+    "Keine Berechtigung, die Verfolgung zu beenden. Bitte einen Administrator, dir die Berechtigung zu geben.": "Ingen tilgang til å avslutte sporingen. Be en administrator om å gi deg tilgang.",
+    "Beendet die Verfolgung in FlightRadar24 und kann zugehörige Benachrichtigungen stoppen. Automationen können den Flug erneut hinzufügen.": "Avslutter sporingen i FlightRadar24 og kan stoppe tilknyttede varsler. Automasjoner kan legge til flyet igjen."
   },
   "patterns": [
     [
@@ -5545,6 +5546,10 @@
     [
       "^(\\d+) in der Luft$",
       "{1} i luften"
+    ],
+    [
+      "^((?:\\d*[02-9])?[234]) verfolgte Flüge$",
+      "{1} fly som følges"
     ],
     [
       "^(\\d+) verfolgte Flüge$",

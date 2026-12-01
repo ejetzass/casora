@@ -3062,7 +3062,8 @@
     "Verfolgung beendet": "Seguimiento detenido",
     "Beenden nicht bestätigt. Prüfe die Verfolgung, bevor du es erneut versuchst.": "Parada no confirmada. Comprueba el seguimiento antes de volver a intentarlo.",
     "Beenden fehlgeschlagen. Prüfe die Verbindung zu FlightRadar24, dann versuche es erneut.": "Error al dejar de seguir. Comprueba la conexión con FlightRadar24 y vuelve a intentarlo.",
-    "Keine Berechtigung, die Verfolgung zu beenden. Bitte einen Administrator, dir die Berechtigung zu geben.": "Sin permiso para dejar de seguir. Pide a un administrador que te dé acceso."
+    "Keine Berechtigung, die Verfolgung zu beenden. Bitte einen Administrator, dir die Berechtigung zu geben.": "Sin permiso para dejar de seguir. Pide a un administrador que te dé acceso.",
+    "Beendet die Verfolgung in FlightRadar24 und kann zugehörige Benachrichtigungen stoppen. Automationen können den Flug erneut hinzufügen.": "Deja de seguir el vuelo en FlightRadar24 y puede detener las notificaciones asociadas. Las automatizaciones pueden volver a añadir el vuelo."
   },
   "patterns": [
     [
@@ -5552,6 +5553,10 @@
     [
       "^(\\d+) in der Luft$",
       "{1} en el aire"
+    ],
+    [
+      "^((?:\\d*[02-9])?[234]) verfolgte Flüge$",
+      "{1} vuelos seguidos"
     ],
     [
       "^(\\d+) verfolgte Flüge$",

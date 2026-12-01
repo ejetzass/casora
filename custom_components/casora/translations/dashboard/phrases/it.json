@@ -3062,7 +3062,8 @@
     "Verfolgung beendet": "Tracciamento interrotto",
     "Beenden nicht bestätigt. Prüfe die Verfolgung, bevor du es erneut versuchst.": "Interruzione non confermata. Controlla il tracciamento prima di riprovare.",
     "Beenden fehlgeschlagen. Prüfe die Verbindung zu FlightRadar24, dann versuche es erneut.": "Interruzione non riuscita. Controlla la connessione a FlightRadar24, poi riprova.",
-    "Keine Berechtigung, die Verfolgung zu beenden. Bitte einen Administrator, dir die Berechtigung zu geben.": "Nessuna autorizzazione a interrompere il tracciamento. Chiedi a un amministratore di darti l'accesso."
+    "Keine Berechtigung, die Verfolgung zu beenden. Bitte einen Administrator, dir die Berechtigung zu geben.": "Nessuna autorizzazione a interrompere il tracciamento. Chiedi a un amministratore di darti l'accesso.",
+    "Beendet die Verfolgung in FlightRadar24 und kann zugehörige Benachrichtigungen stoppen. Automationen können den Flug erneut hinzufügen.": "Interrompe il tracciamento in FlightRadar24 e può interrompere le notifiche associate. Le automazioni possono aggiungere di nuovo il volo."
   },
   "patterns": [
     [
@@ -5552,6 +5553,10 @@
     [
       "^(\\d+) in der Luft$",
       "{1} in aria"
+    ],
+    [
+      "^((?:\\d*[02-9])?[234]) verfolgte Flüge$",
+      "{1} voli seguiti"
     ],
     [
       "^(\\d+) verfolgte Flüge$",

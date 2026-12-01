@@ -3062,7 +3062,8 @@
     "Verfolgung beendet": "Śledzenie zakończone",
     "Beenden nicht bestätigt. Prüfe die Verfolgung, bevor du es erneut versuchst.": "Zakończenie nie zostało potwierdzone. Sprawdź śledzenie, zanim spróbujesz ponownie.",
     "Beenden fehlgeschlagen. Prüfe die Verbindung zu FlightRadar24, dann versuche es erneut.": "Zakończenie śledzenia nie powiodło się. Sprawdź połączenie z FlightRadar24 i spróbuj ponownie.",
-    "Keine Berechtigung, die Verfolgung zu beenden. Bitte einen Administrator, dir die Berechtigung zu geben.": "Brak uprawnień do zakończenia śledzenia. Poproś administratora o dostęp."
+    "Keine Berechtigung, die Verfolgung zu beenden. Bitte einen Administrator, dir die Berechtigung zu geben.": "Brak uprawnień do zakończenia śledzenia. Poproś administratora o dostęp.",
+    "Beendet die Verfolgung in FlightRadar24 und kann zugehörige Benachrichtigungen stoppen. Automationen können den Flug erneut hinzufügen.": "Kończy śledzenie w FlightRadar24 i może zatrzymać powiązane powiadomienia. Automatyzacje mogą ponownie dodać lot."
   },
   "patterns": [
     [
@@ -5552,6 +5553,10 @@
     [
       "^(\\d+) in der Luft$",
       "{1} w powietrzu"
+    ],
+    [
+      "^((?:\\d*[02-9])?[234]) verfolgte Flüge$",
+      "{1} śledzone loty"
     ],
     [
       "^(\\d+) verfolgte Flüge$",

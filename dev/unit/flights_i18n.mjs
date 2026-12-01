@@ -83,7 +83,7 @@ const MANAGE_PLURAL = {
   fr: '3 vols suivis',
   it: '3 voli seguiti',
   nl: '3 gevolgde vluchten',
-  pl: '3 śledzonych lotów',
+  pl: '3 śledzone loty',
   pt: '3 voos acompanhados',
   nb: '3 fly som følges',
 };
@@ -283,6 +283,27 @@ for (const lang of LANGS) {
   assert.equal(tr('1 verfolgter Flug'), MANAGE_EXPECT[lang][MANAGE_TEXTS.indexOf('1 verfolgter Flug')], `${lang}: the exact one-flight entry`);
   assert.equal(tr('3 verfolgte Flüge'), MANAGE_PLURAL[lang], `${lang}: the plural pattern`);
   manage += 2;
+}
+
+// The stop question (confirmed text, word for word) and the Polish count: 2-4 (but not 12-14) take "śledzone loty".
+const CONFIRM_DE = 'Beendet die Verfolgung in FlightRadar24 und kann zugehörige Benachrichtigungen stoppen. Automationen können den Flug erneut hinzufügen.';
+const CONFIRM = {
+  en: 'Stops tracking in FlightRadar24 and may stop associated notifications. Automations can add the flight again.',
+  es: 'Deja de seguir el vuelo en FlightRadar24 y puede detener las notificaciones asociadas. Las automatizaciones pueden volver a añadir el vuelo.',
+  fr: 'Arrête le suivi dans FlightRadar24 et peut arrêter les notifications associées. Les automatisations peuvent ajouter à nouveau le vol.',
+  it: 'Interrompe il tracciamento in FlightRadar24 e può interrompere le notifiche associate. Le automazioni possono aggiungere di nuovo il volo.',
+  nl: 'Stopt het volgen in FlightRadar24 en kan bijbehorende meldingen stoppen. Automatiseringen kunnen de vlucht opnieuw toevoegen.',
+  pl: 'Kończy śledzenie w FlightRadar24 i może zatrzymać powiązane powiadomienia. Automatyzacje mogą ponownie dodać lot.',
+  pt: 'Interrompe o acompanhamento no FlightRadar24 e pode parar as notificações associadas. As automações podem adicionar o voo novamente.',
+  nb: 'Avslutter sporingen i FlightRadar24 og kan stoppe tilknyttede varsler. Automasjoner kan legge til flyet igjen.',
+};
+for (const lang of LANGS) assert.equal(load(lang)(CONFIRM_DE), CONFIRM[lang], `${lang}: the stop question`);
+{
+  const tr = load('pl');
+  const PL = { 2: '2 śledzone loty', 3: '3 śledzone loty', 4: '4 śledzone loty', 5: '5 śledzonych lotów', 12: '12 śledzonych lotów',
+    22: '22 śledzone loty', 25: '25 śledzonych lotów', 14: '14 śledzonych lotów', 32: '32 śledzone loty' };
+  for (const n of Object.keys(PL)) assert.equal(tr(n + ' verfolgte Flüge'), PL[n], `pl: ${n} tracked flights`);
+  assert.equal(tr('1 verfolgter Flug'), '1 śledzony lot', 'pl: 1');
 }
 
 console.log(`flights_i18n: ok (${TEXTS.length} texts in ${LANGS.length} languages)`);
