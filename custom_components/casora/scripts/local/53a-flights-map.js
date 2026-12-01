@@ -1,11 +1,14 @@
 // ── Flights map: the route on HA's own map (ADR 0018) ─────────────────────────────────────────────────────
 // One route data source and two thin drawers. Other code sees window._casoraFlightsMap only:
-//   routeOf(f)      the route as GeoJSON (the flown part, the part still to fly, the airports, the aircraft with its
-//                   heading) and the view that fits it; null without a position
+//   routeOf(f, city) the route as GeoJSON (the flown part, the part still to fly, the airports, the aircraft with its
+//                   heading) and the view that fits it; null without a position. The airports carry their IATA code, or
+//                   their city when `city` is set (the screensaver)
 //   drawMaplibre / drawLeaflet   the drawers: MapLibre layers, and L.geoJSON on the Leaflet map HA uses by itself
 //                   without WebGL2 (found through the shared loader's lookups, window._casoraHaMap)
-//   attach(host, key)  builds HA's ha-map into a host through the shared loader (and its live-map budget), draws the
-//                   route of one flight and follows it; on a failed map or without a free place the host stays plain
+//   attach(host)    builds HA's ha-map into a host through the shared loader (and its live-map budget), draws the
+//                   route of one flight and follows it; on a failed map or without a free place the host stays plain.
+//                   A host drawn again for the same flight takes the map over (the screensaver draws its page anew).
+//                   Host attributes: data-key (the flight), data-names="city", data-theme="dark|light" (else HA's mode)
 //   usable()        the map can be tried: the loader is there, HA's map service exists, and it has not failed here
 // The great circle takes the distance function Casora already has (window._casoraPerson.dist, 15-person.js).
 (() => {
@@ -54,10 +57,10 @@
   const feature = (kind, geometry, props) => ({ type: 'Feature', properties: Object.assign({ kind }, props), geometry });
   const line = (kind, coordinates) => feature(kind, { type: 'LineString', coordinates }, {});
   const point = (kind, coordinates, props) => feature(kind, { type: 'Point', coordinates }, props);
-  const label = (f, side) => String(f['airport_' + side + '_code_iata'] || f['airport_' + side + '_city'] || '');
+  const label = (f, side, city) => String((city && f['airport_' + side + '_city']) || f['airport_' + side + '_code_iata'] || f['airport_' + side + '_city'] || '');
 
   // The flight's route, or null when it has no position. Without both airports there is no line: the aircraft alone.
-  const routeOf = (f) => {
+  const routeOf = (f, city) => {
     if (!f) return null;
     const at = place(f.latitude, f.longitude);
     if (!at) return null;
@@ -74,7 +77,7 @@
       spot = last;
       if (heading == null) heading = bearing(ahead[0], ahead[1]);
       features.push(line('flown', flown), line('ahead', ahead),
-        point('airport', flown[0], { label: label(f, 'origin') }), point('airport', ahead[ahead.length - 1], { label: label(f, 'destination') }));
+        point('airport', flown[0], { label: label(f, 'origin', city) }), point('airport', ahead[ahead.length - 1], { label: label(f, 'destination', city) }));
       reach.push(...flown, ...ahead);
     }
     features.push(point('aircraft', spot, { heading: heading == null ? 0 : heading }));
@@ -163,6 +166,9 @@
   // popup is drawn again without it (down). A place that opens later draws it again with the map.
   const READY_MS = 12000;      // no map by then: it cannot load, plain
   const TICK_MS = 5000;
+  const ZOOM = 12;             // the cap on a fit: high enough that a short route fills the map like a long one
+  const PARK_MS = 2000;        // a host that left the page waits this long for the same flight in a new host
+  const MAPS = {};             // flight key -> the handle of the map of that flight; a host that is not in the page any more may hand it on
   const HANDLERS = ['dragPan', 'scrollZoom', 'boxZoom', 'doubleClickZoom', 'touchZoomRotate', 'keyboard', 'dragRotate', 'touchPitch'];
   const LEAF_HANDLERS = ['dragging', 'touchZoom', 'doubleClickZoom', 'scrollWheelZoom', 'boxZoom', 'keyboard', 'tap'];
   // No controls; the credit stays as a small line.
@@ -185,27 +191,32 @@
   };
   const flat = (b) => b[0][0] === b[1][0] && b[0][1] === b[1][1];
 
-  const attach = (host) => {
+  const attach = (first) => {
+    let host = first;
     const key = host.getAttribute('data-key');
+    const own = {};              // the map's place in the budget (the host can change)
+    // A host drawn again for the same flight (the new host may connect before or after the old one leaves): same map.
+    const held = MAPS[key];
+    if (held && held.leftPage()) return held.move(host);
     const H = window._casoraHaMap, hass = hassNow();
     const st = { stopped: false, wait: null, tick: null, m: null, ml: null, lf: null, L: null, layer: null, dark: null };
     const stop = () => {
       st.stopped = true;
       clearInterval(st.wait); clearInterval(st.tick); st.wait = st.tick = null;
       if (st.m) { st.m.remove(); st.m = null; }
-      if (H) H.free(host);
+      if (H) H.free(own);
     };
     const fail = () => { stop(); setDown(true); };
-    if (!H || !hass || !H.ok()) { fail(); return { stop }; }
-    if (!H.take(host, null)) {
+    if (!H || !hass || !H.ok()) { fail(); return { stop, release: stop }; }
+    if (!H.take(own, null)) {
       // No free place: plain, and told when one opens.
       H.take(WAITING, () => { H.free(WAITING); setDown(false); });
       setDown(true);
-      return { stop };
+      return { stop, release: stop };
     }
     const paint = (fit) => {
       const F = window._casoraFlights, h = hassNow();
-      const route = routeOf(F && h ? F.mapFlight(h, key, Date.now()) : null);
+      const route = routeOf(F && h ? F.mapFlight(h, key, Date.now()) : null, host.getAttribute('data-names') === 'city');
       if (!route) return;
       const look = { color: colorOf(host), dark: st.dark };
       if (st.ml) { drawMaplibre(st.ml, route, look); if (fit) fitMaplibre(st.ml, route.bounds); }
@@ -214,16 +225,17 @@
     const fitMaplibre = (ml, b) => {
       ml.resize();
       if (flat(b)) ml.jumpTo({ center: b[0], zoom: 5 });
-      else ml.fitBounds(b, { padding: { top: 56, bottom: 56, left: 44, right: 44 }, maxZoom: 7, duration: 0 });
+      else ml.fitBounds(b, { padding: { top: 56, bottom: 56, left: 44, right: 44 }, maxZoom: ZOOM, duration: 0 });
     };
     const fitLeaflet = (lf, b) => {
       lf.invalidateSize();
       if (flat(b)) lf.setView([b[0][1], b[0][0]], 5, { animate: false });
-      else lf.fitBounds([[b[0][1], b[0][0]], [b[1][1], b[1][0]]], { padding: [48, 48], maxZoom: 8, animate: false });
+      else lf.fitBounds([[b[0][1], b[0][0]], [b[1][1], b[1][0]]], { padding: [48, 48], maxZoom: ZOOM + 1, animate: false });
     };
     const update = () => {
       if (st.stopped) return;
-      const h = hassNow(), dark = !!(h && h.themes && h.themes.darkMode);
+      const h = hassNow(), pin = host.getAttribute('data-theme');
+      const dark = pin ? pin === 'dark' : !!(h && h.themes && h.themes.darkMode);
       if (st.m && dark !== st.dark) { st.dark = dark; st.m.themeMode = dark ? 'dark' : 'light'; }
       try { paint(false); } catch (e) { fail(); }
     };
@@ -234,14 +246,14 @@
       if (ml && !st.ml) {
         st.ml = ml;
         HANDLERS.forEach((x) => { if (ml[x] && ml[x].disable) ml[x].disable(); });
-        if (m.shadowRoot) { const s = document.createElement('style'); s.textContent = CSS; m.shadowRoot.appendChild(s); }
+        if (m.shadowRoot && !m._casoraStyled) { m._casoraStyled = true; const s = document.createElement('style'); s.textContent = CSS; m.shadowRoot.appendChild(s); }
       }
       if (lf && !st.lf) {
         st.lf = lf;
         // HA's Leaflet library comes with its engine (2026.10 and later), or sits on the element before that.
         st.L = (m._engine && m._engine.Leaflet) || m.Leaflet || null;
         LEAF_HANDLERS.forEach((x) => { if (lf[x] && lf[x].disable) lf[x].disable(); });
-        if (m.shadowRoot) { const s = document.createElement('style'); s.textContent = CSS; m.shadowRoot.appendChild(s); }
+        if (m.shadowRoot && !m._casoraStyled) { m._casoraStyled = true; const s = document.createElement('style'); s.textContent = CSS; m.shadowRoot.appendChild(s); }
       }
       if ((st.ml && st.ml.loaded()) || (st.lf && st.L)) {
         clearInterval(st.wait); st.wait = null;
@@ -259,7 +271,7 @@
       const m = document.createElement('ha-map');
       // HA's connection for a map outside HA's own context; without it there is no token.
       m._connection = { connection: hass.connection, hassUrl: (u) => hass.hassUrl(u) };
-      st.dark = !!(hass.themes && hass.themes.darkMode);
+      st.dark = host.getAttribute('data-theme') ? host.getAttribute('data-theme') === 'dark' : !!(hass.themes && hass.themes.darkMode);
       m.themeMode = st.dark ? 'dark' : 'light';
       m.entities = []; m.zoom = 4; m.interactiveZones = false; m.autoFit = false; m.clusterMarkers = false;
       m.style.cssText = 'display:block;width:100%;height:100%;opacity:0;transition:opacity .35s ease;';
@@ -267,14 +279,28 @@
       st.m = m; st.t0 = Date.now();
       st.wait = setInterval(step, 150);
     });
-    return { stop };
+    // The host leaves the page: the map waits a moment for the same flight in a new host, else it stops.
+    const handle = { stop,
+      leftPage() { return !st.stopped && !host.isConnected; },
+      release(from) { if (from !== host) return; st.drop = setTimeout(() => { if (!host.isConnected) { stop(); if (MAPS[key] === handle) delete MAPS[key]; } }, PARK_MS); },
+      move(to) {
+        clearTimeout(st.drop);
+        host = to;
+        if (st.m) { host.appendChild(st.m); if (st.tick) host.setAttribute('data-state', 'ok'); }
+        // HA's map may build its engine anew when it is moved: look for it again and draw the route whole.
+        st.ml = st.lf = null; st.layer = null; clearInterval(st.tick); st.tick = null;
+        if (!st.wait) { st.t0 = Date.now(); st.wait = setInterval(step, 150); }
+        return handle;
+      } };
+    MAPS[key] = handle;
+    return handle;
   };
 
   const defineElement = () => {
     if (typeof customElements === 'undefined' || !window.HTMLElement || customElements.get(TAG)) return;
     customElements.define(TAG, class extends HTMLElement {
       connectedCallback() { this.style.display = 'block'; this.style.position = 'relative'; this.style.overflow = 'hidden'; this._h = attach(this); }
-      disconnectedCallback() { if (this._h) this._h.stop(); this._h = null; }
+      disconnectedCallback() { if (this._h) this._h.release(this); this._h = null; }
     });
   };
   defineElement();

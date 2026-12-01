@@ -28,7 +28,7 @@ export const mapWindow = () => {
   const ctx = {
     console, Object, Array, String, Number, Math, Date, JSON, RegExp, isNaN, isFinite, parseFloat, Promise, Set, Map, Intl,
     performance: { now: () => 0 },
-    setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; }, clearTimeout() {},
+    setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; }, clearTimeout: (id) => { if (timers[id - 1]) timers[id - 1].f = () => {}; },
     setInterval: (f, ms) => { intervals.push({ f, ms, live: true }); return intervals.length; },
     clearInterval: (id) => { if (intervals[id - 1]) intervals[id - 1].live = false; }, addEventListener() {},
     customElements: { whenDefined: () => new Promise(() => {}), get: () => null, define() {} },

@@ -1,7 +1,8 @@
 // ── Flights: the Flights screensaver, a kind through the screensaver hook (46-screensaver.js: draw, has) ─────
 // Lives entirely here; the screensaver file knows nothing of flights. It reads the flights module's interface only
-// (window._casoraFlights: airborne, model), so the text column shows the popup's values from the same source.
-// Layout S1: the text column beside a map area (60 % map, in a portrait box the map on top). The map area is plain here.
+// (window._casoraFlights: airborne, model, mapLabel) and the map's (window._casoraFlightsMap: usable), so the text column shows the popup's values from the same source.
+// Layout S1: the text column beside a map area (60 % map, in a portrait box the map on top). The map area holds the route on HA's own map (53a-flights-map.js, the popup's map: same route data, drawers and
+// live-map budget), with the cities on the line. Without a map that can be tried it stays plain and the text stays.
 // One flight in the air per turn: a turn is one five-minute slot (the length of a turn in „mix“), and the next turn
 // that draws takes the next flight. With no flight in the air the kind has nothing to show and is left out.
 (() => {
@@ -28,7 +29,7 @@
 
   const CSS = '.fl{position:absolute;inset:0;display:flex;font-family:var(--primary-font-family,var(--ha-font-family,system-ui,sans-serif));box-sizing:border-box}'
     + '.fl *{box-sizing:border-box;margin:0}.fl-dark{background:#15120f;color:#f4ede4}.fl-light{background:#f6efe6;color:#2a2520}'
-    + '.fl-map{flex:0 0 60%;margin:max(14px,3cqmin);margin-right:0;border-radius:max(16px,3cqmin);background:rgba(127,127,127,.14)}'
+    + '.fl-map{overflow:hidden;flex:0 0 60%;margin:max(14px,3cqmin);margin-right:0;border-radius:max(16px,3cqmin);background:rgba(127,127,127,.14)}'
     + '.fl-txt{flex:1;min-width:0;padding:max(16px,4cqmin);display:flex;flex-direction:column;justify-content:center;gap:max(10px,2.4cqmin)}'
     + '.fl-no{font-size:max(24px,5.6cqmin);font-weight:700;letter-spacing:-.02em;line-height:1.1}.fl-sub{font-size:max(15px,2.8cqmin);opacity:.8}'
     + '.fl-lab{font-size:max(12px,1.9cqmin);letter-spacing:.06em;text-transform:uppercase;opacity:.65}'
@@ -48,13 +49,21 @@
   };
   const isNight = (ctx) => (ctx.sun ? S.dayShare(ctx.now, ctx.sun.rise, ctx.sun.set) == null : ctx.now.getHours() < 7 || ctx.now.getHours() >= 20);
 
+  // The route map for this flight: the popup's map element, its colour the bar's, its mode the page's (a night page is dark
+  // whatever HA's mode is). The page is drawn anew when its text changes: the map element takes the same flight's map over.
+  const mapOf = (row, f, dark) => {
+    const M = window._casoraFlightsMap;
+    return M && M.usable() ? '<casora-flight-map data-key="' + esc(row.key) + '" data-names="city" data-theme="' + (dark ? 'dark' : 'light') + '" role="img" aria-label="'
+      + esc(F.mapLabel(f)) + '" style="--casora-popup-accent:#E08A5C;height:100%"></casora-flight-map>' : '';
+  };
+
   const draw = (ctx) => {
     const now = +ctx.now, rows = rowsAt(ctx.hass, now);
     if (!rows.length) return '';
-    const f = pick(rows, now).flight;
+    const row = pick(rows, now), f = row.flight, dark = !!ctx.dark || isNight(ctx);
     const m = F.model(ctx.hass, f, now);
     const motion = m.motion.map((r) => '<div><div class="fl-lab">' + esc(tr(r.label)) + '</div><b>' + esc(r.value) + '</b></div>').join('');
-    return '<style>' + CSS + '</style><div class="fl ' + (ctx.dark || isNight(ctx) ? 'fl-dark' : 'fl-light') + '"><div class="fl-map" aria-hidden="true"></div>'
+    return '<style>' + CSS + '</style><div class="fl ' + (dark ? 'fl-dark' : 'fl-light') + '"><div class="fl-map">' + mapOf(row, f, dark) + '</div>'
       + '<div class="fl-txt"><div><div class="fl-no">' + esc(m.title) + '</div>' + (m.sub ? '<div class="fl-sub">' + esc(m.sub) + '</div>' : '') + '</div>'
       + side(m.dep) + side(m.arr, landing(m)) + (motion ? '<div class="fl-motion">' + motion + '</div>' : '') + '</div></div>';
   };

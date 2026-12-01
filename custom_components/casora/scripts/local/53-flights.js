@@ -772,6 +772,6 @@
 
   window._casoraFlights = { source, present, airborne, tile, hidden, routeText, watch,
     units, fmt, model, target, flightOf, title, listModel,
-    sec, popup, openWith, openFlight, openRow, mapFlight: flightFor, redraw: redrawFlights, width,
+    sec, popup, openWith, openFlight, openRow, mapFlight: flightFor, mapLabel: label, redraw: redrawFlights, width,
     manageTile, manageWatch, manageSec, managePopup };
 })();

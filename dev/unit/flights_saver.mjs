@@ -2,6 +2,7 @@
 // flight in the air. Checked through the interfaces: the kind list (window._casoraSaver) and the markup it draws.
 //   node dev/unit/flights_saver.mjs
 // @deckt: custom_components/casora/scripts/local/53b-flights-saver.js#draw,has
+// @deckt: custom_components/casora/scripts/local/53a-flights-map.js#usable
 // @deckt: custom_components/casora/scripts/local/46-screensaver.js#has,html
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -46,8 +47,11 @@ const page = (tr) => {
   vm.runInContext(read(LOCAL + '46-screensaver.js'), box);
   const builtin = box._casoraSaver.KINDS.map((k) => k.id);
   vm.runInContext(read(LOCAL + '53-flights.js'), box);
+  // HA's map loader is faked to the one answer the saver asks of it through the map module: can a map be tried.
+  box._casoraHaMap = { ok: () => box.mapOk !== false, free() {} };
+  vm.runInContext(read(LOCAL + '53a-flights-map.js'), box);
   vm.runInContext(read(LOCAL + '53b-flights-saver.js'), box);
-  return { S: box._casoraSaver, F: box._casoraFlights, builtin };
+  return { box, S: box._casoraSaver, F: box._casoraFlights, builtin };
 };
 
 const house = () => {
@@ -143,9 +147,35 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   }
 }
 
-// ── Text and markup are escaped; no photo, no map yet: a plain map area ──
+// ── The map area holds the route map of the flight of this turn; plain when no map can be tried ──
 {
-  const { S, F } = page(); const hass = house();
+  const { box, S, F } = page(); const hass = house();
+  const two = [fl('m1', { flight_number: 'KL1100', time_estimated_arrival: sec('2026-12-01T11:30:00Z') }),
+    fl('m2', { flight_number: 'KL2000', time_estimated_arrival: sec('2026-12-01T12:00:00Z') })];
+  inAir(F, hass, two);
+  const now = T0 + MIN;
+  const html = drawAt(S, hass, now);
+  const el = /<casora-flight-map ([^>]*)><\/casora-flight-map>/.exec(html);
+  assert.ok(el, 'the map area holds the map element: ' + html.slice(html.indexOf('fl-map')));
+  const key = F.airborne(hass, now)[0].key;
+  assert.ok(el[1].includes('data-key="' + key + '"'), 'it is the map of the flight of this turn');
+  assert.ok(el[1].includes('data-names="city"'), 'the route line carries the cities');
+  assert.ok(el[1].includes('aria-label="Karte mit der Route von Amsterdam nach Lisbon"'), 'a screen reader gets the popup\'s map label');
+  assert.ok(el[1].includes('data-theme="light"'), 'a light page gets a light map');
+  assert.ok(drawAt(S, { ...hass, themes: { darkMode: true } }, now).includes('data-theme="dark"'), 'a dark page gets a dark map');
+  assert.ok(html.indexOf('<casora-flight-map') < html.indexOf('<div class="fl-txt">'), 'the map comes before the text column');
+  // The map cannot be tried (HA\'s map service is missing, it failed, no free place): the area stays plain, the text stays.
+  box.mapOk = false;
+  const plain = drawAt(S, hass, now);
+  assert.ok(!plain.includes('casora-flight-map') && /class="fl-map"/.test(plain), 'a plain map area');
+  assert.ok(text(plain).includes('KL1100') && text(plain).includes('Ankunft'), 'and the text column stays');
+  box._casoraFlightsMap = undefined;
+  assert.ok(!drawAt(S, hass, now).includes('casora-flight-map'), 'without the map module the kind still draws, plain');
+}
+
+// ── Text and markup are escaped; no photo, and a plain map area when no map can be tried ──
+{
+  const { box, S, F } = page(); const hass = house(); box.mapOk = false;
   inAir(F, hass, [fl('d1', { flight_number: 'K<b>L', airline_short: 'A"B' })]);
   const html = drawAt(S, hass, T0 + MIN);
   assert.ok(!html.includes('<b>L') && html.includes('K&lt;b&gt;L'), 'the flight number is escaped');

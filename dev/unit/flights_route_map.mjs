@@ -281,6 +281,81 @@ const settle = async () => { for (let i = 0; i < 5; i++) await new Promise((r) =
   assert.equal(w._casoraHaMap.liveCount(), 0, 'the place is given back');
 }
 
+// ── The saver's map: city names on the line, and every route fitted at the same size ──
+{
+  const { w, host, give, M } = house();
+  host.setAttribute('data-names', 'city');
+  M.attach(host);
+  await settle();
+  const ml = fakeMaplibre();
+  give({ _map: ml });
+  w.tick();
+  const names = ml.sources['casora-flight'].def.data.features.filter((f) => f.properties.kind === 'airport').map((f) => f.properties.label);
+  assert.deepEqual(plain(names), ['Amsterdam', 'Lisbon'], 'the route line carries the departure and arrival cities');
+}
+{
+  const fitOf = async (f) => {
+    const { w, host, give, M } = house({ flightNow: () => f });
+    M.attach(host);
+    await settle();
+    const ml = fakeMaplibre();
+    give({ _map: ml });
+    w.tick();
+    return { fit: ml.calls.find((c) => c[0] === 'fitBounds'), route: plain(M.routeOf(f)) };
+  };
+  const short = await fitOf(flight({ latitude: 52.0, longitude: 4.6, airport_destination_code_iata: 'RTM', airport_destination_city: 'Rotterdam',
+    airport_destination_latitude: 51.96, airport_destination_longitude: 4.44 }));
+  const long = await fitOf(flight({ latitude: 52.9, longitude: -40, airport_origin_latitude: 51.47, airport_origin_longitude: -0.45,
+    airport_destination_latitude: 40.64, airport_destination_longitude: -73.78 }));
+  for (const [name, r] of Object.entries({ short, long })) {
+    assert.deepEqual(r.fit[1], r.route.bounds, name + ': the view is the whole route');
+    assert.deepEqual(r.fit[2].padding, short.fit[2].padding, name + ': the same margin for every route');
+    assert.ok(!(r.fit[2].maxZoom < 11), name + ': no zoom cap that leaves a short route small');
+  }
+}
+
+// ── A host that is drawn again keeps its map: the same flight in the next host moves the ha-map over, no new one is built ──
+{
+  const { w, host, engines, give, M } = house();
+  w.HTMLElement = class extends w.FakeEl { constructor() { super('casora-flight-map'); } };
+  let Cls = null;
+  w.customElements.define = (n, c) => { Cls = c; };
+  w._casoraFlightsMap = undefined;
+  w.runScript('local/53a-flights-map.js');
+  const el = () => { const e = new Cls(); e.isConnected = true; e.setAttribute('data-key', 'k1'); return e; };
+  const first = el();
+  first.connectedCallback();
+  await settle();
+  const ml = fakeMaplibre();
+  give({ _map: ml });
+  w.tick();
+  assert.equal(engines.length, 1);
+  first.isConnected = false;
+  first.disconnectedCallback();
+  const second = el();
+  second.connectedCallback();
+  await settle();
+  assert.equal(engines.length, 1, 'no second ha-map for the same flight');
+  assert.equal(engines[0].parentNode, second, 'the map sits in the new host');
+  assert.equal(w._casoraHaMap.liveCount(), 1, 'one place in the budget');
+  w.timers.forEach((t) => t.f());
+  assert.equal(w._casoraHaMap.liveCount(), 1, 'the map stays after the grace time');
+  // The browser may connect the new host before it lets the old one go (innerHTML): the same map again.
+  const third = el();
+  second.isConnected = false;
+  third.connectedCallback();
+  second.disconnectedCallback();
+  await settle();
+  assert.equal(engines.length, 1, 'no new ha-map when the new host connects first');
+  assert.equal(engines[0].parentNode, third, 'the map sits in the newest host');
+  w.timers.forEach((t) => t.f());
+  assert.equal(w._casoraHaMap.liveCount(), 1, 'the old host letting go does not stop the map');
+  third.isConnected = false;
+  third.disconnectedCallback();
+  w.timers.forEach((t) => t.f());
+  assert.equal(w._casoraHaMap.liveCount(), 0, 'a host that is gone for good gives its place back');
+}
+
 // ── The flight popup: the map is the stage with the landing time and the bar under Ankunft; without a map the stage is as before ──
 const sec = (iso) => Math.round(Date.parse(iso) / 1000);
 const SOURCE = 'sensor.flight_tracker_one_tracked';
