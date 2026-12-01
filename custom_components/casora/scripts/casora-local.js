@@ -269,6 +269,7 @@ const MODULES = [
   '52-photo-weather',
   '53-flights',
   '53a-flights-map',
+  '53b-flights-saver',
 ];
 
 const START_MODULES = MODULES.slice(0, 5);

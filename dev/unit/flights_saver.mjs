@@ -1,0 +1,156 @@
+// Flights screensaver (scripts/local/53b-flights-saver.js): a screensaver kind through the hook, with the text column of the
+// flight in the air. Checked through the interfaces: the kind list (window._casoraSaver) and the markup it draws.
+//   node dev/unit/flights_saver.mjs
+// @deckt: custom_components/casora/scripts/local/53b-flights-saver.js#draw,has
+// @deckt: custom_components/casora/scripts/local/46-screensaver.js#has,html
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+import { CORE_CLOCK } from './flights_fixtures.mjs';
+import { loadCalendars } from './lib/calendars_block.mjs';
+
+const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
+const LOCAL = 'custom_components/casora/scripts/local/';
+const SOURCE = 'sensor.flight_tracker_one_tracked';
+const sec = (iso) => Math.round(Date.parse(iso) / 1000);
+const MIN = 60000;
+const T0 = sec('2026-12-01T09:00:00Z') * 1000;
+
+// The i18n tables as the files hold them (all eight translated languages), for the label check.
+const LANGS = ['en', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'nb'];
+const I18N_SRC = read('custom_components/casora/scripts/casora-i18n.js');
+const I18N = I18N_SRC.replace('var PHRASES = {', 'var PHRASES = {' + LANGS.map((l) => '"' + l + '": ' + JSON.stringify(read('custom_components/casora/scripts/i18n/' + l + '.json'))).join(', ') + ', ');
+const translator = (lang) => {
+  const el = { hass: { locale: { language: lang } }, addEventListener() {}, shadowRoot: null, querySelectorAll: () => [], querySelector: () => null };
+  const c = { console, document: { querySelector: (s) => (s === 'home-assistant' ? el : null), querySelectorAll: () => [], documentElement: { lang }, body: null,
+    addEventListener() {}, createElement: () => ({ setAttribute() {}, style: {} }), getElementsByTagName: () => [], readyState: 'complete', head: { appendChild() {} } },
+  localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, setTimeout: () => ({}), clearTimeout: () => {}, MutationObserver: class { observe() {} disconnect() {} },
+  requestAnimationFrame: () => 0 };
+  c.window = c; c.navigator = { language: lang };
+  vm.createContext(c); vm.runInContext(I18N, c);
+  return c.casoraTr;
+};
+
+// The page: the screensaver, the flights module and the saver kind, loaded as the dashboard loads them.
+const page = (tr) => {
+  const win = { matchMedia: () => ({ matches: false }) };
+  const box = { window: win, console, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, setInterval: () => 0, clearInterval() {},
+    location: { search: '', pathname: '/' }, document: { querySelector: () => null, querySelectorAll: () => [] }, setTimeout: () => ({}), clearTimeout: () => {},
+    casoraKickAll: () => {}, casoraLocale: () => 'de-DE' };
+  box.window = box; Object.assign(box, win);
+  if (tr) box.casoraTr = tr;
+  vm.createContext(box);
+  loadCalendars(box);
+  vm.runInContext(read(LOCAL + '00-finder.js'), box);
+  vm.runInContext(CORE_CLOCK, box);
+  vm.runInContext(read(LOCAL + '46-screensaver.js'), box);
+  const builtin = box._casoraSaver.KINDS.map((k) => k.id);
+  vm.runInContext(read(LOCAL + '53-flights.js'), box);
+  vm.runInContext(read(LOCAL + '53b-flights-saver.js'), box);
+  return { S: box._casoraSaver, F: box._casoraFlights, builtin };
+};
+
+const house = () => {
+  const hass = { config: { time_zone: 'Europe/Amsterdam' }, locale: { language: 'en' }, states: {}, entities: {
+    [SOURCE]: { entity_id: SOURCE, platform: 'flightradar24', translation_key: 'additional_tracked', device_id: 'dev1' } },
+  connection: { addEventListener() {} } };
+  hass.set = (flights) => { hass.states = { [SOURCE]: { entity_id: SOURCE, state: String(flights.length), attributes: { flights } } }; };
+  return hass;
+};
+const fl = (id, extra = {}) => ({
+  id, flight_number: 'KL1234', callsign: 'TST1234', aircraft_registration: 'T-AAAA', tracked_type: 'live', on_ground: 0,
+  latitude: 10, longitude: 20, heading: 187, ground_speed: 450, altitude: 36000, airline_short: 'Testair', aircraft_model: 'Boeing 737-800',
+  airport_origin_city: 'Amsterdam', airport_origin_code_iata: 'AMS', airport_origin_timezone_offset: 3600,
+  airport_destination_city: 'Lisbon', airport_destination_code_iata: 'LIS', airport_destination_timezone_offset: 0,
+  time_scheduled_departure: sec('2026-12-01T08:00:00Z'), time_real_departure: sec('2026-12-01T08:12:00Z'),
+  time_scheduled_arrival: sec('2026-12-01T11:10:00Z'), time_estimated_arrival: sec('2026-12-01T11:35:00Z'), ...extra,
+});
+// The flights seen moving (a baseline, then a changed position) so they are in the air one minute after T0.
+const inAir = (F, hass, flights) => {
+  hass.set(flights.map((f) => ({ ...f })));
+  F.airborne(hass, T0);
+  hass.set(flights.map((f) => ({ ...f, latitude: f.latitude + 0.05 })));
+};
+const drawAt = (S, hass, now, extra = {}) => S.html('fluege', S.context({ hass, now: new Date(now), vars: {}, sun: null, rooms: [], cals: [], events: [], ...extra }));
+const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, '\n').split('\n').map((x) => x.trim()).filter(Boolean);
+
+// ── A kind through the hook, with an id of its own that no built-in kind uses ──
+{
+  const { S, builtin } = page();
+  const k = S.KINDS.filter((x) => x.id === 'fluege');
+  assert.equal(k.length, 1, 'the Flights kind is listed through the hook');
+  assert.equal(k[0].label, 'Flights', 'the Studio label');
+  assert.equal(typeof k[0].draw, 'function', 'it brings its own draw function');
+  assert.ok(!builtin.includes('fluege'), 'the id is no built-in kind (a listed id equal to a built-in one is drawn by the built-in)');
+  const src = read(LOCAL + '46-screensaver.js');
+  assert.ok(!/fluege|flights/i.test(src.replace(/\/\/.*$/gm, '')), 'Upstream\'s screensaver file holds no flights code');
+}
+
+// ── One airborne flight per turn; none in the air leaves the kind out of the turn ──
+{
+  const { S, F } = page(); const hass = house();
+  const two = [fl('a1', { flight_number: 'KL2000', time_estimated_arrival: sec('2026-12-01T12:00:00Z') }),
+    fl('a2', { flight_number: 'KL1100', time_estimated_arrival: sec('2026-12-01T11:30:00Z') })];
+  inAir(F, hass, two);
+  const now = T0 + MIN;
+  const numbers = (html) => ['KL1100', 'KL2000'].filter((n) => html.includes('>' + n + '<'));
+  // The feed moves the aircraft every minute, so both stay in the air.
+  const at = (dt) => { hass.set(two.map((f) => ({ ...f, latitude: f.latitude + 0.05 + dt / MIN / 100 }))); return drawAt(S, hass, now + dt); };
+  const turn1 = at(0);
+  assert.deepEqual(numbers(turn1), ['KL1100'], 'the first turn shows one flight, the one that lands first');
+  assert.deepEqual(numbers(at(2 * MIN)), ['KL1100'], 'a redraw inside the same turn keeps the flight');
+  assert.deepEqual(numbers(at(6 * MIN)), ['KL2000'], 'the next turn shows the other flight');
+  assert.deepEqual(numbers(at(11 * MIN)), ['KL1100'], 'and then the first one again');
+  // The turn of the alternation takes only kinds that have something to show.
+  assert.equal(S.has('fluege', { hass, vars: {}, now }), true, 'a flight in the air: the kind takes its turn');
+  hass.set([fl('z1', { tracked_type: 'schedule' })]);
+  assert.equal(S.has('fluege', { hass, vars: {}, now: T0 + 30 * MIN }), false, 'no flight in the air: the kind is left out');
+  const pool = S.pool({ casora_screensaver_mix: ['fluege', 'wort'] }, (id) => S.has(id, { hass, vars: {}, now: T0 + 30 * MIN }));
+  assert.deepEqual([...pool], ['wort'], 'the pool leaves the Flights kind out');
+  // Picked on its own with nothing in the air: the sky, never an empty flight page.
+  assert.ok(drawAt(S, hass, T0 + 30 * MIN).includes('cs-himmel'), 'picked with no flight in the air: the sky');
+}
+
+// ── The text column shows the popup's values for the same flight (one shared source: the module's model) ──
+{
+  const { S, F } = page(); const hass = house();
+  const f = fl('b1');
+  inAir(F, hass, [f]);
+  const now = T0 + MIN;
+  const lines = text(drawAt(S, hass, now));
+  // Independent literals for the values of this flight at 09:01 UTC (AMS = UTC+1, LIS = UTC+0, house in Amsterdam).
+  for (const v of ['KL1234', 'Testair · Boeing 737-800', 'Abflug', 'Amsterdam AMS', 'Ankunft', 'Lisbon LIS', 'landet in 2 Std. 34 Min.', '0:49 von 3:23', 'Kurs über Grund', '187°']) {
+    assert.ok(lines.includes(v), 'the text column shows: ' + v + ' in ' + JSON.stringify(lines));
+  }
+  // And the same strings the popup model hands to the popup, whatever they are (the two never disagree).
+  const m = JSON.parse(JSON.stringify(F.model(hass, f, now)));
+  const popupValues = [m.title, m.sub, m.dep.label, m.dep.place, m.dep.line, m.arr.label, m.arr.place, m.arr.line, m.arr.landing, m.progress.text,
+    ...m.motion.flatMap((r) => [r.label, r.value])].filter(Boolean);
+  for (const v of popupValues) assert.ok(lines.includes(v), 'the popup\'s value is in the column: ' + v);
+  assert.ok(popupValues.length >= 14, 'the popup shows all of them');
+}
+
+// ── The direction value is labeled Kurs über Grund / Track / Grondkoers, in every language ──
+{
+  const LABEL = { de: 'Kurs über Grund', en: 'Track', es: 'Rumbo sobre el suelo', fr: 'Route sol', it: 'Rotta al suolo', nl: 'Grondkoers',
+    pl: 'Droga nad ziemią', pt: 'Rumo sobre o solo', nb: 'Retning over grunnen' };
+  for (const [lang, label] of Object.entries(LABEL)) {
+    const { S, F } = page(lang === 'de' ? null : translator(lang)); const hass = house();
+    inAir(F, hass, [fl('c1')]);
+    const lines = text(drawAt(S, hass, T0 + MIN));
+    assert.ok(lines.includes(label), lang + ': the direction label is ' + label + ' in ' + JSON.stringify(lines));
+    assert.ok(lines.includes('187°'), lang + ': the track value follows');
+  }
+}
+
+// ── Text and markup are escaped; no photo, no map yet: a plain map area ──
+{
+  const { S, F } = page(); const hass = house();
+  inAir(F, hass, [fl('d1', { flight_number: 'K<b>L', airline_short: 'A"B' })]);
+  const html = drawAt(S, hass, T0 + MIN);
+  assert.ok(!html.includes('<b>L') && html.includes('K&lt;b&gt;L'), 'the flight number is escaped');
+  assert.ok(html.includes('A&quot;B'), 'the airline is escaped');
+  assert.ok(/class="fl-map"/.test(html) && !/<img/.test(html), 'a plain map area and no picture');
+}
+
+console.log('flights_saver: ok');

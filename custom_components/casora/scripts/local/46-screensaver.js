@@ -10,7 +10,7 @@
 // alternation („mix“, the kinds picked in casora_screensaver_mix) it is skipped instead. The same drawing serves the Studio's preview (mount into any box): all sizes are
 // container units, so it looks the same small and full screen. On the tablet the content wanders a few pixels three
 // times a minute, never together with the clock's digits, so nothing burns in (casora_screensaver_wander, false = off).
-//   window._casoraSaver.KINDS                  → [{ id, label, needs, draw? }] (draw(ctx): optional own drawing for a kind outside the built-in set)
+//   window._casoraSaver.KINDS                  → [{ id, label, needs, draw?, has? }] (draw(ctx): own drawing for a kind outside the built-in set; has(c): whether it has something to show)
 //   window._casoraSaver.words(lang, h, m)      → the time as people say it: [{ t, acc }] lines (nine languages)
 //   window._casoraSaver.dayShare(now, rise, set) → 0…1 share of the daylight that has passed, null at night
 //   window._casoraSaver.sky(share)             → the sky's colours for that share (null = night)
@@ -539,9 +539,12 @@
     var mine = Array.isArray(pick) ? ids.filter(function (id) { return pick.indexOf(id) > -1; }) : [];
     return mine.length ? mine : ids;
   };
-  // Whether the house has something for this kind right now (c: { hass, vars, rooms }).
+  // A listed kind outside the built-in set may say itself whether it has something to show: has(c).
+  var hasOf = function (id) { return DRAW[id] ? null : S.KINDS.filter(function (x) { return x.id === id && typeof x.has === 'function'; })[0]; };
+  // Whether the house has something for this kind right now (c: { hass, vars, rooms, now }).
   S.has = function (id, c) {
     c = c || {};
+    if (hasOf(id)) return !!hasOf(id).has(c);
     var hass = c.hass, vars = c.vars || {};
     if (id === 'wetter') return !!S.weather(hass, vars.weather_entity);
     if (id === 'musik') return !!S.playing(hass);
@@ -1359,7 +1362,8 @@
     var k = S.kindAt(kind, ctx.now, pool);
     h12 = use12(ctx.hass, ctx.vars);
     // Nothing to show (no weather entity, nothing playing, energy not set up, no camera): the sky, with its own look.
-    if ((k === 'wetter' && !ctx.wx) || (k === 'musik' && !ctx.media) || (k === 'energie' && !ctx.energy) || (k === 'kameras' && !(ctx.cams && ctx.cams.length))) k = 'himmel';
+    var listed = hasOf(k);
+    if ((listed && !listed.has({ hass: ctx.hass, vars: ctx.vars, now: +ctx.now })) || (k === 'wetter' && !ctx.wx) || (k === 'musik' && !ctx.media) || (k === 'energie' && !ctx.energy) || (k === 'kameras' && !(ctx.cams && ctx.cams.length))) k = 'himmel';
     // The screensavers with a ground of their own are light by day and deep by night (and with a dark theme).
     var dark = ctx.dark || (NIGHT_KINDS.indexOf(k) > -1 && isNight(ctx));
     var cls = (dark ? ' cs-dark' : '') + (!dark && LIGHT_KINDS.indexOf(k) > -1 ? ' cs-light' : '');
@@ -1416,7 +1420,7 @@
         var rooms = null;
         pool = S.pool(vars, o.sample ? null : function (id) {
           if (id === 'fotos' && !rooms) rooms = S.rooms(base.config, hass, !!(hass && hass.themes && hass.themes.darkMode), { url: base.photoUrl, only: vars.casora_screensaver_photos });
-          return S.has(id, { hass: hass, vars: vars, rooms: rooms });
+          return S.has(id, { hass: hass, vars: vars, rooms: rooms, now: +now });
         });
       }
       var k = S.kindAt(want, now, pool);
