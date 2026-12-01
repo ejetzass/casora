@@ -23,6 +23,8 @@ ctx.window = ctx;
 vm.createContext(ctx);
 vm.runInContext(read('custom_components/casora/scripts/local/00-finder.js'), ctx);
 vm.runInContext(SRC, ctx);
+// The template reads the clock with Date.now(): the tests run it at the fixture's instant, T0 + 1 min.
+vm.runInContext('Date.now = () => ' + (T0 + 60000), ctx);
 
 // A template's [[[ … ]]] body, run as a function of hass, states and variables, as button-card does.
 const body = (code) => code.replace(/^\[\[\[|\]\]\]\s*$/g, '');
@@ -90,7 +92,7 @@ assert.equal(VARS.casora_default_name, 'Flüge', 'the tile name stays Flüge');
   const hass = house();
   fly(hass, [fl('w1')]);
   const html = String(runTpl(TPL.state_display, hass, VARS));
-  assert.ok(/^<div style="[^"]*text-align:\s*start/.test(html), 'the state text block starts its lines at the start edge');
+  assert.ok(/<div style="[^"]*text-align:\s*start/.test(html), 'the state text block starts its lines at the start edge');
 }
 
 // ── Studio preview: never hidden, with or without a flight, and also when the module is not loaded ──
@@ -143,10 +145,41 @@ assert.equal(VARS.casora_default_name, 'Flüge', 'the tile name stays Flüge');
   assert.equal(text(runTpl(TPL.state_display, hass, VARS)), 'Kein Flug in der Luft', 'Studio preview: the state text');
 }
 
-// Line 1 is never clipped: the landing text and the counter stay whole at 390 px (no casoraStateFit on line 1).
+// The rendered tile, both forms (what the user sees): the wide tile shows "{flight} · landet in {d}  +N" over the route;
+// the half-width phone tile shows "{flight} +N" over "landet in {d}", and the route only when no landing is shown.
+const blocks = (html, cls) => [...String(html).matchAll(new RegExp('<div class="' + cls + '"[^>]*>([\\s\\S]*?)<\\/div>', 'g'))]
+  .map((m) => text(m[1]));
+// A flight with two in the air: the one that lands first is on line 1, with the counter +1.
 {
-  const src = TPL.state_display;
-  assert.ok(!/fitHtml\(T\.first/.test(src), 'line 1 goes through casoraStateFit (it would be cut at 390 px)');
-  assert.ok(/nw\(F1\.until\)/.test(src) && /nw\('\+' \+ F1\.more\)/.test(src), 'landing text and counter are not nowrap');
+  const hass = house();
+  const now = fly(hass, [fl('t1'), fl('t2', { flight_number: 'KL2000', time_estimated_arrival: T0 / 1000 + 9000 })]);
+  const out = runTpl(TPL.state_display, hass, VARS);
+  assert.deepEqual(blocks(out, 'flt-w'), ['KL1100 · landet in 49 Min. +1', 'Amsterdam AMS → Lisbon LIS'], 'wide: line 1 with the time until landing and +1, then the route');
+  assert.deepEqual(blocks(out, 'flt-n'), ['KL1100 +1', 'landet in 49 Min.'], 'phone: "{flight} +N", then "landet in {duration}"');
+  void now;
+}
+// No landing shown (the estimate has passed): the phone tile's line 2 falls back to the route's IATA form.
+{
+  const hass = house();
+  fly(hass, [fl('u1', { time_estimated_arrival: T0 / 1000 - 600 })]);
+  const out = runTpl(TPL.state_display, hass, VARS);
+  assert.deepEqual(blocks(out, 'flt-n'), ['KL1100', 'AMS → LIS'], 'phone without landing: the route in IATA form');
+  assert.deepEqual(blocks(out, 'flt-w'), ['KL1100', 'Amsterdam AMS → Lisbon LIS'], 'wide without landing: the route');
+}
+// The flight number is text: markup from FlightRadar24 is escaped, never drawn.
+{
+  const hass = house();
+  fly(hass, [fl('v1', { flight_number: '<b>KL</b>1100' })]);
+  const out = runTpl(TPL.state_display, hass, VARS);
+  assert.ok(!/<b>KL/.test(out), 'the flight number is not drawn as markup');
+  assert.ok(out.includes('&lt;b&gt;KL&lt;/b&gt;1100'), 'the flight number is escaped');
+}
+// The landing text and the counter never break: nowrap around them on both forms.
+{
+  const hass = house();
+  fly(hass, [fl('w1'), fl('w2', { flight_number: 'KL2000', time_estimated_arrival: T0 / 1000 + 9000 })]);
+  const out = runTpl(TPL.state_display, hass, VARS);
+  assert.ok(out.includes('<span style="white-space:nowrap">landet in 49 Min.</span>'), 'the landing text is one unbreakable run');
+  assert.ok(out.includes('<span style="white-space:nowrap">+1</span>'), 'the counter is one unbreakable run');
 }
 console.log('flights_template: ok');
