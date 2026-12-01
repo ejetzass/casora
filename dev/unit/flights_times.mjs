@@ -131,6 +131,11 @@ for (const c of CASES) {
   assert.equal(plain(F.model(h12, f, NOW)).dep.line, '9:00 AM', 'the profile says 12 hours');
   const h24 = { ...h12, locale: { time_format: '24', language: 'en' } };
   assert.equal(plain(F.model(h24, f, NOW)).dep.line, '09:00', 'the profile says 24 hours, whatever the language');
+  // No profile format: the HA user's language decides (English: 12 hours; German: 24 hours).
+  const en = { config: { time_zone: 'Europe/Amsterdam' }, locale: { language: 'en' }, states: {}, entities: {}, connection: {} };
+  assert.equal(plain(F.model(en, f, NOW)).dep.line, '9:00 AM', 'language fallback: English reads 12 hours');
+  const de = { ...en, locale: { language: 'de' } };
+  assert.equal(plain(F.model(de, f, NOW)).dep.line, '09:00', 'language fallback: German reads 24 hours');
 }
 
 console.log(`flights_times: ok (${CASES.length} tables)`);
