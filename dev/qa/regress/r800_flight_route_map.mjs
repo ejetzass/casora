@@ -14,8 +14,8 @@ await need('a Casora dashboard', desk, all.map((d) => d.url));
 const MADE_UP = 'sensor.qa_flight_tracker_additional_tracked';
 let SID = MADE_UP;
 const at = (min) => Math.round((Date.now() + min * 60000) / 1000);
-const flight = (lat) => ({ id: 'qa-f1', flight_number: 'XY123', callsign: 'TST123', aircraft_registration: 'T-AAAA', tracked_type: 'live', on_ground: 0,
-  latitude: lat, longitude: -2, altitude: 33000, ground_speed: 440, heading: 215, airline_short: 'Testair', aircraft_model: 'Boeing 737-800',
+const flight = () => ({ id: 'qa-f1', flight_number: 'XY123', callsign: 'TST123', aircraft_registration: 'T-AAAA', tracked_type: 'live', on_ground: 0,
+  latitude: 46, longitude: -2, altitude: 33000, ground_speed: 440, heading: 215, airline_short: 'Testair', aircraft_model: 'Boeing 737-800',
   airport_origin_city: 'Amsterdam', airport_origin_code_iata: 'AAA', airport_origin_latitude: 52.31, airport_origin_longitude: 4.76, airport_origin_timezone_offset: 3600,
   airport_destination_city: 'Lisbon', airport_destination_code_iata: 'BBB', airport_destination_latitude: 38.77, airport_destination_longitude: -9.13, airport_destination_timezone_offset: 0,
   time_scheduled_departure: at(-100), time_real_departure: at(-90), time_scheduled_arrival: at(110), time_estimated_arrival: at(120) });
@@ -38,20 +38,16 @@ const run = async (tag, webgl) => {
   const mods = await page.waitForFunction(() => !!window._casoraFlights && !!window._casoraFlightsMap && !!window._casoraUI, null, { timeout: 30000 }).then(() => true, () => false);
   await need(tag + ': the flights module and the map module', mods, await page.evaluate(() => ({ f: !!window._casoraFlights, m: !!window._casoraFlightsMap, ui: !!window._casoraUI, mods: window.casoraLocalModules && window.casoraLocalModules.all.slice(-2) })));
 
-  // FlightRadar24's tracked-flights sensor, faked: a registry entry for the finder, the state with one flight that moves.
+  // FlightRadar24's tracked-flights sensor, faked: a registry entry for the finder, the state with one live flight.
   // (A house that already has a FlightRadar24 source keeps it: the finder takes the first by sorted entity ID.)
   SID = await page.evaluate((sid) => {
     const ha = document.querySelector('home-assistant');
     ha._updateHass({ entities: { ...ha.hass.entities, [sid]: { entity_id: sid, platform: 'flightradar24', translation_key: 'additional_tracked', device_id: 'qa-dev' } } });
     return window._casoraFlights.watch(ha.hass)[0] || sid;
   }, MADE_UP);
-  const set = (lat) => fakeStates(page, { [SID]: { state: '1', attributes: { flights: [flight(lat)] } } }, { sticky: true });
-  // The module sees the flight before it moves (the first position is a baseline, a changed one is movement), then the
-  // popup opens as the Flights tile opens it (template casora_popup_flights).
-  await set(46);
-  await page.evaluate(() => { const ha = document.querySelector('home-assistant'); window._casoraFlights.airborne(ha.hass, Date.now()); });
-  await page.waitForTimeout(500);
-  await set(46.05);
+  const set = () => fakeStates(page, { [SID]: { state: '1', attributes: { flights: [flight()] } } }, { sticky: true });
+  // A live, airborne flight is in the air at once; the popup opens as the Flights tile opens it (template casora_popup_flights).
+  await set();
   await page.evaluate(() => {
     const ha = document.querySelector('home-assistant'), F = window._casoraFlights, now = Date.now();
     window.casoraPopup.open({ content: F.popup(ha.hass, now), title: F.title(ha.hass, now), variant: 'v3', dismissable: true, dismiss_on_background: true,

@@ -224,7 +224,10 @@
       }
       if (f.type === "select") {
         const key = v === undefined || v === null ? "" : String(v);
-        const lab = f.optionLabels && f.optionLabels[key];
+        // A list of its own (dynOptions, like the screensaver kinds) names the value too.
+        let dyn = null;
+        if (typeof f.dynOptions === "function") { try { dyn = f.dynOptions(ctx && ctx.hass); } catch (e) { dyn = null; } }
+        const lab = (dyn && dyn.labels && dyn.labels[key]) || (f.optionLabels && f.optionLabels[key]);
         return lab ? head + " → " + tr(lab) : null;
       }
       if (f.type === "range" || f.type === "text") return v === undefined || v === null || v === "" ? null : head + " → " + String(v);

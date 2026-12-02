@@ -3,11 +3,11 @@
 //   node dev/unit/flights_saver.mjs
 // @deckt: custom_components/casora/scripts/local/53b-flights-saver.js#draw,has
 // @deckt: custom_components/casora/scripts/local/53a-flights-map.js#usable
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#has,html
+// @deckt: custom_components/casora/scripts/local/46-screensaver.js#has,html,mount,wanders
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-import { CORE_CLOCK } from './flights_fixtures.mjs';
+import { CORE_CLOCK, translator } from './flights_fixtures.mjs';
 import { loadCalendars } from './lib/calendars_block.mjs';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
@@ -17,27 +17,12 @@ const sec = (iso) => Math.round(Date.parse(iso) / 1000);
 const MIN = 60000;
 const T0 = sec('2026-12-01T09:00:00Z') * 1000;
 
-// The i18n tables as the files hold them (all eight translated languages), for the label check.
-const LANGS = ['en', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'nb'];
-const I18N_SRC = read('custom_components/casora/scripts/casora-i18n.js');
-const I18N = I18N_SRC.replace('var PHRASES = {', 'var PHRASES = {' + LANGS.map((l) => '"' + l + '": ' + JSON.stringify(read('custom_components/casora/scripts/i18n/' + l + '.json'))).join(', ') + ', ');
-const translator = (lang) => {
-  const el = { hass: { locale: { language: lang } }, addEventListener() {}, shadowRoot: null, querySelectorAll: () => [], querySelector: () => null };
-  const c = { console, document: { querySelector: (s) => (s === 'home-assistant' ? el : null), querySelectorAll: () => [], documentElement: { lang }, body: null,
-    addEventListener() {}, createElement: () => ({ setAttribute() {}, style: {} }), getElementsByTagName: () => [], readyState: 'complete', head: { appendChild() {} } },
-  localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, setTimeout: () => ({}), clearTimeout: () => {}, MutationObserver: class { observe() {} disconnect() {} },
-  requestAnimationFrame: () => 0 };
-  c.window = c; c.navigator = { language: lang };
-  vm.createContext(c); vm.runInContext(I18N, c);
-  return c.casoraTr;
-};
-
 // The page: the screensaver, the flights module and the saver kind, loaded as the dashboard loads them.
-const page = (tr) => {
+const page = (tr, locale = 'de-DE') => {
   const win = { matchMedia: () => ({ matches: false }) };
   const box = { window: win, console, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, setInterval: () => 0, clearInterval() {},
-    location: { search: '', pathname: '/' }, document: { querySelector: () => null, querySelectorAll: () => [] }, setTimeout: () => ({}), clearTimeout: () => {},
-    casoraKickAll: () => {}, casoraLocale: () => 'de-DE' };
+    location: { search: '', pathname: '/' }, document: { querySelector: () => null, querySelectorAll: () => [], getElementById: () => ({}), head: { appendChild() {} }, createElement: () => ({ style: {} }) }, setTimeout: () => ({}), clearTimeout: () => {},
+    casoraKickAll: () => {}, casoraLocale: () => locale };
   box.window = box; Object.assign(box, win);
   if (tr) box.casoraTr = tr;
   vm.createContext(box);
@@ -56,8 +41,7 @@ const page = (tr) => {
 
 const house = () => {
   const hass = { config: { time_zone: 'Europe/Amsterdam' }, locale: { language: 'en' }, states: {}, entities: {
-    [SOURCE]: { entity_id: SOURCE, platform: 'flightradar24', translation_key: 'additional_tracked', device_id: 'dev1' } },
-  connection: { addEventListener() {} } };
+    [SOURCE]: { entity_id: SOURCE, platform: 'flightradar24', translation_key: 'additional_tracked', device_id: 'dev1' } } };
   hass.set = (flights) => { hass.states = { [SOURCE]: { entity_id: SOURCE, state: String(flights.length), attributes: { flights } } }; };
   return hass;
 };
@@ -69,12 +53,6 @@ const fl = (id, extra = {}) => ({
   time_scheduled_departure: sec('2026-12-01T08:00:00Z'), time_real_departure: sec('2026-12-01T08:12:00Z'),
   time_scheduled_arrival: sec('2026-12-01T11:10:00Z'), time_estimated_arrival: sec('2026-12-01T11:35:00Z'), ...extra,
 });
-// The flights seen moving (a baseline, then a changed position) so they are in the air one minute after T0.
-const inAir = (F, hass, flights) => {
-  hass.set(flights.map((f) => ({ ...f })));
-  F.airborne(hass, T0);
-  hass.set(flights.map((f) => ({ ...f, latitude: f.latitude + 0.05 })));
-};
 const drawAt = (S, hass, now, extra = {}) => S.html('fluege', S.context({ hass, now: new Date(now), vars: {}, sun: null, rooms: [], cals: [], events: [], ...extra }));
 const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, '\n').split('\n').map((x) => x.trim()).filter(Boolean);
 
@@ -95,11 +73,11 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   const { S, F } = page(); const hass = house();
   const two = [fl('a1', { flight_number: 'KL2000', time_estimated_arrival: sec('2026-12-01T12:00:00Z') }),
     fl('a2', { flight_number: 'KL1100', time_estimated_arrival: sec('2026-12-01T11:30:00Z') })];
-  inAir(F, hass, two);
+  hass.set(two);
   const now = T0 + MIN;
   const numbers = (html) => ['KL1100', 'KL2000'].filter((n) => html.includes('>' + n + '<'));
-  // The feed moves the aircraft every minute, so both stay in the air.
-  const at = (dt) => { hass.set(two.map((f) => ({ ...f, latitude: f.latitude + 0.05 + dt / MIN / 100 }))); return drawAt(S, hass, now + dt); };
+  // Both flights stay live and airborne in the feed.
+  const at = (dt) => { hass.set(two.map((f) => ({ ...f }))); return drawAt(S, hass, now + dt); };
   const turn1 = at(0);
   assert.deepEqual(numbers(turn1), ['KL1100'], 'the first turn shows one flight, the one that lands first');
   assert.deepEqual(numbers(at(2 * MIN)), ['KL1100'], 'a redraw inside the same turn keeps the flight');
@@ -119,19 +97,82 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
 {
   const { S, F } = page(); const hass = house();
   const f = fl('b1');
-  inAir(F, hass, [f]);
+  hass.set([f]);
   const now = T0 + MIN;
   const lines = text(drawAt(S, hass, now));
   // Independent literals for the values of this flight at 09:01 UTC (AMS = UTC+1, LIS = UTC+0, house in Amsterdam).
-  for (const v of ['KL1234', 'Testair · Boeing 737-800', 'Abflug', 'Amsterdam AMS', 'Ankunft', 'Lisbon LIS', 'landet in 2 Std. 34 Min.', '0:49 von 3:23', 'Kurs über Grund', '187°']) {
+  for (const v of ['KL1234', 'Testair · Boeing 737-800', 'Abflug', 'Amsterdam AMS', 'Ankunft', 'Lisbon LIS', 'Landet in 2 Std. 34 Min.', '0:49 von 3:23', 'Kurs über Grund', '187°']) {
     assert.ok(lines.includes(v), 'the text column shows: ' + v + ' in ' + JSON.stringify(lines));
   }
   // And the same strings the popup model hands to the popup, whatever they are (the two never disagree).
   const m = JSON.parse(JSON.stringify(F.model(hass, f, now)));
-  const popupValues = [m.title, m.sub, m.dep.label, m.dep.place, m.dep.line, m.arr.label, m.arr.place, m.arr.line, m.arr.landing, m.progress.text,
+  const popupValues = [m.title, m.sub, m.dep.label, m.dep.place, m.dep.line, m.arr.label, m.arr.place, m.arr.line, m.progress.text,
     ...m.motion.flatMap((r) => [r.label, r.value])].filter(Boolean);
   for (const v of popupValues) assert.ok(lines.includes(v), 'the popup\'s value is in the column: ' + v);
-  assert.ok(popupValues.length >= 14, 'the popup shows all of them');
+  assert.ok(popupValues.length >= 13, 'the popup shows all of them');
+  assert.equal(m.arr.landing, 'landet in 2 Std. 34 Min.', 'the model keeps lowercase; the column shows the landing line with a capital');
+}
+
+// ── The clock is Upstream's own head (S.head, no title): the same frame the other data screensavers draw ──
+{
+  const { S } = page(); const hass = house();
+  hass.set([fl('h1')]);
+  const now = T0 + MIN;
+  const html = drawAt(S, hass, now);
+  const head = S.head(S.context({ hass, now: new Date(now), vars: {}, sun: null, rooms: [], cals: [], events: [] }));
+  assert.ok(head.startsWith('<div class="sv-head"><div class="cs-clock">'), 'Upstream\'s head with no title is the clock alone');
+  assert.ok(html.includes(head), 'the Flights page carries that head, character for character');
+  assert.ok(!html.includes('cs-sum'), 'no title beside the clock (as on Energy flow)');
+  assert.ok(html.indexOf(head) < html.indexOf('<div class="fl-map">'), 'the head row comes first on the page');
+  assert.ok(!/cs-time|cs-date|toLocale|Intl\./.test(read(LOCAL + '53b-flights-saver.js').replace(/\/\/.*$/gm, '')), 'the flights module copies no clock, time or date code');
+  // The layout leaves room under the clock: the text column and the map start below the head in both orientations.
+  const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
+  assert.ok(/\.fl-txt\{[^}]*padding-top:/.test(css) && /\.fl\{[^}]*padding-top:/.test(css), 'room under the head row');
+  assert.ok(/\.cs-sv \.fl \.sv-head\{[^}]*justify-content:flex-end/.test(css), 'the lone clock stands at the right, where the data screensavers have it');
+  assert.ok(/\.fl-light\{[^}]*--ink:/.test(css), 'a light page sets the ink the clock reads');
+}
+
+// ── The text column runs clock, photo, flight text; the photo is a 16:9 box that gives way first and is never cropped (#728) ──
+{
+  const { S } = page(); const hass = house();
+  hass.set([fl('q1', { aircraft_photo_small: 'https://photos.example.test/s/q.jpg' })]);
+  const html = drawAt(S, hass, T0 + MIN);
+  const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
+  const rule = css.match(/\.fl-txt \[data-casora-photo\]\{([^}]*)\}/)[1];
+  assert.ok(!/order:\s*9/.test(rule) && !/margin-top:\s*auto/.test(rule), 'landscape: the photo is no longer pushed to the bottom of the column');
+  assert.ok(/flex:\s*1 1 0(;|$)/.test(rule) && !/data-casora-photo/.test(css.match(/@container[^{]*\{[\s\S]*$/)[0]) && /min-height:\s*0/.test(rule), 'the photo still gives way first when the text needs the room');
+  const page0 = html.replace(/<style>[\s\S]*?<\/style>/, '');
+  assert.ok(page0.indexOf('<div class="sv-head">') < page0.indexOf('data-casora-photo') && page0.indexOf('data-casora-photo') < page0.indexOf('class="fl-no"'), 'clock, then photo, then the flight text');
+  assert.ok(/object-fit:\s*contain/.test(html) && !/object-fit:\s*cover/.test(html), 'the photo is never cropped');
+}
+
+// ── The page wanders against burn-in through Upstream's own wrapper (.cs-in), the background stands still (#728) ──
+{
+  const { S } = page(); const hass = house();
+  hass.set([fl('w1')]);
+  const html = drawAt(S, hass, T0 + MIN);
+  const body = html.replace(/<style>[\s\S]*?<\/style>/, '');
+  assert.ok(/<div class="cs-in"><div class="fl /.test(body), 'the page sits in Upstream\'s content wrapper');
+  assert.ok(body.indexOf('cs-bg') > -1 && body.indexOf('cs-bg') < body.indexOf('class="cs-in"'), 'the page colour stands outside the wrapper, so the edges stay covered while it wanders');
+  assert.ok(body.indexOf('class="cs-in"') < body.indexOf('<div class="sv-head">') && body.indexOf('<div class="sv-head">') < body.indexOf('<div class="fl-map">'), 'the clock and the map wander together');
+  assert.ok(!/--cs-d[xy]|translate\(|(^|[^-])transform\s*:/.test(read(LOCAL + '53b-flights-saver.js')), 'no own wander code in the flights module');
+  // Through S.mount: one write, the offset set on the page element, off when the Studio switch is off.
+  const mount = (vars, at) => {
+    const writes = []; const props = {};
+    const host = { isConnected: true, getRootNode: () => ({}), set innerHTML(v) { writes.push(v); }, get firstElementChild() { return writes.length ? { style: { setProperty: (k, v) => { props[k] = v; }, removeProperty: (k) => { delete props[k]; } } } : null; } };
+    const live = S.mount(host, 'fluege', { drift: () => S.wanders(vars), every: 5000, context: () => ({ hass, now: new Date(at()), vars, sun: null, rooms: [], cals: [], events: [] }) });
+    return { writes, props, live };
+  };
+  let t = T0 + MIN - 30000; // inside one minute: the text moves on with the minute, a drift step alone writes nothing
+  const a = mount({}, () => t);
+  const first = a.props['--cs-dx'];
+  t += 20000; a.live.update();
+  assert.equal(a.writes.length, 1, 'a drift step writes no new page (the map element stays)');
+  assert.ok(first !== undefined && a.props['--cs-dx'] !== undefined && a.props['--cs-dx'] !== first, 'the content moved to a new offset');
+  a.live.destroy();
+  const b = mount({ casora_screensaver_wander: false }, () => t);
+  assert.equal(b.props['--cs-dx'], undefined, 'casora_screensaver_wander=false: the page stands still');
+  b.live.destroy();
 }
 
 // ── The direction value is labeled Kurs über Grund / Track / Grondkoers, in every language ──
@@ -140,11 +181,30 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
     pl: 'Droga nad ziemią', pt: 'Rumo sobre o solo', nb: 'Retning over grunnen' };
   for (const [lang, label] of Object.entries(LABEL)) {
     const { S, F } = page(lang === 'de' ? null : translator(lang)); const hass = house();
-    inAir(F, hass, [fl('c1')]);
+    hass.set([fl('c1')]);
     const lines = text(drawAt(S, hass, T0 + MIN));
     assert.ok(lines.includes(label), lang + ': the direction label is ' + label + ' in ' + JSON.stringify(lines));
     assert.ok(lines.includes('187°'), lang + ': the track value follows');
   }
+}
+
+// ── The landing line starts with a capital in every language, translated first (the tile's line 1 stays lowercase) ──
+{
+  const LINE = { de: 'Landet in 2 Std. 34 Min.', en: 'Lands in 2 h 34 min', nl: 'Landt over 2 u 34 min' };
+  for (const [lang, want] of Object.entries(LINE)) {
+    const { S, F } = page(lang === 'de' ? null : translator(lang)); const hass = house();
+    hass.set([fl('d1')]);
+    const lines = text(drawAt(S, hass, T0 + MIN));
+    assert.ok(lines.includes(want), lang + ': the landing line is ' + want + ' in ' + JSON.stringify(lines));
+  }
+}
+
+// ── The phrase table is not loaded yet: casoraTr hands the German back, and the saver leaves it lowercase for the DOM pass ──
+{
+  const { S, F } = page((x) => x, 'nl-NL'); const hass = house();
+  hass.set([fl('d2')]);
+  const lines = text(drawAt(S, hass, T0 + MIN));
+  assert.ok(lines.includes('landet in 2 Std. 34 Min.'), 'untranslated: the landing line stays lowercase German in ' + JSON.stringify(lines));
 }
 
 // ── The map area holds the route map of the flight of this turn; plain when no map can be tried ──
@@ -152,7 +212,7 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   const { box, S, F } = page(); const hass = house();
   const two = [fl('m1', { flight_number: 'KL1100', time_estimated_arrival: sec('2026-12-01T11:30:00Z') }),
     fl('m2', { flight_number: 'KL2000', time_estimated_arrival: sec('2026-12-01T12:00:00Z') })];
-  inAir(F, hass, two);
+  hass.set(two);
   const now = T0 + MIN;
   const html = drawAt(S, hass, now);
   const el = /<casora-flight-map ([^>]*)><\/casora-flight-map>/.exec(html);
@@ -176,7 +236,7 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
 // ── A failed map does not end the saver's map: the next turn tries it again (a wall tablet runs for days) ──
 {
   const { box, S, F } = page(); const hass = house();
-  inAir(F, hass, [fl('r1')]);
+  hass.set([fl('r1')]);
   // The map module as the saver sees it: down after a failure until the saver asks for a fresh try.
   let down = false;
   box._casoraFlightsMap = { hostOf: () => null, usable: (who) => who === 'saver' && !down, reset: (who) => { if (who === 'saver') down = false; } };
@@ -190,7 +250,7 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
 // ── Text and markup are escaped; no photo, and a plain map area when no map can be tried ──
 {
   const { box, S, F } = page(); const hass = house(); box.mapOk = false;
-  inAir(F, hass, [fl('d1', { flight_number: 'K<b>L', airline_short: 'A"B' })]);
+  hass.set([fl('d1', { flight_number: 'K<b>L', airline_short: 'A"B' })]);
   const html = drawAt(S, hass, T0 + MIN);
   assert.ok(!html.includes('<b>L') && html.includes('K&lt;b&gt;L'), 'the flight number is escaped');
   assert.ok(html.includes('A&quot;B'), 'the airline is escaped');
@@ -201,7 +261,7 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
 {
   const { S, F } = page(); const hass = house();
   const SMALL = 'https://photos.example.test/s/2.jpg', MEDIUM = 'https://photos.example.test/m/2.jpg';
-  inAir(F, hass, [fl('e1', { aircraft_photo_small: SMALL, aircraft_photo_medium: MEDIUM })]);
+  hass.set([fl('e1', { aircraft_photo_small: SMALL, aircraft_photo_medium: MEDIUM })]);
   const html = drawAt(S, hass, T0 + MIN);
   const col = html.slice(html.indexOf('class="fl-txt"'));
   assert.ok(col.startsWith('class="fl-txt"><div data-casora-photo'), 'the photo opens the text column');
@@ -209,8 +269,17 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   assert.ok(col.includes('alt="Foto des Flugzeugs"'), 'label for screen readers');
   assert.ok(/\.cs-sv \.fl img\{[^}]*filter:none!important/.test(html), 'the screensaver\'s white-icon filter on images does not touch the photo');
   assert.ok(col.indexOf('<img') < col.indexOf('KL1234'), 'the photo sits above the flight number');
+  // The whole aircraft shows: the band that shrinks first (portrait) shrinks the photo, it never crops it.
+  assert.ok(/object-fit:\s*contain/.test(col.match(/<img [^>]*>/)[0]) && !/object-fit:\s*cover/.test(html), 'the photo is fitted (contain), not cropped (cover)');
+  assert.ok(/^class="fl-txt"><div data-casora-photo[^>]*border-radius:\s*12px[^>]*overflow:\s*hidden|^class="fl-txt"><div data-casora-photo[^>]*overflow:\s*hidden[^>]*border-radius:\s*12px/.test(col), 'the saver\'s photo box rounds and clips the picture too');
+  // The band takes all the free height of the column (grow, min-height 0 so it still gives way first) and the 16:9 box starts at the column's left edge, as Upstream's content does.
+  const band = (html.match(/\.fl-txt \[data-casora-photo\]\{([^}]*)\}/) || [])[1] || '';
+  assert.ok(/(^|;)flex:1 1 0(;|$)/.test(band) && /min-height:0/.test(band), 'the photo band grows into the free space and can shrink to nothing');
+  assert.ok(/align-self:flex-start/.test(band) && !/align-self:center/.test(band), 'the photo box sits at the left edge of the text column, not centred');
+  assert.ok(!/aspect-ratio:auto/.test(band), 'the band box keeps its 16:9 shape');
+  assert.ok(/\[data-casora-photo\] img\{[^}]*height:100%!important/.test(html), 'the band gives the photo its height, and contain fits the picture into it');
   const { S: S2, F: F2 } = page(); const h2 = house();
-  inAir(F2, h2, [fl('e2')]);
+  h2.set([fl('e2')]);
   const plainHtml = drawAt(S2, h2, T0 + MIN);
   assert.ok(!/<img|data-casora-photo/.test(plainHtml.replace(/<style>[\s\S]*?<\/style>/, '')) && plainHtml.includes('class="fl-txt"><div><div class="fl-no">'), 'no photo: the column starts with the flight number');
   // A failed photo is removed for good.
@@ -222,7 +291,7 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
     pl: 'Zdjęcie samolotu', pt: 'Foto da aeronave', nb: 'Bilde av flyet' };
   for (const [lang, label] of Object.entries(L)) {
     const q = page(translator(lang)); const hh = house();
-    inAir(q.F, hh, [fl('e3', { aircraft_photo_small: SMALL })]);
+    hh.set([fl('e3', { aircraft_photo_small: SMALL })]);
     assert.ok(drawAt(q.S, hh, T0 + MIN).includes('alt="' + label.replace(/'/g, '&#39;') + '"'), lang + ': the photo label is ' + label);
   }
 }
@@ -237,16 +306,17 @@ const livePage = (box, opts = {}) => {
     get nextSibling() { return column.kids[column.kids.indexOf(n) + 1] || null; } }; return n; };
   const column = { kids: [], writes: 0, set innerHTML(v) { column.writes++; column.kids = [node(v)]; }, get innerHTML() { return column.kids.map((k) => k.html).join(''); },
     get firstElementChild() { return column.kids[0] || null; }, insertAdjacentHTML(_, h) { column.kids.push(node(h)); } };
+  const clock = { outerHTML: '' };
   const layer = { parentNode: opts.inBody === false ? {} : (box.document.body = box.document.body || {}) };
   if (opts.inBody !== false) layer.parentNode = box.document.body;
-  const root = { getAttribute: (a) => (a === 'data-head' ? root.head : null), head: null, closest: (sel) => (sel === '[data-casora-window]' ? layer : null), querySelector: (sel) => (sel === '.fl-txt' ? column : null) };
+  const root = { getAttribute: (a) => (a === 'data-head' ? root.head : null), head: null, closest: (sel) => (sel === '[data-casora-window]' ? layer : null), querySelector: (sel) => (sel === '.fl-txt' ? column : sel === '.sv-head' ? clock : null) };
   const host = { isConnected: true, closest: (sel) => (sel === '.fl' ? root : null) };
-  return { column, root, host };
+  return { column, root, host, clock };
 };
 {
   const { box, S, F } = page(); const hass = house();
   const f = fl('p1');
-  inAir(F, hass, [f]);
+  hass.set([f]);
   const live = livePage(box);
   let shownKey = null;
   box._casoraFlightsMap = { usable: () => true, reset() {}, hostOf: (key) => (key === shownKey ? live.host : null) };
@@ -259,6 +329,10 @@ const livePage = (box, opts = {}) => {
   assert.equal(next, first, 'the same page is answered: the saver writes nothing and the map stays');
   assert.ok(/9\.449\sm/.test(live.column.innerHTML), 'the column on the screen carries the new altitude (31000 ft): ' + live.column.innerHTML.slice(-300));
   assert.ok(!live.column.innerHTML.includes('class="fl-txt"'), 'only the column\'s content');
+  // The live page keeps its markup, so the clock in it moves on its own: a new minute writes the head again, a same minute does not.
+  assert.equal(live.clock.outerHTML, '', 'the same minute: the head on the screen is not written again');
+  assert.equal(drawAt(S, hass, T0 + 2 * MIN), first, 'a later minute: still the same page answered');
+  assert.ok(live.clock.outerHTML.includes('10:02'), 'the clock on the screen moved to the new minute: ' + live.clock.outerHTML);
   // A dark flip (the head and the map's mode change) draws the whole page, and the column in it is current.
   hass.themes = { darkMode: true };
   hass.set([{ ...f, latitude: f.latitude + 0.2, altitude: 20000 }]);
@@ -275,7 +349,7 @@ const livePage = (box, opts = {}) => {
 {
   const { box, S, F } = page(); const hass = house();
   const f = fl('q1');
-  inAir(F, hass, [f]);
+  hass.set([f]);
   const live = livePage(box, { inBody: false });   // a map in a box that is no layer on the body: a preview
   let shownKey = null;
   box._casoraFlightsMap = { usable: () => true, reset() {}, hostOf: (key) => (key === shownKey ? live.host : null) };
@@ -293,7 +367,7 @@ const livePage = (box, opts = {}) => {
 {
   const { box, S, F } = page(); const hass = house();
   const f = fl('r2', { aircraft_photo_small: 'https://photos.example.test/s/9.jpg' });
-  inAir(F, hass, [f]);
+  hass.set([f]);
   const live = livePage(box);
   let shownKey = null;
   box._casoraFlightsMap = { usable: () => true, reset() {}, hostOf: (key) => (key === shownKey ? live.host : null) };

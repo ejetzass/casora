@@ -1592,6 +1592,18 @@
     // the kind picked in the draft right away, nothing is saved by looking. Chips let one look at every kind; where the
     // house has nothing to show right now (nothing playing, no appointments), the preview shows an example.
     let saverLoad = null;
+    // The Studio does not load the dashboard's modules: fetch what the screensavers need (their texts, the energy and
+    // waste helpers, the Calendar filter, the module itself) once. The preview and the Screensaver select both wait for it.
+    P._csSaverLoad = function () {
+      if (!saverLoad) {
+        const imp = window.casoraImportScript || ((p) => import("/casora_scripts/" + p));
+        const quiet = (p) => imp(p).catch(() => {});
+        saverLoad = Promise.all([window.casoraTr ? null : quiet("casora-i18n.js"), window.casoraEnergyPrefs ? null : quiet("local/00-finder.js"),
+          window.casoraCalendarAllows ? null : quiet("local/06a-kalender-filter.js")])
+          .then(() => imp("local/46-screensaver.js"));
+      }
+      return saverLoad;
+    };
     P._csSaverPreview = function (box, card) {
       const SV = window._casoraSaver;
       const wrap = el("div", "cs-saver");
@@ -1603,16 +1615,7 @@
       if (!SV || typeof SV.mount !== "function") {
         stage.appendChild(el("p", "cs-lede", t("The preview appears once the dashboard's scripts have loaded.")));
         stage.firstChild.style.cssText = "position:absolute;inset:0;display:grid;place-items:center;color:#fff;margin:0;padding:16px;text-align:center;";
-        // The Studio does not load the dashboard's modules: fetch what the screensavers need (their texts, the
-        // energy and waste helpers, the Calendar filter, the module itself) once, then draw the preview in place of this note.
-        if (!saverLoad) {
-          const imp = window.casoraImportScript || ((p) => import("/casora_scripts/" + p));
-          const quiet = (p) => imp(p).catch(() => {});
-          saverLoad = Promise.all([window.casoraTr ? null : quiet("casora-i18n.js"), window.casoraEnergyPrefs ? null : quiet("local/00-finder.js"),
-            window.casoraCalendarAllows ? null : quiet("local/06a-kalender-filter.js")])
-            .then(() => imp("local/46-screensaver.js"));
-        }
-        saverLoad.then(() => {
+        this._csSaverLoad().then(() => {
           if (!wrap.isConnected || !window._casoraSaver) return;
           wrap.remove();
           this._csSaverPreview(box, card);
@@ -1648,8 +1651,7 @@
       this._csSaverLive = live;
       const chips = el("div", "cs-saver-chips");
       chips.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;";
-      // A kind may say onlyIf(hass), like a tile type: Flights only with a FlightRadar24 source.
-      const kinds = () => SV.KINDS.filter((k) => !k.onlyIf || k.onlyIf(this._hass));
+      const kinds = () => SV.offered(this._hass);
       const paint = () => {
         chips.textContent = "";
         [{ id: "mix", label: "One after the other" }].concat(kinds()).forEach((k) => {
