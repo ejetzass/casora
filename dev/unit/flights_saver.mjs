@@ -113,6 +113,24 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   assert.equal(m.arr.landing, 'landet in 2 Std. 34 Min.', 'the model keeps lowercase; the column shows the landing line with a capital');
 }
 
+// ── The clock is Upstream's own head (S.head, no title): the same frame the other data screensavers draw ──
+{
+  const { S } = page(); const hass = house();
+  hass.set([fl('h1')]);
+  const now = T0 + MIN;
+  const html = drawAt(S, hass, now);
+  const head = S.head(S.context({ hass, now: new Date(now), vars: {}, sun: null, rooms: [], cals: [], events: [] }));
+  assert.ok(head.startsWith('<div class="sv-head"><div class="cs-clock">'), 'Upstream\'s head with no title is the clock alone');
+  assert.ok(html.includes(head), 'the Flights page carries that head, character for character');
+  assert.ok(!html.includes('cs-sum'), 'no title beside the clock (as on Energy flow)');
+  assert.ok(html.indexOf(head) < html.indexOf('<div class="fl-map">'), 'the head row comes first on the page');
+  assert.ok(!/cs-time|cs-date|toLocale|Intl\./.test(read(LOCAL + '53b-flights-saver.js').replace(/\/\/.*$/gm, '')), 'the flights module copies no clock, time or date code');
+  // The layout leaves room under the clock: the text column and the map start below the head in both orientations.
+  const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
+  assert.ok(/\.fl-txt\{[^}]*padding-top:/.test(css) && /\.fl\{[^}]*padding-top:/.test(css), 'room under the head row');
+  assert.ok(/\.fl-light\{[^}]*--ink:/.test(css), 'a light page sets the ink the clock reads');
+}
+
 // ── The direction value is labeled Kurs über Grund / Track / Grondkoers, in every language ──
 {
   const LABEL = { de: 'Kurs über Grund', en: 'Track', es: 'Rumbo sobre el suelo', fr: 'Route sol', it: 'Rotta al suolo', nl: 'Grondkoers',
@@ -241,11 +259,12 @@ const livePage = (box, opts = {}) => {
     get nextSibling() { return column.kids[column.kids.indexOf(n) + 1] || null; } }; return n; };
   const column = { kids: [], writes: 0, set innerHTML(v) { column.writes++; column.kids = [node(v)]; }, get innerHTML() { return column.kids.map((k) => k.html).join(''); },
     get firstElementChild() { return column.kids[0] || null; }, insertAdjacentHTML(_, h) { column.kids.push(node(h)); } };
+  const clock = { outerHTML: '' };
   const layer = { parentNode: opts.inBody === false ? {} : (box.document.body = box.document.body || {}) };
   if (opts.inBody !== false) layer.parentNode = box.document.body;
-  const root = { getAttribute: (a) => (a === 'data-head' ? root.head : null), head: null, closest: (sel) => (sel === '[data-casora-window]' ? layer : null), querySelector: (sel) => (sel === '.fl-txt' ? column : null) };
+  const root = { getAttribute: (a) => (a === 'data-head' ? root.head : null), head: null, closest: (sel) => (sel === '[data-casora-window]' ? layer : null), querySelector: (sel) => (sel === '.fl-txt' ? column : sel === '.sv-head' ? clock : null) };
   const host = { isConnected: true, closest: (sel) => (sel === '.fl' ? root : null) };
-  return { column, root, host };
+  return { column, root, host, clock };
 };
 {
   const { box, S, F } = page(); const hass = house();
@@ -263,6 +282,10 @@ const livePage = (box, opts = {}) => {
   assert.equal(next, first, 'the same page is answered: the saver writes nothing and the map stays');
   assert.ok(/9\.449\sm/.test(live.column.innerHTML), 'the column on the screen carries the new altitude (31000 ft): ' + live.column.innerHTML.slice(-300));
   assert.ok(!live.column.innerHTML.includes('class="fl-txt"'), 'only the column\'s content');
+  // The live page keeps its markup, so the clock in it moves on its own: a new minute writes the head again, a same minute does not.
+  assert.equal(live.clock.outerHTML, '', 'the same minute: the head on the screen is not written again');
+  assert.equal(drawAt(S, hass, T0 + 2 * MIN), first, 'a later minute: still the same page answered');
+  assert.ok(live.clock.outerHTML.includes('10:02'), 'the clock on the screen moved to the new minute: ' + live.clock.outerHTML);
   // A dark flip (the head and the map's mode change) draws the whole page, and the column in it is current.
   hass.themes = { darkMode: true };
   hass.set([{ ...f, latitude: f.latitude + 0.2, altitude: 20000 }]);
