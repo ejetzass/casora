@@ -28,7 +28,7 @@ vm.runInContext(SRC, ctx);
 };
 const plain = (x) => JSON.parse(JSON.stringify(x));
 
-// A house with the FlightRadar24 source and flights that have all been seen moving, so they are in the air.
+// A house with the FlightRadar24 source and flights that are listed live and airborne.
 const house = () => {
   const hass = {
     entities: { [SOURCE]: { entity_id: SOURCE, platform: 'flightradar24', translation_key: 'additional_tracked', device_id: 'dev1' } },

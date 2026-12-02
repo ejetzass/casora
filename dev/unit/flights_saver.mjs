@@ -81,8 +81,8 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   inAir(F, hass, two);
   const now = T0 + MIN;
   const numbers = (html) => ['KL1100', 'KL2000'].filter((n) => html.includes('>' + n + '<'));
-  // The feed moves the aircraft every minute, so both stay in the air.
-  const at = (dt) => { hass.set(two.map((f) => ({ ...f, latitude: f.latitude + 0.05 + dt / MIN / 100 }))); return drawAt(S, hass, now + dt); };
+  // Both flights stay live and airborne in the feed.
+  const at = (dt) => { hass.set(two.map((f) => ({ ...f }))); return drawAt(S, hass, now + dt); };
   const turn1 = at(0);
   assert.deepEqual(numbers(turn1), ['KL1100'], 'the first turn shows one flight, the one that lands first');
   assert.deepEqual(numbers(at(2 * MIN)), ['KL1100'], 'a redraw inside the same turn keeps the flight');

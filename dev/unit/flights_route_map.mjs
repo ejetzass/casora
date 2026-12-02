@@ -476,8 +476,7 @@ const popupHouse = ({ ok = true, lang = 'de' } = {}) => {
     time_scheduled_departure: sec('2026-12-01T08:00:00Z'), time_real_departure: sec('2026-12-01T08:12:00Z'),
     time_scheduled_arrival: sec('2026-12-01T11:10:00Z'), time_estimated_arrival: sec('2026-12-01T11:35:00Z') };
   const put = (x) => { hass.states = { [SOURCE]: { entity_id: SOURCE, state: '1', attributes: { flights: [x] } } }; };
-  put(f); w._casoraFlights.airborne(hass, T0);
-  put({ ...f, latitude: 46.05 });
+  put(f);
   const now = T0 + 60000;
   const key = w._casoraFlights.airborne(hass, now)[0].key;
   return { w, F: w._casoraFlights, hass, now, key, put, f };

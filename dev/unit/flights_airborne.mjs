@@ -1,8 +1,9 @@
 // Tracked flights in the air (scripts/local/53-flights.js F.airborne): the rule for when a flight counts and its order.
-// The rule follows FlightRadar24: live + ground flag airborne + a real position, ended only by segment_state landed,
-// arrived or lost. Controlled clock: `now` is passed in. Synthetic flights only (shapes copy the integration's code).
+// The rule follows FlightRadar24: live + ground flag airborne + a real position. A flight ends when on_ground is 1, when
+// tracked_type is no longer live, or when segment_state is landed, arrived or lost.
+// Controlled clock: `now` is passed in. Synthetic flights only (shapes copy the integration's code).
 //   node dev/unit/flights_airborne.mjs
-// @deckt: custom_components/casora/scripts/local/53-flights.js#airborne,eligible,flightKey
+// @deckt: custom_components/casora/scripts/local/53-flights.js#airborne,eligible,flightKey,scheduleMinute
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -40,11 +41,9 @@ const labels = (rows) => rows.map((r) => r.label);
 // A hass with one FlightRadar24 tracked-flights sensor whose flights list can be replaced at any time.
 const SOURCE = 'sensor.flight_tracker_one_tracked';
 const house = () => {
-  const listeners = {};
   const hass = {
     entities: { [SOURCE]: { entity_id: SOURCE, platform: 'flightradar24', translation_key: 'additional_tracked', device_id: 'dev1' } },
     states: {},
-    connection: { addEventListener: (n, fn) => { (listeners[n] = listeners[n] || []).push(fn); }, fire: (n) => (listeners[n] || []).forEach((fn) => fn()) },
   };
   hass.set = (flights, state = String(flights.length)) => {
     hass.states = { ...hass.states, [SOURCE]: { entity_id: SOURCE, state, attributes: { flights } } };
@@ -60,8 +59,7 @@ const fl = (id, extra = {}) => ({
   time_scheduled_arrival: T0 / 1000 + 7200, time_estimated_arrival: T0 / 1000 + 7800, ...extra,
 });
 
-// The five sample flights copy shapes of AlexandrErohin/home-assistant-flightradar24 (api/flight.py). Every one starts
-// from fl(): a live flight in its first segment state.
+// The sample flights copy shapes of AlexandrErohin/home-assistant-flightradar24 (api/flight.py).
 const HOURS = 60 * MIN;
 
 // 1. _update_flights_data: a live flight the feed lists now. It is in the air on the first read: no baseline needed.
@@ -93,24 +91,46 @@ const HOURS = 60 * MIN;
   assert.deepEqual(air(hass, T0), [], 'segment landed with on_ground still 0: not in the air');
 }
 
+// Samples 4 and 5 are what _finish_segment leaves behind. It pops the missing keys, sets segment_state (arrived or
+// lost), appends completed_ids, then either turns a flight-number entry into a schedule entry (registration removed,
+// position and on_ground kept) or, for a registration entry, replaces it by an aircraft stub (see aircraftStub).
+const finished = (id, state, extra = {}) => {
+  const f = fl(id, { tracked_type: 'schedule', segment_state: state, completed_ids: [id], ...extra });
+  delete f.aircraft_registration;
+  return f;
+};
+// The stub has no flight number, callsign, heading, speed or estimated arrival; its origin is the old destination.
+const aircraftStub = (id, state) => ({
+  id, latitude: 10, longitude: 20, altitude: 31000, on_ground: 0, aircraft_registration: 'T-AAAA', airline_short: 'Testair',
+  airport_origin_code_iata: 'BBB', airport_origin_city: 'Lisbon',
+  tracked_by: 'aircraft_registration', tracked_type: 'aircraft', tracked_query: 'T-AAAA', segment_state: state, completed_ids: [id],
+});
+
 // 4. _finish_segment(arrived=True): a flight-number entry turns into a schedule entry (segment 'arrived'); a
 // registration entry turns into an aircraft stub that copies on_ground (0) and the last position.
 {
   runtime(); const hass = house();
-  hass.set([fl('s4a', { tracked_type: 'schedule', segment_state: 'arrived' })]);
+  hass.set([finished('s4a', 'arrived')]);
   assert.deepEqual(air(hass, T0), [], 'flight-number entry, arrived: not in the air');
-  hass.set([fl('s4b', { tracked_type: 'aircraft', segment_state: 'arrived', tracked_by: 'aircraft_registration' })]);
+  hass.set([aircraftStub('s4b', 'arrived')]);
   assert.deepEqual(air(hass, T0), [], 'registration entry as aircraft stub, arrived: not in the air');
-  // Even a live-typed entry that says arrived is over: the segment state ends it.
-  hass.set([fl('s4c', { segment_state: 'arrived' })]);
-  assert.deepEqual(air(hass, T0), [], 'live-typed entry with segment arrived: not in the air');
 }
 
 // 5. _finish_segment(arrived=False): the segment is lost, silently, with the last position still on the entry.
 {
   runtime(); const hass = house();
-  hass.set([fl('s5', { segment_state: 'lost', missing_since: T0 / 1000 })]);
-  assert.deepEqual(air(hass, T0), [], 'segment lost: not in the air');
+  hass.set([finished('s5a', 'lost')]);
+  assert.deepEqual(air(hass, T0), [], 'flight-number entry, lost: not in the air');
+  hass.set([aircraftStub('s5b', 'lost')]);
+  assert.deepEqual(air(hass, T0), [], 'registration entry as aircraft stub, lost: not in the air');
+}
+
+// Guard for the rule, not an integration path: segment_state landed, arrived or lost ends a flight even while the
+// entry still reads live with on_ground 0.
+for (const state of ['landed', 'arrived', 'lost']) {
+  runtime(); const hass = house();
+  hass.set([fl('gd', { segment_state: state })]);
+  assert.deepEqual(air(hass, T0), [], `live, on_ground 0 but segment ${state}: not in the air`);
 }
 
 // segment_state only ends a flight: a missing field, or any other value, changes nothing.

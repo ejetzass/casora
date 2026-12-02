@@ -84,7 +84,7 @@ const NB = '\u00a0';
     ground_speed: 450, heading: 90, time_scheduled_arrival: 1796130900, airport_destination_timezone_offset: 0 };
   const T0 = Date.UTC(2026, 11, 1, 9);
   const set = (lat) => { h.states = { [SOURCE]: { entity_id: SOURCE, state: '1', attributes: { flights: [{ ...f, latitude: lat }] } } }; };
-  set(10); F.airborne(h, T0); set(10.05);
+  set(10);
   const now = T0 + 60000;
   const key = F.airborne(h, now)[0].key;
   const out = F.sec('motion', key, h.states, h, now);

@@ -29,8 +29,7 @@ const MIN = 60000;
 const T0 = sec('2026-12-01T09:00:00Z') * 1000;
 const house = () => {
   const hass = { config: { time_zone: 'Europe/Amsterdam' }, states: {}, entities: {
-    [SOURCE]: { entity_id: SOURCE, platform: 'flightradar24', translation_key: 'additional_tracked', device_id: 'dev1' } },
-    connection: { addEventListener() {} } };
+    [SOURCE]: { entity_id: SOURCE, platform: 'flightradar24', translation_key: 'additional_tracked', device_id: 'dev1' } } };
   hass.set = (flights) => { hass.states = { [SOURCE]: { entity_id: SOURCE, state: String(flights.length), attributes: { flights } } }; };
   return hass;
 };
@@ -177,7 +176,7 @@ const tap = (F, hass, key, now) => {
     group: (rows) => '<group ' + JSON.stringify(rows) + '>',
     stage: (type, o) => '<stage ' + JSON.stringify({ type, ...o }) + '>',
   };
-  // In the air at T0 + 1 min (09:01 UTC): the flight is seen moving, then drawn.
+  // In the air at T0 + 1 min (09:01 UTC): the flight is listed live and airborne, then drawn.
   const f = fl('k1', { time_real_departure: sec('2026-12-01T08:12:00Z') });
   const now = inAir(F, hass, [f]);
   const key = F.airborne(hass, now)[0].key;
@@ -267,9 +266,9 @@ const tap = (F, hass, key, now) => {
   const key = F.airborne(hass, now)[0].key;
   tap(F, hass, key, now);
   assert.equal(calls.length, 1, 'the flight popup opens');
-  // The flight lands while the popup is open: the feed now has the real arrival and no movement.
+  // The flight lands while the popup is open: the feed now has the real arrival.
   const landedAt = sec('2026-12-01T11:33:00Z') * 1000;
-  hass.set([{ ...f, on_ground: 1, latitude: f.latitude + 0.05, time_real_arrival: sec('2026-12-01T11:33:00Z') }]);
+  hass.set([{ ...f, on_ground: 1, time_real_arrival: sec('2026-12-01T11:33:00Z') }]);
   const later = landedAt + 60000;
   assert.equal(F.airborne(hass, later).length, 0, 'the tile and the list drop the landed flight at once');
   assert.equal(F.tile(hass, later).hidden, true, 'the tile is off the Dashboard');

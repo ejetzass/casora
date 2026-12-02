@@ -48,8 +48,6 @@ const fl = (id, extra = {}) => ({
 });
 const fly = (hass, flights) => {
   hass.set(flights);
-  ctx._casoraFlights.airborne(hass, T0);
-  hass.set(flights.map((f) => ({ ...f, latitude: f.latitude + 0.05 })));
   return T0 + 60000;
 };
 const nowOf = () => T0 + 60000;
