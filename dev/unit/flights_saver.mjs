@@ -124,26 +124,35 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   assert.ok(html.includes(head), 'the Flights page carries that head, character for character');
   assert.ok(!html.includes('cs-sum'), 'no title beside the clock (as on Energy flow)');
   assert.ok(html.indexOf(head) < html.indexOf('<div class="fl-map">'), 'the head row comes first on the page');
+  assert.ok(html.includes('<div class="fl-row">' + head), 'the clock opens the top row (at its left)');
   assert.ok(!/cs-time|cs-date|toLocale|Intl\./.test(read(LOCAL + '53b-flights-saver.js').replace(/\/\/.*$/gm, '')), 'the flights module copies no clock, time or date code');
   // The layout leaves room under the clock: the text column and the map start below the head in both orientations.
   const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
-  assert.ok(/\.fl-txt\{[^}]*padding-top:/.test(css) && /\.fl\{[^}]*padding-top:/.test(css), 'room under the head row');
-  assert.ok(/\.cs-sv \.fl \.sv-head\{[^}]*justify-content:flex-end/.test(css), 'the lone clock stands at the right, where the data screensavers have it');
+  assert.ok(/\.cs-sv \.fl \.sv-head\{[^}]*position:static/.test(css), 'the head is a flex item of the row, not placed on the page');
+  assert.ok(!/justify-content:flex-end/.test(css), 'the clock stands at the left of the row');
+  assert.ok(/\.cs-sv \.fl \.sv-head \.cs-clock:last-child\{[^}]*text-align:left/.test(css), 'time and date are left aligned (Upstream right-aligns a lone last clock)');
   assert.ok(/\.fl-light\{[^}]*--ink:/.test(css), 'a light page sets the ink the clock reads');
 }
 
-// ── The text column runs clock, photo, flight text; the photo is a 16:9 box that gives way first and is never cropped (#728) ──
+// ── One row at the top of the text column: the clock at the left, the photo at the right; the flight text under it (#728) ──
 {
   const { S } = page(); const hass = house();
   hass.set([fl('q1', { aircraft_photo_small: 'https://photos.example.test/s/q.jpg' })]);
   const html = drawAt(S, hass, T0 + MIN);
   const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
-  const rule = css.match(/\.fl-txt \[data-casora-photo\]\{([^}]*)\}/)[1];
-  assert.ok(!/order:\s*9/.test(rule) && !/margin-top:\s*auto/.test(rule), 'landscape: the photo is no longer pushed to the bottom of the column');
-  assert.ok(/flex:\s*1 1 0(;|$)/.test(rule) && !/data-casora-photo/.test(css.match(/@container[^{]*\{[\s\S]*$/)[0]) && /min-height:\s*0/.test(rule), 'the photo still gives way first when the text needs the room');
   const page0 = html.replace(/<style>[\s\S]*?<\/style>/, '');
-  assert.ok(page0.indexOf('<div class="sv-head">') < page0.indexOf('data-casora-photo') && page0.indexOf('data-casora-photo') < page0.indexOf('class="fl-no"'), 'clock, then photo, then the flight text');
+  const row = page0.match(/<div class="fl-row">([\s\S]*?)<\/div><div class="fl-map">/)[1];
+  assert.ok(row.startsWith('<div class="sv-head">') && row.indexOf('data-casora-photo') > row.indexOf('</div></div>'), 'row: the clock first, the photo second');
+  assert.ok(page0.indexOf('data-casora-photo') < page0.indexOf('class="fl-no"') && !page0.slice(page0.indexOf('class="fl-txt"')).includes('data-casora-photo'), 'the photo is not in the flight text column');
+  const rowRule = css.match(/\.fl-row\{([^}]*)\}/)[1];
+  assert.ok(/display:flex/.test(rowRule) && /justify-content:space-between/.test(rowRule), 'the row is a flex row with the photo pushed to the right');
+  const rule = css.match(/\.fl-row \[data-casora-photo\]\{([^}]*)\}/)[1];
+  assert.ok(/margin-left:auto/.test(rule) && /min-width:0/.test(rule) && /flex:0 1 auto/.test(rule), 'the photo is right aligned and shrinks before the row overflows');
+  assert.ok(/height:auto/.test(rule) && /cqmin/.test(rule), 'its size follows the clock block (container units)');
+  assert.ok(!/flex:\s*1 1 0/.test(css) && !/height:100%!important|aspect-ratio:auto/.test(css), 'the old photo-fills-the-height rule is gone');
   assert.ok(/object-fit:\s*contain/.test(html) && !/object-fit:\s*cover/.test(html), 'the photo is never cropped');
+  const none = drawAt(page().S, (() => { const h = house(); h.set([fl('q2')]); return h; })(), T0 + MIN).replace(/<style>[\s\S]*?<\/style>/, '');
+  assert.ok(/<div class="fl-row"><div class="sv-head">[\s\S]*?<\/div><\/div><\/div><div class="fl-map">/.test(none) && !none.includes('data-casora-photo'), 'no photo: the row holds the clock only');
 }
 
 // ── The page wanders against burn-in through Upstream's own wrapper (.cs-in), the background stands still (#728) ──
@@ -257,27 +266,21 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   assert.ok(/class="fl-map"/.test(html) && !/<img/.test(html), 'a plain map area and no picture');
 }
 
-// ── The aircraft photo is the first thing in the text column; without one nothing shows ──
+// ── The aircraft photo is the right-hand part of the top row; without one nothing shows ──
 {
   const { S, F } = page(); const hass = house();
   const SMALL = 'https://photos.example.test/s/2.jpg', MEDIUM = 'https://photos.example.test/m/2.jpg';
   hass.set([fl('e1', { aircraft_photo_small: SMALL, aircraft_photo_medium: MEDIUM })]);
   const html = drawAt(S, hass, T0 + MIN);
-  const col = html.slice(html.indexOf('class="fl-txt"'));
-  assert.ok(col.startsWith('class="fl-txt"><div data-casora-photo'), 'the photo opens the text column');
+  const col = html.slice(html.indexOf('<div class="fl-row">'));
+  assert.ok(/<\/div><\/div><div data-casora-photo/.test(col.slice(0, col.indexOf('fl-map'))), 'the photo follows the clock in the top row');
   assert.ok(col.includes('src="' + SMALL + '"') && col.includes('srcset="' + MEDIUM + '"'), 'small base, medium where there is room');
   assert.ok(col.includes('alt="Foto des Flugzeugs"'), 'label for screen readers');
   assert.ok(/\.cs-sv \.fl img\{[^}]*filter:none!important/.test(html), 'the screensaver\'s white-icon filter on images does not touch the photo');
   assert.ok(col.indexOf('<img') < col.indexOf('KL1234'), 'the photo sits above the flight number');
   // The whole aircraft shows: the band that shrinks first (portrait) shrinks the photo, it never crops it.
   assert.ok(/object-fit:\s*contain/.test(col.match(/<img [^>]*>/)[0]) && !/object-fit:\s*cover/.test(html), 'the photo is fitted (contain), not cropped (cover)');
-  assert.ok(/^class="fl-txt"><div data-casora-photo[^>]*border-radius:\s*12px[^>]*overflow:\s*hidden|^class="fl-txt"><div data-casora-photo[^>]*overflow:\s*hidden[^>]*border-radius:\s*12px/.test(col), 'the saver\'s photo box rounds and clips the picture too');
-  // The band takes all the free height of the column (grow, min-height 0 so it still gives way first) and the 16:9 box starts at the column's left edge, as Upstream's content does.
-  const band = (html.match(/\.fl-txt \[data-casora-photo\]\{([^}]*)\}/) || [])[1] || '';
-  assert.ok(/(^|;)flex:1 1 0(;|$)/.test(band) && /min-height:0/.test(band), 'the photo band grows into the free space and can shrink to nothing');
-  assert.ok(/align-self:flex-start/.test(band) && !/align-self:center/.test(band), 'the photo box sits at the left edge of the text column, not centred');
-  assert.ok(!/aspect-ratio:auto/.test(band), 'the band box keeps its 16:9 shape');
-  assert.ok(/\[data-casora-photo\] img\{[^}]*height:100%!important/.test(html), 'the band gives the photo its height, and contain fits the picture into it');
+  assert.ok(/<div data-casora-photo[^>]*border-radius:\s*12px[^>]*overflow:\s*hidden|<div data-casora-photo[^>]*overflow:\s*hidden[^>]*border-radius:\s*12px/.test(col), 'the saver\'s photo box rounds and clips the picture too');
   const { S: S2, F: F2 } = page(); const h2 = house();
   h2.set([fl('e2')]);
   const plainHtml = drawAt(S2, h2, T0 + MIN);
@@ -309,9 +312,10 @@ const livePage = (box, opts = {}) => {
   const clock = { outerHTML: '' };
   const layer = { parentNode: opts.inBody === false ? {} : (box.document.body = box.document.body || {}) };
   if (opts.inBody !== false) layer.parentNode = box.document.body;
-  const root = { getAttribute: (a) => (a === 'data-head' ? root.head : null), head: null, closest: (sel) => (sel === '[data-casora-window]' ? layer : null), querySelector: (sel) => (sel === '.fl-txt' ? column : sel === '.sv-head' ? clock : null) };
+  const row = { photo: null, querySelector: (sel) => (sel === '[data-casora-photo]' && row.photo ? { remove() { row.photo = null; row.removed++; } } : null), insertAdjacentHTML(_, h) { row.photo = h; row.added++; }, added: 0, removed: 0 };
+  const root = { getAttribute: (a) => (a === 'data-head' ? root.head : null), head: null, closest: (sel) => (sel === '[data-casora-window]' ? layer : null), querySelector: (sel) => (sel === '.fl-txt' ? column : sel === '.sv-head' ? clock : sel === '.fl-row' ? row : null) };
   const host = { isConnected: true, closest: (sel) => (sel === '.fl' ? root : null) };
-  return { column, root, host, clock };
+  return { column, root, host, clock, row };
 };
 {
   const { box, S, F } = page(); const hass = house();
@@ -363,7 +367,7 @@ const livePage = (box, opts = {}) => {
   assert.equal(live.column.writes, 0, 'nothing is written into the box');
 }
 
-// ── The photo is not written again while its markup is the same ──
+// ── The photo is not written again while its markup is the same; a changed one replaces it ──
 {
   const { box, S, F } = page(); const hass = house();
   const f = fl('r2', { aircraft_photo_small: 'https://photos.example.test/s/9.jpg' });
@@ -374,17 +378,12 @@ const livePage = (box, opts = {}) => {
   const first = drawAt(S, hass, T0 + MIN);
   shownKey = /data-key="([^"]+)"/.exec(first)[1];
   live.root.head = /data-head="([^"]*)"/.exec(first)[1].replace(/&amp;/g, '&');
-  const col = first.slice(first.indexOf('class="fl-txt"') + 'class="fl-txt">'.length, -'</div></div></div>'.length);
-  const photo = col.slice(0, col.indexOf('<div><div class="fl-no">'));
-  live.column.kids = [{ html: photo, hasAttribute: () => true, remove() {}, get nextSibling() { return live.column.kids[1] || null; } }];
-  live.column.kids.push({ html: 'old text', remove() { live.column.kids.splice(1, 1); }, get nextSibling() { return null; } });
-  const photoNode = live.column.kids[0];
-  live.column.writes = 0;
+  live.row.photo = first.match(/<div data-casora-photo[\s\S]*?<\/picture><\/div>/)[0];
+  live.column.innerHTML = 'old text'; live.column.writes = 0;
   hass.set([{ ...f, latitude: f.latitude + 0.1, altitude: 31000 }]);
   assert.equal(drawAt(S, hass, T0 + MIN), first);
-  assert.equal(live.column.writes, 0, 'the column is not set as a whole');
-  assert.equal(live.column.kids[0], photoNode, 'the photo element stays');
-  assert.ok(/9\.449\sm/.test(live.column.kids.map((k) => k.html).join('')) && !live.column.kids.some((k) => k.html === 'old text'), 'the text after it is the new one');
+  assert.equal(live.row.added + live.row.removed, 0, 'the photo element stays');
+  assert.ok(/9\.449\sm/.test(live.column.innerHTML) && !live.column.innerHTML.includes('old text') && !live.column.innerHTML.includes('data-casora-photo'), 'the text column is the new one and holds no photo');
 }
 
 console.log('flights_saver: ok');
