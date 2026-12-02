@@ -70,7 +70,7 @@ const house = (flights = []) => {
     [SOURCE]: { entity_id: SOURCE, platform: 'flightradar24', translation_key: 'additional_tracked', device_id: 'dev1' },
     [ADD]: { entity_id: ADD, platform: 'flightradar24', translation_key: 'add_track', device_id: 'dev1' },
     [REMOVE]: { entity_id: REMOVE, platform: 'flightradar24', translation_key: 'remove_track', device_id: 'dev1' },
-  }, connection: { addEventListener() {} } };
+  } };
   hass.set = (list) => { hass.states = { [SOURCE]: { entity_id: SOURCE, state: String(list.length), attributes: { flights: list } },
     [ADD]: { entity_id: ADD, state: '' }, [REMOVE]: { entity_id: REMOVE, state: '' } }; };
   hass.set(flights);

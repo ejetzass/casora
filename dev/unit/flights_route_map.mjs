@@ -468,7 +468,7 @@ const popupHouse = ({ ok = true, lang = 'de' } = {}) => {
     stage: (type, o) => '<stage ' + type + ' ' + JSON.stringify(o) + '>' };
   w._casoraSoftKit = { secCard: (watch, code) => ({ code }), layout: (o) => o };
   w.casoraTr = lang === 'de' ? (x) => x : translator(lang);
-  const hass = { config: { time_zone: 'Europe/Amsterdam' }, states: {}, connection: { addEventListener() {} }, entities: {
+  const hass = { config: { time_zone: 'Europe/Amsterdam' }, states: {}, entities: {
     [SOURCE]: { entity_id: SOURCE, platform: 'flightradar24', translation_key: 'additional_tracked', device_id: 'd1' } } };
   const T0 = sec('2026-12-01T09:00:00Z') * 1000;
   const f = { ...flight(), id: 'p1', flight_number: 'KL1234', tracked_type: 'live', on_ground: 0, latitude: 46, longitude: -2,

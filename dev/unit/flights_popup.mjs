@@ -41,12 +41,8 @@ const fl = (id, extra = {}) => ({
   time_scheduled_departure: sec('2026-12-01T08:00:00Z'), time_scheduled_arrival: sec('2026-12-01T11:10:00Z'),
   time_estimated_arrival: sec('2026-12-01T11:35:00Z'), ...extra,
 });
-// Both flights are listed live and airborne, so both are in the air at T0 + 1 minute.
-const inAir = (F, hass, flights) => {
-  hass.set(flights.map((f) => ({ ...f })));
-  return T0 + MIN;
-};
 
+// The tests read the flights one minute after T0 (T0 + MIN).
 // A tap on a list row, as the browser does it: the row's flight key, HA's hass, the clock at `now`.
 const tap = (F, hass, key, now) => {
   lastCtx.document.querySelector = (q) => (q === 'home-assistant' ? { hass } : null);
@@ -59,14 +55,14 @@ const tap = (F, hass, key, now) => {
 // ── One flight in the air: a tap opens its flight popup ──
 {
   const F = runtime(); const hass = house();
-  const now = inAir(F, hass, [fl('a1', { flight_number: 'KL1234' })]);
+  const now = T0 + MIN; hass.set([fl('a1', { flight_number: 'KL1234' })]);
   assert.equal(plain(F.title(hass, now)), 'KL1234', 'the flight popup is titled with the flight number');
 }
 
 // ── Two or more in the air: a tap opens the list; a row opens that flight's popup ──
 {
   const F = runtime(); const hass = house();
-  const now = inAir(F, hass, [
+  const now = T0 + MIN; hass.set([
     fl('b1', { flight_number: 'KL2000', time_estimated_arrival: sec('2026-12-01T12:00:00Z') }),
     fl('b2', { flight_number: 'KL1100', time_estimated_arrival: sec('2026-12-01T11:30:00Z'), airport_origin_city: 'Lisbon',
       airport_origin_code_iata: 'LIS', airport_destination_city: 'Amsterdam', airport_destination_code_iata: 'AMS' }),
@@ -95,7 +91,7 @@ const tap = (F, hass, key, now) => {
   lastCtx._casoraSoftKit = { secCard: (w, code) => ({ code }), layout: (o) => o };
   lastCtx.casoraPopup = { sub: (cfg) => calls.push(cfg), shown: { hasAttribute: () => true }, current: null };
   const a = fl('r1', { flight_number: 'KL3001' }), b = fl('r2', { flight_number: 'KL3002' });
-  const now = inAir(F, hass, [a, b]);
+  const now = T0 + MIN; hass.set([a, b]);
   const html = F.sec('list', '', hass.states, hass, now);
   const keys = [...html.matchAll(/data-casora-flight="([^"]*)"/g)].map((m) => m[1]);
   assert.equal(keys.length, 2, 'the list is drawn with two flights');
@@ -178,7 +174,7 @@ const tap = (F, hass, key, now) => {
   };
   // In the air at T0 + 1 min (09:01 UTC): the flight is listed live and airborne, then drawn.
   const f = fl('k1', { time_real_departure: sec('2026-12-01T08:12:00Z') });
-  const now = inAir(F, hass, [f]);
+  const now = T0 + MIN; hass.set([f]);
   const key = F.airborne(hass, now)[0].key;
   const st = parse(F.sec('stage', key, hass.states, hass, now));
   assert.equal(st.kind, 'stage', 'the stage is drawn');
@@ -203,7 +199,7 @@ const tap = (F, hass, key, now) => {
     const F = runtime(); lastCtx.casoraTr = translator(lang);
     lastCtx._casoraUI = { v3: () => true, esc: (t) => String(t), stage: (type, o) => '<stage ' + JSON.stringify({ type, ...o }) + '>' };
     const hass = house();
-    const now = inAir(F, hass, [fl('i1', { time_real_departure: sec('2026-12-01T08:12:00Z') })]);
+    const now = T0 + MIN; hass.set([fl('i1', { time_real_departure: sec('2026-12-01T08:12:00Z') })]);
     const key = F.airborne(hass, now)[0].key;
     assert.ok(F.sec('stage', key, hass.states, hass, now).includes('"value":"' + landing + '"'), lang + ': the stage says ' + landing);
     const f2 = fl('i1', { time_real_departure: sec('2026-12-01T08:12:00Z'), time_real_arrival: sec('2026-12-01T11:33:00Z') });
@@ -216,7 +212,7 @@ const tap = (F, hass, key, now) => {
   const F = runtime(); lastCtx.casoraTr = (x) => x; lastCtx.casoraLocale = () => 'nl-NL';
   lastCtx._casoraUI = { v3: () => true, esc: (t) => String(t), stage: (type, o) => '<stage ' + JSON.stringify({ type, ...o }) + '>' };
   const hass = house();
-  const now = inAir(F, hass, [fl('i2', { time_real_departure: sec('2026-12-01T08:12:00Z') })]);
+  const now = T0 + MIN; hass.set([fl('i2', { time_real_departure: sec('2026-12-01T08:12:00Z') })]);
   const key = F.airborne(hass, now)[0].key;
   assert.ok(F.sec('stage', key, hass.states, hass, now).includes('"value":"landet in 2 Std. 34 Min."'), 'untranslated: lowercase German, untouched');
 }
@@ -236,7 +232,7 @@ const tap = (F, hass, key, now) => {
 // ── The list's rows: the flight key is escaped in the attribute, and Enter or Space opens the row like a tap ──
 {
   const F = runtime(); const hass = house();
-  const now = inAir(F, hass, [fl('q"1', { flight_number: 'KL5', time_estimated_arrival: sec('2026-12-01T12:00:00Z') }),
+  const now = T0 + MIN; hass.set([fl('q"1', { flight_number: 'KL5', time_estimated_arrival: sec('2026-12-01T12:00:00Z') }),
     fl('q2', { flight_number: 'KL6' })]);
   lastCtx._casoraUI = {
     v3: () => true, esc: (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
@@ -262,7 +258,7 @@ const tap = (F, hass, key, now) => {
   let open = true;
   lastCtx.casoraPopup = { sub: (cfg) => calls.push(cfg), shown: { hasAttribute: (a) => a === 'open' && open } };
   const f = fl('m1', { time_real_departure: sec('2026-12-01T08:12:00Z') });
-  const now = inAir(F, hass, [f]);
+  const now = T0 + MIN; hass.set([f]);
   const key = F.airborne(hass, now)[0].key;
   tap(F, hass, key, now);
   assert.equal(calls.length, 1, 'the flight popup opens');
@@ -286,7 +282,7 @@ const tap = (F, hass, key, now) => {
   lastCtx.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length; };
   lastCtx.clearTimeout = () => {};
   lastCtx.casoraKickAll = (reason, filter) => { kicks.push({ reason, filter }); };
-  const now = inAir(F, hass, [fl('n1')]);
+  const now = T0 + MIN; hass.set([fl('n1')]);
   F.airborne(hass, now); // the tile's own redraw reads the flights at this moment
   const minute = timers.filter((t) => t.ms <= 60000 && t.ms > 0);
   assert.equal(minute.length, 1, 'one timer for the next minute while a flight is in the air');
@@ -315,7 +311,7 @@ const tap = (F, hass, key, now) => {
   };
   lastCtx._casoraSoftKit = { secCard: (watch, code) => ({ code }), layout: (o) => o };
   const f = fl('c1', { time_real_departure: sec('2026-12-01T08:12:00Z') });
-  const now = inAir(F, hass, [f]);
+  const now = T0 + MIN; hass.set([f]);
   const cards = F.popup(hass, now).fields;
   // The card draws at the real clock (Date.now): pinned here to the fixture's instant.
   vm.runInContext('Date.now = () => ' + now, lastCtx);
@@ -336,7 +332,7 @@ const tap = (F, hass, key, now) => {
   lastCtx._casoraSoftKit = { secCard: (w, code) => ({ code }), layout: (o) => o };
   lastCtx.casoraPopup = { sub: (cfg) => sub.push(cfg), shown: { hasAttribute: (a) => a === 'open' },
     current: { title: 'Flüge', popup_styles: styles } };
-  const now = inAir(F, hass, [fl('o1', { flight_number: 'KL7' }), fl('o2', { flight_number: 'KL8' })]);
+  const now = T0 + MIN; hass.set([fl('o1', { flight_number: 'KL7' }), fl('o2', { flight_number: 'KL8' })]);
   const key = F.airborne(hass, now)[0].key;
   tap(F, hass, key, now);
   assert.equal(sub.length, 1, 'the flight opens from the list');
@@ -352,7 +348,7 @@ const tap = (F, hass, key, now) => {
   let open = true;
   lastCtx.casoraPopup = { sub: () => {}, shown: { hasAttribute: (a) => a === 'open' && open }, current: null };
   const f = fl('d9', { time_real_departure: sec('2026-12-01T08:12:00Z') });
-  const now = inAir(F, hass, [f]);
+  const now = T0 + MIN; hass.set([f]);
   const key = F.airborne(hass, now)[0].key;
   tap(F, hass, key, now);
   // Landed and still listed.
@@ -376,7 +372,7 @@ const tap = (F, hass, key, now) => {
   lastCtx._casoraSoftKit = { secCard: (w, code) => ({ code }), layout: (o) => o };
   lastCtx.casoraPopup = { sub: () => {}, shown: { hasAttribute: (a) => a === 'open' }, current: null };
   const f = fl('n7', { time_real_departure: sec('2026-12-01T08:12:00Z') });
-  const now = inAir(F, hass, [f]);
+  const now = T0 + MIN; hass.set([f]);
   const key = F.airborne(hass, now)[0].key;
   tap(F, hass, key, now);
   hass.set([{ ...f, on_ground: 1, time_real_arrival: sec('2026-12-01T11:33:00Z') }]);
@@ -414,7 +410,7 @@ const tap = (F, hass, key, now) => {
     group: (rows) => '<group ' + JSON.stringify(rows) + '>', stage: (type, o) => '<stage ' + JSON.stringify({ type, ...o }) + '>' };
   const SMALL = 'https://photos.example.test/s/1.jpg', MEDIUM = 'https://photos.example.test/m/1.jpg';
   const rowsOf = (f, now) => { const k = F.airborne(hass, now)[0].key; return F.sec('rows', k, hass.states, hass, now); };
-  const now = inAir(F, hass, [fl('p1', { aircraft_photo_small: SMALL, aircraft_photo_medium: MEDIUM })]);
+  const now = T0 + MIN; hass.set([fl('p1', { aircraft_photo_small: SMALL, aircraft_photo_medium: MEDIUM })]);
   const html = rowsOf(null, now);
   assert.ok(html.startsWith('<div data-casora-photo'), 'the photo is the first thing in the text column: ' + html.slice(0, 80));
   assert.ok(html.includes('srcset="' + MEDIUM + '"') && html.includes('src="' + SMALL + '"'), 'medium where there is room, small as the base');
@@ -426,16 +422,16 @@ const tap = (F, hass, key, now) => {
   assert.ok(/object-fit:\s*contain/.test(imgTag) && !/object-fit:\s*cover/.test(html), 'the photo is fitted (contain), not cropped (cover): ' + imgTag);
   assert.ok(/aspect-ratio:\s*3\/2/.test(box) && !/aspect-ratio/.test(imgTag), 'the box keeps the room, so the page does not jump when the photo loads: ' + box);
   // Only one size given: that one is used for both.
-  const only = inAir(F, hass, [fl('p2', { aircraft_photo_small: SMALL })]);
+  const only = T0 + MIN; hass.set([fl('p2', { aircraft_photo_small: SMALL })]);
   assert.ok(rowsOf(null, only).includes('src="' + SMALL + '"'), 'a small photo alone is shown');
   // No photo, an empty value, or an address that is not a web address: nothing shows, rows are the first thing.
   for (const bad of [{}, { aircraft_photo_small: '', aircraft_photo_medium: null }, { aircraft_photo_medium: 'javascript:alert(1)' }, { aircraft_photo_small: 'x" onerror="y' }]) {
-    const n = inAir(F, hass, [fl('p3', bad)]);
+    const n = T0 + MIN; hass.set([fl('p3', bad)]);
     assert.ok(rowsOf(null, n).startsWith('<group '), 'no usable photo: no markup, no gap: ' + JSON.stringify(bad));
     assert.equal(plain(F.model(hass, F.airborne(hass, n)[0].flight, n)).photo, null, 'the model has no photo');
   }
   // A photo that fails to load is removed and not tried again, as if there were none.
-  const n2 = inAir(F, hass, [fl('p4', { aircraft_photo_small: SMALL, aircraft_photo_medium: MEDIUM })]);
+  const n2 = T0 + MIN; hass.set([fl('p4', { aircraft_photo_small: SMALL, aircraft_photo_medium: MEDIUM })]);
   assert.ok(rowsOf(null, n2).includes('<img'), 'before the failure the photo shows');
   let removed = 0;
   const img = { currentSrc: MEDIUM, src: SMALL, closest: (sel) => (sel === '[data-casora-photo]' ? { remove: () => { removed++; } } : null) };

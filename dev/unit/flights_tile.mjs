@@ -33,7 +33,6 @@ const house = () => {
   const hass = {
     entities: { [SOURCE]: { entity_id: SOURCE, platform: 'flightradar24', translation_key: 'additional_tracked', device_id: 'dev1' } },
     states: {},
-    connection: { addEventListener() {} },
   };
   hass.set = (flights) => { hass.states = { [SOURCE]: { entity_id: SOURCE, state: String(flights.length), attributes: { flights } } }; };
   return hass;
@@ -45,11 +44,6 @@ const fl = (id, extra = {}) => ({
   airport_destination_code_iata: 'LIS', airport_destination_city: 'Lisbon',
   time_estimated_arrival: T0 / 1000 + 4800, ...extra,
 });
-// Put the flights in the air (listed live and airborne) and return the moment the view is read.
-const inAir = (F, hass, flights, now = T0 + MIN) => {
-  hass.set(flights.map((f) => ({ ...f })));
-  return now;
-};
 
 // ── Off the Dashboard without a flight in the air; the Studio preview shows the tile with its state text ──
 {
@@ -65,8 +59,8 @@ const inAir = (F, hass, flights, now = T0 + MIN) => {
 // ── One flight in the air: the tile shows it with its number and route, no counter ──
 {
   const F = runtime(); const hass = house();
-  const now = inAir(F, hass, [fl('b1')]);
-  const t = plain(F.tile(hass, now));
+  hass.set([fl('b1')]);
+  const t = plain(F.tile(hass, T0 + MIN));
   assert.equal(t.hidden, false, 'shown with a flight in the air');
   assert.equal(t.name, 'Flüge');
   assert.equal(t.first.full, 'KL1234 · landet in 1 Std. 19 Min.', 'line 1: the flight number and the time until landing (80 min less 1 min)');
@@ -84,8 +78,8 @@ const inAir = (F, hass, flights, now = T0 + MIN) => {
     fl('c2', { flight_number: 'KL1100', time_estimated_arrival: T0 / 1000 + 3000 }),
     fl('c3', { flight_number: 'KL3300', time_estimated_arrival: T0 / 1000 + 6000 }),
   ];
-  const now = inAir(F, hass, flights);
-  const three = plain(F.tile(hass, now));
+  hass.set(flights);
+  const three = plain(F.tile(hass, T0 + MIN));
   assert.equal(three.name, 'Flüge', 'the name never changes to a count');
   assert.equal(three.first.full, 'KL1100 · landet in 49 Min. +2', 'the flight that lands first, the time until landing, plus +2 for the other two');
   assert.equal(three.first.short, 'KL1100 · landet in 49 Min. +2', 'the counter is never cut: its short form keeps it');
@@ -98,8 +92,8 @@ const inAir = (F, hass, flights, now = T0 + MIN) => {
   const F = runtime(); const hass = house();
   const flights = [fl('d1', { flight_number: 'KL2000', time_estimated_arrival: T0 / 1000 + 9000 }),
     fl('d2', { flight_number: 'KL1100', time_estimated_arrival: T0 / 1000 + 3000 })];
-  const now = inAir(F, hass, flights);
-  const t = plain(F.tile(hass, now));
+  hass.set(flights);
+  const t = plain(F.tile(hass, T0 + MIN));
   assert.equal(t.first.full, 'KL1100 · landet in 49 Min. +1', 'two in the air: +1');
   assert.equal(t.name, 'Flüge');
 }
@@ -107,15 +101,15 @@ const inAir = (F, hass, flights, now = T0 + MIN) => {
 // ── Cities: a side without a city shows its IATA code alone ──
 {
   const F = runtime(); const hass = house();
-  const now = inAir(F, hass, [fl('e1', { airport_origin_city: '', airport_destination_city: undefined })]);
-  const t = plain(F.tile(hass, now));
+  hass.set([fl('e1', { airport_origin_city: '', airport_destination_city: undefined })]);
+  const t = plain(F.tile(hass, T0 + MIN));
   assert.equal(t.route.full, 'AMS → LIS', 'no city on either side: IATA codes only');
   assert.equal(t.route.short, 'AMS → LIS');
 }
 {
   const F = runtime(); const hass = house();
-  const now = inAir(F, hass, [fl('e2', { airport_origin_city: undefined })]);
-  assert.equal(plain(F.tile(hass, now)).route.full, 'AMS → Lisbon LIS', 'one side without a city: that side is the IATA code alone');
+  hass.set([fl('e2', { airport_origin_city: undefined })]);
+  assert.equal(plain(F.tile(hass, T0 + MIN)).route.full, 'AMS → Lisbon LIS', 'one side without a city: that side is the IATA code alone');
 }
 
 // ── The tile follows the source entity, so the Dashboard redraws when it changes ──
