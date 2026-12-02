@@ -491,10 +491,10 @@ const popupHouse = ({ ok = true } = {}) => {
   assert.ok(stage.includes('role=\\"img\\"'), 'the map is a picture for a screen reader');
   assert.ok(stage.includes('aria-label=\\"Karte mit der Route von Amsterdam nach Lisbon\\"'), 'the map label names the route');
   const rows = F.sec('rows', key, hass.states, hass, now);
-  assert.ok(rows.includes('landet in 2 Std. 34 Min.'), 'the time until landing is in a row under Ankunft');
+  assert.ok(rows.includes('Landet in 2 Std. 34 Min.'), 'the time until landing is in a row under Ankunft');
   assert.ok(rows.includes('0:49 von 3:23'), 'the progress text is in that row');
   assert.ok(rows.includes('role="progressbar"') && rows.includes('aria-valuenow="24"'), 'with its bar');
-  assert.ok(rows.indexOf('Ankunft') < rows.indexOf('landet in'), 'under Ankunft, not above');
+  assert.ok(rows.indexOf('Ankunft') < rows.indexOf('Landet in'), 'under Ankunft, not above');
 }
 
 // Without a map (no map service, a failed map, no free place) the stage is the panel as before, and the rows stay as before.
@@ -502,9 +502,9 @@ const popupHouse = ({ ok = true } = {}) => {
   const { F, hass, now, key } = popupHouse({ ok: false });
   const stage = F.sec('stage', key, hass.states, hass, now);
   assert.match(stage, /^<stage progress /, 'no map: the progress panel is the stage, never an empty area');
-  assert.ok(stage.includes('landet in 2 Std. 34 Min.'), 'the time until landing shows on the panel');
+  assert.ok(stage.includes('Landet in 2 Std. 34 Min.'), 'the time until landing shows on the panel');
   const rows = F.sec('rows', key, hass.states, hass, now);
-  assert.ok(!rows.includes('landet in') && !rows.includes('progressbar'), 'the rows do not repeat it');
+  assert.ok(!/landet in/i.test(rows) && !rows.includes('progressbar'), 'the rows do not repeat it');
   assert.ok(rows.includes('Abflug') && rows.includes('Ankunft'), 'the text stays');
 }
 {

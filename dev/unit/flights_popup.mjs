@@ -163,7 +163,8 @@ const tap = (F, hass, key, now) => {
   const sv = JSON.parse(st.body);
   assert.equal(sv.type, 'progress', 'the stage is the S4 progress');
   assert.equal(sv.dial, false, 'no dial: the flat panel (popup v3 §4.6, decided for the panel)');
-  assert.equal(sv.value, 'landet in 2 Std. 34 Min.', 'the big value is the time until landing (11:35 less 09:01)');
+  assert.equal(sv.value, 'Landet in 2 Std. 34 Min.', 'the big value is the time until landing (11:35 less 09:01), a stand-alone line: capital');
+  assert.equal(plain(F.model(hass, f, now)).arr.landing, 'landet in 2 Std. 34 Min.', 'the model keeps the lowercase German text');
   assert.equal(sv.progress, 0.24, 'the 8 px bar at the progress: 49 of 203 minutes');
   assert.equal(sv.program, '0:49 von 3:23', 'the "von" line under the bar');
   const rp = parse(F.sec('rows', key, hass.states, hass, now));
@@ -172,6 +173,34 @@ const tap = (F, hass, key, now) => {
   assert.deepEqual(rows.map((x) => x.label), ['Abflug', 'Ankunft'], 'rows: Abflug and Ankunft only, no "landet in" row');
   assert.equal(rows[1].sub.includes('landet'), false, 'the arrival row does not repeat the landing time');
   assert.equal(rows[0].subWrap, true, 'the time line wraps, it is never cut');
+}
+// The stage value starts with a capital in every language: translated first, then the first letter (the model stays lowercase).
+{
+  const LANGS = ['en', 'nl'];
+  const I18N_SRC = read('custom_components/casora/scripts/casora-i18n.js');
+  const I18N = I18N_SRC.replace('var PHRASES = {', 'var PHRASES = {' + LANGS.map((l) => '"' + l + '": ' + JSON.stringify(read('custom_components/casora/scripts/i18n/' + l + '.json'))).join(', ') + ', ');
+  const translator = (lang) => {
+    const el = { hass: { locale: { language: lang } }, addEventListener() {}, shadowRoot: null, querySelectorAll: () => [], querySelector: () => null };
+    const c = { console, document: { querySelector: (s) => (s === 'home-assistant' ? el : null), querySelectorAll: () => [], documentElement: { lang }, body: null,
+      addEventListener() {}, createElement: () => ({ setAttribute() {}, style: {} }), getElementsByTagName: () => [], readyState: 'complete', head: { appendChild() {} } },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, setTimeout: () => ({}), clearTimeout: () => {}, MutationObserver: class { observe() {} disconnect() {} },
+    requestAnimationFrame: () => 0 };
+    c.window = c; c.navigator = { language: lang };
+    vm.createContext(c); vm.runInContext(I18N, c);
+    return c.casoraTr;
+  };
+  const WANT = { en: ['Lands in 2 h 34 min', 'Landed 11:33'], nl: ['Landt over 2 u 34 min', 'Geland 11:33'] };
+  for (const [lang, [landing, landed]] of Object.entries(WANT)) {
+    const F = runtime(); lastCtx.casoraTr = translator(lang);
+    lastCtx._casoraUI = { v3: () => true, esc: (t) => String(t), stage: (type, o) => '<stage ' + JSON.stringify({ type, ...o }) + '>' };
+    const hass = house();
+    const now = inAir(F, hass, [fl('i1', { time_real_departure: sec('2026-12-01T08:12:00Z') })]);
+    const key = F.airborne(hass, now)[0].key;
+    assert.ok(F.sec('stage', key, hass.states, hass, now).includes('"value":"' + landing + '"'), lang + ': the stage says ' + landing);
+    const f2 = fl('i1', { time_real_departure: sec('2026-12-01T08:12:00Z'), time_real_arrival: sec('2026-12-01T11:33:00Z') });
+    hass.set([f2]);
+    assert.ok(F.sec('stage', key, hass.states, hass, sec('2026-12-01T11:40:00Z') * 1000).includes('"value":"' + landed + '"'), lang + ': after landing: ' + landed);
+  }
 }
 // A landed flight's stage says the arrival status; a passed estimate shows the bar text alone; never an empty stage.
 {
@@ -226,7 +255,7 @@ const tap = (F, hass, key, now) => {
   assert.equal(F.airborne(hass, later).length, 0, 'the tile and the list drop the landed flight at once');
   assert.equal(F.tile(hass, later).hidden, true, 'the tile is off the Dashboard');
   const stage = F.sec('stage', key, hass.states, hass, later);
-  assert.ok(stage.includes('"value":"gelandet 11:33"'), 'the open popup keeps it: gelandet 11:33 on the stage');
+  assert.ok(stage.includes('"value":"Gelandet 11:33"'), 'the open popup keeps it: gelandet 11:33 on the stage');
   // Closed: the popup no longer shows the landed flight.
   open = false;
   assert.equal(F.sec('stage', key, hass.states, hass, later), '', 'closed: the landed flight is gone');
@@ -328,10 +357,10 @@ const tap = (F, hass, key, now) => {
   // Landed and still listed.
   hass.set([{ ...f, on_ground: 1, time_real_arrival: sec('2026-12-01T11:33:00Z') }]);
   const later = sec('2026-12-01T11:40:00Z') * 1000;
-  assert.ok(F.sec('stage', key, hass.states, hass, later).includes('"value":"gelandet 11:33"'), 'landed and listed: gelandet');
+  assert.ok(F.sec('stage', key, hass.states, hass, later).includes('"value":"Gelandet 11:33"'), 'landed and listed: gelandet');
   // FlightRadar24 drops it from the list: the open popup still shows it, as last seen.
   hass.set([]);
-  assert.ok(F.sec('stage', key, hass.states, hass, later).includes('"value":"gelandet 11:33"'), 'dropped from the feed: the open popup keeps gelandet');
+  assert.ok(F.sec('stage', key, hass.states, hass, later).includes('"value":"Gelandet 11:33"'), 'dropped from the feed: the open popup keeps gelandet');
   // Closed: gone.
   open = false;
   assert.equal(F.sec('stage', key, hass.states, hass, later), '', 'closed: nothing');
@@ -354,7 +383,7 @@ const tap = (F, hass, key, now) => {
   const rows = JSON.parse(/^<group ([\s\S]*)>$/.exec(F.sec('rows', key, hass.states, hass, later))[1]);
   assert.equal(rows[1].sub, '11:10 (12:10 Amsterdam)', 'the arrival row keeps its time; the stage says gelandet');
   assert.ok(!rows[1].sub.includes('gelandet'), 'gelandet is not repeated in the row');
-  assert.ok(F.sec('stage', key, hass.states, hass, later).includes('"value":"gelandet 11:33"'), 'the stage says it once');
+  assert.ok(F.sec('stage', key, hass.states, hass, later).includes('"value":"Gelandet 11:33"'), 'the stage says it once');
 }
 {
   const F = runtime(); const hass = house();

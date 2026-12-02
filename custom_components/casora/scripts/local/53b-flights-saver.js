@@ -46,7 +46,7 @@
     + '<div class="fl-time">' + esc(tr(s.line)) + '</div>' + (extra || '') + '</div>';
   const landing = (m) => {
     const p = m.progress, word = m.arr.landing || (m.arr.landed && m.arr.status) || '';
-    return (word ? '<div class="fl-land">' + esc(tr(word)) + '</div>' : '')
+    return (word ? '<div class="fl-land">' + esc(F.cap(tr(word))) + '</div>' : '')
       + (p ? '<div class="fl-bar"><i style="width:' + esc(p.pct) + '%"></i></div><div class="fl-prog">' + esc(tr(p.text)) + '</div>' : '');
   };
   const isNight = (ctx) => (ctx.sun ? S.dayShare(ctx.now, ctx.sun.rise, ctx.sun.set) == null : ctx.now.getHours() < 7 || ctx.now.getHours() >= 20);
