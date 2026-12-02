@@ -60,6 +60,27 @@
       + esc(F.mapLabel(f)) + '" style="--casora-popup-accent:#E08A5C;height:100%"></casora-flight-map>' : '';
   };
 
+  // The page the saver wrote last for a flight and colour (fresh), and, per live page on screen, what is in it (kept): its markup, so the
+  // saver sees the same string and writes nothing, and its photo markup, so the picture stays while the text changes.
+  let fresh = null;
+  const kept = new WeakMap();
+  // The saver's page is a layer on the body; a preview in the Studio is not, and is never patched.
+  const liveRoot = (key, id) => {
+    const M = window._casoraFlightsMap, host = M.hostOf(key), root = host && host.closest('.fl'), layer = root && root.closest('[data-casora-window]');
+    return layer && layer.parentNode === document.body && root.getAttribute('data-head') === id ? root : null;
+  };
+  // The altitude moves with each position update, and the saver replaces its page whenever the markup differs: that would remove HA's map
+  // from the page, and it builds its engine anew (blank map, zoom back). The live page of the same flight and colour keeps its map: its column
+  // changes there (not the photo, while that is the same), and the markup answered stays the one the saver wrote.
+  const patch = (root, photo, rest) => {
+    const txt = root.querySelector('.fl-txt'), first = txt.firstElementChild, k = kept.get(root);
+    if (photo && k.photo === photo && first && first.hasAttribute('data-casora-photo')) {
+      for (let n; (n = first.nextSibling);) n.remove();
+      txt.insertAdjacentHTML('beforeend', rest);
+    } else txt.innerHTML = photo + rest;
+    k.photo = photo;
+  };
+
   const draw = (ctx) => {
     const now = +ctx.now, rows = rowsAt(ctx.hass, now);
     if (!rows.length) return '';
@@ -70,10 +91,19 @@
     if (M && before !== turn.key + '|' + turn.slot) M.reset('saver');
     const m = F.model(ctx.hass, f, now);
     const motion = m.motion.map((r) => '<div><div class="fl-lab">' + esc(tr(r.label)) + '</div><b>' + esc(r.value) + '</b></div>').join('');
-    const head = '<style>' + CSS + '</style><div class="fl ' + (dark ? 'fl-dark' : 'fl-light') + '"><div class="fl-map">' + mapOf(row, f, dark) + '</div><div class="fl-txt">';
-    const colHtml = F.photoHtml(m.photo, 'margin:0 0 2px') + '<div><div class="fl-no">' + esc(m.title) + '</div>' + (m.sub ? '<div class="fl-sub">' + esc(m.sub) + '</div>' : '') + '</div>'
+    const mapHtml = mapOf(row, f, dark), id = row.key + '|' + (dark ? 'd' : 'l') + '|' + (mapHtml ? 'm' : 'p');
+    const head = '<style>' + CSS + '</style><div class="fl ' + (dark ? 'fl-dark' : 'fl-light') + '" data-head="' + esc(id) + '"><div class="fl-map">' + mapHtml + '</div><div class="fl-txt">';
+    const photo = F.photoHtml(m.photo, 'margin:0 0 2px');
+    const rest = '<div><div class="fl-no">' + esc(m.title) + '</div>' + (m.sub ? '<div class="fl-sub">' + esc(m.sub) + '</div>' : '') + '</div>'
       + side(m.dep) + side(m.arr, landing(m)) + (motion ? '<div class="fl-motion">' + motion + '</div>' : '') + '</div></div>';
-    return head + colHtml;
+    const root = mapHtml && liveRoot(row.key, id);
+    if (root) {
+      if (!kept.has(root) && fresh && fresh.id === id) kept.set(root, { html: fresh.html, photo: fresh.photo });
+      if (kept.has(root)) { patch(root, photo, rest); return kept.get(root).html; }
+    }
+    const html = head + photo + rest;
+    fresh = { id, html, photo };
+    return html;
   };
 
   // Its own id: a listed id equal to a built-in kind is drawn by the built-in one (screensaver_own_draw.mjs).
