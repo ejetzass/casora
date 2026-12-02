@@ -128,6 +128,7 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   // The layout leaves room under the clock: the text column and the map start below the head in both orientations.
   const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
   assert.ok(/\.fl-txt\{[^}]*padding-top:/.test(css) && /\.fl\{[^}]*padding-top:/.test(css), 'room under the head row');
+  assert.ok(/\.cs-sv \.fl \.sv-head\{[^}]*justify-content:flex-end/.test(css), 'the lone clock stands at the right, where the data screensavers have it');
   assert.ok(/\.fl-light\{[^}]*--ink:/.test(css), 'a light page sets the ink the clock reads');
 }
 

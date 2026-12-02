@@ -34,6 +34,8 @@
     + '.fl-txt{flex:1;min-width:0;padding:max(16px,4cqmin);display:flex;flex-direction:column;justify-content:flex-start;padding-top:max(16px,24cqmin);gap:max(10px,2.4cqmin)}'
     // The screensaver cannot scroll: the photo is a band under the text that gives way first when the text needs the room.
     + '.fl-txt [data-casora-photo]{order:9;flex:0 1 26cqh;min-height:0;align-self:center;max-width:100%;margin-top:auto!important}.fl-txt [data-casora-photo] picture{display:block;height:100%}.fl-txt [data-casora-photo] img{height:100%!important;aspect-ratio:auto!important}'
+    // Upstream's head stands a clock without a title at the left (Energy flow); here the clock is the right-hand one of the data screensavers, over the text column.
+    + '.cs-sv .fl .sv-head{justify-content:flex-end;z-index:1;pointer-events:none}'
     + '.fl-no{font-size:max(24px,5.6cqmin);font-weight:700;letter-spacing:-.02em;line-height:1.1}.fl-sub{font-size:max(15px,2.8cqmin);opacity:.8}'
     + '.fl-lab{font-size:max(12px,1.9cqmin);letter-spacing:.06em;text-transform:uppercase;opacity:.65}'
     + '.fl-place{font-size:max(18px,3.6cqmin);font-weight:700;margin-top:2px;line-height:1.2}.fl-time{font-size:max(15px,2.7cqmin);opacity:.88;margin-top:2px}'
