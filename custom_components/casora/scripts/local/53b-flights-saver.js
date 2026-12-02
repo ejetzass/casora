@@ -29,11 +29,13 @@
   };
 
   const CSS = '.cs-sv .fl img{filter:none!important;opacity:1!important}.fl{position:absolute;inset:0;display:flex;font-family:var(--primary-font-family,var(--ha-font-family,system-ui,sans-serif));box-sizing:border-box}'
-    + '.fl *{box-sizing:border-box;margin:0}.fl-dark{background:#15120f;color:#f4ede4}.fl-light{background:#f6efe6;color:#2a2520;--ink:#2A2520;--ink2:rgba(42,37,32,.66)}'
+    + '.fl *{box-sizing:border-box;margin:0}.fl-dark{color:#f4ede4}.fl-light{color:#2a2520;--ink:#2A2520;--ink2:rgba(42,37,32,.66)}'
+    // The page colour stands outside Upstream's wander wrapper (.cs-in), so the edges stay covered while the content moves.
+    + '.cs-sv .fl-bg.fl-dark{background:#15120f}.cs-sv .fl-bg.fl-light{background:#f6efe6}'
     + '.fl-map{overflow:hidden;flex:0 0 60%;margin:max(14px,3cqmin);margin-right:0;border-radius:max(16px,3cqmin);background:rgba(127,127,127,.14)}'
     + '.fl-txt{flex:1;min-width:0;padding:max(16px,4cqmin);display:flex;flex-direction:column;justify-content:flex-start;padding-top:max(16px,24cqmin);gap:max(10px,2.4cqmin)}'
-    // The screensaver cannot scroll: the photo is a band under the text that gives way first when the text needs the room.
-    + '.fl-txt [data-casora-photo]{order:9;flex:0 1 26cqh;min-height:0;align-self:center;max-width:100%;margin-top:auto!important}.fl-txt [data-casora-photo] picture{display:block;height:100%}.fl-txt [data-casora-photo] img{height:100%!important;aspect-ratio:auto!important}'
+    // The screensaver cannot scroll: the photo sits under the clock, a 16:9 box that gives way first when the text needs the room.
+    + '.fl-txt [data-casora-photo]{flex:0 1 26cqh;min-height:0;align-self:center;max-width:100%}.fl-txt [data-casora-photo] picture{display:block;height:100%}.fl-txt [data-casora-photo] img{height:100%!important;aspect-ratio:auto!important}'
     // Upstream's head stands a clock without a title at the left (Energy flow); here the clock is the right-hand one of the data screensavers, over the text column.
     + '.cs-sv .fl .sv-head{justify-content:flex-end;z-index:1;pointer-events:none}'
     + '.fl-no{font-size:max(24px,5.6cqmin);font-weight:700;letter-spacing:-.02em;line-height:1.1}.fl-sub{font-size:max(15px,2.8cqmin);opacity:.8}'
@@ -43,7 +45,7 @@
     + '.fl-bar{height:max(8px,1.2cqmin);border-radius:999px;background:rgba(127,127,127,.3);overflow:hidden;margin-top:max(6px,1.2cqmin)}'
     + '.fl-bar i{display:block;height:100%;border-radius:inherit;background:#E08A5C}.fl-prog{font-size:max(13px,2.1cqmin);opacity:.7;margin-top:4px}'
     + '.fl-motion{display:flex;flex-wrap:wrap;gap:max(6px,1.4cqmin) max(16px,3cqmin)}.fl-motion b{display:block;font-size:max(17px,3cqmin)}'
-    + '@container (max-aspect-ratio:1/1){.fl{flex-direction:column;padding-top:max(16px,24cqmin)}.fl-map{flex:0 0 46%;margin:max(12px,2.5cqmin);margin-bottom:0}.fl-txt{min-height:0;justify-content:flex-start;padding:max(12px,3cqmin) max(16px,4cqmin)}.fl-txt [data-casora-photo]{order:0;margin-top:0!important}}';
+    + '@container (max-aspect-ratio:1/1){.fl{flex-direction:column;padding-top:max(16px,24cqmin)}.fl-map{flex:0 0 46%;margin:max(12px,2.5cqmin);margin-bottom:0}.fl-txt{min-height:0;justify-content:flex-start;padding:max(12px,3cqmin) max(16px,4cqmin)}.fl-txt [data-casora-photo]{margin-top:0!important}}';
 
   const side = (s, extra) => '<div class="fl-side"><div class="fl-lab">' + esc(tr(s.label)) + '</div><div class="fl-place">' + esc(tr(s.place)) + '</div>'
     + '<div class="fl-time">' + esc(tr(s.line)) + '</div>' + (extra || '') + '</div>';
@@ -98,10 +100,10 @@
     const motion = m.motion.map((r) => '<div><div class="fl-lab">' + esc(tr(r.label)) + '</div><b>' + esc(r.value) + '</b></div>').join('');
     const mapHtml = mapOf(row, f, dark), id = row.key + '|' + (dark ? 'd' : 'l') + '|' + (mapHtml ? 'm' : 'p');
     const clockHtml = S.head(ctx);
-    const head = '<style>' + CSS + '</style><div class="fl ' + (dark ? 'fl-dark' : 'fl-light') + '" data-head="' + esc(id) + '">' + clockHtml + '<div class="fl-map">' + mapHtml + '</div><div class="fl-txt">';
+    const head = '<style>' + CSS + '</style><div class="cs-bg fl-bg ' + (dark ? 'fl-dark' : 'fl-light') + '"></div><div class="cs-in"><div class="fl ' + (dark ? 'fl-dark' : 'fl-light') + '" data-head="' + esc(id) + '">' + clockHtml + '<div class="fl-map">' + mapHtml + '</div><div class="fl-txt">';
     const photo = F.photoHtml(m.photo, 'margin:0 0 2px');
     const rest = '<div><div class="fl-no">' + esc(m.title) + '</div>' + (m.sub ? '<div class="fl-sub">' + esc(m.sub) + '</div>' : '') + '</div>'
-      + side(m.dep) + side(m.arr, landing(m)) + (motion ? '<div class="fl-motion">' + motion + '</div>' : '') + '</div></div>';
+      + side(m.dep) + side(m.arr, landing(m)) + (motion ? '<div class="fl-motion">' + motion + '</div>' : '') + '</div></div></div>';
     const root = mapHtml && liveRoot(row.key, id);
     if (root) {
       if (!kept.has(root) && fresh && fresh.id === id) kept.set(root, { html: fresh.html, photo: fresh.photo, head: fresh.head });

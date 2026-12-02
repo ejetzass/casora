@@ -21,7 +21,7 @@ const T0 = sec('2026-12-01T09:00:00Z') * 1000;
 const page = (tr, locale = 'de-DE') => {
   const win = { matchMedia: () => ({ matches: false }) };
   const box = { window: win, console, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, setInterval: () => 0, clearInterval() {},
-    location: { search: '', pathname: '/' }, document: { querySelector: () => null, querySelectorAll: () => [] }, setTimeout: () => ({}), clearTimeout: () => {},
+    location: { search: '', pathname: '/' }, document: { querySelector: () => null, querySelectorAll: () => [], getElementById: () => ({}), head: { appendChild() {} }, createElement: () => ({ style: {} }) }, setTimeout: () => ({}), clearTimeout: () => {},
     casoraKickAll: () => {}, casoraLocale: () => locale };
   box.window = box; Object.assign(box, win);
   if (tr) box.casoraTr = tr;
@@ -130,6 +130,50 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   assert.ok(/\.fl-txt\{[^}]*padding-top:/.test(css) && /\.fl\{[^}]*padding-top:/.test(css), 'room under the head row');
   assert.ok(/\.cs-sv \.fl \.sv-head\{[^}]*justify-content:flex-end/.test(css), 'the lone clock stands at the right, where the data screensavers have it');
   assert.ok(/\.fl-light\{[^}]*--ink:/.test(css), 'a light page sets the ink the clock reads');
+}
+
+// ── The text column runs clock, photo, flight text; the photo is a 16:9 box that gives way first and is never cropped (#728) ──
+{
+  const { S } = page(); const hass = house();
+  hass.set([fl('q1', { aircraft_photo_small: 'https://photos.example.test/s/q.jpg' })]);
+  const html = drawAt(S, hass, T0 + MIN);
+  const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
+  const rule = css.match(/\.fl-txt \[data-casora-photo\]\{([^}]*)\}/)[1];
+  assert.ok(!/order:\s*9/.test(rule) && !/margin-top:\s*auto/.test(rule), 'landscape: the photo is no longer pushed to the bottom of the column');
+  assert.ok(/flex:\s*0 1 /.test(rule) && /min-height:\s*0/.test(rule), 'the photo still gives way first when the text needs the room');
+  const page0 = html.replace(/<style>[\s\S]*?<\/style>/, '');
+  assert.ok(page0.indexOf('<div class="sv-head">') < page0.indexOf('data-casora-photo') && page0.indexOf('data-casora-photo') < page0.indexOf('class="fl-no"'), 'clock, then photo, then the flight text');
+  assert.ok(/object-fit:\s*contain/.test(html) && !/object-fit:\s*cover/.test(html), 'the photo is never cropped');
+}
+
+// ── The page wanders against burn-in through Upstream's own wrapper (.cs-in), the background stands still (#728) ──
+{
+  const { S } = page(); const hass = house();
+  hass.set([fl('w1')]);
+  const html = drawAt(S, hass, T0 + MIN);
+  const body = html.replace(/<style>[\s\S]*?<\/style>/, '');
+  assert.ok(/<div class="cs-in"><div class="fl /.test(body), 'the page sits in Upstream\'s content wrapper');
+  assert.ok(body.indexOf('cs-bg') > -1 && body.indexOf('cs-bg') < body.indexOf('class="cs-in"'), 'the page colour stands outside the wrapper, so the edges stay covered while it wanders');
+  assert.ok(body.indexOf('class="cs-in"') < body.indexOf('<div class="sv-head">') && body.indexOf('<div class="sv-head">') < body.indexOf('<div class="fl-map">'), 'the clock and the map wander together');
+  assert.ok(!/--cs-d[xy]|translate\(|(^|[^-])transform\s*:/.test(read(LOCAL + '53b-flights-saver.js')), 'no own wander code in the flights module');
+  // Through S.mount: one write, the offset set on the page element, off when the Studio switch is off.
+  const mount = (vars, at) => {
+    const writes = []; const props = {};
+    const host = { isConnected: true, getRootNode: () => ({}), set innerHTML(v) { writes.push(v); }, get firstElementChild() { return writes.length ? { style: { setProperty: (k, v) => { props[k] = v; }, removeProperty: (k) => { delete props[k]; } } } : null; } };
+    const timers = [];
+    const live = S.mount(host, 'fluege', { drift: () => S.wanders(vars), every: 5000, context: () => ({ hass, now: new Date(at()), vars, sun: null, rooms: [], cals: [], events: [] }) });
+    return { writes, props, live };
+  };
+  let t = T0 + MIN - 30000; // inside one minute: the text moves on with the minute, a drift step alone writes nothing
+  const a = mount({}, () => t);
+  const first = a.props['--cs-dx'];
+  t += 20000; a.live.update();
+  assert.equal(a.writes.length, 1, 'a drift step writes no new page (the map element stays)');
+  assert.ok(first !== undefined && a.props['--cs-dx'] !== undefined && a.props['--cs-dx'] !== first, 'the content moved to a new offset');
+  a.live.destroy();
+  const b = mount({ casora_screensaver_wander: false }, () => t);
+  assert.equal(b.props['--cs-dx'], undefined, 'casora_screensaver_wander=false: the page stands still');
+  b.live.destroy();
 }
 
 // ── The direction value is labeled Kurs über Grund / Track / Grondkoers, in every language ──
