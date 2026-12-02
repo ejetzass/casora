@@ -361,9 +361,10 @@
     return small || medium ? { small: small || medium, medium: medium || null } : null;
   };
   // The photo's markup: medium where there is room, small on a phone; a photo that fails to load is removed (photoFailed).
-  const photoHtml = (photo, style) => !photo ? '' : '<div data-casora-photo style="' + esc(style || '') + '"><picture>'
+  // The box keeps a 3:2 room (no jump when the picture loads); the picture is fitted into it whole (contain), never cropped.
+  const photoHtml = (photo, style) => !photo ? '' : '<div data-casora-photo style="aspect-ratio:3/2;' + esc(style || '') + '"><picture style="display:block;height:100%">'
     + (photo.medium ? '<source media="(min-width:600px)" srcset="' + esc(photo.medium) + '">' : '')
-    + '<img src="' + esc(photo.small) + '" alt="' + esc(tr('Foto des Flugzeugs')) + '" style="display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:12px"'
+    + '<img src="' + esc(photo.small) + '" alt="' + esc(tr('Foto des Flugzeugs')) + '" style="display:block;width:100%;height:100%;object-fit:contain;border-radius:12px"'
     + ' onerror="window._casoraFlights && window._casoraFlights.photoFailed(this)"></picture></div>';
   const photoFailed = (img) => {
     const u = img && (img.currentSrc || img.src);

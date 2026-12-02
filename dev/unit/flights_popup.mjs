@@ -391,6 +391,10 @@ const tap = (F, hass, key, now) => {
   assert.ok(html.includes('alt="Foto des Flugzeugs"'), 'the label for screen readers');
   assert.ok(html.includes('<group '), 'the rows follow');
   assert.ok(!/credit|copyright|©/i.test(html), 'FlightRadar24 gives no credit, so none is shown');
+  // The whole aircraft shows, nose to tail: the picture is fitted into its box, never cropped to it; the box holds its room before the photo loads.
+  const imgTag = html.match(/<img [^>]*>/)[0], box = html.match(/^<div data-casora-photo[^>]*>/)[0];
+  assert.ok(/object-fit:\s*contain/.test(imgTag) && !/object-fit:\s*cover/.test(html), 'the photo is fitted (contain), not cropped (cover): ' + imgTag);
+  assert.ok(/aspect-ratio:\s*3\/2/.test(box) && !/aspect-ratio/.test(imgTag), 'the box keeps the room, so the page does not jump when the photo loads: ' + box);
   // Only one size given: that one is used for both.
   const only = inAir(F, hass, [fl('p2', { aircraft_photo_small: SMALL })]);
   assert.ok(rowsOf(null, only).includes('src="' + SMALL + '"'), 'a small photo alone is shown');

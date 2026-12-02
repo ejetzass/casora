@@ -209,6 +209,9 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   assert.ok(col.includes('alt="Foto des Flugzeugs"'), 'label for screen readers');
   assert.ok(/\.cs-sv \.fl img\{[^}]*filter:none!important/.test(html), 'the screensaver\'s white-icon filter on images does not touch the photo');
   assert.ok(col.indexOf('<img') < col.indexOf('KL1234'), 'the photo sits above the flight number');
+  // The whole aircraft shows: the band that shrinks first (portrait) shrinks the photo, it never crops it.
+  assert.ok(/object-fit:\s*contain/.test(col.match(/<img [^>]*>/)[0]) && !/object-fit:\s*cover/.test(html), 'the photo is fitted (contain), not cropped (cover)');
+  assert.ok(/\[data-casora-photo\] img\{[^}]*height:100%!important/.test(html), 'the band gives the photo its height, and contain fits the picture into it');
   const { S: S2, F: F2 } = page(); const h2 = house();
   inAir(F2, h2, [fl('e2')]);
   const plainHtml = drawAt(S2, h2, T0 + MIN);

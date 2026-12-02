@@ -40,7 +40,7 @@
     + '.fl-motion{display:flex;flex-wrap:wrap;gap:max(6px,1.4cqmin) max(16px,3cqmin)}.fl-motion b{display:block;font-size:max(17px,3cqmin)}'
     + '@container (max-aspect-ratio:1/1){.fl{flex-direction:column}.fl-map{flex:0 0 46%;margin:max(12px,2.5cqmin);margin-bottom:0}.fl-txt{min-height:0;justify-content:flex-start;padding:max(12px,3cqmin) max(16px,4cqmin)}'
     // The screensaver cannot scroll: the photo is a band that gives way first when the text needs the room.
-    + '.fl-txt [data-casora-photo]{flex:0 1 26cqh;min-height:0}.fl-txt [data-casora-photo] picture{display:block;height:100%}.fl-txt [data-casora-photo] img{height:100%!important;aspect-ratio:auto!important}}';
+    + '.fl-txt [data-casora-photo]{flex:0 1 26cqh;min-height:0;aspect-ratio:auto!important}.fl-txt [data-casora-photo] picture{display:block;height:100%}.fl-txt [data-casora-photo] img{height:100%!important;aspect-ratio:auto!important}}';
 
   const side = (s, extra) => '<div class="fl-side"><div class="fl-lab">' + esc(tr(s.label)) + '</div><div class="fl-place">' + esc(tr(s.place)) + '</div>'
     + '<div class="fl-time">' + esc(tr(s.line)) + '</div>' + (extra || '') + '</div>';
