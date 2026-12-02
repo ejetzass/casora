@@ -209,6 +209,9 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   assert.ok(col.indexOf('<img') < col.indexOf('KL1234'), 'the photo sits above the flight number');
   // The whole aircraft shows: the band that shrinks first (portrait) shrinks the photo, it never crops it.
   assert.ok(/object-fit:\s*contain/.test(col.match(/<img [^>]*>/)[0]) && !/object-fit:\s*cover/.test(html), 'the photo is fitted (contain), not cropped (cover)');
+  assert.ok(/^class="fl-txt"><div data-casora-photo[^>]*border-radius:\s*12px[^>]*overflow:\s*hidden|^class="fl-txt"><div data-casora-photo[^>]*overflow:\s*hidden[^>]*border-radius:\s*12px/.test(col), 'the saver\'s photo box rounds and clips the picture too');
+  // In the band the box keeps its 16:9 shape (the width follows the band's height), so the rounded corners stay on the picture.
+  assert.ok(/\.fl-txt \[data-casora-photo\]\{[^}]*align-self:center/.test(html) && !/\.fl-txt \[data-casora-photo\]\{[^}]*aspect-ratio:auto/.test(html), 'the band box is not stretched to the column width and keeps its 16:9 shape');
   assert.ok(/\[data-casora-photo\] img\{[^}]*height:100%!important/.test(html), 'the band gives the photo its height, and contain fits the picture into it');
   const { S: S2, F: F2 } = page(); const h2 = house();
   h2.set([fl('e2')]);
