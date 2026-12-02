@@ -66,7 +66,8 @@
     + '.tk-r{flex:1 1 0;min-height:0;max-height:' + u(100) + ';overflow:hidden;display:grid;grid-template-columns:1fr auto;gap:0 ' + u(16) + ';align-content:center;align-items:baseline;line-height:1.15;padding:0 ' + u(24) + ';border-radius:var(--tk-rad);background:var(--plate)}'
     + '.tk-n{font-size:' + u(32) + ';font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tk-p{font-size:' + u(36) + ';font-weight:700;grid-row:1/span 2;grid-column:2}'
     + '.tk-d{font-size:' + u(24) + ';color:var(--ink2)}.tk-best .tk-p{color:#4FAE63}.tk-light .tk-best .tk-p{color:#2E8A44}'
-    + '@container (max-aspect-ratio:1/1){.tk-body{flex-direction:column}.tk-map{flex:0 0 46%}.tk-m5{display:none}.tk-m3{display:block}.tk-r:nth-child(n+' + (PORTRAIT_ROWS + 1) + '){display:none}}';
+    + '@container (max-aspect-ratio:1/1){.tk-body{flex-direction:column}.tk-map{flex:0 0 46%}.tk-m5{display:none}.tk-m3{display:block}.tk-r:nth-child(n+' + (PORTRAIT_ROWS + 1) + '){display:none}'
+    + '.tk-r{grid-template-columns:1fr auto auto;gap:0 ' + u(14) + '}.tk-n{font-size:' + u(26) + '}.tk-d{grid-column:2;grid-row:1;font-size:' + u(20) + '}.tk-p{grid-column:3;grid-row:1;font-size:' + u(30) + '}}';
 
   // Mirrors isNight in 46-screensaver.js (line 1366): night without sun data is before 7 or from 20 o'clock.
   const isNight = (ctx) => (ctx.sun ? S.dayShare(ctx.now, ctx.sun.rise, ctx.sun.set) == null : ctx.now.getHours() < 7 || ctx.now.getHours() >= 20);
