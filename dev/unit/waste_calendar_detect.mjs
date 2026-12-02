@@ -33,8 +33,9 @@ const hass = {
   states: { [ID]: { state: 'off', attributes: { friendly_name: 'Bins NL', message: 'GFT', start_time: stamp(soon), all_day: true } } },
   entities: { [ID]: { platform: 'ics' } }, devices: {}, locale: { language: 'nl' },
 };
+const day = (n) => stamp(new Date(soon.getFullYear(), soon.getMonth(), soon.getDate() + n - 1)).slice(0, 10); // n days after today
 let titles = [], urls = [];
-hass.callApi = (m, path) => { urls.push(path); return Promise.resolve(titles.map((t, i) => ({ summary: t, start: { date: '2026-12-0' + (i + 1) }, end: { date: '2026-12-0' + (i + 2) } }))); };
+hass.callApi = (m, path) => { urls.push(path); return Promise.resolve(titles.map((t, i) => ({ summary: t, start: { date: day(i + 1) }, end: { date: day(i + 2) } }))); };
 window.casoraDevice = { waste: () => ({ bins: [] }) };
 document.querySelector = (q) => (q === 'home-assistant' ? { hass } : null);
 const line = () => window.casoraHomeNext(hass, { casora_greeting_next: true }, new Date());
