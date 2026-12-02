@@ -47,6 +47,20 @@ assert.deepEqual(maps.map(pins).sort(), [3, 5], 'one map labels 5 stations, one 
 assert.ok(/@container \(max-aspect-ratio:\s*1\/1\)/.test(html) && html.includes('nth-child(n+4)'), 'portrait: the layout stacks and shows three rows');
 assert.ok(html.includes('tk-r tk-best'), 'the cheapest row is marked');
 
+// Price labels sit on exactly the listed stations. Two listed stations at one spot share one label, and a sixth open
+// station (not in the list) gets none, although its dot is drawn.
+const at = (n, p, d, x, y) => st(n, p, true, d, x, y);
+const crowd = hassOf(sensor([at('A', 1.70, 1, 1, 1), at('B', 1.71, 1.1, 1, 1), at('C', 1.72, 2, -2, 1), at('D', 1.73, 3, -1, -2), at('E', 1.74, 4, 2, -2), at('F', 1.75, 5, 0, 2.5)]));
+const crowdMaps = S.html('tanken', ctxOf(crowd)).split('<div class="ct-mapbox"').slice(1);
+const landscape = crowdMaps.find((m) => pins(m) === 4);
+assert.ok(landscape, 'landscape map: 4 labels for 5 listed stations (two share a spot), not 5');
+assert.ok(!/>1,75</.test(landscape), 'the sixth station (1,75 euro) has a dot but no label');
+assert.ok(/>1,70</.test(landscape), 'listed stations are labelled');
+
+// The 5 rows fit the body: rows share the height (min-height 0), the list is not centered so an overflow cannot climb into the head.
+assert.ok(/\.tk-r\{[^}]*flex:1 1 0[^}]*min-height:0/.test(html), 'rows are sized to the space');
+assert.ok(!/\.tk-list\{[^}]*justify-content:center/.test(html), 'the list is not centered');
+
 // Light by day, dark at night; a dark theme is dark by day too.
 const ground = (h) => (h.match(/class="tk-ground (tk-\w+)"/) || [])[1];
 assert.equal(ground(html), 'tk-light', 'by day: light');
@@ -64,8 +78,10 @@ for (const [why, h] of [['no Fuel price source', hassOf(null)], ['unavailable', 
 // Studio: listed with label, icon and needs-line, offered with a Home fuel type, and the preview draws sample stations without prices.
 const k = S.KINDS.find((x) => x.id === 'tanken');
 assert.deepEqual([k.label, k.icon, k.needs], ['Fuel prices', 'mdi:gas-station', 'Only with fuel prices'], 'label, icon and needs-line');
-assert.equal(S.offered(hass).some((x) => x.id === 'tanken'), true, 'offered with a Home fuel type');
-assert.equal(S.offered(hassOf(null)).some((x) => x.id === 'tanken'), false, 'not offered without one');
+assert.equal(k.onlyIf, undefined, 'pickable like any other screensaver: no onlyIf');
+assert.equal(S.offered(hassOf(null)).some((x) => x.id === 'tanken'), true, 'offered without prices too (the sky covers it)');
+assert.notEqual(k.tone, '#00C3D0', 'not the Hemma heritage tone (design rules, section 5)');
+assert.equal(k.tone, '#4E9E95', 'the Fuel prices tile\'s tone');
 const empty = S.sample(ctxOf(hassOf(null)));
 const preview = S.html('tanken', empty);
 assert.equal(rows(preview).length, 5, 'the preview draws five sample stations');
@@ -105,7 +121,6 @@ const withCar = (c, base = {}) => ({ states: { ...base, [c.entity_id]: c } });
 const homeDE5 = { 'sensor.casora_tanken_zuhause_diesel': fuelSensor('diesel', 1.659), 'sensor.casora_tanken_zuhause_e5': fuelSensor('e5', 1.799) };
 const onlyCar = withCar(carSensor('wagen', 'diesel', 1.659, 'home'));
 assert.equal(S.has('tanken', { hass: onlyCar, now: +day }), true, 'a car at home alone gives the kind something to show');
-assert.equal(S.offered(onlyCar).some((x) => x.id === 'tanken'), true, 'and Studio offers the kind');
 assert.equal(headline(turn(onlyCar, base)), 'Diesel', 'the car\'s fuel type is the headline');
 assert.ok(turn(onlyCar, base).includes('Carweg'), 'with the car\'s stations');
 // Home fuel types and a car: the car adds its type, and the turns keep the order E5, E10, Diesel.
@@ -118,7 +133,6 @@ const awayAlone = withCar(carSensor('wagen', 'diesel', 1.659, 'car'));
 assert.equal(S.has('tanken', { hass: awayAlone, now: +day }), false, 'the only source drives away: nothing to show');
 assert.deepEqual([...S.pool({ casora_screensaver_mix: ['tanken', 'wort'] }, (id) => S.has(id, { hass: awayAlone, now: +day }))], ['wort'], 'skipped in the mix');
 assert.ok(S.html('tanken', ctxOf(awayAlone)).includes('cs-himmel'), 'picked alone: the usual fallback');
-assert.equal(S.offered(awayAlone).some((x) => x.id === 'tanken'), false, 'and Studio does not offer it');
 // A Home fuel type and a car of the same fuel type: the type once, with the Home fuel type's prices.
 const same = withCar(carSensor('wagen', 'e10', 1.500, 'home'), { 'sensor.casora_tanken_zuhause_e10': fuelSensor('e10', 1.739) });
 assert.deepEqual([0, 1].map((n) => headline(turn(same, base + n))), ['Super E10', 'Super E10'], 'the same fuel type shows once');
