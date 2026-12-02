@@ -259,6 +259,7 @@ const MODULES = [
   '44-landkarte',
   '45-charging',
   '46-screensaver',
+  '46a-tanken-saver',
   '47-media-extra',
   '48-energie-verlauf',
   '49-security-detectors',

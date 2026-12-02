@@ -1,0 +1,68 @@
+// ── Tanken: the Tanken screensaver, a kind through the screensaver hook (46-screensaver.js: draw, has, head, sample) ──
+// Lives entirely here; the screensaver file knows nothing of fuel. It uses the Tanken view's shared parts (window._casoraTank:
+// map, price, km, fuel; 12-tanken.js) and the Home fuel type sensor (window._casoraFuelPrices.sensor; 12-tanken-zuhause.js).
+// The standard clock frame (S.head), then the map (60 % on the left, on top in a portrait box) and the cheapest open stations.
+// Both layouts are in the markup and a container query picks one: 5 rows and 5 price labels, in portrait 3 and 3.
+// With no open station with a price the kind has nothing to show: skipped in the mix, the sky when picked alone.
+(() => {
+  const S = window._casoraSaver, K = window._casoraTank, F = window._casoraFuelPrices;
+  if (!S || !S.KINDS || !K || !F || S.KINDS.some((k) => k.id === 'tanken')) return;
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tr = (x) => (typeof window.casoraTr === 'function' ? window.casoraTr(x) : x);
+  const u = (n) => (n / 8.2).toFixed(3) + 'cqmin';
+  const ROWS = 5, PORTRAIT_ROWS = 3;
+
+  // The fuel and its open stations with a price, cheapest first, nearer first when equal; null when there are none.
+  const dataOf = (hass) => {
+    const sensor = hass && hass.states && F.sensor(hass.states), a = (sensor && sensor.attributes) || {};
+    if (!sensor || a.source == null || !Array.isArray(a.stations)) return null;
+    const open = a.stations.filter((s) => s && s.o && s.p != null && !isNaN(s.p))
+      .sort((x, y) => x.p - y.p || (x.d == null ? 99 : x.d) - (y.d == null ? 99 : y.d));
+    return open.length ? { fuel: K.fuel[a.fuel] || a.fuel || '', radius: a.radius_km, stations: open } : null;
+  };
+  const has = (c) => !!c && !!dataOf(c.hass);
+
+  // The preview's example where the house has no prices (neutral names).
+  const SAMPLE = { entity_id: 'sensor.casora_tanken_zuhause_e10', state: '1.729', attributes: { fuel: 'e10', source: 'sample', radius_km: 5, origin: 'home', stations: [['Ringstraße', 1.729, 2.1, -1.5, 1.4], ['Am Markt', 1.739, 1.2, 0.9, -0.7], ['Lindenallee', 1.749, 3.0, 2.4, 1.9], ['Bahnhofstraße', 1.769, 1.7, -0.8, -1.3],
+    ['Industrieweg', 1.789, 3.8, -2.6, -1.9], ['Mühlweg', 1.809, 4.4, 1.6, -3.1]].map((s) => ({ n: s[0], b: '', p: s[1], o: true, d: s[2], x: s[3], y: s[4] })) } };
+  // In a preview the context's hass gets the example as its Home fuel type, so has and draw read it like any other.
+  const sample = (ctx) => {
+    if (dataOf(ctx.hass)) return;
+    const states = Object.assign({}, ctx.hass && ctx.hass.states);
+    Object.keys(states).filter((id) => id.indexOf('sensor.casora_tanken_zuhause_') === 0).forEach((id) => delete states[id]);
+    states[SAMPLE.entity_id] = SAMPLE;
+    ctx.hass = Object.assign({}, ctx.hass, { states });
+  };
+
+  const CSS = '.tk-ground{position:absolute;inset:0}.tk-ground.tk-dark{background:#161B1B}.tk-ground.tk-light{background:#EEF1EE}'
+    + '.cs-in.tk-light{--ink:#2A2520;--ink2:rgba(42,37,32,.66);--ink3:rgba(42,37,32,.4);--plate:rgba(42,37,32,.065);--line:rgba(42,37,32,.15);--acc:#2F7F76}'
+    + '.cs-in.tk-dark{--acc:#6FC3B8}.cs-in.tk{--tk-rad:' + u(28) + '}'
+    + '.tk-body{display:flex;gap:' + u(40) + ';height:100%}.tk-map{flex:0 0 60%;min-width:0;border-radius:var(--tk-rad);overflow:hidden;background:var(--plate)}'
+    + '.tk-map,.tk-m5,.tk-m3{height:100%}.tk-map .ct-mapbox,.tk-map .ct-map{height:100%!important;width:100%}.tk-m3{display:none}'
+    + '.tk-list{flex:1;min-width:0;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;justify-content:center;gap:' + u(14) + '}'
+    + '.tk-r{display:grid;grid-template-columns:1fr auto;gap:0 ' + u(16) + ';align-items:baseline;padding:' + u(16) + ' ' + u(24) + ';border-radius:var(--tk-rad);background:var(--plate)}'
+    + '.tk-n{font-size:' + u(32) + ';font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tk-p{font-size:' + u(36) + ';font-weight:700;grid-row:1/span 2;grid-column:2}'
+    + '.tk-d{font-size:' + u(24) + ';color:var(--ink2)}.tk-best .tk-p{color:#4FAE63}.tk-light .tk-best .tk-p{color:#2E8A44}'
+    + '@container (max-aspect-ratio:1/1){.tk-body{flex-direction:column}.tk-map{flex:0 0 46%}.tk-m5{display:none}.tk-m3{display:block}.tk-r:nth-child(n+' + (PORTRAIT_ROWS + 1) + '){display:none}}';
+
+  const isNight = (ctx) => (ctx.sun ? S.dayShare(ctx.now, ctx.sun.rise, ctx.sun.set) == null : ctx.now.getHours() < 7 || ctx.now.getHours() >= 20);
+
+  const draw = (ctx) => {
+    const d = dataOf(ctx.hass);
+    if (!d) return '';
+    const dark = !!ctx.dark || isNight(ctx), mode = dark ? 'tk-dark' : 'tk-light';
+    const list = d.stations.slice(0, ROWS), I = { radius: d.radius, stations: d.stations };
+    const k = { dark, ACC: dark ? '#6FC3B8' : '#2F7F76', GOOD: dark ? '#4FAE63' : '#2E8A44', RAD: '0' };
+    const mapOf = (cls, n) => '<div class="' + cls + '">' + K.map(I, k, 380, 520, { labels: n }) + '</div>';
+    const rows = list.map((s, i) => '<li class="tk-r' + (i ? '' : ' tk-best') + '"><span class="tk-n">' + esc(s.n || s.b) + '</span><span class="tk-d">' + (s.d == null ? '' : esc(K.km(s.d))) + '</span>'
+      + '<b class="tk-p">' + esc(K.price(s.p)) + ' €</b></li>').join('');
+    const sub = d.fuel + ' · ' + tr('ab ' + K.price(list[0].p) + ' €');
+    return '<style>' + CSS + '</style><div class="tk-ground ' + mode + '"></div><div class="cs-in tk ' + mode + '">' + S.head(ctx, tr('Tanken'), sub, true)
+      + '<div class="cs-body"><div class="tk-body"><div class="tk-map">'
+      + mapOf('tk-m5', ROWS) + mapOf('tk-m3', PORTRAIT_ROWS) + '</div><ul class="tk-list">' + rows + '</ul></div></div></div>';
+  };
+
+  // Its own id: a listed id equal to a built-in kind is drawn by the built-in one.
+  S.KINDS.push({ id: 'tanken', label: 'Fuel prices', icon: 'mdi:gas-station', tone: '#00C3D0', needs: 'Only with fuel prices', draw, has,
+    onlyIf: (hass) => !!(hass && hass.states && F.sensor(hass.states)), sample });
+})();
