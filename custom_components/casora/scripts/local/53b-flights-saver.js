@@ -74,9 +74,9 @@
   // from the page, and it builds its engine anew (blank map, zoom back). The live page of the same flight and colour keeps its map: its column
   // changes there (not the photo, while that is the same), and the markup answered stays the one the saver wrote.
   // The clock in it moves on with the minute: the head is written again when its markup differs.
-  const patch = (root, photo, rest, head) => {
+  const patch = (root, photo, rest, headHtml) => {
     const hd = root.querySelector('.sv-head'), txt = root.querySelector('.fl-txt'), first = txt.firstElementChild, k = kept.get(root);
-    if (hd && k.head !== head) { hd.outerHTML = head; k.head = head; }
+    if (hd && k.head !== headHtml) { hd.outerHTML = headHtml; k.head = headHtml; }
     if (photo && k.photo === photo && first && first.hasAttribute('data-casora-photo')) {
       for (let n; (n = first.nextSibling);) n.remove();
       txt.insertAdjacentHTML('beforeend', rest);
@@ -95,18 +95,18 @@
     const m = F.model(ctx.hass, f, now);
     const motion = m.motion.map((r) => '<div><div class="fl-lab">' + esc(tr(r.label)) + '</div><b>' + esc(r.value) + '</b></div>').join('');
     const mapHtml = mapOf(row, f, dark), id = row.key + '|' + (dark ? 'd' : 'l') + '|' + (mapHtml ? 'm' : 'p');
-    const clock = S.head(ctx);
-    const head = '<style>' + CSS + '</style><div class="fl ' + (dark ? 'fl-dark' : 'fl-light') + '" data-head="' + esc(id) + '">' + clock + '<div class="fl-map">' + mapHtml + '</div><div class="fl-txt">';
+    const clockHtml = S.head(ctx);
+    const head = '<style>' + CSS + '</style><div class="fl ' + (dark ? 'fl-dark' : 'fl-light') + '" data-head="' + esc(id) + '">' + clockHtml + '<div class="fl-map">' + mapHtml + '</div><div class="fl-txt">';
     const photo = F.photoHtml(m.photo, 'margin:0 0 2px');
     const rest = '<div><div class="fl-no">' + esc(m.title) + '</div>' + (m.sub ? '<div class="fl-sub">' + esc(m.sub) + '</div>' : '') + '</div>'
       + side(m.dep) + side(m.arr, landing(m)) + (motion ? '<div class="fl-motion">' + motion + '</div>' : '') + '</div></div>';
     const root = mapHtml && liveRoot(row.key, id);
     if (root) {
       if (!kept.has(root) && fresh && fresh.id === id) kept.set(root, { html: fresh.html, photo: fresh.photo, head: fresh.head });
-      if (kept.has(root)) { patch(root, photo, rest, clock); return kept.get(root).html; }
+      if (kept.has(root)) { patch(root, photo, rest, clockHtml); return kept.get(root).html; }
     }
     const html = head + photo + rest;
-    fresh = { id, html, photo, head: clock };
+    fresh = { id, html, photo, head: clockHtml };
     return html;
   };
 
