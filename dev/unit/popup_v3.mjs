@@ -136,6 +136,8 @@ const MIGRIERT = [
   { popup: 'Flug (Flugpopup, Flugliste)', vorlagen: ['casora_popup_flights'], file: '53-flights.js', from: '  // ── Popups (browser)', to: null, stages: 2 },
   { popup: 'Flüge verwalten (Liste, Hinzufügen, Verfolgung beenden)', vorlagen: ['casora_popup_manage_flights'], file: '53-flights.js', from: '  // ── Manage flights', to: null, stages: 1 },
   // Built for v3 (card request 208): S6 with the range's cost or usage over stacked bars, Tag · Woche · Monat in the stage.
+  // Tanken for one Home fuel type: the empty stage (no Home fuel type, no price source) here; the Tanken view is drawn into the popup.
+  { popup: 'Tanken (Zuhause-Kraftstoff)', vorlagen: ['casora_popup_fuel_prices'], file: '12-tanken-zuhause.js', from: '  F.body = function', to: '  window._casoraFuelPrices = F;', stages: 1 },
   { popup: 'Smart Meter', vorlagen: ['casora_popup_smart_meter'], file: '50-smart-meter.js', from: '  SM.sec = function', to: '  // ── Popup ──', stages: 1 },
 ];
 
