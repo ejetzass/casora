@@ -468,7 +468,8 @@
   // Opens the flight's popup as a sub page (back to the list). The popup pins the flight it shows.
   const openWith = (hass, key, now) => {
     const P = window.casoraPopup;
-    const f = hass && P && P.sub ? flightFor(hass, key, now) : null;
+    // A flight that dropped out of the air since the list was drawn still opens, as FlightRadar24 lists it.
+    const f = hass && P && P.sub ? flightFor(hass, key, now) || listedFlight(hass, key) : null;
     if (!f || !v3ready()) return false;
     // The sub page keeps the open popup's look (popup_styles: row radius, plate animation, frost), as 17-update-detail.js does.
     const prev = P.current;

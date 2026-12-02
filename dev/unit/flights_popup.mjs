@@ -1,7 +1,7 @@
 // Flights popups (scripts/local/53-flights.js): which popup a tap on the Flights tile opens, the list's rows, the flight
 // popup's texts, and the row's flight. Checked through the module's interface: the text the user reads and the target.
 //   node dev/unit/flights_popup.mjs
-// @deckt: custom_components/casora/scripts/local/53-flights.js#model,title,sec,openRow
+// @deckt: custom_components/casora/scripts/local/53-flights.js#model,title,sec,openRow,openWith
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -85,6 +85,33 @@ const tap = (F, hass, key, now) => {
   assert.equal(rows[0].one.value, 'Lisbon LIS → Amsterdam AMS', 'row: the route');
   tap(F, hass, rows[1].key, now);
   assert.equal(calls[0].title, 'KL2000', 'the row opens that flight');
+}
+
+// ── A tapped list row opens its flight, also when the flight dropped out of the air since the list was drawn ──
+{
+  const F = runtime(); const hass = house();
+  const calls = [];
+  lastCtx._casoraUI = { v3: () => true, esc: (t) => String(t), line: (t) => '<line>' + t + '</line>',
+    group: (rows) => '<group ' + JSON.stringify(rows) + '>', stage: (type, o) => (type === 'content' ? o.html : '<stage>') };
+  lastCtx._casoraSoftKit = { secCard: (w, code) => ({ code }), layout: (o) => o };
+  let shown = true;
+  lastCtx.casoraPopup = { sub: (cfg) => calls.push(cfg), shown: { hasAttribute: () => shown }, current: null };
+  const a = fl('r1', { flight_number: 'KL3001' }), b = fl('r2', { flight_number: 'KL3002' });
+  const now = inAir(F, hass, [a, b]);
+  const html = F.sec('list', '', hass.states, hass, now);
+  const keys = [...html.matchAll(/data-casora-flight="([^"]*)"/g)].map((m) => m[1]);
+  assert.equal(keys.length, 2, 'the list is drawn with two flights');
+  // r2 drops out (on the ground) but FlightRadar24 still lists it: the tap opens its popup.
+  hass.set([a, { ...b, on_ground: 1 }]);
+  assert.equal(F.airborne(hass, now).length, 1, 'one flight is left in the air');
+  tap(F, hass, keys[1], now);
+  assert.equal(calls.length, 1, 'a flight that dropped out but is still listed: its popup opens');
+  assert.equal(calls[0].title, 'KL3002');
+  // r2 removed from the list entirely, the popup closed (an open popup would keep its pinned flight): nothing opens.
+  shown = false;
+  hass.set([a]);
+  tap(F, hass, keys[1], now);
+  assert.equal(calls.length, 1, 'a flight FlightRadar24 no longer lists: nothing opens');
 }
 
 // ── No flight in the air: no popup at all ──
