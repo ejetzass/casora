@@ -97,4 +97,34 @@ assert.equal(headline(turn(onlyE5, base + 1)), 'Super E5', 'and it shows every t
 // The preview shows the small line too.
 assert.ok(small(S.html('tanken', S.sample(ctxOf(hassOf(null))))) !== '', 'the preview has a second fuel type');
 
+// A Connected car counts while its Tanken sensor says its prices are around home (origin home); a car away adds nothing.
+const carSensor = (name, f, price, origin, stations) => ({ entity_id: 'sensor.casora_tanken_' + name + '_' + f, state: String(price),
+  attributes: { car_device_id: 'dev_' + name, car_name: name, fuel: f, source: 'tankerkoenig', radius_km: 5, origin,
+    stations: stations || [st('Carweg', price, true, 2.0, 0.5, 1.1), st('Carplatz', price + 0.05, true, 1.0, -1.1, 0.6)] } });
+const withCar = (c, base = {}) => ({ states: { ...base, [c.entity_id]: c } });
+const homeDE5 = { 'sensor.casora_tanken_zuhause_diesel': fuelSensor('diesel', 1.659), 'sensor.casora_tanken_zuhause_e5': fuelSensor('e5', 1.799) };
+const onlyCar = withCar(carSensor('wagen', 'diesel', 1.659, 'home'));
+assert.equal(S.has('tanken', { hass: onlyCar, now: +day }), true, 'a car at home alone gives the kind something to show');
+assert.equal(S.offered(onlyCar).some((x) => x.id === 'tanken'), true, 'and Studio offers the kind');
+assert.equal(headline(turn(onlyCar, base)), 'Diesel', 'the car\'s fuel type is the headline');
+assert.ok(turn(onlyCar, base).includes('Carweg'), 'with the car\'s stations');
+// Home fuel types and a car: the car adds its type, and the turns keep the order E5, E10, Diesel.
+const homeE5car = withCar(carSensor('wagen', 'e10', 1.739, 'home'), homeDE5);
+assert.deepEqual([0, 1, 2, 3].map((n) => headline(turn(homeE5car, base + n))), ['Super E5', 'Super E10', 'Diesel', 'Super E5'], 'car type joins the turns in order E5, E10, Diesel');
+// The car away adds nothing; alone, the kind is skipped.
+const awayCar = withCar(carSensor('wagen', 'e10', 1.739, 'car'), homeDE5);
+assert.deepEqual([0, 1, 2].map((n) => headline(turn(awayCar, base + n))), ['Super E5', 'Diesel', 'Super E5'], 'a car away adds no fuel type');
+const awayAlone = withCar(carSensor('wagen', 'diesel', 1.659, 'car'));
+assert.equal(S.has('tanken', { hass: awayAlone, now: +day }), false, 'the only source drives away: nothing to show');
+assert.deepEqual([...S.pool({ casora_screensaver_mix: ['tanken', 'wort'] }, (id) => S.has(id, { hass: awayAlone, now: +day }))], ['wort'], 'skipped in the mix');
+assert.ok(S.html('tanken', ctxOf(awayAlone)).includes('cs-himmel'), 'picked alone: the usual fallback');
+assert.equal(S.offered(awayAlone).some((x) => x.id === 'tanken'), false, 'and Studio does not offer it');
+// A Home fuel type and a car of the same fuel type: the type once, with the Home fuel type's prices.
+const same = withCar(carSensor('wagen', 'e10', 1.500, 'home'), { 'sensor.casora_tanken_zuhause_e10': fuelSensor('e10', 1.739) });
+assert.deepEqual([0, 1].map((n) => headline(turn(same, base + n))), ['Super E10', 'Super E10'], 'the same fuel type shows once');
+assert.ok(turn(same, base).includes('ab 1,74 €') && !turn(same, base).includes('Carweg'), 'with the Home fuel type\'s prices');
+// Two cars of one fuel type at home: the type once.
+const twoCars = withCar(carSensor('zweit', 'diesel', 1.700, 'home'), onlyCar.states);
+assert.deepEqual([0, 1].map((n) => headline(turn(twoCars, base + n))), ['Diesel', 'Diesel'], 'two cars of one type: once');
+
 console.log('tanken_saver: ok');

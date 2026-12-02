@@ -5,6 +5,7 @@
 // The tap opens the popup „Tanken“ and draws the Tanken view around home into it (window._casoraTank.open, 12-tanken.js).
 //   window._casoraFuelPrices.sensor(states)  → the Home fuel type sensor to show (first in E5, E10, Diesel order)
 //   window._casoraFuelPrices.sensors(states) → all of them, in that order
+//   window._casoraFuelPrices.carSensors(states) → the Connected cars' Tanken sensors that say their prices are around home
 //   window._casoraFuelPrices.tile(states)    → the tile's text: „1,74 € · E10“, „– · E10“, „Kein Kraftstoff gewählt“,
 //                                              „Keine Preisquelle“
 //   window._casoraFuelPrices.popup(states, hass, vars) → the popup's card (a placeholder; the view is drawn into it)
@@ -24,6 +25,12 @@
   F.sensors = function (states) {
     return ORDER.map(function (f) { return states && states[PREFIX + f]; })
       .filter(function (st) { return st && !(st.attributes || {}).car_device_id; });
+  };
+  // A Connected car's Tanken sensor (it names its car) counts only while its prices are around home (origin home).
+  F.carSensors = function (states) {
+    return Object.keys(states || {}).filter(function (id) { return id.indexOf('sensor.casora_tanken_') === 0; })
+      .map(function (id) { return states[id]; })
+      .filter(function (st) { var a = st && st.attributes || {}; return a.car_device_id && a.origin === 'home'; });
   };
   // The Home fuel type sensor to show. One type shows today; with more, the first in fixed order.
   F.sensor = function (states) { return F.sensors(states)[0] || null; };

@@ -14,14 +14,24 @@
 
   // One turn is one five-minute slot. A fuel type with no open station with a price is left out of the turns.
   const TURN_MS = 300000;
-  // Each Home fuel type with its open stations with a price (cheapest first, nearer first when equal), in the order E5, E10, Diesel.
-  const fuelsOf = (hass) => (hass && hass.states ? F.sensors(hass.states) : []).map((sensor) => {
-    const a = sensor.attributes || {};
-    if (a.source == null || !Array.isArray(a.stations)) return null;
-    const open = a.stations.filter((s) => s && s.o && s.p != null && !isNaN(s.p))
-      .sort((x, y) => x.p - y.p || (x.d == null ? 99 : x.d) - (y.d == null ? 99 : y.d));
-    return open.length ? { fuel: K.fuel[a.fuel] || a.fuel || '', radius: a.radius_km, stations: open } : null;
-  }).filter(Boolean);
+  // Each fuel type with its open stations with a price (cheapest first, nearer first when equal), in the order E5, E10, Diesel.
+  // The Home fuel type's sensor is the source of its type; only a type without one takes a Connected car's sensor, while the car is at home.
+  const ORDER = ['e5', 'e10', 'diesel'];
+  const fuelsOf = (hass) => {
+    const states = hass && hass.states;
+    if (!states) return [];
+    const home = F.sensors(states), homeFuels = home.map((x) => (x.attributes || {}).fuel);
+    const cars = F.carSensors(states).filter((x) => homeFuels.indexOf(x.attributes.fuel) < 0);
+    const seen = {};
+    return home.concat(cars).map((sensor) => {
+      const a = sensor.attributes || {};
+      if (a.source == null || !Array.isArray(a.stations)) return null;
+      const open = a.stations.filter((s) => s && s.o && s.p != null && !isNaN(s.p))
+        .sort((x, y) => x.p - y.p || (x.d == null ? 99 : x.d) - (y.d == null ? 99 : y.d));
+      return open.length ? { key: a.fuel, fuel: K.fuel[a.fuel] || a.fuel || '', radius: a.radius_km, stations: open } : null;
+    }).filter((f) => f && !seen[f.key] && (seen[f.key] = 1))
+      .sort((x, y) => ORDER.indexOf(x.key) - ORDER.indexOf(y.key));
+  };
   // The fuel type of this turn, and the others for the small line.
   const dataOf = (hass, now) => {
     const all = fuelsOf(hass);
@@ -77,5 +87,5 @@
 
   // Its own id: a listed id equal to a built-in kind is drawn by the built-in one.
   S.KINDS.push({ id: 'tanken', label: 'Fuel prices', icon: 'mdi:gas-station', tone: '#00C3D0', needs: 'Only with fuel prices', draw, has,
-    onlyIf: (hass) => !!(hass && hass.states && F.sensor(hass.states)), sample });
+    onlyIf: (hass) => !!(hass && hass.states && (F.sensor(hass.states) || F.carSensors(hass.states).length)), sample });
 })();
