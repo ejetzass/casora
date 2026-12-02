@@ -2695,6 +2695,14 @@ const SECTIONS = [
         options: ["", "himmel", "land", "fotos", "wort", "wetter", "linie", "woche", "musik", "energie", "ruhe", "kameras", "kalender"],
         optionLabels: { "": "One after the other", himmel: "Sky", land: "Landscapes", fotos: "Photos", wort: "Word clock", wetter: "Weather",
           linie: "Day line", woche: "Week", musik: "Music", energie: "Energy flow", ruhe: "House at rest", kameras: "Cameras", kalender: "Calendar" },
+        // The choices are the screensaver kind list the chips use (a kind may bring its own, like Flights): the static
+        // options above only stand in while that list is not loaded.
+        dynOptions: (hass) => {
+          const kinds = window._casoraSaver && window._casoraSaver.KINDS;
+          if (!Array.isArray(kinds)) return null;
+          const on = kinds.filter((k) => !k.onlyIf || k.onlyIf(hass));
+          return { options: [""].concat(on.map((k) => k.id)), labels: Object.fromEntries(on.map((k) => [k.id, k.label])) };
+        },
         when: (v) => v.casora_screensaver != null && v.casora_screensaver !== "",
         hint: "Sky follows the sun and the weather. Landscapes are drawn, nothing is loaded. Photos shows this dashboard's room photos." },
       // What the Calendar screensaver shows (#231): "" = the month (as before), "2w" = this week and the next from the
@@ -19973,9 +19981,10 @@ class CasoraPanel extends HTMLElement {
           return;
         }
         if (f.type === "select") {
-          const c = this._combo(String(cur), f.options, "",
+          const ch = this._selectChoices(f, String(cur));
+          const c = this._combo(String(cur), ch.options, "",
             (v) => { setVar(f.key, v, f); filled(f); if (f.reveals) this._renderForm(); },
-            { fixed: true, labels: { "": "Default", ...(f.optionLabels || {}) } });
+            { fixed: true, labels: { "": "Default", ...ch.labels } });
           row.appendChild(c.wrap);
           addDrop(row, f);
           fs.appendChild(row);
@@ -22932,6 +22941,18 @@ class CasoraPanel extends HTMLElement {
   // For the extension modules (Persönliches): same wording as the Studio's pickers.
   _pickHint(domains, add) { return pickHint(domains, add); }
 
+  // The choices of a settings select: its fixed options, or the list its dynOptions(hass) gives ({options, labels}, null
+  // while that list is not there). A stored value the list does not offer stays selectable.
+  _selectChoices(f, cur) {
+    let options = f.options, labels = f.optionLabels || {};
+    let dyn = null;
+    if (typeof f.dynOptions === "function") { try { dyn = f.dynOptions(this._hass); } catch (e) { dyn = null; } }
+    if (dyn && Array.isArray(dyn.options)) {
+      options = dyn.options; labels = { ...labels, ...(dyn.labels || {}) };
+      if (cur && !options.includes(cur)) options = options.concat([cur]);
+    }
+    return { options, labels };
+  }
   _combo(value, list, placeholder, onChange, opts) {
     const iconMode = !!(opts && opts.icon);
     const iconFallback = (opts && opts.iconFallback) || null;
