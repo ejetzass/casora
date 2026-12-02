@@ -59,15 +59,16 @@ assert.ok(!S.offered(plain).some((k) => k.id === 'fluege'), 'S.offered: no Fligh
 
 // Cold Studio: the saver script is not loaded yet. A stored Flights stays named, and the form draws again once it is there.
 delete globalThis._casoraSaver;
-assert.equal(choices(plain, 'fluege').labels.fluege, 'Flights', 'cold: a stored kind shows its name, not the raw id');
+assert.equal(choices(plain, 'fluege').labels.fluege, undefined, 'cold: no kind name is hardcoded in the Studio');
 let drawn = 0, loads = 0;
 const ctx = { _hass: flying, isConnected: true, _renderForm() { drawn++; },
   _csSaverLoad() { loads++; return Promise.resolve().then(() => { globalThis._casoraSaver = S; }); } };
-assert.equal(field.dynOptions.call(ctx, flying).options, undefined, 'cold: the static options stand in');
+assert.equal(field.dynOptions.call(ctx, flying), null, 'cold: the static options stand in');
 for (let i = 0; i < 5; i++) await Promise.resolve();
 assert.equal(drawn, 1, 'cold: the form draws again once the saver script is loaded');
 assert.deepEqual(field.dynOptions.call(ctx, flying).options, BUILT_IN.concat('fluege'), 'loaded: the shared list');
 assert.equal(loads, 1, 'loaded: nothing is fetched again');
+assert.equal(choices(flying, 'fluege').labels.fluege, 'Flights', 'loaded: a stored kind takes its name from the list');
 // A load that brings nothing does not draw in a loop.
 delete globalThis._casoraSaver; drawn = 0;
 field.dynOptions.call({ ...ctx, _csSaverLoad: () => Promise.resolve() }, flying);

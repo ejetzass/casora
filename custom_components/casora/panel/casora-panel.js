@@ -2704,8 +2704,7 @@ const SECTIONS = [
             if (typeof this._csSaverLoad === "function") {
               this._csSaverLoad().then(() => { if (window._casoraSaver && window._casoraSaver.offered && this.isConnected) this._renderForm(); }, () => {});
             }
-            // No list yet: only the name a stored Flights needs, so it never shows as the raw id.
-            return { labels: { fluege: "Flights" } };
+            return null;
           }
           const on = S.offered(hass);
           return { options: [""].concat(on.map((k) => k.id)), labels: Object.fromEntries(on.map((k) => [k.id, k.label])) };
@@ -22948,15 +22947,14 @@ class CasoraPanel extends HTMLElement {
   // For the extension modules (Persönliches): same wording as the Studio's pickers.
   _pickHint(domains, add) { return pickHint(domains, add); }
 
-  // The choices of a settings select: its fixed options, or the list its dynOptions(hass) gives ({options, labels}; without
-  // options while that list is not there). A stored value the list does not offer stays selectable.
+  // The choices of a settings select: its fixed options, or the list its dynOptions(hass) gives ({options, labels}, null
+  // while that list is not there). A stored value the list does not offer stays selectable.
   _selectChoices(f, cur) {
     let options = f.options, labels = f.optionLabels || {};
     let dyn = null;
     if (typeof f.dynOptions === "function") { try { dyn = f.dynOptions.call(this, this._hass); } catch (e) { dyn = null; } }
-    if (dyn) labels = { ...labels, ...(dyn.labels || {}) };
     if (dyn && Array.isArray(dyn.options)) {
-      options = dyn.options;
+      options = dyn.options; labels = { ...labels, ...(dyn.labels || {}) };
       if (cur && !options.includes(cur)) options = options.concat([cur]);
     }
     return { options, labels };
