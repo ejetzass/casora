@@ -72,4 +72,29 @@ assert.equal(rows(preview).length, 5, 'the preview draws five sample stations');
 assert.ok(preview.includes('class="ct-map"') && preview.includes('Super E10'), 'and the map');
 assert.ok(S.html('tanken', S.sample(ctxOf(hass))).includes('Marktplatz'), 'a house with prices previews its own stations');
 
+// Two or three Home fuel types: one per turn (a five-minute slot) in the order E5, E10, Diesel, the others in one small line.
+const fuelSensor = (f, price, stations) => ({ entity_id: 'sensor.casora_tanken_zuhause_' + f, state: String(price),
+  attributes: { fuel: f, source: 'tankerkoenig', radius_km: 5, origin: 'home', stations: stations || [st('Nordweg', price, true, 2.4, 0.5, 2.1), st('Marktplatz', price + 0.05, true, 1.2, 1.1, -0.6)] } });
+const three = { states: { 'sensor.casora_tanken_zuhause_diesel': fuelSensor('diesel', 1.659), 'sensor.casora_tanken_zuhause_e5': fuelSensor('e5', 1.799), 'sensor.casora_tanken_zuhause_e10': fuelSensor('e10', 1.739) } };
+const slotAt = (n) => new Date(n * 300000 + 60000); // five-minute slot number n
+const turn = (h, n) => S.html('tanken', ctxOf(h, slotAt(n)));
+const headline = (h) => (h.match(/Super E5|Super E10|Diesel/) || [])[0];
+const small = (h) => ((h.match(/<div class="tk-others">(.*?)<\/div>/) || [])[1] || '').replace(/<[^>]+>/g, '');
+const order = ['Super E5', 'Super E10', 'Diesel'];
+const base = 300000; // slot number divisible by 3 and 2: the turn starts at E5
+assert.deepEqual([0, 1, 2, 3].map((n) => headline(turn(three, base + n))), ['Super E5', 'Super E10', 'Diesel', 'Super E5'], 'the turns go E5, E10, Diesel and then start again');
+assert.equal(small(turn(three, base)), 'Super E10 ab 1,74 € · Diesel ab 1,66 €', 'the small line: the other fuel types with their cheapest price, in order');
+assert.equal(small(turn(three, base + 1)), 'Super E5 ab 1,80 € · Diesel ab 1,66 €', 'the turn on E10 names E5 and Diesel');
+assert.equal(small(html), '', 'one fuel type: no small line');
+// A fuel type with no price drops out of the turns and of the small line.
+const noDiesel = { states: { ...three.states, 'sensor.casora_tanken_zuhause_diesel': fuelSensor('diesel', 1.659, []) } };
+assert.deepEqual([0, 1, 2, 3].map((n) => headline(turn(noDiesel, base + n))), ['Super E5', 'Super E10', 'Super E5', 'Super E10'], 'no price: left out of the turns');
+assert.equal(small(turn(noDiesel, base)), 'Super E10 ab 1,74 €', 'and out of the small line');
+const onlyE5 = { states: { ...noDiesel.states, 'sensor.casora_tanken_zuhause_e10': fuelSensor('e10', 1.739, []) } };
+assert.equal(S.has('tanken', { hass: onlyE5, now: +day }), true, 'the one priced fuel type gives the kind something to show');
+assert.equal(small(turn(onlyE5, base + 1)), '', 'one priced fuel type left: no small line');
+assert.equal(headline(turn(onlyE5, base + 1)), 'Super E5', 'and it shows every turn');
+// The preview shows the small line too.
+assert.ok(small(S.html('tanken', S.sample(ctxOf(hassOf(null))))) !== '', 'the preview has a second fuel type');
+
 console.log('tanken_saver: ok');
