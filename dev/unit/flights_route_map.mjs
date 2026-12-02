@@ -427,6 +427,29 @@ for (const [failing, other] of [[null, 'city'], ['city', null]]) {
   assert.equal(w._casoraHaMap.liveCount(), 0, 'a host that is gone for good gives its place back');
 }
 
+// ── A page rebuilt for a theme change: the kept ha-map takes the new mode at once, not on the next 5 s tick ──
+{
+  const { w, engines, give, M } = house();
+  w.HTMLElement = class extends w.FakeEl { constructor() { super('casora-flight-map'); } };
+  let Cls = null;
+  w.customElements.define = (n, c) => { Cls = c; };
+  w._casoraFlightsMap = undefined;
+  w.runScript('local/53a-flights-map.js');
+  const el = (theme) => { const e = new Cls(); e.isConnected = true; e.setAttribute('data-key', 'k1'); e.setAttribute('data-theme', theme); return e; };
+  const first = el('light');
+  first.connectedCallback();
+  await settle();
+  give({ _map: fakeMaplibre() });
+  w.tick();
+  assert.equal(engines[0].themeMode, 'light', 'the map starts in the light mode of its page');
+  first.isConnected = false;
+  first.disconnectedCallback();
+  const second = el('dark');
+  second.connectedCallback();
+  assert.equal(engines.length, 1, 'the same ha-map');
+  assert.equal(engines[0].themeMode, 'dark', 'the dark page sets the mode at once, before any tick');
+}
+
 // ── The flight popup: the map is the stage with the landing time and the bar under Ankunft; without a map the stage is as before ──
 const sec = (iso) => Math.round(Date.parse(iso) / 1000);
 const SOURCE = 'sensor.flight_tracker_one_tracked';

@@ -7,7 +7,8 @@
 //                   without WebGL2 (found through the shared loader's lookups, window._casoraHaMap)
 //   attach(host)    builds HA's ha-map into a host through the shared loader (and its live-map budget), draws the
 //                   route of one flight and follows it; on a failed map or without a free place the host stays plain.
-//                   A host drawn again for the same flight takes the map over (the screensaver draws its page anew).
+//                   A host drawn again for the same flight takes the map over (the screensaver writes its page anew
+//                   whenever its text changes) and sets the map's mode from the new host at once.
 //                   Host attributes: data-key (the flight), data-names="city", data-theme="dark|light" (else HA's mode)
 //   reset(who)      a fresh try after a failure (a new popup; the saver asks it at each new turn)
 //   usable(who)     the map can be tried: the loader is there, HA's map service exists, and it has not failed here. The popup and
@@ -233,11 +234,15 @@
       if (flat(b)) lf.setView([b[0][1], b[0][0]], 5, { animate: false });
       else lf.fitBounds([[b[0][1], b[0][0]], [b[1][1], b[1][0]]], { padding: [48, 48], maxZoom: ZOOM + 1, animate: false });
     };
-    const update = () => {
-      if (st.stopped) return;
+    // The host's pinned mode, else HA's; the map takes it when it changes (a tick, or a host drawn again in another mode).
+    const mode = () => {
       const h = hassNow(), pin = host.getAttribute('data-theme');
       const dark = pin ? pin === 'dark' : !!(h && h.themes && h.themes.darkMode);
       if (st.m && dark !== st.dark) { st.dark = dark; st.m.themeMode = dark ? 'dark' : 'light'; }
+    };
+    const update = () => {
+      if (st.stopped) return;
+      mode();
       try { paint(false); } catch (e) { fail(); }
     };
     const step = () => {
@@ -274,13 +279,13 @@
       st.wait = setInterval(step, 150);
     });
     // The host leaves the page: the map waits a moment for the same flight in a new host, else it stops.
-    const handle = { stop, host: () => host,
+    const handle = { stop,
       leftPage() { return !st.stopped && !host.isConnected; },
       release(from) { if (from !== host) return; st.drop = setTimeout(() => { if (!host.isConnected) { stop(); if (MAPS[key] === handle) delete MAPS[key]; } }, PARK_MS); },
       move(to) {
         clearTimeout(st.drop);
         host = to;
-        if (st.m) { host.appendChild(st.m); if (st.tick) host.setAttribute('data-state', 'ok'); }
+        if (st.m) { host.appendChild(st.m); if (st.tick) host.setAttribute('data-state', 'ok'); mode(); }
         // HA's map may build its engine anew when it is moved: look for it again and draw the route whole.
         st.ml = st.lf = null; st.layer = null; clearInterval(st.tick); st.tick = null;
         if (!st.wait) { st.t0 = Date.now(); st.wait = setInterval(step, 150); }
@@ -299,8 +304,5 @@
   };
   defineElement();
 
-  // The live map element of a flight, when it is in the page (the saver changes the text beside it without replacing the page).
-  const hostOf = (key) => { const h = MAPS[key] && MAPS[key].host(); return h && h.isConnected ? h : null; };
-
-  window._casoraFlightsMap = { TAG, routeOf, drawMaplibre, drawLeaflet, attach, usable, reset, hostOf };
+  window._casoraFlightsMap = { TAG, routeOf, drawMaplibre, drawLeaflet, attach, usable, reset };
 })();

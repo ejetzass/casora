@@ -52,7 +52,8 @@
   const isNight = (ctx) => (ctx.sun ? S.dayShare(ctx.now, ctx.sun.rise, ctx.sun.set) == null : ctx.now.getHours() < 7 || ctx.now.getHours() >= 20);
 
   // The route map for this flight: the popup's map element, its colour the bar's, its mode the page's (a night page is dark
-  // whatever HA's mode is). A page drawn anew for the same flight takes the map over (see draw).
+  // whatever HA's mode is). The saver writes its page whenever the markup differs; the map module keeps the ha-map across that write
+  // (53a-flights-map.js: a host drawn again for the same flight takes the map over), so draw only answers markup.
   const mapOf = (row, f, dark) => {
     const M = window._casoraFlightsMap;
     return M && M.usable('saver') ? '<casora-flight-map data-key="' + esc(row.key) + '" data-names="city" data-theme="' + (dark ? 'dark' : 'light') + '" role="img" aria-label="'
@@ -72,17 +73,8 @@
     const head = '<style>' + CSS + '</style><div class="fl ' + (dark ? 'fl-dark' : 'fl-light') + '"><div class="fl-map">' + mapOf(row, f, dark) + '</div><div class="fl-txt">';
     const colHtml = F.photoHtml(m.photo, 'margin:0 0 2px') + '<div><div class="fl-no">' + esc(m.title) + '</div>' + (m.sub ? '<div class="fl-sub">' + esc(m.sub) + '</div>' : '') + '</div>'
       + side(m.dep) + side(m.arr, landing(m)) + (motion ? '<div class="fl-motion">' + motion + '</div>' : '') + '</div></div>';
-    // The altitude moves with each position update, and the saver replaces its page whenever the markup differs: that would remove HA's map
-    // from the page, and it builds its engine anew (blank map, zoom back). The page of the same flight and colour that is on the screen keeps
-    // its map: the column changes there, and the markup answered stays the one the saver wrote, so the saver writes nothing.
-    const live = M && M.hostOf && M.hostOf(row.key), root = live && live.closest('.fl');
-    const txt = root && root.isConnected && shown && shown.head === head && root.querySelector('.fl-txt');
-    if (txt) { txt.innerHTML = colHtml; return shown.html; }
-    const html = head + colHtml;
-    shown = { head, html };
-    return html;
+    return head + colHtml;
   };
-  let shown = null;
 
   // Its own id: a listed id equal to a built-in kind is drawn by the built-in one (screensaver_own_draw.mjs).
   S.KINDS.push({ id: 'fluege', label: 'Flights', icon: 'mdi:airplane', tone: '#5B8FC9', draw, has, onlyIf: (hass) => F.present(hass) });

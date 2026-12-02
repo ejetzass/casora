@@ -227,33 +227,33 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   }
 }
 
-// ── A redraw with the same flight changes the text in place: the map in the page is not rebuilt ──
-// The saver draws again whenever a text changes (the altitude moves with each position update). Replacing the page would
-// disconnect HA's map, and it builds its engine anew (the map goes blank and the view jumps back). The kind keeps the page
-// that is on the screen: it changes the text column there and answers the same markup, so the saver writes nothing.
+// ── draw is pure: markup from the context alone, no write into the page, no slot shared between callers ──
+// The saver (and a Studio preview, or any other caller of S.html) gets fresh markup each time. The map survives the saver's
+// page writes inside the map module (flights_route_map.mjs), not through the kind.
 {
   const { box, S, F } = page(); const hass = house();
   const f = fl('p1');
   inAir(F, hass, [f]);
-  const column = { innerHTML: 'old' };
-  const root = { isConnected: true, querySelector: (sel) => (sel === '.fl-txt' ? column : null) };
-  let shownKey = null;
-  // The map module's answer: the live map element of a flight, in the page that is on the screen.
-  box._casoraFlightsMap = { usable: () => true, reset() {}, hostOf: (key) => (key === shownKey ? { closest: (sel) => (sel === '.fl' ? root : null) } : null) };
-  const first = drawAt(S, hass, T0 + MIN);
-  shownKey = /data-key="([^"]+)"/.exec(first)[1];
+  const touched = [];
+  box._casoraFlightsMap = { usable: () => true, reset() {}, hostOf: (...a) => { touched.push(a); return { closest: () => ({ isConnected: true, querySelector: () => ({ set innerHTML(v) { touched.push(v); } }) }) }; } };
+  const light = drawAt(S, hass, T0 + MIN);
   hass.set([{ ...f, latitude: f.latitude + 0.1, altitude: 31000 }]);
-  const next = drawAt(S, hass, T0 + MIN);
-  assert.equal(next, first, 'the same page is answered: the saver writes nothing and the map stays');
-  assert.ok(/9\.449\sm/.test(column.innerHTML), 'the column on the screen carries the new altitude (31000 ft): ' + column.innerHTML.slice(-300));
-  assert.ok(!column.innerHTML.includes('class="fl-txt"'), 'only the column\'s content');
-  // Another colour, or a page that left the screen: a new page.
+  const moved = drawAt(S, hass, T0 + MIN);
+  assert.notEqual(moved, light, 'a new position is new markup');
+  assert.ok(/9\.449\sm/.test(moved), 'the markup carries the new altitude (31000 ft)');
+  assert.ok(!/9\.449\sm/.test(light), 'the first markup keeps its own altitude');
+  // Another caller (a preview in the dark, with another altitude) draws in between and changes nothing for the first one.
   hass.themes = { darkMode: true };
-  assert.notEqual(drawAt(S, hass, T0 + MIN), first, 'another colour: the page is drawn whole');
+  hass.set([{ ...f, latitude: f.latitude + 0.2, altitude: 20000 }]);
+  const dark = drawAt(S, hass, T0 + MIN);
+  assert.ok(dark.includes('fl-dark') && /6\.096\sm/.test(dark), 'the dark draw is dark with its own altitude: ' + dark.slice(-200));
   hass.themes = undefined;
-  root.isConnected = false;
-  hass.set([{ ...f, latitude: f.latitude + 0.2, altitude: 30000 }]);
-  assert.notEqual(drawAt(S, hass, T0 + MIN), first, 'a page that left the screen is drawn whole');
+  hass.set([{ ...f, latitude: f.latitude + 0.1, altitude: 31000 }]);
+  assert.equal(drawAt(S, hass, T0 + MIN), moved, 'the same context gives the same markup again, whatever was drawn between');
+  assert.deepEqual(touched, [], 'draw writes into no page and asks the map module for no host');
+  // The night page is dark through the head and the column alike (no stale column after a dark flip at night).
+  const night = drawAt(S, hass, T0 + MIN, { sun: { rise: T0 + 5 * 3600000, set: T0 - 3600000 } });
+  assert.ok(night.includes('fl-dark') && /9\.449\sm/.test(night), 'a night page is dark with the current column');
 }
 
 console.log('flights_saver: ok');
