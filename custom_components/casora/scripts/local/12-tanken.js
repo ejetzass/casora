@@ -376,7 +376,7 @@
      Passt eine nirgends hin, bleibt nur der Punkt. */
   // Sortierung der Liste (Günstigste/Nächste/Offen) bestimmt auch, was die Karte hervorhebt.
   var PSORT = 'guenstig';
-  var pins = function (I, k, W, H, at, c, rad, onMap, avoid, labels) {
+  var pins = function (I, k, W, H, at, c, rad, onMap, avoid, labels, only) {
     var cx = c[0], cy = c[1], f1 = function (n) { return (+n).toFixed(1); };
     var SUBC = k.dark ? 'rgba(238,232,225,.62)' : 'rgba(58,50,43,.55)', MUTE = k.dark ? '#D8D0C7' : '#6B5F55';
     var RING = k.dark ? '#2A2420' : '#fff', FONT = 'font-family="Inter,-apple-system,system-ui,sans-serif"';
@@ -402,7 +402,8 @@
     var open = I.stations.filter(function (x) { return x.o; });
     var minP = open.length ? Math.min.apply(null, open.map(function (x) { return x.p; })) : null;
     var isMin = function (p) { return p.o && minP != null && Math.abs(p.p - minP) < 0.0005; };
-    var pillG = groups.filter(function (g) { return g.best.o; })
+    // only: the stations that may get a label (the Tanken screensaver's list); a spot with none of them gets none.
+    var pillG = groups.filter(function (g) { return g.best.o && (!only || g.items.some(function (x) { return only.indexOf(x) >= 0; })); })
       .sort(PSORT === 'naechste'
         ? function (a, b) { return (a.best.d == null ? 99 : a.best.d) - (b.best.d == null ? 99 : b.best.d) || a.best.p - b.best.p; }
         : function (a, b) { return a.best.p - b.best.p || (a.best.d == null ? 99 : a.best.d) - (b.best.d == null ? 99 : b.best.d); }).slice(0, labels == null ? 4 : labels);
@@ -456,7 +457,7 @@
     return I.radius || Math.max.apply(null, pts.map(function (x) { return Math.max(Math.abs(x.x), Math.abs(x.y)); }).concat([1]));
   };
   // Punktkarte ohne Kartendienst (Rückfall, liegt immer unter der HA-Karte): Umkreis, eigener Standort, Preise als Pillen.
-  var map = function (I, k, h, w, o) {
+  var map = function (I, k, h, w, opts) {
     var pts = I.stations.filter(function (x) { return x.x != null && x.y != null; });
     if (!pts.length) return '';
     // Bildfläche im Seitenverhältnis der Spalte (sonst schneidet „slice“ oben/unten Pillen ab).
@@ -470,11 +471,11 @@
       + '<rect width="' + W + '" height="' + H + '" fill="' + ground + '"/>'
       + '<line x1="0" y1="' + cy + '" x2="' + W + '" y2="' + cy + '" stroke="' + line + '" stroke-width="3"/>'
       + '<line x1="' + cx + '" y1="0" x2="' + cx + '" y2="' + H + '" stroke="' + line + '" stroke-width="3"/>'
-      + pins(I, k, W, H, function (p) { return p.x != null && p.y != null ? [cx + p.x * sc, cy - p.y * sc] : null; }, [cx, cy], reach * sc, false, null, o && o.labels)
+      + pins(I, k, W, H, function (p) { return p.x != null && p.y != null ? [cx + p.x * sc, cy - p.y * sc] : null; }, [cx, cy], reach * sc, false, null, opts && opts.labels, opts && opts.only)
       + '</svg></div>';
   };
 
-  // o.labels: how many stations get a price label (default 4).
+  // opts.labels: how many stations get a price label (default 4); opts.only: label only these stations (objects of I.stations).
   K.map = map;
 
   // ── HA-Karte unter Umkreis und Pillen ────────────────────────────────────

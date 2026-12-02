@@ -14,6 +14,7 @@
   if (window._casoraFuelPrices) return;
   var F = window._casoraFuelPrices = {};
   var PREFIX = 'sensor.casora_tanken_zuhause_';
+  F.prefix = PREFIX;   // the Home fuel type sensors' id prefix, for the Tanken screensaver's sample
   var ORDER = ['e5', 'e10', 'diesel'];
   var LABEL = { e5: 'E5', e10: 'E10', diesel: 'Diesel' };
   var loc = function () { return window.casoraLocale ? window.casoraLocale() : 'de-DE'; };
