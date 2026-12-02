@@ -35,7 +35,7 @@
     + '.fl-map{overflow:hidden;flex:0 0 60%;margin:max(14px,3cqmin);margin-right:0;border-radius:max(16px,3cqmin);background:rgba(127,127,127,.14)}'
     + '.fl-txt{flex:1;min-width:0;padding:max(16px,4cqmin);display:flex;flex-direction:column;justify-content:flex-start;padding-top:max(16px,24cqmin);gap:max(10px,2.4cqmin)}'
     // The screensaver cannot scroll: the photo sits under the clock, a 16:9 box that gives way first when the text needs the room.
-    + '.fl-txt [data-casora-photo]{flex:0 1 26cqh;min-height:0;align-self:center;max-width:100%}.fl-txt [data-casora-photo] picture{display:block;height:100%}.fl-txt [data-casora-photo] img{height:100%!important;aspect-ratio:auto!important}'
+    + '.fl-txt [data-casora-photo]{flex:0 1 20cqh;min-height:0;align-self:center;max-width:100%}.fl-txt [data-casora-photo] picture{display:block;height:100%}.fl-txt [data-casora-photo] img{height:100%!important;aspect-ratio:auto!important}'
     // Upstream's head stands a clock without a title at the left (Energy flow); here the clock is the right-hand one of the data screensavers, over the text column.
     + '.cs-sv .fl .sv-head{justify-content:flex-end;z-index:1;pointer-events:none}'
     + '.fl-no{font-size:max(24px,5.6cqmin);font-weight:700;letter-spacing:-.02em;line-height:1.1}.fl-sub{font-size:max(15px,2.8cqmin);opacity:.8}'
@@ -45,7 +45,7 @@
     + '.fl-bar{height:max(8px,1.2cqmin);border-radius:999px;background:rgba(127,127,127,.3);overflow:hidden;margin-top:max(6px,1.2cqmin)}'
     + '.fl-bar i{display:block;height:100%;border-radius:inherit;background:#E08A5C}.fl-prog{font-size:max(13px,2.1cqmin);opacity:.7;margin-top:4px}'
     + '.fl-motion{display:flex;flex-wrap:wrap;gap:max(6px,1.4cqmin) max(16px,3cqmin)}.fl-motion b{display:block;font-size:max(17px,3cqmin)}'
-    + '@container (max-aspect-ratio:1/1){.fl{flex-direction:column;padding-top:max(16px,24cqmin)}.fl-map{flex:0 0 46%;margin:max(12px,2.5cqmin);margin-bottom:0}.fl-txt{min-height:0;justify-content:flex-start;padding:max(12px,3cqmin) max(16px,4cqmin)}.fl-txt [data-casora-photo]{margin-top:0!important}}';
+    + '@container (max-aspect-ratio:1/1){.fl{flex-direction:column;padding-top:max(16px,24cqmin)}.fl-map{flex:0 0 46%;margin:max(12px,2.5cqmin);margin-bottom:0}.fl-txt{min-height:0;justify-content:flex-start;padding:max(12px,3cqmin) max(16px,4cqmin)}}';
 
   const side = (s, extra) => '<div class="fl-side"><div class="fl-lab">' + esc(tr(s.label)) + '</div><div class="fl-place">' + esc(tr(s.place)) + '</div>'
     + '<div class="fl-time">' + esc(tr(s.line)) + '</div>' + (extra || '') + '</div>';

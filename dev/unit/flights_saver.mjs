@@ -3,7 +3,7 @@
 //   node dev/unit/flights_saver.mjs
 // @deckt: custom_components/casora/scripts/local/53b-flights-saver.js#draw,has
 // @deckt: custom_components/casora/scripts/local/53a-flights-map.js#usable
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#has,html
+// @deckt: custom_components/casora/scripts/local/46-screensaver.js#has,html,mount,wanders
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -140,7 +140,7 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
   const rule = css.match(/\.fl-txt \[data-casora-photo\]\{([^}]*)\}/)[1];
   assert.ok(!/order:\s*9/.test(rule) && !/margin-top:\s*auto/.test(rule), 'landscape: the photo is no longer pushed to the bottom of the column');
-  assert.ok(/flex:\s*0 1 /.test(rule) && /min-height:\s*0/.test(rule), 'the photo still gives way first when the text needs the room');
+  assert.ok(/flex:\s*0 1 (1\d|20)cqh/.test(rule) && !/data-casora-photo/.test(css.match(/@container[^{]*\{[\s\S]*$/)[0]) && /min-height:\s*0/.test(rule), 'the photo still gives way first when the text needs the room');
   const page0 = html.replace(/<style>[\s\S]*?<\/style>/, '');
   assert.ok(page0.indexOf('<div class="sv-head">') < page0.indexOf('data-casora-photo') && page0.indexOf('data-casora-photo') < page0.indexOf('class="fl-no"'), 'clock, then photo, then the flight text');
   assert.ok(/object-fit:\s*contain/.test(html) && !/object-fit:\s*cover/.test(html), 'the photo is never cropped');
@@ -160,7 +160,6 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   const mount = (vars, at) => {
     const writes = []; const props = {};
     const host = { isConnected: true, getRootNode: () => ({}), set innerHTML(v) { writes.push(v); }, get firstElementChild() { return writes.length ? { style: { setProperty: (k, v) => { props[k] = v; }, removeProperty: (k) => { delete props[k]; } } } : null; } };
-    const timers = [];
     const live = S.mount(host, 'fluege', { drift: () => S.wanders(vars), every: 5000, context: () => ({ hass, now: new Date(at()), vars, sun: null, rooms: [], cals: [], events: [] }) });
     return { writes, props, live };
   };
