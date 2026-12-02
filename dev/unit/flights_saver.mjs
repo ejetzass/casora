@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-import { CORE_CLOCK } from './flights_fixtures.mjs';
+import { CORE_CLOCK, translator } from './flights_fixtures.mjs';
 import { loadCalendars } from './lib/calendars_block.mjs';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
@@ -17,27 +17,12 @@ const sec = (iso) => Math.round(Date.parse(iso) / 1000);
 const MIN = 60000;
 const T0 = sec('2026-12-01T09:00:00Z') * 1000;
 
-// The i18n tables as the files hold them (all eight translated languages), for the label check.
-const LANGS = ['en', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'nb'];
-const I18N_SRC = read('custom_components/casora/scripts/casora-i18n.js');
-const I18N = I18N_SRC.replace('var PHRASES = {', 'var PHRASES = {' + LANGS.map((l) => '"' + l + '": ' + JSON.stringify(read('custom_components/casora/scripts/i18n/' + l + '.json'))).join(', ') + ', ');
-const translator = (lang) => {
-  const el = { hass: { locale: { language: lang } }, addEventListener() {}, shadowRoot: null, querySelectorAll: () => [], querySelector: () => null };
-  const c = { console, document: { querySelector: (s) => (s === 'home-assistant' ? el : null), querySelectorAll: () => [], documentElement: { lang }, body: null,
-    addEventListener() {}, createElement: () => ({ setAttribute() {}, style: {} }), getElementsByTagName: () => [], readyState: 'complete', head: { appendChild() {} } },
-  localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, setTimeout: () => ({}), clearTimeout: () => {}, MutationObserver: class { observe() {} disconnect() {} },
-  requestAnimationFrame: () => 0 };
-  c.window = c; c.navigator = { language: lang };
-  vm.createContext(c); vm.runInContext(I18N, c);
-  return c.casoraTr;
-};
-
 // The page: the screensaver, the flights module and the saver kind, loaded as the dashboard loads them.
-const page = (tr) => {
+const page = (tr, locale = 'de-DE') => {
   const win = { matchMedia: () => ({ matches: false }) };
   const box = { window: win, console, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, setInterval: () => 0, clearInterval() {},
     location: { search: '', pathname: '/' }, document: { querySelector: () => null, querySelectorAll: () => [] }, setTimeout: () => ({}), clearTimeout: () => {},
-    casoraKickAll: () => {}, casoraLocale: () => 'de-DE' };
+    casoraKickAll: () => {}, casoraLocale: () => locale };
   box.window = box; Object.assign(box, win);
   if (tr) box.casoraTr = tr;
   vm.createContext(box);
@@ -157,6 +142,14 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
     const lines = text(drawAt(S, hass, T0 + MIN));
     assert.ok(lines.includes(want), lang + ': the landing line is ' + want + ' in ' + JSON.stringify(lines));
   }
+}
+
+// ── The phrase table is not loaded yet: casoraTr hands the German back, and the saver leaves it lowercase for the DOM pass ──
+{
+  const { S, F } = page((x) => x, 'nl-NL'); const hass = house();
+  inAir(F, hass, [fl('d2')]);
+  const lines = text(drawAt(S, hass, T0 + MIN));
+  assert.ok(lines.includes('landet in 2 Std. 34 Min.'), 'untranslated: the landing line stays lowercase German in ' + JSON.stringify(lines));
 }
 
 // ── The map area holds the route map of the flight of this turn; plain when no map can be tried ──

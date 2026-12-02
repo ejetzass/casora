@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-import { CORE_CLOCK } from './flights_fixtures.mjs';
+import { CORE_CLOCK, translator } from './flights_fixtures.mjs';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 const SRC = read('custom_components/casora/scripts/local/53-flights.js');
@@ -176,19 +176,6 @@ const tap = (F, hass, key, now) => {
 }
 // The stage value starts with a capital in every language: translated first, then the first letter (the model stays lowercase).
 {
-  const LANGS = ['en', 'nl'];
-  const I18N_SRC = read('custom_components/casora/scripts/casora-i18n.js');
-  const I18N = I18N_SRC.replace('var PHRASES = {', 'var PHRASES = {' + LANGS.map((l) => '"' + l + '": ' + JSON.stringify(read('custom_components/casora/scripts/i18n/' + l + '.json'))).join(', ') + ', ');
-  const translator = (lang) => {
-    const el = { hass: { locale: { language: lang } }, addEventListener() {}, shadowRoot: null, querySelectorAll: () => [], querySelector: () => null };
-    const c = { console, document: { querySelector: (s) => (s === 'home-assistant' ? el : null), querySelectorAll: () => [], documentElement: { lang }, body: null,
-      addEventListener() {}, createElement: () => ({ setAttribute() {}, style: {} }), getElementsByTagName: () => [], readyState: 'complete', head: { appendChild() {} } },
-    localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, setTimeout: () => ({}), clearTimeout: () => {}, MutationObserver: class { observe() {} disconnect() {} },
-    requestAnimationFrame: () => 0 };
-    c.window = c; c.navigator = { language: lang };
-    vm.createContext(c); vm.runInContext(I18N, c);
-    return c.casoraTr;
-  };
   const WANT = { en: ['Lands in 2 h 34 min', 'Landed 11:33'], nl: ['Landt over 2 u 34 min', 'Geland 11:33'] };
   for (const [lang, [landing, landed]] of Object.entries(WANT)) {
     const F = runtime(); lastCtx.casoraTr = translator(lang);
@@ -201,6 +188,15 @@ const tap = (F, hass, key, now) => {
     hass.set([f2]);
     assert.ok(F.sec('stage', key, hass.states, hass, sec('2026-12-01T11:40:00Z') * 1000).includes('"value":"' + landed + '"'), lang + ': after landing: ' + landed);
   }
+}
+// The phrase table is not loaded yet: casoraTr hands the German back; the stage keeps it lowercase for the DOM pass.
+{
+  const F = runtime(); lastCtx.casoraTr = (x) => x; lastCtx.casoraLocale = () => 'nl-NL';
+  lastCtx._casoraUI = { v3: () => true, esc: (t) => String(t), stage: (type, o) => '<stage ' + JSON.stringify({ type, ...o }) + '>' };
+  const hass = house();
+  const now = inAir(F, hass, [fl('i2', { time_real_departure: sec('2026-12-01T08:12:00Z') })]);
+  const key = F.airborne(hass, now)[0].key;
+  assert.ok(F.sec('stage', key, hass.states, hass, now).includes('"value":"landet in 2 Std. 34 Min."'), 'untranslated: lowercase German, untouched');
 }
 // A landed flight's stage says the arrival status; a passed estimate shows the bar text alone; never an empty stage.
 {

@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { mapWindow } from './lib/ha_map_env.mjs';
-import { CORE_CLOCK } from './flights_fixtures.mjs';
+import { CORE_CLOCK, translator } from './flights_fixtures.mjs';
 
 const win = () => {
   const w = mapWindow();
@@ -453,11 +453,11 @@ for (const [failing, other] of [[null, 'city'], ['city', null]]) {
 // ── The flight popup: the map is the stage with the landing time and the bar under Ankunft; without a map the stage is as before ──
 const sec = (iso) => Math.round(Date.parse(iso) / 1000);
 const SOURCE = 'sensor.flight_tracker_one_tracked';
-const popupHouse = ({ ok = true } = {}) => {
+const popupHouse = ({ ok = true, lang = 'de' } = {}) => {
   const w = mapWindow();
   w.document.querySelector = () => null;
   w.casoraKickAll = (reason, filter) => { w.kicks = (w.kicks || []).concat([{ reason, filter }]); };
-  w.casoraLocale = () => 'de-DE';
+  w.casoraLocale = () => (lang === 'de' ? 'de-DE' : lang + '-' + lang.toUpperCase());
   w.runScript('local/00-finder.js');
   w.run(CORE_CLOCK);
   w.runScript('local/53-flights.js');
@@ -467,7 +467,7 @@ const popupHouse = ({ ok = true } = {}) => {
     line: (t) => '<line>' + t + '</line>', group: (rows) => '<group ' + JSON.stringify(rows) + '>',
     stage: (type, o) => '<stage ' + type + ' ' + JSON.stringify(o) + '>' };
   w._casoraSoftKit = { secCard: (watch, code) => ({ code }), layout: (o) => o };
-  w.casoraTr = (x) => x;
+  w.casoraTr = lang === 'de' ? (x) => x : translator(lang);
   const hass = { config: { time_zone: 'Europe/Amsterdam' }, states: {}, connection: { addEventListener() {} }, entities: {
     [SOURCE]: { entity_id: SOURCE, platform: 'flightradar24', translation_key: 'additional_tracked', device_id: 'd1' } } };
   const T0 = sec('2026-12-01T09:00:00Z') * 1000;
@@ -480,7 +480,7 @@ const popupHouse = ({ ok = true } = {}) => {
   put({ ...f, latitude: 46.05 });
   const now = T0 + 60000;
   const key = w._casoraFlights.airborne(hass, now)[0].key;
-  return { w, F: w._casoraFlights, hass, now, key };
+  return { w, F: w._casoraFlights, hass, now, key, put, f };
 };
 
 {
@@ -495,6 +495,21 @@ const popupHouse = ({ ok = true } = {}) => {
   assert.ok(rows.includes('0:49 von 3:23'), 'the progress text is in that row');
   assert.ok(rows.includes('role="progressbar"') && rows.includes('aria-valuenow="24"'), 'with its bar');
   assert.ok(rows.indexOf('Ankunft') < rows.indexOf('Landet in'), 'under Ankunft, not above');
+}
+
+// The landing row speaks the language: Dutch in the air and after landing (the open popup keeps the landed flight).
+{
+  const { w, F, hass, now, key, put, f } = popupHouse({ lang: 'nl' });
+  assert.ok(F.sec('rows', key, hass.states, hass, now).includes('Landt over 2 u 34 min'), 'nl: the row under Ankunft is Dutch');
+  const de = popupHouse();
+  de.w.casoraPopup = { shown: { hasAttribute: () => true } };
+  w.casoraPopup = { shown: { hasAttribute: () => true } };
+  de.F.popup(de.hass, de.now); F.popup(hass, now);
+  const landed = { ...f, on_ground: 1, time_real_arrival: sec('2026-12-01T11:33:00Z') };
+  const later = sec('2026-12-01T11:40:00Z') * 1000;
+  put(landed); de.put(landed);
+  assert.ok(de.F.sec('rows', de.key, de.hass.states, de.hass, later).includes('Gelandet 11:33'), 'de: the landed status is in the row');
+  assert.ok(F.sec('rows', key, hass.states, hass, later).includes('Geland 11:33'), 'nl: the landed status is Dutch in the row');
 }
 
 // Without a map (no map service, a failed map, no free place) the stage is the panel as before, and the rows stay as before.

@@ -556,9 +556,13 @@
   const STOP_WORD = 'Verfolgung beenden';
   const STOP_ASK = 'Beendet die Verfolgung in FlightRadar24 und kann zugehörige Benachrichtigungen stoppen. Automationen können den Flug erneut hinzufügen.';
   const tr = (x) => (window.casoraTr ? window.casoraTr(x) : x);
-  // A text that stands alone starts with a capital; the German source stays lowercase for the phrase rules and the tile's line 1.
+  // A text that stands alone starts with a capital, but only once it is translated (or German): an untranslated German
+  // text stays lowercase, so the later DOM pass still matches its rules. The model and the tile's line 1 stay lowercase.
   const cap = (s) => String(s).replace(/^\p{Ll}/u, (c) => c.toUpperCase());
-  const stand = (x) => cap(tr(x));
+  const stand = (x) => {
+    const t = tr(x), loc = String(window.casoraLocale ? window.casoraLocale() : 'de');
+    return t !== x || loc === 'de' || /^de-/i.test(loc) ? cap(t) : t;
+  };
   const fresh = () => ({ add: null, stop: null, asking: false });
   let manage = fresh();
   const ADD_MSG = { empty: 'Bitte eine Flugkennung eingeben.', pending: 'Wird hinzugefügt …', confirmed: 'Flug wird verfolgt',
@@ -793,6 +797,6 @@
   installManage();
 
   window._casoraFlights = { present, airborne, tile, hidden, watch,
-    model, cap, photoHtml, photoFailed, title, sec, popup, openRow, mapFlight: flightFor, mapLabel: label, redraw: redrawFlights, width,
+    model, stand, photoHtml, photoFailed, title, sec, popup, openRow, mapFlight: flightFor, mapLabel: label, redraw: redrawFlights, width,
     manageTile, manageWatch, manageSec, managePopup };
 })();
