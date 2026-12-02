@@ -539,6 +539,47 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
     });
     return list.filter(function (k) { return alive.some(function (h) { return h.k === k; }); })[0] || null;
   }
+  // Content check for a Waste calendar: 3+ event titles and more than half match a Bin type's words (effective list).
+  window.casoraWasteContent = function (titles) {
+    var BT = binTypes(), n = titles ? titles.length : 0;
+    return n >= 3 && titles.filter(function (t) { return binTypeOf(BT, t || ''); }).length * 2 > n;
+  };
+  // casora-cal-fetch:start (dev/unit/lib/cal_fetch.mjs loads this block for tests that run 06-kalender.js alone)
+  // Fetch window for calendar events, the same for every calendar: the month grid of `month` (6 weeks, default this
+  // month) plus 32 days from today. Used by the calendar module and by the verdict scan below.
+  window.casoraCalSpan = function (month) {
+    var d0 = function (d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+    var add = function (d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; };
+    var m = month || new Date(), first = new Date(m.getFullYear(), m.getMonth(), 1), today = d0(new Date());
+    var gs = add(first, -((first.getDay() + 6) % 7)), ws = add(today, -((today.getDay() + 6) % 7));
+    var e0 = add(gs, 42), e1 = add(today, 32);
+    return { s: gs < ws ? gs : ws, e: e0 > e1 ? e0 : e1 };
+  };
+  // The one place that judges and stores the Waste calendar verdict (window._casoraWasteCals[id], when it was judged in
+  // window._casoraWasteTs[id]). Only events of the default window (casoraCalSpan(null), today-based) count: a popup
+  // browsing another month must not flip the verdict. events: raw calendar API events.
+  window.casoraWasteJudge = function (id, events, span) {
+    var d = window.casoraCalSpan(null);
+    if (span && (+span.s !== +d.s || +span.e !== +d.e)) return;
+    (window._casoraWasteCals = window._casoraWasteCals || {})[id] = window.casoraWasteContent((events || []).map(function (ev) { return ev.summary || ''; }));
+    (window._casoraWasteTs = window._casoraWasteTs || {})[id] = Date.now();
+  };
+  // Fetch the events of one calendar in a window (the one query for the calendar module and the scan below).
+  window.casoraCalFetch = function (hass, id, span) {
+    return hass.callApi('GET', 'calendars/' + id + '?start=' + encodeURIComponent(span.s.toISOString()) + '&end=' + encodeURIComponent(span.e.toISOString()));
+  };
+  // casora-cal-fetch:end
+  // Verdict scan: fetch (default window) the calendars not judged within 5 minutes. Resolves true when something was
+  // fetched. A failed fetch keeps the old verdict.
+  window.casoraWasteScan = function (hass, ids) {
+    if (!hass || !hass.callApi) return Promise.resolve(false);
+    var T = window._casoraWasteTs = window._casoraWasteTs || {}, span = window.casoraCalSpan(null);
+    var todo = ids.filter(function (id) { return id && Date.now() - (T[id] || 0) >= 300000; });
+    return Promise.all(todo.map(function (id) {
+      T[id] = Date.now();
+      return window.casoraCalFetch(hass, id, span).then(function (r) { window.casoraWasteJudge(id, r, span); }).catch(function () { /* keep the old verdict */ });
+    })).then(function () { return todo.length > 0; });
+  };
   var WASTE_WORDS = [
     [/gr(ü|ue)n|green/i, '#30D158'], [/blau|blue/i, '#0A84FF'], [/braun|brown/i, '#8F7E6D'],
     [/schwarz|grau|black|gr[ae]y/i, '#8E8E93'], [/rot\b|rote|red/i, '#FF453A'],
@@ -1647,6 +1688,12 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
     return id === wasteCal || !!(e && e.platform === 'waste_collection_schedule')
       || /^waste collection schedule/i.test(((st && st.attributes) || {}).friendly_name || '');
   }
+  // A Waste calendar for the greeting line: Settings/WCS rule (isWasteCalendar) or detected by content (06-kalender.js
+  // keeps the verdict per calendar in window._casoraWasteCals). Detection alone never touches waste() or the tile list.
+  // The one rule for the greeting line and the Studio hint.
+  window.casoraWasteCalendar = function (hass, id, wasteCal) {
+    return isWasteCalendar(hass, id, wasteCal) || !!(window._casoraWasteCals && window._casoraWasteCals[id]);
+  };
   function calNorm(list) {
     var hit = calNormMemo && calNormMemo.get(list);
     if (hit) return hit;
@@ -1713,18 +1760,20 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
     // The calendars that count, as on the calendar tile and the screensaver (V26, casoraCalendars); one shown only in
     // the popup (tile: false) is no appointment.
     var cals = window.casoraCalendars ? window.casoraCalendars(hass, null) : [];
+    // No calendar tile has to fetch for this line: the verdict scan (5-minute cache per calendar) judges the Waste calendars.
+    if (window.casoraWasteScan && cals.length) window.casoraWasteScan(hass, cals.map(function (c) { return c.entity; }));
     var calRule = window._casoraCalendar;
     if (calRule && calRule.next && cals.length) {
       // The shared cache pick of the calendar tile (06-kalender.js), so the greeting names the same appointment.
       // The calendars are passed in: the pick would otherwise read them from the page's Home Assistant.
       var pick = calRule.next(S, { calendars: cals }, function (ev) {
-        return bins.length && (isWasteCalendar(hass, ev.cal.entity, W && W.calendar) || sameBin(ev.name, ev.start));
+        return !!(window._casoraWasteCals && window._casoraWasteCals[ev.cal.entity]) || (bins.length && (isWasteCalendar(hass, ev.cal.entity, W && W.calendar) || sameBin(ev.name, ev.start)));
       }, now);
       if (pick) best = { d: pick.start, title: pick.name, allDay: pick.allDay, on: pick.on };
     } else cals.forEach(function (c) {
       var id = c.entity;
       if (c.tile === false || !S[id]) return;
-      if (bins.length && isWasteCalendar(hass, id, W && W.calendar)) return;
+      if (window.casoraWasteCalendar(hass, id, W && W.calendar)) return;
       var a = S[id].attributes || {};
       if (!a.message || !a.start_time) return;
       if (window.casoraCalendarAllows && !window.casoraCalendarAllows(a.message, null, a)) return;

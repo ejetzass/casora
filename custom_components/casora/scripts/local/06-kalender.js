@@ -207,7 +207,11 @@
     var q = '?start=' + encodeURIComponent(s.toISOString()) + '&end=' + encodeURIComponent(e.toISOString());
     Promise.all(cals.map(function (c) {
       return hass.callApi('GET', 'calendars/' + c.entity + q).then(function (r) {
-        return (r || []).map(function (ev) {
+        r = r || [];
+        // Each successful fetch also goes to the Waste calendar verdict (00-finder.js casoraWasteJudge; the calendar
+        // module runs without it in some unit tests).
+        if (window.casoraWasteJudge) window.casoraWasteJudge(c.entity, r, { s: s, e: e });
+        return r.map(function (ev) {
           var sd = ev.start && (ev.start.dateTime || ev.start.date), ed = ev.end && (ev.end.dateTime || ev.end.date);
           var all = !(ev.start && ev.start.dateTime);
           var st = all ? parseYmd(sd) : new Date(sd), en = all ? parseYmd(ed || sd) : new Date(ed || sd);
