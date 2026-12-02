@@ -94,8 +94,7 @@ const tap = (F, hass, key, now) => {
   lastCtx._casoraUI = { v3: () => true, esc: (t) => String(t), line: (t) => '<line>' + t + '</line>',
     group: (rows) => '<group ' + JSON.stringify(rows) + '>', stage: (type, o) => (type === 'content' ? o.html : '<stage>') };
   lastCtx._casoraSoftKit = { secCard: (w, code) => ({ code }), layout: (o) => o };
-  let shown = true;
-  lastCtx.casoraPopup = { sub: (cfg) => calls.push(cfg), shown: { hasAttribute: () => shown }, current: null };
+  lastCtx.casoraPopup = { sub: (cfg) => calls.push(cfg), shown: { hasAttribute: () => true }, current: null };
   const a = fl('r1', { flight_number: 'KL3001' }), b = fl('r2', { flight_number: 'KL3002' });
   const now = inAir(F, hass, [a, b]);
   const html = F.sec('list', '', hass.states, hass, now);
@@ -107,8 +106,7 @@ const tap = (F, hass, key, now) => {
   tap(F, hass, keys[1], now);
   assert.equal(calls.length, 1, 'a flight that dropped out but is still listed: its popup opens');
   assert.equal(calls[0].title, 'KL3002');
-  // r2 removed from the list entirely, the popup closed (an open popup would keep its pinned flight): nothing opens.
-  shown = false;
+  // Back on the list (the popup is still open and still pins r2), r2 leaves the feed entirely: nothing opens.
   hass.set([a]);
   tap(F, hass, keys[1], now);
   assert.equal(calls.length, 1, 'a flight FlightRadar24 no longer lists: nothing opens');
