@@ -70,15 +70,15 @@
     const m = F.model(ctx.hass, f, now);
     const motion = m.motion.map((r) => '<div><div class="fl-lab">' + esc(tr(r.label)) + '</div><b>' + esc(r.value) + '</b></div>').join('');
     const head = '<style>' + CSS + '</style><div class="fl ' + (dark ? 'fl-dark' : 'fl-light') + '"><div class="fl-map">' + mapOf(row, f, dark) + '</div><div class="fl-txt">';
-    const col = F.photoHtml(m.photo, 'margin:0 0 2px') + '<div><div class="fl-no">' + esc(m.title) + '</div>' + (m.sub ? '<div class="fl-sub">' + esc(m.sub) + '</div>' : '') + '</div>'
+    const colHtml = F.photoHtml(m.photo, 'margin:0 0 2px') + '<div><div class="fl-no">' + esc(m.title) + '</div>' + (m.sub ? '<div class="fl-sub">' + esc(m.sub) + '</div>' : '') + '</div>'
       + side(m.dep) + side(m.arr, landing(m)) + (motion ? '<div class="fl-motion">' + motion + '</div>' : '') + '</div></div>';
     // The altitude moves with each position update, and the saver replaces its page whenever the markup differs: that would remove HA's map
     // from the page, and it builds its engine anew (blank map, zoom back). The page of the same flight and colour that is on the screen keeps
     // its map: the column changes there, and the markup answered stays the one the saver wrote, so the saver writes nothing.
     const live = M && M.hostOf && M.hostOf(row.key), root = live && live.closest('.fl');
     const txt = root && root.isConnected && shown && shown.head === head && root.querySelector('.fl-txt');
-    if (txt) { txt.innerHTML = col; return shown.html; }
-    const html = head + col;
+    if (txt) { txt.innerHTML = colHtml; return shown.html; }
+    const html = head + colHtml;
     shown = { head, html };
     return html;
   };
