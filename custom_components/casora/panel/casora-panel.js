@@ -2741,6 +2741,13 @@ const SECTIONS = [
         options: ["", "toggle"],
         optionLabels: { "": "Open popup", toggle: "Switch the light" },
         hint: "What tapping the Lighting badge and its lamps does. Holding does the other. With several lamps, the badge shows them." },
+      // Flight units (scripts/local/53-flights.js): casora-core.js reads it into window._casoraFlightUnits, the phone takes it
+      // from the desktop through casora_mobile_bg. Empty = HA's unit system decides. Only where FlightRadar24 is.
+      { key: "flight_units", sub: "chrome", label: "Flight units", type: "select", auto: true, scope: "dashboard",
+        options: ["", "aviation", "metric", "imperial"],
+        optionLabels: { aviation: "Aviation (ft, kt)", metric: "Metric (m, km/h)", imperial: "Imperial (ft, mph)" },
+        when: () => { const ha = document.querySelector("home-assistant"); const e = ha && ha.hass && ha.hass.entities;
+          return !!e && Object.values(e).some((x) => x && x.platform === "flightradar24"); } },
       // Live re-sort of tile rows and rooms (smart-row.js sortMode, filter-overlay.js); casora-core.js reads it
       // into window._casoraSortMode, the phone gets it through casora_mobile_bg. Empty = right away (default since 26.11.6).
       { key: "tile_sort", sub: "hold", label: "Sort tiles", type: "select", auto: true, scope: "dashboard",
@@ -4267,7 +4274,7 @@ const autoRoomGlyph = (name) => {
 
 // Tile types about the whole home: a room's own device (a dishwasher's plug in the
 // kitchen) is no reason to offer them as "Fits <room>".
-const HOUSE_WIDE_TILES = new Set(["energy_tile", "network", "battery", "updates", "casora_alarm",
+const HOUSE_WIDE_TILES = new Set(["energy_tile", "network", "battery", "updates", "casora_alarm", "casora_flights", "casora_manage_flights",
   "casora_weather_warning", "casora_solar_tip", "casora_trash", "casora_recipe", "casora_pulse", "casora_calendar", "casora_tasks",
   "casora_entity_list", "casora_more", "casora_map"]);
 

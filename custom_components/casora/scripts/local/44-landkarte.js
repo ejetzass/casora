@@ -118,7 +118,7 @@
   // not stack; markers smaller there too.
   M.padding = function (w, h) { return h < 170 ? { top: 34, bottom: 22, left: 20, right: 20 } : { top: 46, bottom: 36, left: 28, right: 28 }; };
   M.markerScale = function (h) { return h < 170 ? 0.58 : 0.68; };
-  M.MAX_LIVE = 4;       // WebGL maps at once; a tile over the limit stays plain until another one stops
+  M.MAX_LIVE = window._casoraHaMap ? window._casoraHaMap.MAX_LIVE : 4;  // WebGL maps at once: the shared loader owns the budget
   M.MIN_HEIGHT = 100;   // below this (a small phone tile) a map shows nothing useful: plain tile
   M.LINGER_MS = 30000;  // a map out of view is kept this long (scrolling past), then stopped
   M.READY_MS = 12000;   // no tiles by then: the map cannot load, plain tile
@@ -134,10 +134,8 @@
     + '.maplibregl-ctrl-attrib a{color:inherit!important}.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-inner{display:block!important}'
     // HA's markers (48 px) are made for a full map; on a tile they would cover it (scale composes with MapLibre's transform).
     + 'ha-entity-marker{scale:var(--casora-marker-scale,.68);transform-origin:50% 100%}';
-  var HANDLERS = ['dragPan', 'scrollZoom', 'boxZoom', 'doubleClickZoom', 'touchZoomRotate', 'keyboard', 'dragRotate', 'touchPitch'];
   var hassNow = function () { var ha = document.querySelector('home-assistant'); return ha && ha.hass; };
-  var live = new Set(), waiting = new Set();
-  M.liveCount = function () { return live.size; };
+  M.liveCount = function () { var H = window._casoraHaMap; return H ? H.liveCount() : 0; };
 
   var defineTile = function () {
     if (!window.customElements || customElements.get('casora-tile-map')) return;
@@ -182,49 +180,41 @@
         }
       }
       _start() {
-        if (live.size >= M.MAX_LIVE) { waiting.add(this); return; }
-        waiting.delete(this);
         var H = window._casoraHaMap, hass = hassNow();
         if (!H || !hass || !H.ok()) { this._fail(); return; }
+        // Over the limit the tile stays plain; the loader calls _update when a place opens.
+        if (!H.take(this, () => this._update())) return;
         this._starting = true;
-        live.add(this);
         H.defined().then((ok) => {
+          var kept = this._starting;  // _stop clears it: the tile gave its place up while ha-map loaded
           this._starting = false;
-          if (!this.isConnected || !live.has(this)) return;
+          if (!this.isConnected || !kept) return;
           if (!ok) { this._fail(); return; }
           this._build(hass);
         });
       }
       _build(hass) {
+        var H = window._casoraHaMap;
         var vars = (this._host && this._host._casoraMapVars) || {};
         var layer = document.createElement('div');
         layer.style.cssText = 'position:absolute;inset:0;opacity:0;transition:opacity .35s ease;overflow:hidden;border-radius:inherit;';
-        var m = document.createElement('ha-map');
-        // HA's connection for a map outside HA's own context; without it there is no token (as in 12-tanken.js).
-        m._connection = { connection: hass.connection, hassUrl: function (u) { return hass.hassUrl(u); } };
         this._ids = M.markers(hass.states, vars);
         this._hass = hass;
         this._word = M.word(hass.states, vars);
-        m.entities = this._ids.slice();
-        m.themeMode = M.theme(vars);
-        m.zoom = M.zoom(vars) || 14;
-        m.interactiveZones = false;
-        m.autoFit = false;
-        m.clusterMarkers = false;
-        m.style.cssText = 'display:block;width:100%;height:100%;';
+        var hmap = H.create({ hass: hass, theme: M.theme(vars), ml: MAP_CSS, style: 'display:block;width:100%;height:100%;',
+          props: { entities: this._ids.slice(), zoom: M.zoom(vars) || 14, interactiveZones: false, autoFit: false, clusterMarkers: false } });
+        var m = hmap.el;
         var veil = document.createElement('div');
         veil.style.cssText = 'position:absolute;inset:0;background:linear-gradient(to top,rgba(10,10,12,.82) 0%,rgba(10,10,12,.62) 32%,rgba(10,10,12,0) 66%);';
         layer.appendChild(m); layer.appendChild(veil);
         this.appendChild(layer);
         this._el = m; this._layer = layer;
-        var t0 = Date.now(), H = window._casoraHaMap;
+        var t0 = Date.now();
         var tiles = 0;
         this._wait = setInterval(() => {
-          var ml = H.ml(m);
+          var ml = hmap.hook().ml;
           if (ml && !this._ml) {
             this._ml = ml;
-            HANDLERS.forEach(function (x) { if (ml[x] && ml[x].disable) ml[x].disable(); });
-            if (m.shadowRoot) { var st = document.createElement('style'); st.textContent = MAP_CSS; m.shadowRoot.appendChild(st); }
             ml.on('data', function (e) { if (e && e.tile && (!e.tile.state || e.tile.state === 'loaded')) tiles++; });
             if (ml.queryRenderedFeatures && ml.loaded() && ml.queryRenderedFeatures().length) tiles++;
           }
@@ -272,11 +262,10 @@
         clearTimeout(this._linger); this._linger = null;
         clearInterval(this._wait); clearInterval(this._tick); this._wait = this._tick = null;
         this._starting = false;
-        waiting.delete(this);
         if (this._host) this._host.removeAttribute(FLAG);
         if (this._layer) this._layer.remove();
         this._el = this._layer = this._ml = this._hass = null;
-        if (live.delete(this)) Array.from(waiting).forEach(function (t) { t._update(); });
+        if (window._casoraHaMap) window._casoraHaMap.free(this);
       }
     }
     customElements.define('casora-tile-map', TileMap);

@@ -1,0 +1,13 @@
+custom_components/casora/scripts/local/53-flights.js | U.group(one, null) | UI.group escapes its rows (label, value); the list row wraps it with the escaped flight key | 1
+dashboards/casora/button_card_templates.json | more | the counter: nw() escapes its value, the space is a literal | 2
+dashboards/casora/button_card_templates.json | (F1.until ? nw(F1.until) : esc(T.route.short)) | nw() and esc() escape the landing text or the route | 1
+dashboards/casora/button_card_templates.json | wide | markup built from esc(), nw() and fitHtml() parts only | 1
+dashboards/casora/button_card_templates.json | narrow | markup built from esc() and nw() parts only | 1
+dashboards/casora/button_card_templates.json | (F1.until ? ' · ' + nw(F1.until) : '') | nw() escapes its value before the span | 1
+custom_components/casora/scripts/local/53-flights.js | bar | the bar is built from esc() parts and numbers only | 1
+custom_components/casora/scripts/local/53b-flights-saver.js | (extra || '') | the part is built from esc() parts only (landing()) | 1
+custom_components/casora/scripts/local/53b-flights-saver.js | side(m.dep) | side() escapes every value | 1
+custom_components/casora/scripts/local/53b-flights-saver.js | side(m.arr, landing(m)) | side() and landing() escape every value | 1
+custom_components/casora/scripts/local/53b-flights-saver.js | motion | the rows are built from esc() parts only | 1
+custom_components/casora/scripts/local/53b-flights-saver.js | rest | the column text, built from esc() parts and side()/landing() only | 1
+custom_components/casora/scripts/local/53b-flights-saver.js | photo + rest | F.photoHtml escapes the photo; rest is the column text above | 1

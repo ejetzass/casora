@@ -1,6 +1,7 @@
 {
   "_comment": "Traduzione del pannello Casora. Chiave = testo originale inglese del pannello. Nuova lingua: crea il file <codice>.json, poi esegui tools/build-panel-i18n.py.",
   "exact": {
+    "Flights": "Voli",
     "Hide when the title contains": "Nascondi se il titolo contiene",
     "Separate entries with commas. An entry is a word or a phrase and matches whole words only; capitals do not matter. The calendar popup still shows them.": "Separa le voci con virgole. Una voce è una parola o una frase e corrisponde solo a parole intere; maiuscole e minuscole non contano. La finestra del calendario continua a mostrarle.",
     "Add sensor or event": "Aggiungi sensore o evento",
@@ -3265,7 +3266,13 @@
     "1 photo": "1 foto",
     "Choose calendars": "Scegli calendari",
     "Choose photos": "Scegli foto",
-    "All photos": "Tutte le foto"
+    "All photos": "Tutte le foto",
+    "Manage flights": "Gestisci voli",
+    "Flight units": "Unità di volo",
+    "Aviation (ft, kt)": "Aeronautica (ft, kn)",
+    "Metric (m, km/h)": "Metrico (m, km/h)",
+    "Imperial (ft, mph)": "Imperiale (ft, mph)",
+    "How flights show speed and altitude on this dashboard.": "Come i voli mostrano velocità e quota in questa dashboard."
   },
   "patterns": [
     [

@@ -1,5 +1,6 @@
 {
 "exact":{
+"Flights":"Flüge",
 "Hide when the title contains":"Ausblenden, wenn der Titel enthält",
 "Separate entries with commas. An entry is a word or a phrase and matches whole words only; capitals do not matter. The calendar popup still shows them.":"Einträge mit Komma trennen. Ein Eintrag ist ein Wort oder eine Wortgruppe und passt nur auf ganze Wörter; Groß- und Kleinschreibung zählt nicht. Das Kalender-Popup zeigt sie weiter.",
 "Add sensor or event":"Sensor oder Ereignis hinzufügen",
@@ -3264,7 +3265,13 @@
 "1 photo":"1 Foto",
 "Choose calendars":"Kalender wählen",
 "Choose photos":"Fotos wählen",
-"All photos":"Alle Fotos"
+"All photos":"Alle Fotos",
+"Manage flights":"Flüge verwalten",
+"Flight units":"Flugeinheiten",
+"Aviation (ft, kt)":"Luftfahrt (ft, kn)",
+"Metric (m, km/h)":"Metrisch (m, km/h)",
+"Imperial (ft, mph)":"Imperial (ft, mph)",
+"How flights show speed and altitude on this dashboard.":"Wie Flüge Geschwindigkeit und Höhe auf diesem Dashboard zeigen."
 },
 "patterns":[
 ["^Phone differs in (\\d+) settings$","Handy weicht bei {1} Einstellungen ab"],

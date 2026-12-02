@@ -1,5 +1,8 @@
 {
   "exact": {
+    "Flüge": "Voli",
+    "Kein Flug in der Luft": "Nessun volo in aria",
+    "Foto des Flugzeugs": "Foto dell'aereo",
     "Nur ansehen": "Solo visualizzazione",
     "Nur ansehen – hier wird nichts geschaltet": "Solo visualizzazione – qui non si aziona nulla",
     "Alle Änderungen": "Tutte le modifiche",
@@ -3042,7 +3045,31 @@
     "Werktag": "Giorno feriale",
     "Homeoffice": "Smart working",
     "Noch keine Geräte": "Ancora nessun dispositivo",
-    "Für alle ausblenden": "Nascondi per tutti"
+    "Für alle ausblenden": "Nascondi per tutti",
+    "Abflug": "Partenza",
+    "Ankunft": "Arrivo",
+    "abgeflogen": "partito",
+    "gelandet": "atterrato",
+    "Flüge verwalten": "Gestisci voli",
+    "1 verfolgter Flug": "1 volo seguito",
+    "Keine verfolgten Flüge": "Nessun volo seguito",
+    "Flugnummer, Rufzeichen oder Registrierung": "Numero di volo, call sign o immatricolazione",
+    "Wird hinzugefügt …": "Aggiunta in corso…",
+    "Flug wird verfolgt": "Il volo è seguito",
+    "Flug wird bereits verfolgt": "Il volo è già seguito",
+    "Bitte eine Flugkennung eingeben.": "Inserisci un identificativo di volo.",
+    "Hinzufügen nicht bestätigt. Prüfe die Verfolgung, bevor du es erneut versuchst.": "Aggiunta non confermata. Controlla il tracciamento prima di riprovare.",
+    "Hinzufügen fehlgeschlagen. Prüfe die Flugkennung und die Verbindung zu FlightRadar24, dann versuche es erneut.": "Aggiunta non riuscita. Controlla l'identificativo del volo e la connessione a FlightRadar24, poi riprova.",
+    "Keine Berechtigung, den Flug hinzuzufügen. Bitte einen Administrator, dir die Berechtigung zu geben.": "Nessuna autorizzazione ad aggiungere il volo. Chiedi a un amministratore di darti l'accesso.",
+    "Verfolgung beenden": "Interrompi il tracciamento",
+    "Verfolgung wird beendet …": "Interruzione del tracciamento…",
+    "Verfolgung beendet": "Tracciamento interrotto",
+    "Beenden nicht bestätigt. Prüfe die Verfolgung, bevor du es erneut versuchst.": "Interruzione non confermata. Controlla il tracciamento prima di riprovare.",
+    "Beenden fehlgeschlagen. Prüfe die Verbindung zu FlightRadar24, dann versuche es erneut.": "Interruzione non riuscita. Controlla la connessione a FlightRadar24, poi riprova.",
+    "Keine Berechtigung, die Verfolgung zu beenden. Bitte einen Administrator, dir die Berechtigung zu geben.": "Nessuna autorizzazione a interrompere il tracciamento. Chiedi a un amministratore di darti l'accesso.",
+    "Beendet die Verfolgung in FlightRadar24 und kann zugehörige Benachrichtigungen stoppen. Automationen können den Flug erneut hinzufügen.": "Interrompe il tracciamento in FlightRadar24 e può interrompere le notifiche associate. Le automazioni possono aggiungere di nuovo il volo.",
+    "Kurs über Grund": "Rotta al suolo",
+    "Höhe": "Quota"
   },
   "patterns": [
     [
@@ -5500,6 +5527,58 @@
     [
       "^Wetterwarnung: (.+)$",
       "Allerta meteo: {1}"
+    ],
+    [
+      "^abgeflogen (.+)$",
+      "partito {1}"
+    ],
+    [
+      "^gelandet (.+)$",
+      "atterrato {1}"
+    ],
+    [
+      "^(\\d+) Min\\. später$",
+      "{1} min di ritardo"
+    ],
+    [
+      "^(\\d+) Min\\. früher$",
+      "{1} min in anticipo"
+    ],
+    [
+      "^landet in (\\d+) Std\\.$",
+      "atterra tra {1} h"
+    ],
+    [
+      "^landet in (.+)$",
+      "atterra tra {1}"
+    ],
+    [
+      "^(\\d+:\\d\\d) von (\\d+:\\d\\d)$",
+      "{1} di {2}"
+    ],
+    [
+      "^(\\d+) in der Luft$",
+      "{1} in aria"
+    ],
+    [
+      "^((?:\\d*[02-9])?[234]) verfolgte Flüge$",
+      "{1} voli seguiti"
+    ],
+    [
+      "^(\\d+) verfolgte Flüge$",
+      "{1} voli seguiti"
+    ],
+    [
+      "^(-?[\\d.,   ]+) kn$",
+      "{1} kn"
+    ],
+    [
+      "^(-?[\\d.,   ]+) km/h$",
+      "{1} km/h"
+    ],
+    [
+      "^Karte mit der Route von (.+) nach (.+)$",
+      "Mappa del percorso da {1} a {2}"
     ]
   ]
 }
