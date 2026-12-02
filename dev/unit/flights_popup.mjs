@@ -394,7 +394,9 @@ const tap = (F, hass, key, now) => {
   // The whole aircraft shows, nose to tail: the picture is fitted into its box, never cropped to it; the box holds its room before the photo loads.
   const imgTag = html.match(/<img [^>]*>/)[0], box = html.match(/^<div data-casora-photo[^>]*>/)[0];
   assert.ok(/object-fit:\s*contain/.test(imgTag) && !/object-fit:\s*cover/.test(html), 'the photo is fitted (contain), not cropped (cover): ' + imgTag);
-  assert.ok(/aspect-ratio:\s*3\/2/.test(box) && !/aspect-ratio/.test(imgTag), 'the box keeps the room, so the page does not jump when the photo loads: ' + box);
+  assert.ok(/aspect-ratio:\s*16\/9/.test(box) && !/aspect-ratio/.test(imgTag), 'the box has FlightRadar24\'s own 16:9 shape and keeps the room, so the page does not jump when the photo loads: ' + box);
+  // The rounded corners sit on the picture: a 16:9 picture fills a 16:9 box, so the box clips and rounds.
+  assert.ok(/border-radius:\s*12px/.test(box) && /overflow:\s*hidden/.test(box) && !/border-radius/.test(imgTag), 'the box rounds and clips the picture: ' + box);
   // Only one size given: that one is used for both.
   const only = inAir(F, hass, [fl('p2', { aircraft_photo_small: SMALL })]);
   assert.ok(rowsOf(null, only).includes('src="' + SMALL + '"'), 'a small photo alone is shown');

@@ -316,8 +316,8 @@
 
   // ── Flight units (#688): one Studio setting (Dashboard scope, a draft) sets every speed and altitude ─────────────
   // The stored choice is read by casora-core.js (window._casoraFlightUnits: aviation | metric | imperial, or '' when none).
-  // With none, HA's unit system decides: metric gives Metric, US gives Imperial. FlightRadar24 reports feet, knots and
-  // feet per minute; fmt() turns one reading and the choice into text with units. Knots are "kn" here, the phrase table
+  // With none, HA's unit system decides: metric gives Metric, US gives Imperial. FlightRadar24 reports feet and knots;
+  // fmt() turns one reading and the choice into text with units. Knots are "kn" here, the phrase table
   // writes "kt" where that is the word (and km/u in Dutch).
   const UNIT_CHOICES = ['aviation', 'metric', 'imperial'];
   // [factor from FlightRadar24's unit, decimals, unit word]
@@ -362,9 +362,9 @@
   };
   // The photo's markup: medium where there is room, small on a phone; a photo that fails to load is removed (photoFailed).
   // The box keeps a 3:2 room (no jump when the picture loads); the picture is fitted into it whole (contain), never cropped.
-  const photoHtml = (photo, style) => !photo ? '' : '<div data-casora-photo style="aspect-ratio:3/2;' + esc(style || '') + '"><picture style="display:block;height:100%">'
+  const photoHtml = (photo, style) => !photo ? '' : '<div data-casora-photo style="aspect-ratio:16/9;border-radius:12px;overflow:hidden;' + esc(style || '') + '"><picture style="display:block;height:100%">'
     + (photo.medium ? '<source media="(min-width:600px)" srcset="' + esc(photo.medium) + '">' : '')
-    + '<img src="' + esc(photo.small) + '" alt="' + esc(tr('Foto des Flugzeugs')) + '" style="display:block;width:100%;height:100%;object-fit:contain;border-radius:12px"'
+    + '<img src="' + esc(photo.small) + '" alt="' + esc(tr('Foto des Flugzeugs')) + '" style="display:block;width:100%;height:100%;object-fit:contain"'
     + ' onerror="window._casoraFlights && window._casoraFlights.photoFailed(this)"></picture></div>';
   const photoFailed = (img) => {
     const u = img && (img.currentSrc || img.src);
