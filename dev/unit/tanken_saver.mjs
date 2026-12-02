@@ -8,7 +8,7 @@ import vm from 'node:vm';
 import { loadCalendars } from './lib/calendars_block.mjs';
 
 const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/local/' + p, import.meta.url), 'utf8');
-const win = { matchMedia: () => ({ matches: false }), casoraLocale: () => 'de-DE', _casoraUI: { tokens: {} }, addEventListener() {}, removeEventListener() {} };
+const win = { casoraEsc: (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), matchMedia: () => ({ matches: false }), casoraLocale: () => 'de-DE', _casoraUI: { tokens: {} }, addEventListener() {}, removeEventListener() {} };
 const box = { window: win, console, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, setInterval: () => 0, clearInterval() {}, setTimeout, location: { search: '', pathname: '/' },
   document: { querySelector: () => null, createElement: () => ({}), addEventListener() {} }, MutationObserver: class { observe() {} disconnect() {} }, addEventListener() {}, removeEventListener() {} };
 vm.createContext(box);

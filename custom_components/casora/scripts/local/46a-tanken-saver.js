@@ -7,7 +7,6 @@
 (() => {
   const S = window._casoraSaver, K = window._casoraTank, F = window._casoraFuelPrices;
   if (!S || !S.KINDS || !K || !F || S.KINDS.some((k) => k.id === 'tanken')) return;
-  const esc = K.esc;
   const tr = (x) => (typeof window.casoraTr === 'function' ? window.casoraTr(x) : x);
   // Mirrors u in 46-screensaver.js (line 599): one unit is a hundredth of the box's shorter side.
   const u = (n) => (n / 8.2).toFixed(3) + 'cqmin';
@@ -81,12 +80,12 @@
     // The drawing's own width and height follow the box it fills (wide in landscape, a flat band in portrait): it is stretched to the box, never cropped.
     // Labels go on exactly the listed stations (only). A label that physically cannot fit keeps its dot, as in the Tanken view.
     const mapOf = (cls, n, w, h) => '<div class="' + cls + '">' + K.map(data, pal, h, w, { labels: n, only: list.slice(0, n) }) + '</div>';
-    const rows = list.map((s, i) => '<li class="tk-r' + (i ? '' : ' tk-best') + '"><span class="tk-n">' + esc(s.n || s.b) + '</span><span class="tk-d">' + (s.d == null ? '' : esc(K.km(s.d))) + '</span>'
-      + '<b class="tk-p">' + esc(K.price(s.p)) + ' €</b></li>').join('');
+    const rows = list.map((s, i) => '<li class="tk-r' + (i ? '' : ' tk-best') + '"><span class="tk-n">' + window.casoraEsc(s.n || s.b) + '</span><span class="tk-d">' + (s.d == null ? '' : window.casoraEsc(K.km(s.d))) + '</span>'
+      + '<b class="tk-p">' + window.casoraEsc(K.price(s.p)) + ' €</b></li>').join('');
     const sub = d.fuel + ' · ' + from(list[0].p);
     return '<style>' + CSS + '</style><div class="tk-ground ' + mode + '"></div><div class="cs-in tk ' + mode + '">' + S.head(ctx, tr('Tanken'), sub, true)
       + '<div class="cs-body"><div class="tk-body' + (d.others.length ? ' tk-some' : '') + '"><div class="tk-map">'
-      + mapOf('tk-m5', ROWS, 520, 380) + mapOf('tk-m3', PORTRAIT_ROWS, 530, 300) + '</div><ul class="tk-list">' + rows + '</ul></div>' + (d.others.length ? '<div class="tk-others">' + esc(d.others.map((o) => o.fuel + ' ' + from(o.stations[0].p)).join(' · ')) + '</div>' : '') + '</div></div>';
+      + mapOf('tk-m5', ROWS, 520, 380) + mapOf('tk-m3', PORTRAIT_ROWS, 530, 300) + '</div><ul class="tk-list">' + rows + '</ul></div>' + (d.others.length ? '<div class="tk-others">' + window.casoraEsc(d.others.map((o) => o.fuel + ' ' + from(o.stations[0].p)).join(' · ')) + '</div>' : '') + '</div></div>';
   };
 
   // Its own id: a listed id equal to a built-in kind is drawn by the built-in one.
