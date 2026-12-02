@@ -304,7 +304,7 @@
     return small || medium ? { small: small || medium, medium: medium || null } : null;
   };
   // The photo's markup: medium where there is room, small on a phone; a photo that fails to load is removed (photoFailed).
-  // The box keeps a 3:2 room (no jump when the picture loads); the picture is fitted into it whole (contain), never cropped.
+  // The box keeps FlightRadar24's own 16:9 room (no jump when the picture loads); the picture is fitted into it whole (contain), never cropped.
   const photoHtml = (photo, style) => !photo ? '' : '<div data-casora-photo style="aspect-ratio:16/9;border-radius:12px;overflow:hidden;' + esc(style || '') + '"><picture style="display:block;height:100%">'
     + (photo.medium ? '<source media="(min-width:600px)" srcset="' + esc(photo.medium) + '">' : '')
     + '<img src="' + esc(photo.small) + '" alt="' + esc(tr('Foto des Flugzeugs')) + '" style="display:block;width:100%;height:100%;object-fit:contain"'
