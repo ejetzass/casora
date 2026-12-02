@@ -54,13 +54,14 @@
     const dark = !!ctx.dark || isNight(ctx), mode = dark ? 'tk-dark' : 'tk-light';
     const list = d.stations.slice(0, ROWS), I = { radius: d.radius, stations: d.stations };
     const k = { dark, ACC: dark ? '#6FC3B8' : '#2F7F76', GOOD: dark ? '#4FAE63' : '#2E8A44', RAD: '0' };
-    const mapOf = (cls, n) => '<div class="' + cls + '">' + K.map(I, k, 380, 520, { labels: n }) + '</div>';
+    // The drawing's own width and height follow the box it fills (wide in landscape, a flat band in portrait): it is stretched to the box, never cropped.
+    const mapOf = (cls, n, w, h) => '<div class="' + cls + '">' + K.map(I, k, h, w, { labels: n }) + '</div>';
     const rows = list.map((s, i) => '<li class="tk-r' + (i ? '' : ' tk-best') + '"><span class="tk-n">' + esc(s.n || s.b) + '</span><span class="tk-d">' + (s.d == null ? '' : esc(K.km(s.d))) + '</span>'
       + '<b class="tk-p">' + esc(K.price(s.p)) + ' €</b></li>').join('');
     const sub = d.fuel + ' · ' + tr('ab ' + K.price(list[0].p) + ' €');
     return '<style>' + CSS + '</style><div class="tk-ground ' + mode + '"></div><div class="cs-in tk ' + mode + '">' + S.head(ctx, tr('Tanken'), sub, true)
       + '<div class="cs-body"><div class="tk-body"><div class="tk-map">'
-      + mapOf('tk-m5', ROWS) + mapOf('tk-m3', PORTRAIT_ROWS) + '</div><ul class="tk-list">' + rows + '</ul></div></div></div>';
+      + mapOf('tk-m5', ROWS, 520, 380) + mapOf('tk-m3', PORTRAIT_ROWS, 530, 300) + '</div><ul class="tk-list">' + rows + '</ul></div></div></div>';
   };
 
   // Its own id: a listed id equal to a built-in kind is drawn by the built-in one.
