@@ -435,7 +435,7 @@
   // The time until landing (or the landed status) and the bar, under Ankunft.
   const landingRow = (m) => {
     const p = m.progress;
-    const word = m.arr.landing || (m.arr.landed && m.arr.status) || '';
+    const word = stand(m.arr.landing || (m.arr.landed && m.arr.status) || '');
     if (!word && !p) return '';
     const bar = p ? '<div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + esc(p.pct) + '" style="height:8px;border-radius:999px;overflow:hidden;margin-top:8px;'
       + 'background:var(--casora-soft-control-fill,rgba(127,127,127,.3));"><i style="display:block;height:100%;width:' + esc(p.pct) + '%;border-radius:inherit;'
@@ -446,8 +446,8 @@
     const U = ui();
     const p = m.progress;
     const pct = p ? p.pct / 100 : undefined;
-    if (m.arr.landing) return U.stage('progress', { dial: false, value: m.arr.landing, progress: pct, program: p ? p.text : undefined });
-    if (m.arr.landed && m.arr.status) return U.stage('progress', { dial: false, value: m.arr.status, progress: pct, program: p ? p.text : undefined });
+    if (m.arr.landing) return U.stage('progress', { dial: false, value: stand(m.arr.landing), progress: pct, program: p ? p.text : undefined });
+    if (m.arr.landed && m.arr.status) return U.stage('progress', { dial: false, value: stand(m.arr.status), progress: pct, program: p ? p.text : undefined });
     if (p) return U.stage('progress', { dial: false, value: p.text, progress: pct });
     return U.stage('progress', { dial: false, value: '–', progress: 0 });
   };
@@ -557,6 +557,13 @@
   const STOP_WORD = 'Verfolgung beenden';
   const STOP_ASK = 'Beendet die Verfolgung in FlightRadar24 und kann zugehörige Benachrichtigungen stoppen. Automationen können den Flug erneut hinzufügen.';
   const tr = (x) => (window.casoraTr ? window.casoraTr(x) : x);
+  // A text that stands alone starts with a capital, but only once it is translated (or German): an untranslated German
+  // text stays lowercase, so the later DOM pass still matches its rules. The model and the tile's line 1 stay lowercase.
+  const cap = (s) => String(s).replace(/^\p{Ll}/u, (c) => c.toUpperCase());
+  const stand = (x) => {
+    const t = tr(x), loc = String(window.casoraLocale ? window.casoraLocale() : 'de');
+    return t !== x || loc === 'de' || /^de-/i.test(loc) ? cap(t) : t;
+  };
   const fresh = () => ({ add: null, stop: null, asking: false });
   let manage = fresh();
   const ADD_MSG = { empty: 'Bitte eine Flugkennung eingeben.', pending: 'Wird hinzugefügt …', confirmed: 'Flug wird verfolgt',
@@ -791,6 +798,6 @@
   installManage();
 
   window._casoraFlights = { present, airborne, tile, hidden, watch,
-    model, photoHtml, photoFailed, title, sec, popup, openRow, mapFlight: flightFor, mapLabel: label, redraw: redrawFlights, width,
+    model, stand, photoHtml, photoFailed, title, sec, popup, openRow, mapFlight: flightFor, mapLabel: label, redraw: redrawFlights, width,
     manageTile, manageWatch, manageSec, managePopup };
 })();
