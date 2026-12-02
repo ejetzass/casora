@@ -37,7 +37,7 @@
 
   const CSS = '.tk-ground{position:absolute;inset:0}.tk-ground.tk-dark{background:#161B1B}.tk-ground.tk-light{background:#EEF1EE}'
     + '.cs-in.tk-light{--ink:#2A2520;--ink2:rgba(42,37,32,.66);--ink3:rgba(42,37,32,.4);--plate:rgba(42,37,32,.065);--line:rgba(42,37,32,.15);--acc:#2F7F76}'
-    + '.cs-in.tk-dark{--acc:#6FC3B8}.cs-in.tk{--tk-rad:' + u(28) + '}'
+    + '.cs-in.tk-dark{--acc:#6FC3B8}.cs-in.tk{color:var(--ink);--tk-rad:' + u(28) + '}'
     + '.tk-body{display:flex;gap:' + u(40) + ';height:100%}.tk-map{flex:0 0 60%;min-width:0;border-radius:var(--tk-rad);overflow:hidden;background:var(--plate)}'
     + '.tk-map,.tk-m5,.tk-m3{height:100%}.tk-map .ct-mapbox,.tk-map .ct-map{height:100%!important;width:100%}.tk-m3{display:none}'
     + '.tk-list{flex:1;min-width:0;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;justify-content:center;gap:' + u(14) + '}'
