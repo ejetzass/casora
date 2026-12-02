@@ -140,7 +140,7 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
   const rule = css.match(/\.fl-txt \[data-casora-photo\]\{([^}]*)\}/)[1];
   assert.ok(!/order:\s*9/.test(rule) && !/margin-top:\s*auto/.test(rule), 'landscape: the photo is no longer pushed to the bottom of the column');
-  assert.ok(/flex:\s*0 1 (1\d|20)cqh/.test(rule) && !/data-casora-photo/.test(css.match(/@container[^{]*\{[\s\S]*$/)[0]) && /min-height:\s*0/.test(rule), 'the photo still gives way first when the text needs the room');
+  assert.ok(/flex:\s*1 1 0(;|$)/.test(rule) && !/data-casora-photo/.test(css.match(/@container[^{]*\{[\s\S]*$/)[0]) && /min-height:\s*0/.test(rule), 'the photo still gives way first when the text needs the room');
   const page0 = html.replace(/<style>[\s\S]*?<\/style>/, '');
   assert.ok(page0.indexOf('<div class="sv-head">') < page0.indexOf('data-casora-photo') && page0.indexOf('data-casora-photo') < page0.indexOf('class="fl-no"'), 'clock, then photo, then the flight text');
   assert.ok(/object-fit:\s*contain/.test(html) && !/object-fit:\s*cover/.test(html), 'the photo is never cropped');
@@ -272,8 +272,11 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   // The whole aircraft shows: the band that shrinks first (portrait) shrinks the photo, it never crops it.
   assert.ok(/object-fit:\s*contain/.test(col.match(/<img [^>]*>/)[0]) && !/object-fit:\s*cover/.test(html), 'the photo is fitted (contain), not cropped (cover)');
   assert.ok(/^class="fl-txt"><div data-casora-photo[^>]*border-radius:\s*12px[^>]*overflow:\s*hidden|^class="fl-txt"><div data-casora-photo[^>]*overflow:\s*hidden[^>]*border-radius:\s*12px/.test(col), 'the saver\'s photo box rounds and clips the picture too');
-  // In the band the box keeps its 16:9 shape (the width follows the band's height), so the rounded corners stay on the picture.
-  assert.ok(/\.fl-txt \[data-casora-photo\]\{[^}]*align-self:center/.test(html) && !/\.fl-txt \[data-casora-photo\]\{[^}]*aspect-ratio:auto/.test(html), 'the band box is not stretched to the column width and keeps its 16:9 shape');
+  // The band takes all the free height of the column (grow, min-height 0 so it still gives way first) and the 16:9 box starts at the column's left edge, as Upstream's content does.
+  const band = (html.match(/\.fl-txt \[data-casora-photo\]\{([^}]*)\}/) || [])[1] || '';
+  assert.ok(/(^|;)flex:1 1 0(;|$)/.test(band) && /min-height:0/.test(band), 'the photo band grows into the free space and can shrink to nothing');
+  assert.ok(/align-self:flex-start/.test(band) && !/align-self:center/.test(band), 'the photo box sits at the left edge of the text column, not centred');
+  assert.ok(!/aspect-ratio:auto/.test(band), 'the band box keeps its 16:9 shape');
   assert.ok(/\[data-casora-photo\] img\{[^}]*height:100%!important/.test(html), 'the band gives the photo its height, and contain fits the picture into it');
   const { S: S2, F: F2 } = page(); const h2 = house();
   h2.set([fl('e2')]);

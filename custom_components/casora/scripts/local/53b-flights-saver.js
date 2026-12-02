@@ -34,8 +34,8 @@
     + '.cs-sv .fl-bg.fl-dark{background:#15120f}.cs-sv .fl-bg.fl-light{background:#f6efe6}'
     + '.fl-map{overflow:hidden;flex:0 0 60%;margin:max(14px,3cqmin);margin-right:0;border-radius:max(16px,3cqmin);background:rgba(127,127,127,.14)}'
     + '.fl-txt{flex:1;min-width:0;padding:max(16px,4cqmin);display:flex;flex-direction:column;justify-content:flex-start;padding-top:max(16px,24cqmin);gap:max(10px,2.4cqmin)}'
-    // The screensaver cannot scroll: the photo sits under the clock, a 16:9 box that gives way first when the text needs the room.
-    + '.fl-txt [data-casora-photo]{flex:0 1 20cqh;min-height:0;align-self:center;max-width:100%}.fl-txt [data-casora-photo] picture{display:block;height:100%}.fl-txt [data-casora-photo] img{height:100%!important;aspect-ratio:auto!important}'
+    // The screensaver cannot scroll: the photo sits under the clock and takes the free height of the column (16:9 box at the left edge); it gives way first when the text needs the room.
+    + '.fl-txt [data-casora-photo]{flex:1 1 0;min-height:0;align-self:flex-start;max-width:100%}.fl-txt [data-casora-photo] picture{display:block;height:100%}.fl-txt [data-casora-photo] img{height:100%!important;aspect-ratio:auto!important}'
     // Upstream's head stands a clock without a title at the left (Energy flow); here the clock is the right-hand one of the data screensavers, over the text column.
     + '.cs-sv .fl .sv-head{justify-content:flex-end;z-index:1;pointer-events:none}'
     + '.fl-no{font-size:max(24px,5.6cqmin);font-weight:700;letter-spacing:-.02em;line-height:1.1}.fl-sub{font-size:max(15px,2.8cqmin);opacity:.8}'
