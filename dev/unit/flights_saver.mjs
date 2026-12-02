@@ -229,27 +229,31 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
 
 // ── A redraw with the same flight changes the text in place: the map in the page is not rebuilt ──
 // The saver draws again whenever a text changes (the altitude moves with each position update). Replacing the page would
-// disconnect HA's map, and it builds its engine anew (the map goes blank and the view jumps back).
+// disconnect HA's map, and it builds its engine anew (the map goes blank and the view jumps back). The kind keeps the page
+// that is on the screen: it changes the text column there and answers the same markup, so the saver writes nothing.
 {
-  const { S, F } = page(); const hass = house();
+  const { box, S, F } = page(); const hass = house();
   const f = fl('p1');
   inAir(F, hass, [f]);
-  const kind = S.KINDS.find((x) => x.id === 'fluege');
   const column = { innerHTML: 'old' };
-  const host = { querySelector: (sel) => (sel === '.fl-txt' ? column : null) };
+  const root = { isConnected: true, querySelector: (sel) => (sel === '.fl-txt' ? column : null) };
+  let shownKey = null;
+  // The map module's answer: the live map element of a flight, in the page that is on the screen.
+  box._casoraFlightsMap = { usable: () => true, reset() {}, hostOf: (key) => (key === shownKey ? { closest: (sel) => (sel === '.fl' ? root : null) } : null) };
   const first = drawAt(S, hass, T0 + MIN);
-  assert.equal(kind.patch(host, first), false, 'the first page is drawn whole');
+  shownKey = /data-key="([^"]+)"/.exec(first)[1];
   hass.set([{ ...f, latitude: f.latitude + 0.1, altitude: 31000 }]);
   const next = drawAt(S, hass, T0 + MIN);
-  assert.notEqual(next, first, 'the altitude changed the page');
-  assert.equal(kind.patch(host, next), true, 'the same flight: the text column is changed in place');
-  assert.ok(/9\.449\sm/.test(column.innerHTML), 'the column carries the new altitude (31000 ft): ' + column.innerHTML.slice(-300));
-  assert.ok(!column.innerHTML.includes('class="fl-txt"') && column.innerHTML.endsWith('</div></div>') && !column.innerHTML.endsWith('</div></div></div>'), 'only the column\'s content');
-  // Another flight, or the other colour: a new page.
-  hass.set([{ ...fl('p2'), latitude: 10.2 }]);
-  F.airborne(hass, T0);
-  assert.equal(kind.patch(host, drawAt(S, hass, T0 + 6 * MIN)), false, 'another flight: the page is drawn whole');
-  assert.equal(kind.patch(host, drawAt(S, hass, T0 + 6 * MIN, { dark: true })), false, 'another colour: the page is drawn whole');
+  assert.equal(next, first, 'the same page is answered: the saver writes nothing and the map stays');
+  assert.ok(/9\.449\sm/.test(column.innerHTML), 'the column on the screen carries the new altitude (31000 ft): ' + column.innerHTML.slice(-300));
+  assert.ok(!column.innerHTML.includes('class="fl-txt"'), 'only the column\'s content');
+  // Another colour, or a page that left the screen: a new page.
+  hass.themes = { darkMode: true };
+  assert.notEqual(drawAt(S, hass, T0 + MIN), first, 'another colour: the page is drawn whole');
+  hass.themes = undefined;
+  root.isConnected = false;
+  hass.set([{ ...f, latitude: f.latitude + 0.2, altitude: 30000 }]);
+  assert.notEqual(drawAt(S, hass, T0 + MIN), first, 'a page that left the screen is drawn whole');
 }
 
 console.log('flights_saver: ok');

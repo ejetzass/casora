@@ -274,7 +274,7 @@
       st.wait = setInterval(step, 150);
     });
     // The host leaves the page: the map waits a moment for the same flight in a new host, else it stops.
-    const handle = { stop,
+    const handle = { stop, host: () => host,
       leftPage() { return !st.stopped && !host.isConnected; },
       release(from) { if (from !== host) return; st.drop = setTimeout(() => { if (!host.isConnected) { stop(); if (MAPS[key] === handle) delete MAPS[key]; } }, PARK_MS); },
       move(to) {
@@ -299,5 +299,8 @@
   };
   defineElement();
 
-  window._casoraFlightsMap = { TAG, routeOf, drawMaplibre, drawLeaflet, attach, usable, reset };
+  // The live map element of a flight, when it is in the page (the saver changes the text beside it without replacing the page).
+  const hostOf = (key) => { const h = MAPS[key] && MAPS[key].host(); return h && h.isConnected ? h : null; };
+
+  window._casoraFlightsMap = { TAG, routeOf, drawMaplibre, drawLeaflet, attach, usable, reset, hostOf };
 })();

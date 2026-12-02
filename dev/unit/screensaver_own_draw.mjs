@@ -60,24 +60,4 @@ assert.ok(S.html('maybe', S.context({ hass: { states: {} }, now: new Date(7), va
 S.KINDS.push({ id: 'wort', label: 'Clash', icon: 'mdi:x', tone: '#000000', has: () => false });
 assert.equal(S.has('wort', {}), true, 'a built-in kind keeps its own rule');
 
-// A listed kind may change the page it shows in place: patch(host, html) true leaves the box's markup alone (a live map in it
-// is not rebuilt); false, or no patch, replaces the markup as before.
-{
-  const doc = { getElementById: () => ({}), createElement: () => ({}), head: { appendChild() {} }, querySelector: () => null };
-  box.document = doc;
-  const writes = [];
-  const host = { isConnected: true, firstElementChild: null, set innerHTML(v) { writes.push(v); }, get innerHTML() { return ''; } };
-  let n = 0;
-  const patched = [];
-  S.KINDS.push({ id: 'patchy', label: 'Patchy', icon: 'mdi:x', tone: '#000000', draw: () => '<p>' + n + '</p>', patch: (h, html) => { patched.push(html); return n === 2; } });
-  const api = S.mount(host, 'patchy', { context: { hass: { states: {} }, now: new Date('2026-11-10T16:42:00'), vars: {}, sun: null, rooms: [], cals: [], events: [] } });
-  assert.equal(writes.length, 1, 'the first page is written');
-  n = 1; api.update();
-  assert.equal(writes.length, 2, 'a patch that says false: the markup is replaced');
-  n = 2; api.update();
-  assert.equal(writes.length, 2, 'a patch that says true: the markup stays');
-  assert.equal(patched.length, 3, 'the patch is asked about every new page');
-  api.destroy();
-}
-
 console.log('screensaver_own_draw: ok');

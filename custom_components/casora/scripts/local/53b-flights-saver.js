@@ -52,7 +52,7 @@
   const isNight = (ctx) => (ctx.sun ? S.dayShare(ctx.now, ctx.sun.rise, ctx.sun.set) == null : ctx.now.getHours() < 7 || ctx.now.getHours() >= 20);
 
   // The route map for this flight: the popup's map element, its colour the bar's, its mode the page's (a night page is dark
-  // whatever HA's mode is). The page is drawn anew when its text changes: the map element takes the same flight's map over.
+  // whatever HA's mode is). A page drawn anew for the same flight takes the map over (see draw).
   const mapOf = (row, f, dark) => {
     const M = window._casoraFlightsMap;
     return M && M.usable('saver') ? '<casora-flight-map data-key="' + esc(row.key) + '" data-names="city" data-theme="' + (dark ? 'dark' : 'light') + '" role="img" aria-label="'
@@ -69,26 +69,21 @@
     if (M && before !== turn.key + '|' + turn.slot) M.reset('saver');
     const m = F.model(ctx.hass, f, now);
     const motion = m.motion.map((r) => '<div><div class="fl-lab">' + esc(tr(r.label)) + '</div><b>' + esc(r.value) + '</b></div>').join('');
-    return '<style>' + CSS + '</style><div class="fl ' + (dark ? 'fl-dark' : 'fl-light') + '"><div class="fl-map">' + mapOf(row, f, dark) + '</div>'
-      + '<div class="fl-txt">' + F.photoHtml(m.photo, 'margin:0 0 2px') + '<div><div class="fl-no">' + esc(m.title) + '</div>' + (m.sub ? '<div class="fl-sub">' + esc(m.sub) + '</div>' : '') + '</div>'
+    const head = '<style>' + CSS + '</style><div class="fl ' + (dark ? 'fl-dark' : 'fl-light') + '"><div class="fl-map">' + mapOf(row, f, dark) + '</div><div class="fl-txt">';
+    const col = F.photoHtml(m.photo, 'margin:0 0 2px') + '<div><div class="fl-no">' + esc(m.title) + '</div>' + (m.sub ? '<div class="fl-sub">' + esc(m.sub) + '</div>' : '') + '</div>'
       + side(m.dep) + side(m.arr, landing(m)) + (motion ? '<div class="fl-motion">' + motion + '</div>' : '') + '</div></div>';
+    // The altitude moves with each position update, and the saver replaces its page whenever the markup differs: that would remove HA's map
+    // from the page, and it builds its engine anew (blank map, zoom back). The page of the same flight and colour that is on the screen keeps
+    // its map: the column changes there, and the markup answered stays the one the saver wrote, so the saver writes nothing.
+    const live = M && M.hostOf && M.hostOf(row.key), root = live && live.closest('.fl');
+    const txt = root && root.isConnected && shown && shown.head === head && root.querySelector('.fl-txt');
+    if (txt) { txt.innerHTML = col; return shown.html; }
+    const html = head + col;
+    shown = { head, html };
+    return html;
   };
-
-  // A redraw that changes only the text column (the altitude moves with each position update) changes the column in place: replacing
-  // the page would disconnect HA's map, and the map builds its engine anew. The head of the page (colour, the map's flight) says "same page".
-  const MARK = '<div class="fl-txt">', TAIL = '</div></div></div>';
-  const shown = new WeakMap();
-  const patch = (host, html) => {
-    const at = html.indexOf(MARK);
-    if (at < 0 || !html.endsWith(TAIL)) return false;
-    const head = html.slice(0, at), same = shown.get(host) === head;
-    shown.set(host, head);
-    const col = same && host.querySelector('.fl-txt');
-    if (!col) return false;
-    col.innerHTML = html.slice(at + MARK.length, -TAIL.length);
-    return true;
-  };
+  let shown = null;
 
   // Its own id: a listed id equal to a built-in kind is drawn by the built-in one (screensaver_own_draw.mjs).
-  S.KINDS.push({ id: 'fluege', label: 'Flights', icon: 'mdi:airplane', tone: '#5B8FC9', draw, has, patch, onlyIf: (hass) => F.present(hass) });
+  S.KINDS.push({ id: 'fluege', label: 'Flights', icon: 'mdi:airplane', tone: '#5B8FC9', draw, has, onlyIf: (hass) => F.present(hass) });
 })();
