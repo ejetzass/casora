@@ -52,4 +52,26 @@ assert.match(lines(flying, 'fluege')[0], /→ Flights$/, 'change list: Flights b
 assert.match(lines(flying, 'wort')[0], /→ Word clock$/, 'change list: a built-in kind as before');
 // And "Desktop and Phone differ" shows the same name.
 assert.equal(P._selectChoices.call({ _hass: flying }, field, 'fluege').labels.fluege, 'Flights');
+
+// One function says which kinds this house offers; chips and select both call it.
+assert.deepEqual(S.offered(flying).map((k) => k.id), chipIds, 'S.offered: the kinds offered in this house');
+assert.ok(!S.offered(plain).some((k) => k.id === 'fluege'), 'S.offered: no Flights without a FlightRadar24 source');
+
+// Cold Studio: the saver script is not loaded yet. A stored Flights stays named, and the form draws again once it is there.
+delete globalThis._casoraSaver;
+assert.equal(choices(plain, 'fluege').labels.fluege, 'Flights', 'cold: a stored kind shows its name, not the raw id');
+let drawn = 0, loads = 0;
+const ctx = { _hass: flying, isConnected: true, _renderForm() { drawn++; },
+  _csSaverLoad() { loads++; return Promise.resolve().then(() => { globalThis._casoraSaver = S; }); } };
+assert.equal(field.dynOptions.call(ctx, flying).options, undefined, 'cold: the static options stand in');
+for (let i = 0; i < 5; i++) await Promise.resolve();
+assert.equal(drawn, 1, 'cold: the form draws again once the saver script is loaded');
+assert.deepEqual(field.dynOptions.call(ctx, flying).options, BUILT_IN.concat('fluege'), 'loaded: the shared list');
+assert.equal(loads, 1, 'loaded: nothing is fetched again');
+// A load that brings nothing does not draw in a loop.
+delete globalThis._casoraSaver; drawn = 0;
+field.dynOptions.call({ ...ctx, _csSaverLoad: () => Promise.resolve() }, flying);
+for (let i = 0; i < 5; i++) await Promise.resolve();
+assert.equal(drawn, 0, 'a failed load draws nothing');
+globalThis._casoraSaver = S;
 console.log('studio_saver_kind_select: ok');

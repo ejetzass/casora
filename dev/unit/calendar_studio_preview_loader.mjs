@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-settings.js', import.meta.url), 'utf8');
-const start = src.indexOf('P._csSaverPreview = function');
+const start = src.indexOf('P._csSaverLoad = function');
 const end = src.indexOf('P._csFillNeu = function');
 assert.ok(start > 0 && end > start, 'the Studio screensaver preview function is found in the settings panel');
 const preview = src.slice(start, end);

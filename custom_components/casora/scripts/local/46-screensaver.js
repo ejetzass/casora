@@ -11,6 +11,7 @@
 // container units, so it looks the same small and full screen. On the tablet the content wanders a few pixels three
 // times a minute, never together with the clock's digits, so nothing burns in (casora_screensaver_wander, false = off).
 //   window._casoraSaver.KINDS                  → [{ id, label, needs, draw?, has?, onlyIf? }] (a kind outside the built-in set: draw(ctx) its own drawing, has(c) whether it has something to show, onlyIf(hass) whether the Studio offers it)
+//   window._casoraSaver.offered(hass)         → the KINDS this house offers (onlyIf(hass) met); the Studio's chips and select both list these
 //   window._casoraSaver.words(lang, h, m)      → the time as people say it: [{ t, acc }] lines (nine languages)
 //   window._casoraSaver.dayShare(now, rise, set) → 0…1 share of the daylight that has passed, null at night
 //   window._casoraSaver.sky(share)             → the sky's colours for that share (null = night)
@@ -533,6 +534,8 @@
   // ── What alternates ──────────────────────────────────────────────────────
   var truthy = function (v) { return v === true || v === 'true' || v === 1 || v === '1'; };
   S.on = truthy;
+  // The kinds the Studio offers in this house: a kind may say onlyIf(hass), like a tile type (Flights: a FlightRadar24 source).
+  S.offered = function (hass) { return S.KINDS.filter(function (k) { return !k.onlyIf || k.onlyIf(hass); }); };
   // The kinds picked in the Studio for „mix“ (casora_screensaver_mix); none picked = all (as before).
   S.selected = function (vars) {
     var ids = S.KINDS.map(function (k) { return k.id; }), pick = vars && vars.casora_screensaver_mix;
