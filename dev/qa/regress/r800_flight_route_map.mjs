@@ -46,11 +46,7 @@ const run = async (tag, webgl) => {
     return window._casoraFlights.watch(ha.hass)[0] || sid;
   }, MADE_UP);
   const set = (lat) => fakeStates(page, { [SID]: { state: '1', attributes: { flights: [flight(lat)] } } }, { sticky: true });
-  // The module sees the flight before it moves (the first position is a baseline, a changed one is movement), then the
-  // popup opens as the Flights tile opens it (template casora_popup_flights).
-  await set(46);
-  await page.evaluate(() => { const ha = document.querySelector('home-assistant'); window._casoraFlights.airborne(ha.hass, Date.now()); });
-  await page.waitForTimeout(500);
+  // A live, airborne flight is in the air at once; the popup opens as the Flights tile opens it (template casora_popup_flights).
   await set(46.05);
   await page.evaluate(() => {
     const ha = document.querySelector('home-assistant'), F = window._casoraFlights, now = Date.now();

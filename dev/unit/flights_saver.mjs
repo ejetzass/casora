@@ -54,11 +54,9 @@ const fl = (id, extra = {}) => ({
   time_scheduled_departure: sec('2026-12-01T08:00:00Z'), time_real_departure: sec('2026-12-01T08:12:00Z'),
   time_scheduled_arrival: sec('2026-12-01T11:10:00Z'), time_estimated_arrival: sec('2026-12-01T11:35:00Z'), ...extra,
 });
-// The flights seen moving (a baseline, then a changed position) so they are in the air one minute after T0.
+// The flights are listed live and airborne, so they are in the air one minute after T0.
 const inAir = (F, hass, flights) => {
   hass.set(flights.map((f) => ({ ...f })));
-  F.airborne(hass, T0);
-  hass.set(flights.map((f) => ({ ...f, latitude: f.latitude + 0.05 })));
 };
 const drawAt = (S, hass, now, extra = {}) => S.html('fluege', S.context({ hass, now: new Date(now), vars: {}, sun: null, rooms: [], cals: [], events: [], ...extra }));
 const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, '\n').split('\n').map((x) => x.trim()).filter(Boolean);

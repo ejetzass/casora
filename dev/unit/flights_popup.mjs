@@ -42,11 +42,9 @@ const fl = (id, extra = {}) => ({
   time_scheduled_departure: sec('2026-12-01T08:00:00Z'), time_scheduled_arrival: sec('2026-12-01T11:10:00Z'),
   time_estimated_arrival: sec('2026-12-01T11:35:00Z'), ...extra,
 });
-// Both flights seen moving, so both are in the air at T0 + 1 minute.
+// Both flights are listed live and airborne, so both are in the air at T0 + 1 minute.
 const inAir = (F, hass, flights) => {
   hass.set(flights.map((f) => ({ ...f })));
-  F.airborne(hass, T0);
-  hass.set(flights.map((f) => ({ ...f, latitude: f.latitude + 0.05 })));
   return T0 + MIN;
 };
 
@@ -302,23 +300,6 @@ const tap = (F, hass, key, now) => {
   assert.ok(stage.startsWith('<stage ') && stage.includes('"dial":false'), 'the stage card draws the flat panel');
   assert.ok(drawn(cards.rows.card).startsWith('<group '), 'the rows card draws the group');
   assert.ok(drawn(cards.head.card).startsWith('<line '), 'the head card draws the line');
-}
-
-// ── A stale flight's redraw is also limited to the flights cards ──
-{
-  const F = runtime(); const hass = house();
-  const kicks = [];
-  lastCtx.setTimeout = (fn, ms) => { if (ms > 60000) kicks.push(fn); return 1; };
-  lastCtx.casoraKickAll = (reason, filter) => { kicks.push({ reason, filter }); };
-  const f = fl('s1');
-  const now = inAir(F, hass, [f]);
-  F.airborne(hass, now);
-  const stale = kicks.filter((k) => typeof k === 'function');
-  assert.equal(stale.length, 1, 'one timer for the stale moment');
-  stale[0]();
-  const hit = kicks.filter((k) => k && k.reason === 'flights')[0];
-  assert.equal(typeof hit.filter, 'function', 'the stale redraw is limited to the flights cards');
-  assert.equal(hit.filter({ _config: { template: ['casora_trash'] } }), false);
 }
 
 // ── A flight opened from a list row keeps the list popup's styles (popup_styles), as the sibling popups do ──

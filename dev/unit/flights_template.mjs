@@ -31,7 +31,7 @@ const body = (code) => code.replace(/^\[\[\[|\]\]\]\s*$/g, '');
 const runTpl = (code, hass, variables) => vm.runInContext('(function(hass, states, variables){' + body(code) + '})', ctx)(hass, hass.states, variables);
 const text = (html) => String(html).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 
-// Hass with the source; flights are in the air after a baseline and one step of movement, read at `now`.
+// Hass with the source; flights listed live and airborne are in the air.
 const house = () => {
   const hass = {
     entities: { [SOURCE]: { entity_id: SOURCE, platform: 'flightradar24', translation_key: 'additional_tracked', device_id: 'dev1' } },

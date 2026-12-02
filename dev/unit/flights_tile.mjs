@@ -45,11 +45,9 @@ const fl = (id, extra = {}) => ({
   airport_destination_code_iata: 'LIS', airport_destination_city: 'Lisbon',
   time_estimated_arrival: T0 / 1000 + 4800, ...extra,
 });
-// Put the flights in the air: a baseline, then one step of movement, and the view read at that moment.
+// Put the flights in the air (listed live and airborne) and return the moment the view is read.
 const inAir = (F, hass, flights, now = T0 + MIN) => {
   hass.set(flights.map((f) => ({ ...f })));
-  F.airborne(hass, T0);
-  hass.set(flights.map((f) => ({ ...f, latitude: f.latitude + 0.05 })));
   return now;
 };
 

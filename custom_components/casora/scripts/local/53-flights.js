@@ -1,7 +1,7 @@
 // ── Flights: the FlightRadar24 source, the flights in the air, the Flights tile and the flight popups ─────
 // One module for everything flights (Casora's own popups, v3). Other code sees window._casoraFlights only:
 //   present(hass) FlightRadar24 is installed
-//   airborne(hass, now)  the flights in the air: airborne movement seen, not a schedule; the one that lands first first
+//   airborne(hass, now)  the flights in the air: live, airborne per FlightRadar24, a real position; the one that lands first first
 //   tile / hidden / watch  the Home tile: line 1 flight, time until landing, +N; line 2 the route (IATA on a phone)
 //   model(hass, f, now)  the flight popup's text: airline line, Abflug and Ankunft (airport clock, home time, status,
 //                        day word), progress, time until landing; one status rule and one landing rule
@@ -9,7 +9,7 @@
 //   title / width / popup / sec / openRow  the drawn popups (Casora's v3 kit): one flight → its popup, two or more → the list; a list row opens its flight
 //   watch(hass)  the states the tile reads: the tracked-flights sensor (the shared finder, no setting), none without one
 // Times: each airport's clock is Casora's clock formatter, read at the instant shifted by FlightRadar24's offset.
-// Redraws: the tile and the popups are drawn again each minute, and when a flight goes stale (filter: flights cards only).
+// Redraws: the tile and the popups are drawn again each minute (filter: flights cards only).
 (() => {
   if (window._casoraFlights) return;
   const PLATFORM = 'flightradar24';
@@ -28,51 +28,21 @@
   const present = (hass) => entries(hass).some((e) => e.platform === PLATFORM);
 
   // ── In the air ───────────────────────────────────────────────────────────────────────────────
-  // A tracked flight counts only on evidence of airborne movement: its position must have changed since this page
-  // first saw it. The first position seen is a baseline, a scheduled time proves nothing. Movement is good for ten
-  // minutes (HIDE); a frozen position after that is stale and drops out. A landed flight (on_ground 1) or one that
-  // is not live drops its evidence at once. A lost connection, a page reload or an unavailable source starts over.
-  // Evidence is per source and per flight key (ID and flight number), so a replaced or reused ID is a new flight.
+  // A tracked flight is in the air as FlightRadar24 reports it: a live entry, the ground flag airborne, a real position.
+  // Out of coverage the integration keeps the flight airborne with its last position, so a frozen position proves
+  // nothing. segment_state (undocumented) only ends a flight: landed, arrived or lost; a missing or other value is ignored.
   const MIN = 60000;
-  const HIDE = 600000;
-  const evidence = new Map(); // key → { lat, lon, movedAt }
-  let connection = null;
-  let staleTimer = null;
-  let staleAt = 0;
-
-  const resetEvidence = () => { evidence.clear(); };
-
-  // Connection events and a new connection object both mean: no evidence carried over.
-  const hookConnection = (hass) => {
-    const c = hass && hass.connection;
-    if (!c || c === connection) return;
-    const first = connection === null;
-    connection = c;
-    if (!first) resetEvidence();
-    if (typeof c.addEventListener === 'function') {
-      c.addEventListener('disconnected', resetEvidence);
-      c.addEventListener('ready', resetEvidence);
-    }
-  };
+  const ENDED = ['landed', 'arrived', 'lost'];
 
   // The ground flag: 0, '0' and false mean airborne (the old branch's reading); 1, '1', true, a missing flag do not.
   const airFlag = (v) => v === 0 || v === '0' || v === false;
-  const eligible = (f) => f.tracked_type === 'live' && airFlag(f.on_ground)
+  const eligible = (f) => f.tracked_type === 'live' && airFlag(f.on_ground) && ENDED.indexOf(f.segment_state) < 0
     && typeof f.latitude === 'number' && typeof f.longitude === 'number'
     && isFinite(f.latitude) && isFinite(f.longitude)
     && Math.abs(f.latitude) <= 90 && Math.abs(f.longitude) <= 180
     && !(f.latitude === 0 && f.longitude === 0);
 
   const flightKey = (f) => [f.id, f.flight_number, f.callsign, f.aircraft_registration].map((x) => String(x == null ? '' : x)).join('|');
-
-  // One observation: the first sight is a baseline, a changed position is movement, an equal one renews nothing.
-  const observe = (key, f, now) => {
-    const ev = evidence.get(key);
-    if (!ev) { evidence.set(key, { lat: f.latitude, lon: f.longitude, movedAt: null }); return; }
-    if (ev.lat !== f.latitude || ev.lon !== f.longitude) {
-      ev.lat = f.latitude; ev.lon = f.longitude; ev.movedAt = now;
-    }
-  };
 
   // The countdown ("landet in") moves every minute: while a flight is in the air, the tile and the popups are drawn
   // again at the next minute (casoraKickAll, the core's redraw of the cards).
@@ -95,46 +65,21 @@
     }, MIN - (now % MIN));
   };
 
-  // A page redraw is due when a flight in the air goes stale; the rule itself still decides on every call.
-  const scheduleStale = (at, now) => {
-    if (!(at > now)) return;
-    if (staleTimer && staleAt <= at) return;
-    if (staleTimer) clearTimeout(staleTimer);
-    staleAt = at;
-    staleTimer = setTimeout(() => {
-      staleTimer = null;
-      redrawFlights(false);
-    }, at - now);
-  };
-
-
   // The flights in the air now, the one that lands first first. Each row is plain data for the view.
   const airborne = (hass, now) => {
-    hookConnection(hass);
     const id = source(hass);
     if (!id) return [];
     const st = (hass.states || {})[id];
     const list = st && st.attributes && Array.isArray(st.attributes.flights) ? st.attributes.flights : [];
-    if (!st || st.state === 'unavailable' || st.state === 'unknown') {
-      for (const k of [...evidence.keys()]) if (k.indexOf(id + '|') === 0) evidence.delete(k);
-      return [];
-    }
-    const listed = new Set();
+    if (!st || st.state === 'unavailable' || st.state === 'unknown') return [];
     const out = [];
-    let next = 0;
     // The same key listed twice is one flight that FlightRadar24 cannot tell apart: no flight, never two.
     const copies = new Map();
     for (const f of list) if (f && typeof f === 'object') { const k = id + '|' + flightKey(f); copies.set(k, (copies.get(k) || 0) + 1); }
     for (const f of list) {
       if (!f || typeof f !== 'object') continue;
       const key = id + '|' + flightKey(f);
-      listed.add(key);
-      if (!eligible(f) || copies.get(key) > 1) { evidence.delete(key); continue; }
-      observe(key, f, now);
-      const ev = evidence.get(key);
-      if (!ev || ev.movedAt == null || now - ev.movedAt >= HIDE) continue;
-      const stale = ev.movedAt + HIDE;
-      if (!next || stale < next) next = stale;
+      if (!eligible(f) || copies.get(key) > 1) continue;
       out.push({
         key,
         label: String(f.flight_number || f.callsign || f.id || ''),
@@ -144,8 +89,6 @@
         flight: f,
       });
     }
-    for (const k of [...evidence.keys()]) if (k.indexOf(id + '|') === 0 && !listed.has(k)) evidence.delete(k);
-    if (next) scheduleStale(next, now);
     if (out.length) scheduleMinute(now);
     out.sort((a, b) => (a.landing == null) - (b.landing == null) || (a.landing - b.landing)
       || (a.label < b.label ? -1 : a.label > b.label ? 1 : 0) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
