@@ -3043,7 +3043,13 @@
     "Kein Kraftstoff gewählt": "Nie wybrano paliwa",
     "Keine Preisquelle": "Brak źródła cen",
     "Einstellen im Studio → Tanken": "Ustaw w Studio → Tankowanie",
-    "Tankpreise": "Ceny paliw"
+    "Tankpreise": "Ceny paliw",
+    "Ringstraße": "ulica Obwodowa",
+    "Am Markt": "Rynek",
+    "Lindenallee": "Aleja Lipowa",
+    "Bahnhofstraße": "ulica Dworcowa",
+    "Industrieweg": "ulica Przemysłowa",
+    "Mühlweg": "ulica Młyńska"
   },
   "patterns": [
     [

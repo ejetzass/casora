@@ -23,14 +23,15 @@
   const has = (c) => !!c && !!dataOf(c.hass);
 
   // The preview's example where the house has no prices (neutral names).
-  const SAMPLE = { entity_id: 'sensor.casora_tanken_zuhause_e10', state: '1.729', attributes: { fuel: 'e10', source: 'sample', radius_km: 5, origin: 'home', stations: [['Ringstraße', 1.729, 2.1, -1.5, 1.4], ['Am Markt', 1.739, 1.2, 0.9, -0.7], ['Lindenallee', 1.749, 3.0, 2.4, 1.9], ['Bahnhofstraße', 1.769, 1.7, -0.8, -1.3],
-    ['Industrieweg', 1.789, 3.8, -2.6, -1.9], ['Mühlweg', 1.809, 4.4, 1.6, -3.1]].map((s) => ({ n: s[0], b: '', p: s[1], o: true, d: s[2], x: s[3], y: s[4] })) } };
+  const SAMPLE = [['Ringstraße', 1.729, 2.1, -1.5, 1.4], ['Am Markt', 1.739, 1.2, 0.9, -0.7], ['Lindenallee', 1.749, 3.0, 2.4, 1.9], ['Bahnhofstraße', 1.769, 1.7, -0.8, -1.3],
+    ['Industrieweg', 1.789, 3.8, -2.6, -1.9], ['Mühlweg', 1.809, 4.4, 1.6, -3.1]];
   // In a preview the context's hass gets the example as its Home fuel type, so has and draw read it like any other.
   const sample = (ctx) => {
     if (dataOf(ctx.hass)) return;
     const states = Object.assign({}, ctx.hass && ctx.hass.states);
     Object.keys(states).filter((id) => id.indexOf('sensor.casora_tanken_zuhause_') === 0).forEach((id) => delete states[id]);
-    states[SAMPLE.entity_id] = SAMPLE;
+    states['sensor.casora_tanken_zuhause_e10'] = { entity_id: 'sensor.casora_tanken_zuhause_e10', state: '1.729', attributes: { fuel: 'e10', source: 'sample', radius_km: 5, origin: 'home',
+      stations: SAMPLE.map((r) => ({ n: tr(r[0]), b: '', p: r[1], o: true, d: r[2], x: r[3], y: r[4] })) } };
     ctx.hass = Object.assign({}, ctx.hass, { states });
   };
 

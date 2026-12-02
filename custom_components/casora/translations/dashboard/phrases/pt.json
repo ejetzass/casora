@@ -3043,7 +3043,13 @@
     "Kein Kraftstoff gewählt": "Nenhum combustível escolhido",
     "Keine Preisquelle": "Sem fonte de preços",
     "Einstellen im Studio → Tanken": "Configurar no Studio → Abastecer",
-    "Tankpreise": "Preços dos combustíveis"
+    "Tankpreise": "Preços dos combustíveis",
+    "Ringstraße": "Rua da Circunvalação",
+    "Am Markt": "Praça do Mercado",
+    "Lindenallee": "Avenida das Tílias",
+    "Bahnhofstraße": "Rua da Estação",
+    "Industrieweg": "Caminho Industrial",
+    "Mühlweg": "Caminho do Moinho"
   },
   "patterns": [
     [

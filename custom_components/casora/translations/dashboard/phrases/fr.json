@@ -3043,7 +3043,13 @@
     "Kein Kraftstoff gewählt": "Aucun carburant choisi",
     "Keine Preisquelle": "Aucune source de prix",
     "Einstellen im Studio → Tanken": "Régler dans Studio → Carburant",
-    "Tankpreise": "Prix du carburant"
+    "Tankpreise": "Prix du carburant",
+    "Ringstraße": "Boulevard de ceinture",
+    "Am Markt": "Place du Marché",
+    "Lindenallee": "Avenue des Tilleuls",
+    "Bahnhofstraße": "Rue de la Gare",
+    "Industrieweg": "Chemin industriel",
+    "Mühlweg": "Chemin du Moulin"
   },
   "patterns": [
     [

@@ -3043,7 +3043,13 @@
     "Kein Kraftstoff gewählt": "Geen brandstof gekozen",
     "Keine Preisquelle": "Geen prijsbron",
     "Einstellen im Studio → Tanken": "Instellen in Studio → Brandstofprijzen",
-    "Tankpreise": "Brandstofprijzen"
+    "Tankpreise": "Brandstofprijzen",
+    "Ringstraße": "Ringweg",
+    "Am Markt": "Marktplein",
+    "Lindenallee": "Lindelaan",
+    "Bahnhofstraße": "Stationsstraat",
+    "Industrieweg": "Bedrijfsweg",
+    "Mühlweg": "Molenweg"
   },
   "patterns": [
     [

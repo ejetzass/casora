@@ -3036,7 +3036,13 @@
     "Kein Kraftstoff gewählt": "Ingen drivstoff valgt",
     "Keine Preisquelle": "Ingen priskilde",
     "Einstellen im Studio → Tanken": "Sett opp i Studio → Drivstoff",
-    "Tankpreise": "Drivstoffpriser"
+    "Tankpreise": "Drivstoffpriser",
+    "Ringstraße": "Ringveien",
+    "Am Markt": "Torget",
+    "Lindenallee": "Lindealleen",
+    "Bahnhofstraße": "Stasjonsgata",
+    "Industrieweg": "Industriveien",
+    "Mühlweg": "Mølleveien"
   },
   "patterns": [
     [
