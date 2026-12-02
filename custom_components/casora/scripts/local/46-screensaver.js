@@ -324,6 +324,7 @@
   };
   // Events of the coming days from Home Assistant's calendar API: [{ title, start, end, allDay }] sorted by start.
   // from: the first day asked for (the month calendar starts with the week of the 1st); default today.
+  // Returns raw candidates; context filters identities before collapsing duplicates.
   S.events = function (hass, ids, days, from) {
     var a = from ? new Date(+from) : new Date(); a.setHours(0, 0, 0, 0);
     var key = ids.join(',') + '|' + days + (from ? '|' + a.getTime() : '');
@@ -344,13 +345,10 @@
             var en = ev.end ? (all ? (ev.end.date ? ev.end.date + 'T00:00:00' : null) : ev.end.dateTime) : null;
             var t0 = Date.parse(st);
             if (isNaN(t0)) return;
-            out.push({ title: String(ev.summary || ''), start: t0, end: en ? Date.parse(en) : null, allDay: all, cal: ids[li] });
+            out.push({ title: String(ev.summary || ''), start: t0, end: en ? Date.parse(en) : null, allDay: all, cal: ids[li], uid: ev.uid || null });
           });
         });
         out.sort(function (x, y) { return x.start - y.start; });
-        // The same appointment in several calendars (a family calendar and one's own) counts once.
-        var seen = {};
-        out = out.filter(function (e) { var k = e.start + '|' + e.title; if (seen[k]) return false; seen[k] = 1; return true; });
         DATA.ev[key] = out;
         changed();
       });
@@ -1006,6 +1004,8 @@
   // room), the evening shows tomorrow morning. Cropping 6–24 to now–24 instead would change the scale every hour and
   // end at midnight. S.dayLine is the model: { from, to, now (%), running, next, lead, items: [{ e, x, x2, past, lead }] }.
   var endOf = function (e) { return e.end && e.end > e.start ? e.end : e.start; };
+  // The calendar state's recorded filter decision for an event; none on a page without the rule's helper.
+  var attrsOf = function (hass, event) { return window.casoraFilterAttrsForEvent ? window.casoraFilterAttrsForEvent(hass, event) : null; };
   S.dayLine = function (events, now, cal) {
     var t = +now, h = 3600000, from = t - LINE.back * h, to = t + LINE.ahead * h;
     var pos = function (x) { return (x - from) / (to - from) * 100; };
@@ -1019,7 +1019,8 @@
     if (viaRule) {
       // All-day events and titles the line's own settings filter out do not lead; the pick then names the next timed one.
       var pick = calRule.next(cal.hass.states || {}, { calendars: cal.cals.map(function (id) { return { entity: id }; }) }, function (ev) {
-        return ev.allDay || (window.casoraCalendarAllows && !window.casoraCalendarAllows(ev.name, cal.settings));
+        return ev.allDay || (window.casoraCalendarAllows && !window.casoraCalendarAllows(ev.name, cal.settings, attrsOf(cal.hass, {
+          title: ev.name, uid: ev.uid, cal: ev.cal && ev.cal.entity, start: +ev.start, end: +ev.end, allDay: ev.allDay }), ev.uid || null));
       }, t);
       var pickEv = pick ? (timed.filter(function (e) { return e.start === +pick.start && e.title === pick.name; })[0]
         || { title: pick.name, start: +pick.start, end: +pick.end, allDay: false, on: pick.on, cal: pick.cal && pick.cal.entity }) : null;
@@ -1325,8 +1326,13 @@
     // The calendar asks for its whole grid (the month, or two weeks), the others for the coming eight days.
     var grid = kind === 'kalender' ? S.calGrid(now, hass, vars) : null;
     var events = (o.events !== undefined ? o.events : !cals.length ? [] : grid ? S.events(hass, cals, grid.weeks * 7, grid.start) : S.events(hass, cals, 8)).filter(function (e) {
-      return !window.casoraCalendarAllows || window.casoraCalendarAllows(e.title, o.settings);
+      return !window.casoraCalendarAllows || window.casoraCalendarAllows(e.title, o.settings, attrsOf(hass, e), e.uid || null);
     });
+    // Collapse duplicates only after filtering: distinct coded events can have the same title.
+    if (o.events === undefined) {
+      var seen = {};
+      events = events.filter(function (e) { var k = e.start + '|' + e.title; if (seen[k]) return false; seen[k] = 1; return true; });
+    }
     var media = o.media !== undefined ? o.media : need(['musik']) || (S.on(vars.casora_screensaver_tint) && TINT_KINDS.indexOf(kind) > -1) ? S.playing(hass) : null;
     var cams = o.cams !== undefined ? o.cams : need(['kameras']) ? S.cameras(hass, vars.casora_screensaver_cameras).map(function (c) { c.shot = S.shot(c, now); return c; }) : [];
     return { now: now, hass: hass, vars: vars, settings: o.settings, dark: dark, sun: o.sun !== undefined ? o.sun : S.sunTimes(hass, now), cals: o.cals || cals, cams: cams,

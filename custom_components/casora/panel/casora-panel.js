@@ -6958,7 +6958,7 @@ const tileStateWord = (kind, tile, ent, states, hass, settings) => {
     const list = cals(hass, calendarVars);
     // The Timed first switch of the draft (over the saved settings), so the preview follows it before Save.
     const timedFirst = typeof window !== "undefined" && window.casoraCalendarTimedFirst ? window.casoraCalendarTimedFirst(settings) : false;
-    const pick = next(states || {}, list, new Date(), (title) => allows(title, settings), timedFirst);
+    const pick = next(states || {}, list, new Date(), (title, attrs) => allows(title, settings, attrs), timedFirst);
     if (pick) return String(pick.name);
     return window.casoraI18n && window.casoraI18n.t ? window.casoraI18n.t("No events") : "No events";
   }
