@@ -77,9 +77,9 @@
     const dark = !!ctx.dark || isNight(ctx), mode = dark ? 'tk-dark' : 'tk-light';
     const list = d.stations.slice(0, ROWS), data = { radius: d.radius, stations: d.stations };
     const pal = { dark, ACC: dark ? '#6FC3B8' : '#2F7F76', GOOD: dark ? '#4FAE63' : '#2E8A44', RAD: '0' };
-    // The drawing's own width and height follow the box it fills (wide in landscape, a flat band in portrait): it is stretched to the box, never cropped.
+    // The drawing's own width and height follow the box it fills (wide in landscape, a flat band in portrait): it is fitted into the box (fit), never cropped, so no label is cut off at an edge.
     // Labels go on exactly the listed stations (only). A label that physically cannot fit keeps its dot, as in the Tanken view.
-    const mapOf = (cls, n, w, h) => '<div class="' + cls + '">' + K.map(data, pal, h, w, { labels: n, only: list.slice(0, n) }) + '</div>';
+    const mapOf = (cls, n, w, h) => '<div class="' + cls + '">' + K.map(data, pal, h, w, { labels: n, only: list.slice(0, n), fit: true }) + '</div>';
     const rows = list.map((s, i) => '<li class="tk-r' + (i ? '' : ' tk-best') + '"><span class="tk-n">' + window.casoraEsc(s.n || s.b) + '</span><span class="tk-d">' + (s.d == null ? '' : window.casoraEsc(K.km(s.d))) + '</span>'
       + '<b class="tk-p">' + window.casoraEsc(K.price(s.p)) + ' €</b></li>').join('');
     const sub = d.fuel + ' · ' + from(list[0].p);

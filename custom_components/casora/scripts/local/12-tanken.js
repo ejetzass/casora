@@ -467,7 +467,7 @@
     var ground = k.dark ? 'rgba(255,255,255,0.045)' : 'rgba(140,115,90,0.10)';
     var line = k.dark ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.75)';
     return '<div class="ct-mapbox" style="position:relative;height:' + h + 'px;border-radius:' + k.RAD + ';overflow:hidden">'
-      + '<svg class="ct-map" viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + h + '" preserveAspectRatio="xMidYMid slice" style="display:block;border-radius:' + k.RAD + ';overflow:hidden">'
+      + '<svg class="ct-map" viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + h + '" preserveAspectRatio="xMidYMid ' + (opts && opts.fit ? 'meet' : 'slice') + '" style="display:block;border-radius:' + k.RAD + ';overflow:hidden">'
       + '<rect width="' + W + '" height="' + H + '" fill="' + ground + '"/>'
       + '<line x1="0" y1="' + cy + '" x2="' + W + '" y2="' + cy + '" stroke="' + line + '" stroke-width="3"/>'
       + '<line x1="' + cx + '" y1="0" x2="' + cx + '" y2="' + H + '" stroke="' + line + '" stroke-width="3"/>'
@@ -475,7 +475,8 @@
       + '</svg></div>';
   };
 
-  // opts.labels: how many stations get a price label (default 4); opts.only: label only these stations (objects of I.stations).
+  // opts.labels: how many stations get a price label (default 4); opts.only: label only these stations (objects of I.stations);
+  // opts.fit: show the whole drawing in a box of another shape instead of cropping it to fill the box.
   K.map = map;
 
   // ── HA-Karte unter Umkreis und Pillen ────────────────────────────────────
