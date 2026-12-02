@@ -17311,7 +17311,7 @@ class CasoraPanel extends HTMLElement {
       if (v === undefined || v === null || v === "") return trLabel("Not set");
       if (typeof v === "boolean") return trLabel((f.invert ? !v : v) ? "On" : "Off");
       if (typeof v === "string") {
-        const ol = f.optionLabels && f.optionLabels[v];
+        const ol = this._selectChoices(f, "").labels[v];
         return ol ? trLabel(ol) : this._prettyEntity(v);
       }
       return JSON.stringify(v);

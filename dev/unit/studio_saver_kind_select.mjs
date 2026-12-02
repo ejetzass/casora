@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/panel/casora-panel.js#_selectChoices custom_components/casora/scripts/local/53b-flights-saver.js
+// @deckt: custom_components/casora/panel/casora-panel.js#_selectChoices custom_components/casora/panel/casora-panel-b-mehr.js#settingText custom_components/casora/scripts/local/53b-flights-saver.js
 // The Studio's "Screensaver" select (casora_screensaver_kind) takes its choices from the screensaver kind list, like the
 // chips above it: the Flights kind shows as "Flights" (not the raw id `fluege`) and only with a FlightRadar24 source.
 //   node dev/unit/studio_saver_kind_select.mjs
@@ -42,4 +42,14 @@ assert.ok(choices(plain, 'fluege').options.includes('fluege'), 'a stored kind st
 // A field without a list of its own keeps its fixed options.
 const fixed = P._selectChoices.call({ _hass: plain }, { options: ['', 'a'], optionLabels: { a: 'A' } }, '');
 assert.deepEqual(fixed, { options: ['', 'a'], labels: { a: 'A' } }, 'plain select unchanged');
+
+// The change list names the kind the same way ("Screensaver → Flights", not nothing).
+const win = { __casoraPanelInternals: I };
+new Function('window', read('panel/casora-panel-b-mehr.js'))(win);
+const state = (v) => [{ rooms: ['home', 'kueche'].map((p) => ({ path: p, name: p, tiles: [], variables: { ...v } })) }, {}, {}, null, null];
+const lines = (hass, kind) => win.__casoraStudioMehr.changeLines(state({ casora_screensaver: '5' }), state({ casora_screensaver: '5', casora_screensaver_kind: kind }), { sections: I.SECTIONS, hass });
+assert.match(lines(flying, 'fluege')[0], /→ Flights$/, 'change list: Flights by name');
+assert.match(lines(flying, 'wort')[0], /→ Word clock$/, 'change list: a built-in kind as before');
+// And "Desktop and Phone differ" shows the same name.
+assert.equal(P._selectChoices.call({ _hass: flying }, field, 'fluege').labels.fluege, 'Flights');
 console.log('studio_saver_kind_select: ok');
