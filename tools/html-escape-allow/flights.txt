@@ -9,6 +9,5 @@ custom_components/casora/scripts/local/53b-flights-saver.js | (extra || '') | th
 custom_components/casora/scripts/local/53b-flights-saver.js | side(m.dep) | side() escapes every value | 1
 custom_components/casora/scripts/local/53b-flights-saver.js | side(m.arr, landing(m)) | side() and landing() escape every value | 1
 custom_components/casora/scripts/local/53b-flights-saver.js | motion | the rows are built from esc() parts only | 1
-custom_components/casora/scripts/local/53b-flights-saver.js | mapHtml | the element is built from esc() parts and a fixed theme word only | 1
 custom_components/casora/scripts/local/53b-flights-saver.js | rest | the column text, built from esc() parts and side()/landing() only | 1
 custom_components/casora/scripts/local/53b-flights-saver.js | photo + rest | F.photoHtml escapes the photo; rest is the column text above | 1
