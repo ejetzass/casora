@@ -953,6 +953,7 @@
   var head = function (ctx, title, sub, accent) {
     return '<div class="sv-head">' + (title ? '<div class="cs-sum' + (accent ? ' cs-accent' : '') + '"><b>' + esc(title) + '</b>' + esc(sub || '') + '</div>' : '') + clock(ctx) + '</div>';
   };
+  S.head = head; // for an own kind: the same frame
   var clockOf = function (ts) { return hm(ts); };
   // Now, the coming 24 hours as a curve with the rain under it, and the coming days.
   DRAW.wetter = function (ctx) {
@@ -1320,6 +1321,7 @@
     if (!ctx.cams || !ctx.cams.length) ctx.cams = ['Eingang', 'Garten', 'Garage', 'Terrasse'].map(function (n, i) { return { id: 'camera.sample_' + i, name: T(n), url: '', stream: false }; });
     // The cover colour switched on: the example's colour, as long as the real cover has given none.
     if (!ctx.tint && S.on((ctx.vars || {}).casora_screensaver_tint)) ctx.tint = 'rgb(176,104,72)';
+    S.KINDS.forEach(function (k) { if (typeof k.sample === 'function') k.sample(ctx); }); // an own kind's example
     return ctx;
   };
   S.context = function (o) {
