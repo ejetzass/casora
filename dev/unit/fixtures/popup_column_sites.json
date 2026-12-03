@@ -1,0 +1,3597 @@
+{
+ "02-devices.js#makeCol1": [
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.temp",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": "",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "stub-style": "a"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "field:a"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.temp",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #a:not(:empty) ~ #b:not(:empty), #container > #a:not(:empty) ~ #c:not(:empty), #container > #b:not(:empty) ~ #c:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\" \"b\" \"c\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "stub-style": "a"
+      }
+     ],
+     "b": [
+      {
+       "stub-style": "b"
+      }
+     ],
+     "c": [
+      {
+       "stub-style": "c"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "field:a",
+    "b": "field:b",
+    "c": "field:c"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.temp",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #hero:not(:empty) ~ #x_lbl:not(:empty), #container > #hero:not(:empty) ~ #y:not(:empty), #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: 18px; } #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: var(--casora-col-lbl-gap, 18px); }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"hero\" \"x_lbl\" \"y\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "hero": [
+      {
+       "stub-style": "hero"
+      }
+     ],
+     "x_lbl": [
+      {
+       "stub-style": "x_lbl"
+      }
+     ],
+     "y": [
+      {
+       "stub-style": "y"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "hero": "field:hero",
+    "x_lbl": "field:x_lbl",
+    "y": "field:y"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.temp",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #camai:not(:empty) ~ #cam:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"camai\" \"cam\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "camai": [
+      {
+       "stub-style": "camai"
+      }
+     ],
+     "cam": [
+      {
+       "stub-style": "cam"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "camai": "field:camai",
+    "cam": "field:cam"
+   }
+  }
+ ],
+ "02-devices.js#makeCol2": [
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.st",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": "",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "stub-style": "a"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "field:a"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.st",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #a:not(:empty) ~ #b:not(:empty), #container > #a:not(:empty) ~ #c:not(:empty), #container > #b:not(:empty) ~ #c:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\" \"b\" \"c\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "stub-style": "a"
+      }
+     ],
+     "b": [
+      {
+       "stub-style": "b"
+      }
+     ],
+     "c": [
+      {
+       "stub-style": "c"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "field:a",
+    "b": "field:b",
+    "c": "field:c"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.st",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #hero:not(:empty) ~ #x_lbl:not(:empty), #container > #hero:not(:empty) ~ #y:not(:empty), #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: 18px; } #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: var(--casora-col-lbl-gap, 18px); }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"hero\" \"x_lbl\" \"y\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "hero": [
+      {
+       "stub-style": "hero"
+      }
+     ],
+     "x_lbl": [
+      {
+       "stub-style": "x_lbl"
+      }
+     ],
+     "y": [
+      {
+       "stub-style": "y"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "hero": "field:hero",
+    "x_lbl": "field:x_lbl",
+    "y": "field:y"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.st",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #camai:not(:empty) ~ #cam:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"camai\" \"cam\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "camai": [
+      {
+       "stub-style": "camai"
+      }
+     ],
+     "cam": [
+      {
+       "stub-style": "cam"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "camai": "field:camai",
+    "cam": "field:cam"
+   }
+  }
+ ],
+ "02-devices.js#makeCol3": [
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.st",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": "",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "stub-style": "a"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "field:a"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.st",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #a:not(:empty) ~ #b:not(:empty), #container > #a:not(:empty) ~ #c:not(:empty), #container > #b:not(:empty) ~ #c:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\" \"b\" \"c\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "stub-style": "a"
+      }
+     ],
+     "b": [
+      {
+       "stub-style": "b"
+      }
+     ],
+     "c": [
+      {
+       "stub-style": "c"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "field:a",
+    "b": "field:b",
+    "c": "field:c"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.st",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #hero:not(:empty) ~ #x_lbl:not(:empty), #container > #hero:not(:empty) ~ #y:not(:empty), #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: 18px; } #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: var(--casora-col-lbl-gap, 18px); }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"hero\" \"x_lbl\" \"y\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "hero": [
+      {
+       "stub-style": "hero"
+      }
+     ],
+     "x_lbl": [
+      {
+       "stub-style": "x_lbl"
+      }
+     ],
+     "y": [
+      {
+       "stub-style": "y"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "hero": "field:hero",
+    "x_lbl": "field:x_lbl",
+    "y": "field:y"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.st",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #camai:not(:empty) ~ #cam:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"camai\" \"cam\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "camai": [
+      {
+       "stub-style": "camai"
+      }
+     ],
+     "cam": [
+      {
+       "stub-style": "cam"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "camai": "field:camai",
+    "cam": "field:cam"
+   }
+  }
+ ],
+ "02-devices.js#makeCol4": [
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.st",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": "",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "stub-style": "a"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "field:a"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.st",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #a:not(:empty) ~ #b:not(:empty), #container > #a:not(:empty) ~ #c:not(:empty), #container > #b:not(:empty) ~ #c:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\" \"b\" \"c\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "stub-style": "a"
+      }
+     ],
+     "b": [
+      {
+       "stub-style": "b"
+      }
+     ],
+     "c": [
+      {
+       "stub-style": "c"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "field:a",
+    "b": "field:b",
+    "c": "field:c"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.st",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #hero:not(:empty) ~ #x_lbl:not(:empty), #container > #hero:not(:empty) ~ #y:not(:empty), #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: 18px; } #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: var(--casora-col-lbl-gap, 18px); }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"hero\" \"x_lbl\" \"y\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "hero": [
+      {
+       "stub-style": "hero"
+      }
+     ],
+     "x_lbl": [
+      {
+       "stub-style": "x_lbl"
+      }
+     ],
+     "y": [
+      {
+       "stub-style": "y"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "hero": "field:hero",
+    "x_lbl": "field:x_lbl",
+    "y": "field:y"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.st",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #camai:not(:empty) ~ #cam:not(:empty) { margin-top: 18px; } #container > #cam { margin-top: 0 !important; } #container > #camai { overflow: visible !important; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"camai\" \"cam\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "camai": [
+      {
+       "stub-style": "camai"
+      }
+     ],
+     "cam": [
+      {
+       "stub-style": "cam"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "camai": "field:camai",
+    "cam": "field:cam"
+   }
+  }
+ ],
+ "02-devices.js#makeCol5": [
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.st",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": "",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "stub-style": "a"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "field:a"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.st",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #a:not(:empty) ~ #b:not(:empty), #container > #a:not(:empty) ~ #c:not(:empty), #container > #b:not(:empty) ~ #c:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\" \"b\" \"c\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "stub-style": "a"
+      }
+     ],
+     "b": [
+      {
+       "stub-style": "b"
+      }
+     ],
+     "c": [
+      {
+       "stub-style": "c"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "field:a",
+    "b": "field:b",
+    "c": "field:c"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.st",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #hero:not(:empty) ~ #x_lbl:not(:empty), #container > #hero:not(:empty) ~ #y:not(:empty), #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: 18px; } #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: var(--casora-col-lbl-gap, 18px); }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"hero\" \"x_lbl\" \"y\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "hero": [
+      {
+       "stub-style": "hero"
+      }
+     ],
+     "x_lbl": [
+      {
+       "stub-style": "x_lbl"
+      }
+     ],
+     "y": [
+      {
+       "stub-style": "y"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "hero": "field:hero",
+    "x_lbl": "field:x_lbl",
+    "y": "field:y"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.st",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #camai:not(:empty) ~ #cam:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"camai\" \"cam\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "camai": [
+      {
+       "stub-style": "camai"
+      }
+     ],
+     "cam": [
+      {
+       "stub-style": "cam"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "camai": "field:camai",
+    "cam": "field:cam"
+   }
+  }
+ ],
+ "02-devices.js#H.col1": [
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": "",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": {
+     "own": "field:a"
+    }
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "__undefined__",
+   "triggers_update": [],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": "",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": {
+     "own": "field:a"
+    }
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #x { top: 0; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": {
+     "own": "field:a"
+    }
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #a:not(:empty) ~ #b:not(:empty), #container > #a:not(:empty) ~ #c:not(:empty), #container > #b:not(:empty) ~ #c:not(:empty) { margin-top: 20px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\" \"b\" \"c\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ],
+     "b": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ],
+     "c": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": {
+     "own": "field:a"
+    },
+    "b": {
+     "own": "field:b"
+    },
+    "c": {
+     "own": "field:c"
+    }
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "__undefined__",
+   "triggers_update": [],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #a:not(:empty) ~ #b:not(:empty), #container > #a:not(:empty) ~ #c:not(:empty), #container > #b:not(:empty) ~ #c:not(:empty) { margin-top: 20px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\" \"b\" \"c\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ],
+     "b": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ],
+     "c": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": {
+     "own": "field:a"
+    },
+    "b": {
+     "own": "field:b"
+    },
+    "c": {
+     "own": "field:c"
+    }
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #a:not(:empty) ~ #b:not(:empty), #container > #a:not(:empty) ~ #c:not(:empty), #container > #b:not(:empty) ~ #c:not(:empty) { margin-top: 20px; } #x { top: 0; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\" \"b\" \"c\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ],
+     "b": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ],
+     "c": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": {
+     "own": "field:a"
+    },
+    "b": {
+     "own": "field:b"
+    },
+    "c": {
+     "own": "field:c"
+    }
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #hero:not(:empty) ~ #x_lbl:not(:empty), #container > #hero:not(:empty) ~ #y:not(:empty), #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: 20px; } #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: var(--casora-col-lbl-gap, 18px); }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"hero\" \"x_lbl\" \"y\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "hero": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ],
+     "x_lbl": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ],
+     "y": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "hero": {
+     "own": "field:hero"
+    },
+    "x_lbl": {
+     "own": "field:x_lbl"
+    },
+    "y": {
+     "own": "field:y"
+    }
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "__undefined__",
+   "triggers_update": [],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #hero:not(:empty) ~ #x_lbl:not(:empty), #container > #hero:not(:empty) ~ #y:not(:empty), #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: 20px; } #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: var(--casora-col-lbl-gap, 18px); }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"hero\" \"x_lbl\" \"y\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "hero": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ],
+     "x_lbl": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ],
+     "y": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "hero": {
+     "own": "field:hero"
+    },
+    "x_lbl": {
+     "own": "field:x_lbl"
+    },
+    "y": {
+     "own": "field:y"
+    }
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #hero:not(:empty) ~ #x_lbl:not(:empty), #container > #hero:not(:empty) ~ #y:not(:empty), #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: 20px; } #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: var(--casora-col-lbl-gap, 18px); } #x { top: 0; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"hero\" \"x_lbl\" \"y\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "hero": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ],
+     "x_lbl": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ],
+     "y": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "hero": {
+     "own": "field:hero"
+    },
+    "x_lbl": {
+     "own": "field:x_lbl"
+    },
+    "y": {
+     "own": "field:y"
+    }
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #camai:not(:empty) ~ #cam:not(:empty) { margin-top: 20px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"camai\" \"cam\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "camai": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ],
+     "cam": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "camai": {
+     "own": "field:camai"
+    },
+    "cam": {
+     "own": "field:cam"
+    }
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "__undefined__",
+   "triggers_update": [],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #camai:not(:empty) ~ #cam:not(:empty) { margin-top: 20px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"camai\" \"cam\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "camai": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ],
+     "cam": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "camai": {
+     "own": "field:camai"
+    },
+    "cam": {
+     "own": "field:cam"
+    }
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #camai:not(:empty) ~ #cam:not(:empty) { margin-top: 20px; } #x { top: 0; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"camai\" \"cam\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "camai": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ],
+     "cam": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "min-width": "0"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "camai": {
+     "own": "field:camai"
+    },
+    "cam": {
+     "own": "field:cam"
+    }
+   }
+  }
+ ],
+ "03-popups.js#makeCol1": [
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.id",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": "",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "stub-style": "a"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "field:a"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.id",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #a:not(:empty) ~ #b:not(:empty), #container > #a:not(:empty) ~ #c:not(:empty), #container > #b:not(:empty) ~ #c:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\" \"b\" \"c\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "stub-style": "a"
+      }
+     ],
+     "b": [
+      {
+       "stub-style": "b"
+      }
+     ],
+     "c": [
+      {
+       "stub-style": "c"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "field:a",
+    "b": "field:b",
+    "c": "field:c"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.id",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #hero:not(:empty) ~ #x_lbl:not(:empty), #container > #hero:not(:empty) ~ #y:not(:empty), #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: 18px; } #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: var(--casora-col-lbl-gap, 18px); }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"hero\" \"x_lbl\" \"y\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "hero": [
+      {
+       "stub-style": "hero"
+      }
+     ],
+     "x_lbl": [
+      {
+       "stub-style": "x_lbl"
+      }
+     ],
+     "y": [
+      {
+       "stub-style": "y"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "hero": "field:hero",
+    "x_lbl": "field:x_lbl",
+    "y": "field:y"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.id",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #camai:not(:empty) ~ #cam:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"camai\" \"cam\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "camai": [
+      {
+       "stub-style": "camai"
+      }
+     ],
+     "cam": [
+      {
+       "stub-style": "cam"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "camai": "field:camai",
+    "cam": "field:cam"
+   }
+  }
+ ],
+ "03-popups.js#makeCol2": [
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": "",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "stub-style": "a"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "field:a"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #a:not(:empty) ~ #b:not(:empty), #container > #a:not(:empty) ~ #c:not(:empty), #container > #b:not(:empty) ~ #c:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\" \"b\" \"c\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "stub-style": "a"
+      }
+     ],
+     "b": [
+      {
+       "stub-style": "b"
+      }
+     ],
+     "c": [
+      {
+       "stub-style": "c"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "field:a",
+    "b": "field:b",
+    "c": "field:c"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #hero:not(:empty) ~ #x_lbl:not(:empty), #container > #hero:not(:empty) ~ #y:not(:empty), #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: 18px; } #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: var(--casora-col-lbl-gap, 18px); }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"hero\" \"x_lbl\" \"y\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "hero": [
+      {
+       "stub-style": "hero"
+      }
+     ],
+     "x_lbl": [
+      {
+       "stub-style": "x_lbl"
+      }
+     ],
+     "y": [
+      {
+       "stub-style": "y"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "hero": "field:hero",
+    "x_lbl": "field:x_lbl",
+    "y": "field:y"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #camai:not(:empty) ~ #cam:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"camai\" \"cam\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "camai": [
+      {
+       "stub-style": "camai"
+      }
+     ],
+     "cam": [
+      {
+       "stub-style": "cam"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "camai": "field:camai",
+    "cam": "field:cam"
+   }
+  }
+ ],
+ "03-popups.js#makeCol3": [
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": "",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "sec:a"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #a:not(:empty) ~ #b:not(:empty), #container > #a:not(:empty) ~ #c:not(:empty), #container > #b:not(:empty) ~ #c:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\" \"b\" \"c\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "b": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "c": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "sec:a",
+    "b": "sec:b",
+    "c": "sec:c"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #hero:not(:empty) ~ #x_lbl:not(:empty), #container > #hero:not(:empty) ~ #y:not(:empty), #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: 18px; } #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: var(--casora-col-lbl-gap, 18px); }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"hero\" \"x_lbl\" \"y\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "hero": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "x_lbl": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "y": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "hero": "sec:hero",
+    "x_lbl": "sec:x_lbl",
+    "y": "sec:y"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #camai:not(:empty) ~ #cam:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"camai\" \"cam\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "camai": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "cam": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "camai": "sec:camai",
+    "cam": "sec:cam"
+   }
+  }
+ ],
+ "03-popups.js#makeCol4": [
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": "",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "sec:a"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #a:not(:empty) ~ #b:not(:empty), #container > #a:not(:empty) ~ #c:not(:empty), #container > #b:not(:empty) ~ #c:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\" \"b\" \"c\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "b": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "c": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "sec:a",
+    "b": "sec:b",
+    "c": "sec:c"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #hero:not(:empty) ~ #x_lbl:not(:empty), #container > #hero:not(:empty) ~ #y:not(:empty), #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: 18px; } #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: var(--casora-col-lbl-gap, 18px); }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"hero\" \"x_lbl\" \"y\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "hero": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "x_lbl": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "y": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "hero": "sec:hero",
+    "x_lbl": "sec:x_lbl",
+    "y": "sec:y"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #camai:not(:empty) ~ #cam:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"camai\" \"cam\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "camai": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "cam": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "camai": "sec:camai",
+    "cam": "sec:cam"
+   }
+  }
+ ],
+ "05-standard-medien.js#makeCol1": [
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": "",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "sec:a"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #a:not(:empty) ~ #b:not(:empty), #container > #a:not(:empty) ~ #c:not(:empty), #container > #b:not(:empty) ~ #c:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\" \"b\" \"c\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "b": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "c": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "sec:a",
+    "b": "sec:b",
+    "c": "sec:c"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #hero:not(:empty) ~ #x_lbl:not(:empty), #container > #hero:not(:empty) ~ #y:not(:empty), #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: 18px; } #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: var(--casora-col-lbl-gap, 18px); }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"hero\" \"x_lbl\" \"y\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "hero": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "x_lbl": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "y": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "hero": "sec:hero",
+    "x_lbl": "sec:x_lbl",
+    "y": "sec:y"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1",
+    "sensor.w2"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #camai:not(:empty) ~ #cam:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"camai\" \"cam\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "camai": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "cam": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "camai": "sec:camai",
+    "cam": "sec:cam"
+   }
+  }
+ ]
+}
