@@ -912,11 +912,11 @@
       // the equator, and a missing latitude counts as north).
       var ph = S.moonPhase(ctx.now), lit = (1 - Math.cos(2 * Math.PI * ph)) / 2;
       var south = !!(ctx.hass && ctx.hass.config && ctx.hass.config.latitude < 0);
-      var litPart = function (c) {
+      var litHtml = function (c) {
         if (lit < 0.01) return '';
-        var r = 22, x = c[0].toFixed(1), y0 = (c[1] - r).toFixed(1), y1 = (c[1] + r).toFixed(1), k = Math.cos(2 * Math.PI * ph), right = (ph < 0.5) !== south;
-        return '<path class="cs-lit" d="M' + x + ' ' + y0 + 'A' + r + ' ' + r + ' 0 0 ' + (right ? 1 : 0) + ' ' + x + ' ' + y1
-          + 'A' + (r * Math.abs(k)).toFixed(2) + ' ' + r + ' 0 0 ' + ((k > 0) === right ? 0 : 1) + ' ' + x + ' ' + y0 + 'Z" fill="#F1F4FF"/>';
+        var k = Math.cos(2 * Math.PI * ph), right = (ph < 0.5) !== south;
+        return '<path class="cs-lit" d="M' + c[0].toFixed(1) + ' ' + (c[1] - 22).toFixed(1) + 'A22 22 0 0 ' + (right ? 1 : 0) + ' ' + c[0].toFixed(1) + ' ' + (c[1] + 22).toFixed(1)
+          + 'A' + (22 * Math.abs(k)).toFixed(2) + ' 22 0 0 ' + ((k > 0) === right ? 0 : 1) + ' ' + c[0].toFixed(1) + ' ' + (c[1] - 22).toFixed(1) + 'Z" fill="#F1F4FF"/>';
       };
       // The minutes until the path's right end: sunset by day, the coming sunrise by night.
       var left = sun && share != null ? Math.round((sun.set - +ctx.now) / 60000) : span ? Math.max(0, Math.round((span.end - +ctx.now) / 60000)) : null;
@@ -938,7 +938,7 @@
           + '<path d="' + pts(1) + '" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="3" stroke-dasharray="1 11" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'
           + (p ? '<path class="cs-done" d="' + pts(share) + '" fill="none" stroke="#FFE9BE" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'
             + '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="130" fill="url(#cs-glow)"/><circle class="cs-sun" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="27" fill="#FFF6DF"/>' : '')
-          + (q ? '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="96" fill="url(#cs-mglow)" opacity="' + (0.2 + 0.8 * lit).toFixed(2) + '"/><circle class="cs-moon" cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="22" fill="#F1F4FF" fill-opacity=".16"/>' + litPart(q) : '')
+          + (q ? '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="96" fill="url(#cs-mglow)" opacity="' + (0.2 + 0.8 * lit).toFixed(2) + '"/><circle class="cs-moon" cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="22" fill="#F1F4FF" fill-opacity=".16"/>' + litHtml(q) : '')
           + '</svg></div><div class="cs-ends"><span>' + esc(ends[0]) + ' <b>' + esc(hm(ends[1])) + '</b></span><span>' + esc(mid) + '</span><span>' + esc(ends[2]) + ' <b>' + esc(hm(ends[3])) + '</b></span></div>' : '')
         + '</div>';
     },
