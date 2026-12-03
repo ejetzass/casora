@@ -499,7 +499,8 @@
   const REMOVE_KEY = 'remove_track';
   const WAIT = 30000;
   const TAP_SLOP = 10;       // a finger that moves further is a swipe, not a tap (the core's slop)
-  const TAP_GUARD = 400;      // the core's arm guard (casora-core.js, data-casora-arm): taps closer than this are one tap
+  const TAP_GUARD = 400;      // the core's arm guard (casora-core.js, data-casora-arm): taps closer than this are one tap, and a click this soon after a touchend is its echo
+  let tp = null, touchAt = 0;  // the finger now down (start point, moved) and the time of the last touchend
   const MANAGE_NAME = 'Flüge verwalten';
   const PLACEHOLDER = 'Flugnummer, Rufzeichen oder Registrierung';
   const STOP_WORD = 'Verfolgung beenden';
@@ -724,14 +725,12 @@
   // Add and Stop act on touchend as well as click: the popup's button-card cancels the click of a finger tap on a wall
   // tablet. Same pattern as the device page's „In Home Assistant öffnen“ (18-ziele.js): a tap that did not move counts
   // on touchend, and the click echo after it is swallowed.
-  const TOUCH_ECHO = 700;
-  let tp = null, touchAt = 0;
   const manageClick = (ev) => {
     const add = hit(ev, 'data-flights-add');
     const st = add ? null : hit(ev, 'data-flights-stop');
     if (!add && !st) return;
     if (ev.type === 'touchend') touchAt = Date.now();
-    else if (Date.now() - touchAt < TOUCH_ECHO) { if (ev.preventDefault) ev.preventDefault(); if (ev.stopPropagation) ev.stopPropagation(); return; }
+    else if (Date.now() - touchAt < TAP_GUARD) { if (ev.preventDefault) ev.preventDefault(); if (ev.stopPropagation) ev.stopPropagation(); return; }
     if (add) { addDraft(hassNow()); return; }
     if (tapGuard()) askStop(hassNow(), st.getAttribute('data-flights-stop'));
   };

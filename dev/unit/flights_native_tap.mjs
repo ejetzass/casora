@@ -81,11 +81,29 @@ const rowCase = (name, act, expect) => {
 {
   const html = rowCase('a touch tap opens the flight once (the echo click is ignored)', (p) => tap(p), 1);
   assert.ok(!/onclick/.test(html), 'the row has no click-only handler');
-  assert.match(html, /role="button" tabindex="0"[^>]*onkeydown/, 'keys: Enter and Space still open it');
   rowCase('a touch tap opens the flight when the click is cancelled', (p) => tap(p, false), 1);
   rowCase('a swipe opens nothing', (p) => swipe(p), 0);
   rowCase('a desktop click opens it', (p) => mouse(p), 1);
 }
+// Keys on the row: the row's own onkeydown attribute runs, as the browser would run it.
+const keyRow = (key) => {
+  const F = runtime(); const hass = house([fl('b1', 'KL2000'), fl('b2', 'KL1100')]);
+  const html = F.sec('list', '', hass.states, hass, T0 + 60000);
+  const popups = [];
+  ctx.casoraPopup = { sub: (c) => popups.push(c), shown: { hasAttribute: () => true }, current: null };
+  ctx._casoraSoftKit = { secCard: (w, code) => ({ code }), layout: (o) => o };
+  ctx.__now = T0 + 60000;
+  const row = html.match(/data-casora-flight="([^"]*)"[^>]*onkeydown="([^"]*)"/);
+  assert.ok(row, 'the row has a key handler');
+  const el = { getAttribute: (n) => (n === 'data-casora-flight' ? row[1] : null) };
+  let prevented = 0;
+  vm.runInContext('(function (event) {' + row[2].replace(/&#39;/g, "'").replace(/&quot;/g, '"') + '})', ctx).call(el, { key, preventDefault() { prevented++; } });
+  return { opened: popups.length, prevented };
+};
+for (const [name, key, expect] of [['Enter', 'Enter', 1], ['Space', ' ', 1], ['another key', 'a', 0]]) {
+  assert.deepEqual(keyRow(key).opened, expect, 'row key ' + name + ': opens ' + expect);
+}
+assert.equal(keyRow('Enter').prevented, 1, 'row Enter is taken over (no page scroll)');
 
 // ── Add and Stop in the Manage flights list ──
 const node = (attr, val) => ({ attrs: { [attr]: val }, getAttribute(n) { return n in this.attrs ? this.attrs[n] : null; }, hasAttribute(n) { return n in this.attrs; } });
@@ -112,4 +130,12 @@ stopCase('a touch tap on Stop asks once (the echo click is ignored)', (p) => tap
 stopCase('a touch tap on Stop asks when the click is cancelled', (p) => tap(p, false), 1);
 stopCase('a swipe on Stop does nothing', (p) => swipe(p), 0);
 stopCase('a desktop click on Stop asks', (p) => mouse(p), 1);
+// Keys on Add and Stop (the manage key path): Enter and Space act once, another key does nothing.
+const press = (path, key) => send('keydown', path, { key });
+addCase('Enter on Add sends', (p) => press(p, 'Enter'), 1);
+addCase('Space on Add sends', (p) => press(p, ' '), 1);
+addCase('another key on Add does nothing', (p) => press(p, 'a'), 0);
+stopCase('Enter on Stop asks', (p) => press(p, 'Enter'), 1);
+stopCase('Space on Stop asks', (p) => press(p, ' '), 1);
+stopCase('another key on Stop does nothing', (p) => press(p, 'a'), 0);
 console.log('ok flights_native_tap');
