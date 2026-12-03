@@ -18,7 +18,8 @@ new Function(SRC)();
 const K = win._casoraTank;
 
 // Six open stations at distinct places, prices 1.70 .. 1.75.
-const I = { radius: 5, stations: [0, 1, 2, 3, 4, 5].map((i) => ({
+// fmt as a view or the screensaver passes it (the map may format its labels with it).
+const I = { radius: 5, fmt: (p) => K.price(p), stations: [0, 1, 2, 3, 4, 5].map((i) => ({
   n: 'S' + i, o: true, p: 1.7 + i / 100, d: 1 + i, x: (i - 2.5) * 0.8, y: (i % 2 ? 1 : -1) * 1.2 })) };
 const k = { dark: false, ACC: '#0af', GOOD: '#0a0', RAD: '12px' };
 const labels = (html) => (html.match(/class="ct-pin"/g) || []).length;
