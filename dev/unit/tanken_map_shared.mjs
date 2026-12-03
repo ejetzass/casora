@@ -37,7 +37,7 @@ assert.equal(labels(html), 4, 'default: 4 price labels');
 assert.equal(labels(K.map(I, k, 220, 400, { labels: 2 })), 2, 'option: 2 price labels');
 assert.equal(labels(K.map(I, k, 220, 400, { labels: 5 })), 5, 'option: 5 price labels');
 // Top edge: a station at the rim of the search circle, in the top row of the map, gets a label fully inside the map or only its dot.
-const edge = { radius: 5, stations: [{ n: 'Top', o: true, p: 1.7, d: 5, x: 0, y: 5 }, { n: 'Right', o: true, p: 1.71, d: 5, x: 5, y: 0 }, { n: 'Left', o: true, p: 1.72, d: 5, x: -5, y: 0 }] };
+const edge = { radius: 5, fmt: I.fmt, stations: [{ n: 'Top', o: true, p: 1.7, d: 5, x: 0, y: 5 }, { n: 'Right', o: true, p: 1.71, d: 5, x: 5, y: 0 }, { n: 'Left', o: true, p: 1.72, d: 5, x: -5, y: 0 }] };
 for (const [w, h] of [[520, 380], [530, 300], [300, 200]]) {
   const svg = K.map(edge, k, h, w, { labels: 3 });
   const rects = [...svg.matchAll(/class="ct-pin"[^>]*><rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="([\d.]+)"/g)];
