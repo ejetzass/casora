@@ -408,6 +408,18 @@ console.log('screensaver: moon phase ok');
   assert.ok(!m.lit || (m.left < 0.5 && m.right < 0.5), 'new moon: only the faint disc');
   const full = moon(Date.UTC(2026, 11, 24, 1, 28)).glow, thin = moon(crescentUp).glow;
   assert.ok(thin < full && thin > 0 && moon(Date.UTC(2026, 11, 9, 0, 30)).glow < thin, 'the glow is weaker the less is lit');
+  // South of the equator (hass.config.latitude < 0) the lit side is mirrored; no latitude or no config: north.
+  const at = (lat) => ({ hass: { ...hass, config: lat === undefined ? {} : { latitude: lat } } });
+  m = moon(crescentUp, at(-33.9));
+  assert.ok(m.left > m.r - 1e-6 && m.right < 1e-6, 'south, waxing crescent: lit on the left');
+  m = moon(crescentDown, at(-33.9));
+  assert.ok(m.right > m.r - 1e-6 && m.left < 1e-6, 'south, waning crescent: lit on the right');
+  m = moon(gibbousUp, at(-1));
+  assert.ok(m.left > m.right && m.right > 0, 'south, waxing gibbous: more on the left');
+  for (const o of [at(undefined), at(0), at(52.4), { hass }, { hass: { ...hass, config: { latitude: 'x' } } }]) {
+    m = moon(crescentUp, o);
+    assert.ok(m.right > m.r - 1e-6 && m.left < 1e-6, 'no usable latitude, or north: drawn as north');
+  }
   assert.ok(!/cs-lit/.test(S.html('himmel', base2())), 'by day: no moon');
   function base2() { return ctx({}); }
 }

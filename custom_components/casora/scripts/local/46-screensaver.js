@@ -908,11 +908,13 @@
       var p = share == null ? null : at(share), q = moonAt == null ? null : at(moonAt);
       // The moon keeps the night path from sunset to sunrise: a thin crescent is really up mostly by day. It is a
       // picture, not a planetarium. A faint full disc always, the lit part on top: a half circle and a half ellipse
-      // (the line between light and dark), lit on the right while waxing (as seen from the north).
+      // (the line between light and dark), lit on the right while waxing (as seen from the north; mirrored south of
+      // the equator, and a missing latitude counts as north).
       var ph = S.moonPhase(ctx.now), lit = (1 - Math.cos(2 * Math.PI * ph)) / 2;
+      var south = !!(ctx.hass && ctx.hass.config && ctx.hass.config.latitude < 0);
       var litPart = function (c) {
         if (lit < 0.01) return '';
-        var r = 22, x = c[0].toFixed(1), y0 = (c[1] - r).toFixed(1), y1 = (c[1] + r).toFixed(1), k = Math.cos(2 * Math.PI * ph), right = ph < 0.5;
+        var r = 22, x = c[0].toFixed(1), y0 = (c[1] - r).toFixed(1), y1 = (c[1] + r).toFixed(1), k = Math.cos(2 * Math.PI * ph), right = (ph < 0.5) !== south;
         return '<path class="cs-lit" d="M' + x + ' ' + y0 + 'A' + r + ' ' + r + ' 0 0 ' + (right ? 1 : 0) + ' ' + x + ' ' + y1
           + 'A' + (r * Math.abs(k)).toFixed(2) + ' ' + r + ' 0 0 ' + ((k > 0) === right ? 0 : 1) + ' ' + x + ' ' + y0 + 'Z" fill="#F1F4FF"/>';
       };
