@@ -368,13 +368,13 @@
   // arrival status after a landing, else the bar text alone. The bar sits under the value, the "von" line under it.
   // The map is the stage when it can be tried (the shared loader and HA's map service are there, and it has not failed
   // here); then the time until landing and the progress move into a row under Ankunft. Otherwise the panel below.
-  const mapOn = () => { const M = window._casoraFlightsMap; return !!(M && M.usable()); };
+  const mapOn = () => { const M = window._casoraLiveMap; return !!(M && window._casoraFlightsMap && M.usable('popup')); };
   const label = (f) => tr('Karte mit der Route von ' + (f.airport_origin_city || f.airport_origin_code_iata || '–')
     + ' nach ' + (f.airport_destination_city || f.airport_destination_code_iata || '–'));
   // The popup's width kind for the popup frame: with the map the flight popup has two columns (map left, text right).
   const width = (hass, now) => { const t = target(hass, now); return t && t.kind === 'flight' && mapOn() ? 'two' : 'one'; };
   const mapStage = (f, key) => ui().stage('image', { html: '<div style="aspect-ratio:1/1;max-height:62vh;width:100%;">'
-    + '<casora-flight-map data-key="' + esc(key) + '" role="img" aria-label="' + esc(label(f)) + '" style="height:100%;"></casora-flight-map></div>' });
+    + '<casora-flight-map data-user="popup" data-key="' + esc(key) + '" role="img" aria-label="' + esc(label(f)) + '" style="height:100%;"></casora-flight-map></div>' });
   // The time until landing (or the landed status) and the bar, under Ankunft.
   const landingRow = (m) => {
     const p = m.progress;
@@ -439,7 +439,7 @@
     const t = target(hass, now);
     if (!t || !v3ready()) { pinned = null; return { type: 'vertical-stack', cards: [] }; }
     pinned = t.kind === 'flight' ? { key: t.key, flight: flightOf(hass, t.key, now) } : null;
-    if (window._casoraFlightsMap) window._casoraFlightsMap.reset();  // a newly opened popup tries the map again
+    if (window._casoraLiveMap) window._casoraLiveMap.reset('popup');  // a newly opened popup tries the map again
     return t.kind === 'flight' ? flightCards(hass, t.key) : listCards(hass);
   };
   // An open flight popup keeps its flight when the flight lands, with "gelandet {time}", until the popup is closed.
@@ -475,7 +475,7 @@
     // The sub page keeps the open popup's look (popup_styles: row radius, plate animation, frost), as 17-update-detail.js does.
     const prev = P.current;
     pinned = { key, flight: f };
-    if (window._casoraFlightsMap) window._casoraFlightsMap.reset();
+    if (window._casoraLiveMap) window._casoraLiveMap.reset('popup');
     P.sub({ title: flightNo(f), content: flightCards(hass, key), variant: 'v3',
       style: window.casoraPopupWidth ? window.casoraPopupWidth(mapOn() ? 'two' : 'one') : undefined,
       popup_styles: prev && prev.popup_styles });

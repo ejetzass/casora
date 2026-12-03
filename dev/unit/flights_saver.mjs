@@ -2,7 +2,7 @@
 // flight in the air. Checked through the interfaces: the kind list (window._casoraSaver) and the markup it draws.
 //   node dev/unit/flights_saver.mjs
 // @deckt: custom_components/casora/scripts/local/53b-flights-saver.js#draw,has
-// @deckt: custom_components/casora/scripts/local/53a-flights-map.js#usable
+// @deckt: custom_components/casora/scripts/local/53a-flights-map.js#casora-flight-map
 // @deckt: custom_components/casora/scripts/local/46-screensaver.js#has,html,mount,wanders
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -21,7 +21,7 @@ const T0 = sec('2026-12-01T09:00:00Z') * 1000;
 const page = (tr, locale = 'de-DE') => {
   const win = { matchMedia: () => ({ matches: false }) };
   const box = { window: win, console, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, setInterval: () => 0, clearInterval() {},
-    location: { search: '', pathname: '/' }, document: { querySelector: () => null, querySelectorAll: () => [], getElementById: () => ({}), head: { appendChild() {} }, createElement: () => ({ style: {} }) }, setTimeout: () => ({}), clearTimeout: () => {},
+    location: { search: '', pathname: '/' }, document: { querySelector: () => null, querySelectorAll: () => [], getElementById: () => ({}), head: { appendChild() {} }, createElement: (t) => (t === 'template' ? { content: { querySelector: () => null } } : { style: {} }) }, setTimeout: () => ({}), clearTimeout: () => {},
     casoraKickAll: () => {}, casoraLocale: () => locale };
   box.window = box; Object.assign(box, win);
   if (tr) box.casoraTr = tr;
@@ -32,8 +32,8 @@ const page = (tr, locale = 'de-DE') => {
   vm.runInContext(read(LOCAL + '46-screensaver.js'), box);
   const builtin = box._casoraSaver.KINDS.map((k) => k.id);
   vm.runInContext(read(LOCAL + '53-flights.js'), box);
-  // HA's map loader is faked to the one answer the saver asks of it through the map module: can a map be tried.
-  box._casoraHaMap = { ok: () => box.mapOk !== false, free() {} };
+  // The shared live map element is faked to the one answer the saver asks of it: can a map be tried (down after a failure until a reset).
+  box._casoraLiveMap = { usable: (who) => who === 'saver' && box.mapOk !== false && !box.mapDown, reset: (who) => { if (who === 'saver') box.mapDown = false; } };
   vm.runInContext(read(LOCAL + '53a-flights-map.js'), box);
   vm.runInContext(read(LOCAL + '53b-flights-saver.js'), box);
   return { box, S: box._casoraSaver, F: box._casoraFlights, builtin };
@@ -168,7 +168,7 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   // Through S.mount: one write, the offset set on the page element, off when the Studio switch is off.
   const mount = (vars, at) => {
     const writes = []; const props = {};
-    const host = { isConnected: true, getRootNode: () => ({}), set innerHTML(v) { writes.push(v); }, get firstElementChild() { return writes.length ? { style: { setProperty: (k, v) => { props[k] = v; }, removeProperty: (k) => { delete props[k]; } } } : null; } };
+    const host = { isConnected: true, querySelector: () => null, getRootNode: () => ({}), set innerHTML(v) { writes.push(v); }, get firstElementChild() { return writes.length ? { style: { setProperty: (k, v) => { props[k] = v; }, removeProperty: (k) => { delete props[k]; } } } : null; } };
     const live = S.mount(host, 'fluege', { drift: () => S.wanders(vars), every: 5000, context: () => ({ hass, now: new Date(at()), vars, sun: null, rooms: [], cals: [], events: [] }) });
     return { writes, props, live };
   };
@@ -228,6 +228,7 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   assert.ok(el, 'the map area holds the map element: ' + html.slice(html.indexOf('fl-map')));
   const key = F.airborne(hass, now)[0].key;
   assert.ok(el[1].includes('data-key="' + key + '"'), 'it is the map of the flight of this turn');
+  assert.ok(el[1].includes('data-keep="' + key + '"') && el[1].includes('data-user="saver"'), 'it is a kept node of the saver\'s own live map');
   assert.ok(el[1].includes('data-names="city"'), 'the route line carries the cities');
   assert.ok(el[1].includes('aria-label="Karte mit der Route von Amsterdam nach Lisbon"'), 'a screen reader gets the popup\'s map label');
   assert.ok(el[1].includes('data-theme="light"'), 'a light page gets a light map');
@@ -238,20 +239,18 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   const plain = drawAt(S, hass, now);
   assert.ok(!plain.includes('casora-flight-map') && /class="fl-map"/.test(plain), 'a plain map area');
   assert.ok(text(plain).includes('KL1100') && text(plain).includes('Ankunft'), 'and the text column stays');
-  box._casoraFlightsMap = undefined;
-  assert.ok(!drawAt(S, hass, now).includes('casora-flight-map'), 'without the map module the kind still draws, plain');
+  box._casoraLiveMap = undefined;
+  assert.ok(!drawAt(S, hass, now).includes('casora-flight-map'), 'without the live map element the kind still draws, plain');
 }
 
 // ── A failed map does not end the saver's map: the next turn tries it again (a wall tablet runs for days) ──
 {
   const { box, S, F } = page(); const hass = house();
   hass.set([fl('r1')]);
-  // The map module as the saver sees it: down after a failure until the saver asks for a fresh try.
-  let down = false;
-  box._casoraFlightsMap = { hostOf: () => null, usable: (who) => who === 'saver' && !down, reset: (who) => { if (who === 'saver') down = false; } };
+  // The live map element as the saver sees it: down after a failure until the saver asks for a fresh try (the page's fake).
   const now = T0 + MIN;
   assert.ok(drawAt(S, hass, now).includes('casora-flight-map'), 'the turn starts with the map');
-  down = true;  // the map fails during the turn
+  box.mapDown = true;  // the map fails during the turn
   assert.ok(!drawAt(S, hass, now + 1000).includes('casora-flight-map'), 'the same turn stays plain');
   assert.ok(drawAt(S, hass, now + 5 * MIN).includes('casora-flight-map'), 'the next turn tries the map again');
 }
@@ -299,91 +298,34 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   }
 }
 
-// ── A redraw with the same flight changes the text of the live saver page in place: the map in the page is not rebuilt ──
-// The saver draws again whenever a text changes (the altitude moves with each position update). Replacing the page would
-// disconnect HA's map, and it builds its engine anew. The kind keeps the live page: it changes the text there and answers the
-// markup the saver wrote, so the saver writes nothing. Only the live saver page (a layer on the body) is touched: a draw for
-// anything else (a preview) answers fresh markup and writes nothing.
-const livePage = (box, opts = {}) => {
-  const node = (html) => { const n = { html, hasAttribute: (a) => a === 'data-casora-photo' && /^<div data-casora-photo/.test(html), remove() { column.kids.splice(column.kids.indexOf(n), 1); },
-    get nextSibling() { return column.kids[column.kids.indexOf(n) + 1] || null; } }; return n; };
-  const column = { kids: [], writes: 0, set innerHTML(v) { column.writes++; column.kids = [node(v)]; }, get innerHTML() { return column.kids.map((k) => k.html).join(''); },
-    get firstElementChild() { return column.kids[0] || null; }, insertAdjacentHTML(_, h) { column.kids.push(node(h)); } };
-  const clock = { outerHTML: '' };
-  const layer = { parentNode: opts.inBody === false ? {} : (box.document.body = box.document.body || {}) };
-  if (opts.inBody !== false) layer.parentNode = box.document.body;
-  const row = { photo: null, querySelector: (sel) => (sel === '[data-casora-photo]' && row.photo ? { remove() { row.photo = null; row.removed++; } } : null), insertAdjacentHTML(_, h) { row.photo = h; row.added++; }, added: 0, removed: 0 };
-  const root = { getAttribute: (a) => (a === 'data-head' ? root.head : null), head: null, closest: (sel) => (sel === '[data-casora-window]' ? layer : null), querySelector: (sel) => (sel === '.fl-txt' ? column : sel === '.sv-head' ? clock : sel === '.fl-row' ? row : null) };
-  const host = { isConnected: true, closest: (sel) => (sel === '.fl' ? root : null) };
-  return { column, root, host, clock, row };
-};
+// ── A redraw with the same flight leaves the map node to the screensaver core: the kept key and the path of tags stay ──
+// The saver writes its page whenever a text changes (the altitude moves with each position update); the core keeps the node
+// that carries data-keep (46-screensaver.js, S.paint), so the markup must hold it under the same tags and with the same key.
 {
-  const { box, S, F } = page(); const hass = house();
+  const { S } = page(); const hass = house();
   const f = fl('p1');
   hass.set([f]);
-  const live = livePage(box);
-  let shownKey = null;
-  box._casoraFlightsMap = { usable: () => true, reset() {}, hostOf: (key) => (key === shownKey ? live.host : null) };
+  const keyOf = (html) => /data-keep="([^"]+)"/.exec(html)[1];
+  const pathOf = (html) => html.slice(0, html.indexOf('<casora-flight-map')).replace(/<style>[\s\S]*?<\/style>/g, '').match(/<\/?(div|span)\b/g).join('');
   const first = drawAt(S, hass, T0 + MIN);
-  shownKey = /data-key="([^"]+)"/.exec(first)[1];
-  live.root.head = /data-head="([^"]*)"/.exec(first)[1].replace(/&amp;/g, '&');
-  live.column.innerHTML = 'old'; live.column.writes = 0;
   hass.set([{ ...f, latitude: f.latitude + 0.1, altitude: 31000 }]);
-  const next = drawAt(S, hass, T0 + MIN);
-  assert.equal(next, first, 'the same page is answered: the saver writes nothing and the map stays');
-  assert.ok(/9\.449\sm/.test(live.column.innerHTML), 'the column on the screen carries the new altitude (31000 ft): ' + live.column.innerHTML.slice(-300));
-  assert.ok(!live.column.innerHTML.includes('class="fl-txt"'), 'only the column\'s content');
-  // The live page keeps its markup, so the clock in it moves on its own: a new minute writes the head again, a same minute does not.
-  assert.equal(live.clock.outerHTML, '', 'the same minute: the head on the screen is not written again');
-  assert.equal(drawAt(S, hass, T0 + 2 * MIN), first, 'a later minute: still the same page answered');
-  assert.ok(live.clock.outerHTML.includes('10:02'), 'the clock on the screen moved to the new minute: ' + live.clock.outerHTML);
-  // A dark flip (the head and the map's mode change) draws the whole page, and the column in it is current.
+  const next = drawAt(S, hass, T0 + 2 * MIN);
+  assert.notEqual(next, first, 'the text moved');
+  assert.equal(keyOf(next), keyOf(first), 'the kept key is the flight: the same node stays');
+  assert.equal(pathOf(next), pathOf(first), 'the node sits under the same tags');
+  assert.ok(/9\.449\sm/.test(next), 'the column carries the new altitude (31000 ft)');
+  // A dark flip changes the kept map's mode through its markup (the core copies a kept node's new attribute values).
   hass.themes = { darkMode: true };
-  hass.set([{ ...f, latitude: f.latitude + 0.2, altitude: 20000 }]);
-  const dark = drawAt(S, hass, T0 + MIN);
-  assert.notEqual(dark, first, 'another colour: the page is drawn whole');
-  assert.ok(dark.includes('fl-dark') && /6\.096\sm/.test(dark), 'and its column is the current one');
+  const dark = drawAt(S, hass, T0 + 2 * MIN);
+  assert.ok(dark.includes('data-theme="dark"'), 'the map goes dark');
+  assert.equal(keyOf(dark), keyOf(first), 'with the same key');
   hass.themes = undefined;
   // A night page is dark through the head and the column alike.
   const night = drawAt(S, hass, T0 + MIN, { sun: { rise: T0 + 5 * 3600000, set: T0 - 3600000 } });
   assert.ok(night.includes('fl-dark'), 'a night page is dark');
-}
-
-// ── A preview (or any caller that is not the live saver page) never touches the live page and never takes its place ──
-{
-  const { box, S, F } = page(); const hass = house();
-  const f = fl('q1');
-  hass.set([f]);
-  const live = livePage(box, { inBody: false });   // a map in a box that is no layer on the body: a preview
-  let shownKey = null;
-  box._casoraFlightsMap = { usable: () => true, reset() {}, hostOf: (key) => (key === shownKey ? live.host : null) };
-  const first = drawAt(S, hass, T0 + MIN);
-  shownKey = /data-key="([^"]+)"/.exec(first)[1];
-  live.root.head = /data-head="([^"]*)"/.exec(first)[1].replace(/&amp;/g, '&');
-  hass.set([{ ...f, latitude: f.latitude + 0.1, altitude: 31000 }]);
-  const next = drawAt(S, hass, T0 + MIN);
-  assert.notEqual(next, first, 'fresh markup for a caller that is not the live page');
-  assert.ok(/9\.449\sm/.test(next), 'with the current altitude');
-  assert.equal(live.column.writes, 0, 'nothing is written into the box');
-}
-
-// ── The photo is not written again while its markup is the same; a changed one replaces it ──
-{
-  const { box, S, F } = page(); const hass = house();
-  const f = fl('r2', { aircraft_photo_small: 'https://photos.example.test/s/9.jpg' });
-  hass.set([f]);
-  const live = livePage(box);
-  let shownKey = null;
-  box._casoraFlightsMap = { usable: () => true, reset() {}, hostOf: (key) => (key === shownKey ? live.host : null) };
-  const first = drawAt(S, hass, T0 + MIN);
-  shownKey = /data-key="([^"]+)"/.exec(first)[1];
-  live.root.head = /data-head="([^"]*)"/.exec(first)[1].replace(/&amp;/g, '&');
-  live.row.photo = first.match(/<div data-casora-photo[\s\S]*?<\/picture><\/div>/)[0];
-  live.column.innerHTML = 'old text'; live.column.writes = 0;
-  hass.set([{ ...f, latitude: f.latitude + 0.1, altitude: 31000 }]);
-  assert.equal(drawAt(S, hass, T0 + MIN), first);
-  assert.equal(live.row.added + live.row.removed, 0, 'the photo element stays');
-  assert.ok(/9\.449\sm/.test(live.column.innerHTML) && !live.column.innerHTML.includes('old text') && !live.column.innerHTML.includes('data-casora-photo'), 'the text column is the new one and holds no photo');
+  // Another flight is another key: the core writes a new node.
+  hass.set([fl('p2')]);
+  assert.notEqual(keyOf(drawAt(S, hass, T0 + MIN)), keyOf(first), 'a new flight is a new key');
 }
 
 console.log('flights_saver: ok');

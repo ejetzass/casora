@@ -1,9 +1,11 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/53a-flights-map.js#routeOf,drawMaplibre,drawLeaflet,attach custom_components/casora/scripts/local/53-flights.js#sec
+// @deckt: custom_components/casora/scripts/local/53a-flights-map.js#routeOf,drawMaplibre,drawLeaflet,casora-flight-map custom_components/casora/scripts/local/53-flights.js#sec
 // The flight popup's map: HA's ha-map through the shared map loader, with the route (the flown part and the part still to
 // fly) and the aircraft turned to its heading. With WebGL2 they are MapLibre layers; without it (a tablet, hardware
 // acceleration off) HA falls back to Leaflet and the same route data is drawn with L.geoJSON on that map. The flight is
+// The Flights screensaver puts the same map on the screensaver core's kept node: the ha-map node is the same object after a
+// clock minute and a position update. The flight is
 // faked in this browser only (made-up flight number, public airports); nothing is saved in HA. Prior art: r624.
 import { open, casoraDashboards, dashboard, check, need, finish, fakeStates, usePage } from './lib.mjs';
 
@@ -14,8 +16,8 @@ await need('a Casora dashboard', desk, all.map((d) => d.url));
 const MADE_UP = 'sensor.qa_flight_tracker_additional_tracked';
 let SID = MADE_UP;
 const at = (min) => Math.round((Date.now() + min * 60000) / 1000);
-const flight = () => ({ id: 'qa-f1', flight_number: 'XY123', callsign: 'TST123', aircraft_registration: 'T-AAAA', tracked_type: 'live', on_ground: 0,
-  latitude: 46, longitude: -2, altitude: 33000, ground_speed: 440, heading: 215, airline_short: 'Testair', aircraft_model: 'Boeing 737-800',
+const flight = (lat = 46, alt = 33000) => ({ id: 'qa-f1', flight_number: 'XY123', callsign: 'TST123', aircraft_registration: 'T-AAAA', tracked_type: 'live', on_ground: 0,
+  latitude: lat, longitude: -2, altitude: alt, ground_speed: 440, heading: 215, airline_short: 'Testair', aircraft_model: 'Boeing 737-800',
   airport_origin_city: 'Amsterdam', airport_origin_code_iata: 'AAA', airport_origin_latitude: 52.31, airport_origin_longitude: 4.76, airport_origin_timezone_offset: 3600,
   airport_destination_city: 'Lisbon', airport_destination_code_iata: 'BBB', airport_destination_latitude: 38.77, airport_destination_longitude: -9.13, airport_destination_timezone_offset: 0,
   time_scheduled_departure: at(-100), time_real_departure: at(-90), time_scheduled_arrival: at(110), time_estimated_arrival: at(120) });
@@ -97,6 +99,36 @@ const run = async (tag, webgl) => {
   await check(tag + ': the map is named for screen readers', /Amsterdam/.test(info.label || '') && /Lisbon/.test(info.label || ''), info);
   await check(tag + ': the time until landing is in the text', info.landing, info);
   if (webgl) await check(tag + ': the route layers are on the map', info.layers && info.layers.length === 4 && info.layers.every(Boolean), info);
+
+  // The Flights screensaver: mounted as the core does, into a layer of its own. Its map is a kept node: a clock minute (Date.now
+  // moved) and a position update write a new page around it, and the ha-map stays the same object, connected.
+  await page.evaluate(() => { window.casoraPopup.close && window.casoraPopup.close(); });
+  await page.evaluate(() => {
+    const ha = document.querySelector('home-assistant'), S = window._casoraSaver, real = Date.now.bind(Date);
+    window.__qaOff = 0; Date.now = () => real() + window.__qaOff;
+    const host = document.createElement('div');
+    host.id = 'qa-flights-saver'; host.style.cssText = 'position:fixed;inset:0;z-index:99999;container-type:size';
+    host.setAttribute('data-casora-window', ''); document.body.appendChild(host);
+    window.__qaSaver = S.mount(host, 'fluege', { context: () => ({ hass: ha.hass, now: new Date(Date.now()), vars: {} }) });
+  });
+  const saver = () => page.evaluate(() => {
+    const el = document.querySelector('#qa-flights-saver casora-flight-map'), m = el && el.querySelector('ha-map');
+    if (el && m && !window.__qaSame) window.__qaSame = { el, m };
+    return { el: !!el, state: el && el.getAttribute('data-state'), same: !!(el && m && window.__qaSame.el === el && window.__qaSame.m === m),
+      connected: !!(m && m.isConnected), text: (document.querySelector('#qa-flights-saver') || {}).textContent || '', plain: !el };
+  });
+  let sv = null;
+  for (let i = 0; i < 60; i++) { sv = await saver(); if (sv.state === 'ok') break; await page.waitForTimeout(500); }
+  await check(tag + ': the saver\'s map reaches the ok state', sv.state === 'ok', sv);
+  await check(tag + ': the saver\'s page has the flight text', /XY123/.test(sv.text), sv);
+  await page.evaluate(() => { window.__qaOff += 61000; window.__qaSaver.update(); });
+  sv = await saver();
+  await check(tag + ': the ha-map node is the same after a clock minute', sv.same && sv.connected, sv);
+  await fakeStates(page, { [SID]: { state: '1', attributes: { flights: [flight(45.5, 31000)] } } }, { sticky: true });
+  await page.evaluate(() => window.__qaSaver.update());
+  sv = await saver();
+  await check(tag + ': the ha-map node is the same after a position update (the text has the new altitude)', sv.same && sv.connected && /9[.,]449/.test(sv.text), sv);
+  await page.evaluate(() => { window.__qaSaver.destroy(); document.getElementById('qa-flights-saver').remove(); delete window.__qaSame; });
 };
 
 await run('WebGL2', true);
