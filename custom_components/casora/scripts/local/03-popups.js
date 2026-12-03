@@ -1101,7 +1101,7 @@
       '#container { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }',
     ].join('\n');
     var makeCol = function (keys) {
-      return (window._casoraColumn || function () { return { type: 'custom:button-card' }; })(keys, { entity: id, watch: watch, field: function (k) { return fields[k]; }, style: function (k) { return fstyle[k]; } });
+      return window._casoraColumn(keys, { entity: id, watch: watch, field: function (k) { return fields[k]; }, style: function (k) { return fstyle[k]; } });
     };
     var top = {}, topStyle = {}, topAreas = [];
     ['hero', 'chart'].forEach(function (k) { if (fields[k] !== undefined) { top[k] = fields[k]; topStyle[k] = fstyle[k]; topAreas.push(k); } });
@@ -2154,7 +2154,7 @@
       '#container { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }',
     ].join('\n');
     var makeCol = function (keys) {
-      return (window._casoraColumn || function () { return { type: 'custom:button-card' }; })(keys, { entity: entity.entity_id, watch: watch, field: function (k) { return fields[k]; }, style: function (k) { return fstyle[k]; } });
+      return window._casoraColumn(keys, { entity: entity.entity_id, watch: watch, field: function (k) { return fields[k]; }, style: function (k) { return fstyle[k]; } });
     };
     return {
       type: 'custom:button-card', entity: entity.entity_id,
@@ -2749,7 +2749,7 @@
       '#container { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }',
     ].join('\n');
     var makeCol = function (keys) {
-      return (window._casoraColumn || function () { return { type: 'custom:button-card' }; })(keys, { entity: entity.entity_id, watch: watch, field: sec, style: function () { return [{ 'justify-self': 'stretch' }]; } });
+      return window._casoraColumn(keys, { entity: entity.entity_id, watch: watch, field: sec, style: function () { return [{ 'justify-self': 'stretch' }]; } });
     };
     return {
       type: 'custom:button-card', entity: entity.entity_id, triggers_update: watch,
@@ -3738,7 +3738,7 @@
       '#container { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }',
     ].join('\n');
     var makeCol = function (keys) {
-      return (window._casoraColumn || function () { return { type: 'custom:button-card' }; })(keys, { entity: entity.entity_id, watch: watch, field: sec, style: function () { return [{ 'justify-self': 'stretch' }]; } });
+      return window._casoraColumn(keys, { entity: entity.entity_id, watch: watch, field: sec, style: function () { return [{ 'justify-self': 'stretch' }]; } });
     };
     return {
       type: 'custom:button-card', entity: entity.entity_id, triggers_update: watch,
