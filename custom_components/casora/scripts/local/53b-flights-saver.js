@@ -54,7 +54,6 @@
     return (word ? '<div class="fl-land">' + esc(F.stand(word)) + '</div>' : '')
       + (p ? '<div class="fl-bar"><i style="width:' + esc(p.pct) + '%"></i></div><div class="fl-prog">' + esc(tr(p.text)) + '</div>' : '');
   };
-  const isNight = (ctx) => (ctx.sun ? S.dayShare(ctx.now, ctx.sun.rise, ctx.sun.set) == null : ctx.now.getHours() < 7 || ctx.now.getHours() >= 20);
 
   // The route map for this flight: the shared live map element, kept by the screensaver core (data-keep: a page write never
   // touches it), its colour the bar's, its mode the page's (a night page is dark whatever HA's mode is). A new flight is a new key.
@@ -68,7 +67,7 @@
     const now = +ctx.now, rows = rowsAt(ctx.hass, now);
     if (!rows.length) return '';
     const before = turn.key + '|' + turn.slot;
-    const row = pick(rows, now), f = row.flight, dark = !!ctx.dark || isNight(ctx);
+    const row = pick(rows, now), f = row.flight, dark = !!ctx.dark || S.isNight(ctx);
     const L = window._casoraLiveMap;
     // A new turn tries the map again after a failure: a wall tablet runs for days.
     if (L && before !== turn.key + '|' + turn.slot) L.reset('saver');

@@ -186,7 +186,8 @@
     if (engine.ml) { drawMaplibre(engine.ml, route, look); if (fit) fitMaplibre(engine.ml, route.bounds); }
     else if (engine.lf) { host._layer = drawLeaflet(engine.L, engine.lf, route, look, host._layer); if (fit) fitLeaflet(engine.lf, route.bounds); }
   };
-  // A map that cannot be there: the page is drawn again without it (the popup's stage, the saver's page).
+  // A popup map that cannot be there, or that gets a place: the popup's stage is drawn again (F.redraw kicks the casora_flights
+  // cards). The saver needs none: the screensaver core listens for the element's casora-live-map event.
   const redraw = () => { try { const F = window._casoraFlights; if (F && F.redraw) F.redraw(); } catch (e) { /* the next state push redraws */ } };
   const hassNow = () => { const ha = document.querySelector('home-assistant'); return ha && ha.hass; };
   const defineElement = () => {
@@ -195,7 +196,7 @@
     customElements.define(TAG, class extends Base {
       connectedCallback() {
         this.paint = (fit, engine) => paintRoute(this, fit, engine);
-        this.onplain = redraw;
+        if (this.getAttribute('data-user') !== 'saver') this.onplain = redraw;
         super.connectedCallback();
       }
     });

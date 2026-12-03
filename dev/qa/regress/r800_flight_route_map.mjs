@@ -4,9 +4,9 @@
 // The flight popup's map: HA's ha-map through the shared map loader, with the route (the flown part and the part still to
 // fly) and the aircraft turned to its heading. With WebGL2 they are MapLibre layers; without it (a tablet, hardware
 // acceleration off) HA falls back to Leaflet and the same route data is drawn with L.geoJSON on that map. The flight is
-// The Flights screensaver puts the same map on the screensaver core's kept node: the ha-map node is the same object after a
-// clock minute and a position update. The flight is
 // faked in this browser only (made-up flight number, public airports); nothing is saved in HA. Prior art: r624.
+// The Flights screensaver puts the same map on the screensaver core's kept node: the ha-map node is the same object after a
+// clock minute and a position update.
 import { open, casoraDashboards, dashboard, check, need, finish, fakeStates, usePage } from './lib.mjs';
 
 const all = await casoraDashboards();

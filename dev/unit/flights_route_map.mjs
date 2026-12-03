@@ -277,12 +277,30 @@ for (const [name, engine] of [['MapLibre', () => ({ _map: fakeMaplibre() })], ['
 // No free place (four maps live): plain, and the popup is drawn again without the map
 {
   const { w, host, engines } = house();
-  [{}, {}, {}, {}].forEach((o) => w._casoraHaMap.take(o, () => {}));
+  const others = [{}, {}, {}, {}];
+  others.forEach((o) => w._casoraHaMap.take(o, () => {}));
   host.connectedCallback();
   await settle();
   assert.equal(engines.length, 0, 'no ha-map without a place');
   assert.equal(w._casoraLiveMap.usable('popup'), false);
   assert.ok(w.redrawn >= 1, 'the popup is drawn again');
+  // A place opens: the refused popup map is told, its failure is cleared and the popup is drawn again (it may try the map).
+  const before = w.redrawn;
+  w._casoraHaMap.free(others[0]);
+  assert.equal(w._casoraLiveMap.usable('popup'), true, 'a place opened: the popup may try the map again');
+  assert.equal(w.redrawn, before + 1, 'and is drawn again');
+}
+
+// The saver's refused map needs no redraw of the flights cards: the core listens for the element's event instead.
+{
+  const { w, make } = house();
+  [{}, {}, {}, {}].forEach((o) => w._casoraHaMap.take(o, () => {}));
+  const e = make('k2'); e.setAttribute('data-user', 'saver');
+  e.connectedCallback();
+  await settle();
+  assert.equal(e.getAttribute('data-state'), 'plain');
+  assert.ok(!w.redrawn, 'no flights-card redraw for the saver');
+  assert.equal(typeof e.onplain, 'undefined');
 }
 
 // A map that fails in the popup leaves the saver\'s map alone, and a fresh try for the saver clears only its own failure
