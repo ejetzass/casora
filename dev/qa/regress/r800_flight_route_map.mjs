@@ -87,7 +87,7 @@ const run = async (tag, webgl) => {
       out.heading = html.map((h) => (/rotate\((\d+)deg\)/.exec(h) || [])[1]).filter(Boolean).map(Number)[0];
     }
     const rows = (window.__pierce('*', surface()) || []).map((e) => e.textContent || '').join(' ');
-    out.landing = /landet in|lands in|landt over/.test(rows);
+    out.landing = /landet in|lands in|landt over/i.test(rows);
     return out;
   });
   await check(tag + ': the popup has its map', info.host && info.state === 'ok', info);
