@@ -522,11 +522,11 @@
   // Leaflet sat on m.leafletMap. Both places, or the map stayed empty and gave up for the dot map.
   var leafOf = function (m) { return (m && (m.leafletMap || (m._engine && m._engine.leafletMap))) || null; };
   var mlOf = function (m) { return m && !leafOf(m) && m._engine && m._engine._map && m._engine._map.project ? m._engine._map : null; };
-  var lmOf = function (m) {
-    if (!m) return null;
-    var lf = leafOf(m);
-    if (lf) return lf;
-    var ml = mlOf(m);
+  // One Leaflet-like map for either engine, e = { lf, ml }.
+  var lmWrap = function (e) {
+    if (!e) return null;
+    if (e.lf) return e.lf;
+    var ml = e.ml;
     if (!ml) return null;
     return {
       invalidateSize: function () { ml.resize(); },
@@ -534,6 +534,30 @@
       latLngToContainerPoint: function (ll) { var q = ml.project([ll[1], ll[0]]); return { x: q.x, y: q.y }; },
       containerPointToLatLng: function (pt) { var q = ml.unproject(pt); return { lat: q.lat, lng: q.lng }; },
     };
+  };
+  var lmOf = function (m) { return m ? lmWrap({ lf: leafOf(m), ml: mlOf(m) }) : null; };
+  // The map's look under the pins, for the view and the screensaver alike: colour filter, OSM credit colours, light wash.
+  var look = function (dark) {
+    return { filter: dark ? 'saturate(.5) brightness(.9)' : 'saturate(.45) contrast(.9) brightness(1.02)',
+      attBg: dark ? 'rgba(28,24,21,.72)' : 'rgba(255,255,255,.6)', attFg: dark ? '#bdb3a9' : '#555',
+      wash: dark ? 'rgba(28,24,21,.28)' : 'rgba(250,246,240,.32)' };
+  };
+  // The view that fits the search circle (reach km around the center) into W x H, centered above the OSM credit.
+  var fitView = function (lm, center, reach, W, H) {
+    if (lm.options) lm.options.zoomSnap = 0;
+    lm.invalidateSize({ animate: false });
+    var z = zoomFor(center[0], reach, W, H);
+    lm.setView(center, z, { animate: false });
+    // Mitte um die halbe Höhe des OSM-Hinweises nach oben (wie frame()).
+    var sh = lm.containerPointToLatLng([W / 2, H / 2 + ATT / 2]);
+    if (sh) lm.setView([sh.lat, sh.lng], z, { animate: false });
+  };
+  // The OSM credit's box inside the layer's own box (the pins keep clear of it); not drawn yet: bottom right assumed.
+  var creditBox = function (m, layer, W, H) {
+    var at = m && m.shadowRoot && m.shadowRoot.querySelector('.maplibregl-ctrl-attrib, .leaflet-control-attribution');
+    var lr = layer.getBoundingClientRect(), ar = at ? at.getBoundingClientRect() : null;
+    return ar && ar.width > 0 ? { x: Math.round(ar.left - lr.left), y: Math.round(ar.top - lr.top), w: Math.round(ar.width), h: Math.round(ar.height) }
+      : { x: W - Math.min(W, 200), y: H - 16, w: Math.min(W, 200), h: 16 };
   };
   // One ha-map element, set up once for every Casora map: HA's connection (outside HA's own context there is no token),
   // the theme, the properties and style in o, and, as soon as the engine shows, its gestures off and o.ml / o.leaf
@@ -563,6 +587,8 @@
   };
   // Shared with the map tile (44-landkarte.js) and the flights map: whether HA's map service exists, loading ha-map, creating one.
   window._casoraHaMap = { ok: mapOk, defined: haMapDefined, create: haMapCreate };
+  // The view's zoom, label and look parts, for the Tanken screensaver's map (46a-tanken-saver.js): not copied there.
+  K.hm = { geo: geo, pins: pins, reachOf: reachOf, lmWrap: lmWrap, fitView: fitView, creditBox: creditBox, look: look };
   // The live-map budget is here too (#712): WebGL contexts are few, so a map user takes a place before it builds a map.
   // Over the limit it waits (stays plain) and is told by onFree when a place opens. The fuel map stays outside it.
   var MAX_LIVE = 4, mapLive = new Set(), mapWaiting = new Map();
@@ -666,13 +692,14 @@
     // Ruhiger Grund: Farben zurückgenommen.
     var m = hm.el, lm = lmOf(m);
     // Filter nur auf der Kartenfläche (auf dem ganzen Element bricht er am Handy die runden Ecken).
-    if (m) m.style.setProperty('--ct-filter', k.dark ? 'saturate(.5) brightness(.9)' : 'saturate(.45) contrast(.9) brightness(1.02)');
+    var lk = look(k.dark);
+    if (m) m.style.setProperty('--ct-filter', lk.filter);
     // OSM-Hinweis: im Dunkelmodus dunkel hinterlegt (1.2.1).
-    if (m) { m.style.setProperty('--ct-att-bg', k.dark ? 'rgba(28,24,21,.72)' : 'rgba(255,255,255,.6)'); m.style.setProperty('--ct-att-fg', k.dark ? '#bdb3a9' : '#555'); }
+    if (m) { m.style.setProperty('--ct-att-bg', lk.attBg); m.style.setProperty('--ct-att-fg', lk.attFg); }
     // Schleier in Popup-Farbe über der Karte, unter den Pillen.
     var wash = hm.layer.querySelector('.ct-hamap-wash');
     if (!wash) { wash = document.createElement('div'); wash.className = 'ct-hamap-wash'; wash.style.cssText = 'position:absolute;inset:0;pointer-events:none;'; hm.layer.insertBefore(wash, hm.layer.querySelector('svg.ct-hamap-pins')); }
-    wash.style.background = k.dark ? 'rgba(28,24,21,.28)' : 'rgba(250,246,240,.32)';
+    wash.style.background = lk.wash;
     if (m && m.themeMode !== (k.dark ? 'dark' : 'light')) m.themeMode = k.dark ? 'dark' : 'light';
     if (!lm || !hm.hooked || !W || !H) return;
     var pts = I.stations.filter(function (x) { return geo(I, x); });
@@ -680,18 +707,10 @@
     var view = [I.center[0], I.center[1], reach, W, H].join('|');
     if (view !== hm.view) {
       hm.view = view;
-      lm.invalidateSize({ animate: false });
-      var z = zoomFor(I.center[0], reach, W, H);
-      lm.setView(I.center, z, { animate: false });
-      // Mitte um die halbe Höhe des OSM-Hinweises nach oben (wie frame()).
-      var sh = lm.containerPointToLatLng([W / 2, H / 2 + ATT / 2]);
-      if (sh) lm.setView([sh.lat, sh.lng], z, { animate: false });
+      fitView(lm, I.center, reach, W, H);
     }
     // OSM-Hinweis messen (Pillen weichen ihm aus); noch nicht gezeichnet → rechts unten angenommen.
-    var at = m && m.shadowRoot && m.shadowRoot.querySelector('.maplibregl-ctrl-attrib, .leaflet-control-attribution');
-    var lr = hm.layer.getBoundingClientRect(), ar = at ? at.getBoundingClientRect() : null;
-    var avoid = ar && ar.width > 0 ? { x: Math.round(ar.left - lr.left), y: Math.round(ar.top - lr.top), w: Math.round(ar.width), h: Math.round(ar.height) }
-      : { x: W - Math.min(W, 200), y: H - 16, w: Math.min(W, 200), h: 16 };
+    var avoid = creditBox(m, hm.layer, W, H);
     PSORT = V.sort || PSORT;
     var key = view + '|' + PSORT + '|' + k.dark + '|' + JSON.stringify(avoid) + '|' + JSON.stringify(pts.map(function (x) { return [x.p, x.o, geo(I, x)]; }));
     if (key === hm.key) return;

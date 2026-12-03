@@ -13,6 +13,10 @@ const box = { window: win, console, Intl, Date, Math, parseFloat, isFinite, isNa
   document: { querySelector: () => null, createElement: () => ({}), addEventListener() {} }, MutationObserver: class { observe() {} disconnect() {} }, addEventListener() {}, removeEventListener() {} };
 vm.createContext(box);
 loadCalendars(win);
+// The shared live map element's public part (12a-live-map.js), faked: off until the street map block below.
+const resets = [];
+let usable = false, failed = false;
+win._casoraLiveMap = { TAG: 'casora-live-map', usable: (u) => usable && !failed && u === 'saver', reset: (u) => { resets.push(u); failed = false; }, painters: {} };
 for (const f of ['12-tanken.js', '12-tanken-zuhause.js', '46-screensaver.js', '46a-tanken-saver.js']) vm.runInContext(read(f), box);
 const S = win._casoraSaver;
 
@@ -22,7 +26,7 @@ const st = (n, p, o, d, x, y) => ({ n, b: '', p, o, d, x, y });
 const STATIONS = [st('Nordweg', 1.789, true, 2.4, 0.5, 2.1), st('Ringstrasse', 1.739, true, 3.1, -2.2, 2.0), st('Marktplatz', 1.739, true, 1.2, 1.1, -0.6),
   st('Zu Weg', 1.599, false, 0.8, -0.4, -0.5), st('Bahnhof', 1.829, true, 4.0, 3.0, 1.0), st('Lindenallee', 1.759, true, 1.9, -1.4, -1.4), st('Mühlweg', 1.849, true, 4.4, 2.0, -3.4)];
 const sensor = (stations, state) => ({ entity_id: 'sensor.casora_tanken_zuhause_e10', state: state == null ? '1.739' : state,
-  attributes: { fuel: 'e10', source: 'tankerkoenig', radius_km: 5, origin: 'home', stations } });
+  attributes: { fuel: 'e10', source: 'tankerkoenig', radius_km: 5, origin: 'home', center: [52.5, 13.4], stations } });
 const hassOf = (s) => ({ states: s ? { 'sensor.casora_tanken_zuhause_e10': s } : {} });
 const ctxOf = (hass, now = day, extra = {}) => S.context({ hass, now, vars: {}, sun: null, rooms: [], cals: [], events: [], ...extra });
 const rows = (html) => [...html.matchAll(/class="tk-r[ "][^>]*>(.*?)<\/li>/g)].map((m) => m[1].replace(/<[^>]+>/g, '|').replace(/\|+/g, '|'));
@@ -90,7 +94,7 @@ assert.ok(S.html('tanken', S.sample(ctxOf(hass))).includes('Marktplatz'), 'a hou
 
 // Two or three Home fuel types: one per turn (a five-minute slot) in the order E5, E10, Diesel, the others in one small line.
 const fuelSensor = (f, price, stations) => ({ entity_id: 'sensor.casora_tanken_zuhause_' + f, state: String(price),
-  attributes: { fuel: f, source: 'tankerkoenig', radius_km: 5, origin: 'home', stations: stations || [st('Nordweg', price, true, 2.4, 0.5, 2.1), st('Marktplatz', price + 0.05, true, 1.2, 1.1, -0.6)] } });
+  attributes: { fuel: f, source: 'tankerkoenig', radius_km: 5, origin: 'home', center: [52.5, 13.4], stations: stations || [st('Nordweg', price, true, 2.4, 0.5, 2.1), st('Marktplatz', price + 0.05, true, 1.2, 1.1, -0.6)] } });
 const three = { states: { 'sensor.casora_tanken_zuhause_diesel': fuelSensor('diesel', 1.659), 'sensor.casora_tanken_zuhause_e5': fuelSensor('e5', 1.799), 'sensor.casora_tanken_zuhause_e10': fuelSensor('e10', 1.739) } };
 const slotAt = (n) => new Date(n * 300000 + 60000); // five-minute slot number n
 const turn = (h, n) => S.html('tanken', ctxOf(h, slotAt(n)));
@@ -140,5 +144,53 @@ assert.ok(turn(same, base).includes('ab 1,74 €') && !turn(same, base).includes
 // Two cars of one fuel type at home: the type once.
 const twoCars = withCar(carSensor('zweit', 'diesel', 1.700, 'home'), onlyCar.states);
 assert.deepEqual([0, 1].map((n) => headline(turn(twoCars, base + n))), ['Diesel', 'Diesel'], 'two cars of one type: once');
+
+// The street map under the stations (#783): with a usable live map the markup holds the kept <casora-live-map> in the map area
+// (and no drawn map); without one, today's plain station drawing. A new turn resets the saver's map failure.
+usable = true;
+const live = S.html('tanken', ctxOf(hass));
+assert.ok(/<casora-live-map [^>]*data-keep="tanken"[^>]*data-user="saver"/.test(live), 'a usable map: the kept live map element is in the markup');
+assert.ok(!live.includes('class="ct-map"') && rows(live).length === 5, 'the plain drawing is gone, the list stays');
+assert.equal((live.match(/<casora-live-map /g) || []).length, 1, 'one element for both layouts');
+assert.ok(live.includes('data-theme="light"') && S.html('tanken', ctxOf(hass, night)).includes('data-theme="dark"'), 'light by day, dark at night');
+// The kept node needs the same tags around it in every markup of the kind (fuel type, price and clock change; the structure does not).
+const upTo = (h) => h.slice(0, h.indexOf('<casora-live-map')).replace(/<style>.*?<\/style>/, '').replace(/<(\w+)[^>]*>/g, '<$1>').replace(/>[^<]+</g, '><');
+assert.equal(upTo(live), upTo(turn(three, base)), 'same ancestors with one fuel type or with a small line');
+assert.equal(upTo(live), upTo(S.html('tanken', ctxOf(hassOf(sensor(STATIONS, '1.9')), night))), 'and at another price and hour');
+usable = false;
+const plainAgain = S.html('tanken', ctxOf(hass));
+assert.ok(plainAgain.includes('class="ct-map"') && !plainAgain.includes('casora-live-map'), 'no usable map: the plain station drawing as before');
+usable = true;
+resets.length = 0;
+S.html('tanken', ctxOf(hass, slotAt(900)));
+S.html('tanken', ctxOf(hass, slotAt(900)));
+assert.deepEqual(resets, ['saver'], 'a new turn resets the saver failure once, not at every redraw');
+S.html('tanken', ctxOf(hass, slotAt(901)));
+assert.deepEqual(resets, ['saver', 'saver'], 'the next turn again');
+// The reset comes before the map is asked for: a failed map is tried again in the very update that starts the turn.
+failed = true;
+assert.ok(S.html('tanken', ctxOf(hass, slotAt(902))).includes('<casora-live-map '), 'a new turn: reset, then the map in the same update');
+assert.ok(!S.html('tanken', ctxOf(hass, slotAt(902))).includes('class="ct-map"'), 'still the map within the turn');
+failed = true;
+assert.ok(S.html('tanken', ctxOf(hass, slotAt(902))).includes('class="ct-map"'), 'a failure inside a turn stays plain until the next turn');
+failed = false;
+// The element asks for its painter by name (the painter reads the latest turn).
+assert.ok(live.includes('data-painter="tanken"') && typeof win._casoraLiveMap.painters.tanken === 'function', 'the kind registers its painter');
+
+// The preview's example stations sit around home (#784): zone.home gives the center; without it the preview stays plain.
+const withHome = (h) => ({ ...h, states: { ...h.states, 'zone.home': { entity_id: 'zone.home', state: 'zoning', attributes: { latitude: 48.2, longitude: 11.6 } } } });
+usable = true;
+const homePrev = S.sample(ctxOf(withHome(hassOf(null))));
+const homeSensor = homePrev.hass.states['sensor.casora_tanken_zuhause_e10'];
+assert.deepEqual([...homeSensor.attributes.center], [48.2, 11.6], 'preview with zone.home: the example is centered on home');
+assert.ok(homeSensor.attributes.stations.every((x) => typeof x.x === 'number' && typeof x.y === 'number'), 'the example stations keep their offsets around that center');
+const homeHtml = S.html('tanken', homePrev);
+assert.ok(/<casora-live-map [^>]*data-keep="tanken"/.test(homeHtml) && !homeHtml.includes('class="ct-map"'), 'a preview with a usable map holds the kept map element');
+usable = false;
+assert.ok(S.html('tanken', S.sample(ctxOf(withHome(hassOf(null))))).includes('class="ct-map"'), 'a preview without a usable map: the plain drawing');
+usable = true;
+const noHome = S.sample(ctxOf(hassOf(null))).hass.states['sensor.casora_tanken_zuhause_e10'];
+assert.equal(noHome.attributes.center, undefined, 'no zone.home: no center');
+assert.ok(S.html('tanken', S.sample(ctxOf(hassOf(null)))).includes('class="ct-map"'), 'no zone.home: the plain preview even with a usable map');
 
 console.log('tanken_saver: ok');
