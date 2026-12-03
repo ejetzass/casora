@@ -1388,9 +1388,9 @@
   S.driftAt = function (n) { return [(Math.sin(n / 3) * 10).toFixed(1) + 'px', (Math.cos(n / 4) * 8).toFixed(1) + 'px']; };
   // The switch in the Studio: on unless it was turned off (stored only as false).
   S.wanders = function (vars) { var v = vars && vars.casora_screensaver_wander; return !(v === false || v === 'false' || v === 0 || v === '0'); };
-  // A kept node (#781): a kind marks a live node (a map) with data-keep="<key>". An update leaves it alone: same
-  // object, never detached. Around it the ancestors take the new attributes and every sibling along the path is
-  // replaced. The new markup must hold the key under the same tags, else nothing is touched and it throws (a bug of
+  // A kept node (#781): a kind marks a live node (a map) with data-keep="<key>". An update leaves it in place: same
+  // object, never detached; it only takes the new values of its placeholder's attributes. Around it the ancestors take
+  // the new attributes and every sibling along the path is replaced. The new markup must hold the key under the same tags, else nothing is touched and it throws (a bug of
   // the kind). A key that is gone from the new markup goes with the old markup.
   var KEEP = '[data-keep]';
   var pathOf = function (el, top) { var p = []; for (; el !== top; el = el.parentNode) p.unshift(el); return p; };
@@ -1407,10 +1407,9 @@
       var mid = b[i], kids = [].slice.call(nu.childNodes), at = kids.indexOf(mid);
       [].slice.call(up.childNodes).forEach(function (c) { if (c !== el) up.removeChild(c); });
       kids.forEach(function (c, n) { if (n !== at) up.insertBefore(c, n < at ? el : null); });
-      if (i < a.length - 1) {
-        [].slice.call(el.attributes).forEach(function (x) { if (mid.getAttribute(x.name) == null) el.removeAttribute(x.name); });
-        [].slice.call(mid.attributes).forEach(function (x) { el.setAttribute(x.name, x.value); });
-      }
+      // Ancestors take exactly the new attributes; the kept node only takes new values (its own, like data-state, stay).
+      if (i < a.length - 1) [].slice.call(el.attributes).forEach(function (x) { if (mid.getAttribute(x.name) == null) el.removeAttribute(x.name); });
+      [].slice.call(mid.attributes).forEach(function (x) { if (el.getAttribute(x.name) !== x.value) el.setAttribute(x.name, x.value); });
       up = el; nu = mid;
     });
   };
