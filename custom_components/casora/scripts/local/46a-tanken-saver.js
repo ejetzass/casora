@@ -59,15 +59,15 @@
   };
 
   // The street map: the shared live map element (12a-live-map.js) as a kept node, so a minute, a price or a turn never reloads it.
-  // Its painter runs with the element as this, once the engine shows and then every few seconds; it reads the latest turn (cur).
-  const LM = window._casoraLiveMap, H = K.hm;
-  let cur = null, shown = null, turnNo = null;
+  // Its painter runs with the element as this, once the engine shows and then every few seconds; it reads the latest draw (latest).
+  const LM = window._casoraLiveMap, HM = K.hm;
+  let latest = null, painted = null, turnNo = null;
   const NS = 'http://www.w3.org/2000/svg';
   const paint = function (fit, eng) {
-    const el = this, c = cur, lm = H && H.lmWrap(eng), m = el._m, W = el.offsetWidth, h = el.offsetHeight;
+    const el = this, c = latest, lm = HM && HM.lmWrap(eng), m = el._m, W = el.offsetWidth, h = el.offsetHeight;
     if (!c || !lm || !m || !W || !h) return;
-    shown = { el, eng };
-    const lk = H.look(c.dark), I = c.I;
+    painted = { el, eng };
+    const lk = HM.look(c.dark), I = c.I;
     m.style.setProperty('--ct-filter', lk.filter); m.style.setProperty('--ct-att-bg', lk.attBg); m.style.setProperty('--ct-att-fg', lk.attFg);
     let wash = el.querySelector('.tk-wash'), svg = el.querySelector('svg');
     if (!wash) {
@@ -76,19 +76,19 @@
       el.appendChild(wash); el.appendChild(svg);
     }
     wash.style.background = lk.wash;
-    const reach = H.reachOf(I, I.stations.filter((x) => x.x != null && x.y != null));
+    const reach = HM.reachOf(I, I.stations.filter((x) => x.x != null && x.y != null));
     // Portrait shows 3 labels, landscape 5 (the layout the container query picked).
     const body = el.closest('.tk-body'), n = body && getComputedStyle(body).flexDirection === 'column' ? PORTRAIT_ROWS : ROWS;
     const view = [I.center, reach, W, h].join('|');
-    if (view !== el._view) { el._view = view; H.fitView(lm, I.center, reach, W, h); }
-    const avoid = H.creditBox(m, el, W, h), only = c.list.slice(0, n);
+    if (view !== el._view) { el._view = view; HM.fitView(lm, I.center, reach, W, h); }
+    const avoid = HM.creditBox(m, el, W, h), only = c.list.slice(0, n);
     const key = [view, n, c.dark, JSON.stringify(avoid), JSON.stringify(only.map((x) => [x.p, x.x, x.y]))].join('|');
     if (key === el._key) return;
     el._key = key;
     const pt = (ll) => { const q = lm.latLngToContainerPoint(ll); return [q.x, q.y]; };
     const mid = pt(I.center), north = pt([I.center[0] + reach / 110.57, I.center[1]]);
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + h);
-    svg.innerHTML = H.pins(I, c.pal, W, h, (p) => { const g = H.geo(I, p); return g ? pt(g) : null; }, mid, Math.abs(mid[1] - north[1]), true, avoid, n, only);
+    svg.innerHTML = HM.pins(I, c.pal, W, h, (p) => { const g = HM.geo(I, p); return g ? pt(g) : null; }, mid, Math.abs(mid[1] - north[1]), true, avoid, n, only);
   };
   if (LM && LM.painters) LM.painters.tanken = paint;
 
@@ -104,26 +104,24 @@
     + '@container (max-aspect-ratio:1/1){.tk-body{flex-direction:column}.tk-map{flex:0 0 46%}.tk-m5{display:none}.tk-m3{display:block}.tk-r:nth-child(n+' + (PORTRAIT_ROWS + 1) + '){display:none}'
     + '.tk-r{grid-template-columns:1fr auto auto;gap:0 ' + u(14) + '}.tk-n{font-size:' + u(26) + '}.tk-d{grid-column:2;grid-row:1;font-size:' + u(20) + '}.tk-p{grid-column:3;grid-row:1;font-size:' + u(30) + '}}';
 
-  // Mirrors isNight in 46-screensaver.js (line 1366): night without sun data is before 7 or from 20 o'clock.
-  const isNight = (ctx) => (ctx.sun ? S.dayShare(ctx.now, ctx.sun.rise, ctx.sun.set) == null : ctx.now.getHours() < 7 || ctx.now.getHours() >= 20);
-
   const draw = (ctx) => {
     const d = turnFuel(ctx.hass, ctx.now);
     if (!d) return '';
-    const dark = !!ctx.dark || isNight(ctx), mode = dark ? 'tk-dark' : 'tk-light';
+    const dark = !!ctx.dark || S.isNight(ctx), mode = dark ? 'tk-dark' : 'tk-light';
     const list = d.stations.slice(0, ROWS), data = { radius: d.radius, stations: d.stations, fmt: K.price };
     const pal = { dark, ACC: dark ? '#6FC3B8' : '#2F7F76', GOOD: dark ? '#4FAE63' : '#2E8A44', RAD: '0' };
     // fmt: the map formats its price labels with the view's own format when it has one, so the screensaver hands it the shared one.
   // The drawing's own width and height follow the box it fills (wide in landscape, a flat band in portrait): it is fitted into the box (fit), never cropped, so no label is cut off at an edge.
     // Labels go on exactly the listed stations (only). A label that physically cannot fit keeps its dot, as in the Tanken view.
     // Street map: the kept element alone in the map area (the same tags around it every turn); the plain drawing without one.
-    const live = !!(LM && H && d.center && LM.usable('saver'));
-    const no = Math.floor(+ctx.now / TURN_MS);
-    if (LM && no !== turnNo) { turnNo = no; LM.reset('saver'); }   // a new turn tries the map again
+    // A new turn tries the map again: the reset comes first, so the retry is in this very update.
+    const slot = Math.floor(+ctx.now / TURN_MS);
+    if (LM && slot !== turnNo) { turnNo = slot; LM.reset('saver'); }
+    const live = !!(LM && HM && d.center && LM.usable('saver'));
     if (live) {
-      cur = { I: Object.assign({ center: d.center }, data), list, dark, pal };
+      latest = { I: Object.assign({ center: d.center }, data), list, dark, pal };
       // The kept node is not redrawn: its labels follow now (the painter is also called every few seconds).
-      setTimeout(() => { if (shown && shown.el.isConnected) paint.call(shown.el, false, shown.eng); }, 0);
+      setTimeout(() => { if (painted && painted.el.isConnected) paint.call(painted.el, false, painted.eng); }, 0);
     }
     const mapOf = (cls, n, w, h) => '<div class="' + cls + '">' + K.map(data, pal, h, w, { labels: n, only: list.slice(0, n), fit: true }) + '</div>';
     const maps = live ? '<' + LM.TAG + ' class="tk-live" data-keep="tanken" data-user="saver" data-painter="tanken" data-theme="' + (dark ? 'dark' : 'light') + '"></' + LM.TAG + '>'

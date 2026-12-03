@@ -15,8 +15,8 @@ vm.createContext(box);
 loadCalendars(win);
 // The shared live map element's public part (12a-live-map.js), faked: off until the street map block below.
 const resets = [];
-let usable = false;
-win._casoraLiveMap = { TAG: 'casora-live-map', usable: (u) => usable && u === 'saver', reset: (u) => resets.push(u), painters: {} };
+let usable = false, failed = false;
+win._casoraLiveMap = { TAG: 'casora-live-map', usable: (u) => usable && !failed && u === 'saver', reset: (u) => { resets.push(u); failed = false; }, painters: {} };
 for (const f of ['12-tanken.js', '12-tanken-zuhause.js', '46-screensaver.js', '46a-tanken-saver.js']) vm.runInContext(read(f), box);
 const S = win._casoraSaver;
 
@@ -167,6 +167,13 @@ S.html('tanken', ctxOf(hass, slotAt(900)));
 assert.deepEqual(resets, ['saver'], 'a new turn resets the saver failure once, not at every redraw');
 S.html('tanken', ctxOf(hass, slotAt(901)));
 assert.deepEqual(resets, ['saver', 'saver'], 'the next turn again');
+// The reset comes before the map is asked for: a failed map is tried again in the very update that starts the turn.
+failed = true;
+assert.ok(S.html('tanken', ctxOf(hass, slotAt(902))).includes('<casora-live-map '), 'a new turn: reset, then the map in the same update');
+assert.ok(!S.html('tanken', ctxOf(hass, slotAt(902))).includes('class="ct-map"'), 'still the map within the turn');
+failed = true;
+assert.ok(S.html('tanken', ctxOf(hass, slotAt(902))).includes('class="ct-map"'), 'a failure inside a turn stays plain until the next turn');
+failed = false;
 // The element asks for its painter by name (the painter reads the latest turn).
 assert.ok(live.includes('data-painter="tanken"') && typeof win._casoraLiveMap.painters.tanken === 'function', 'the kind registers its painter');
 
