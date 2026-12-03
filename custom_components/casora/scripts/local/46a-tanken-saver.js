@@ -65,7 +65,6 @@
     const el = this, c = cur, lm = H && H.lmWrap(eng), m = el._m, W = el.offsetWidth, h = el.offsetHeight;
     if (!c || !lm || !m || !W || !h) return;
     shown = { el, eng };
-    el.setAttribute('data-theme', c.dark ? 'dark' : 'light');
     const lk = H.look(c.dark), I = c.I;
     m.style.setProperty('--ct-filter', lk.filter); m.style.setProperty('--ct-att-bg', lk.attBg); m.style.setProperty('--ct-att-fg', lk.attFg);
     let wash = el.querySelector('.tk-wash'), svg = el.querySelector('svg');
