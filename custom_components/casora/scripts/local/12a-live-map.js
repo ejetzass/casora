@@ -5,6 +5,8 @@
 //               without it HA's mode). A change of either mode source reaches the map (the pin at once, HA's within a tick)
 //   el.paint    function(fit, engine) set by the user, engine = { ml, lf, L } (ml: MapLibre map, or lf: Leaflet map and
 //               its library L). Called once with fit = true when the engine shows, then every few seconds with fit = false
+//   data-painter  for an element made by markup, instead of el.paint: a name in _casoraLiveMap.painters (runs with
+//               the element as this)
 //   el.onplain  optional function(user), called when the map cannot be there
 //   plain       without a free place, without a map service, on a failed load or without an engine in time the element
 //               sets data-state="plain", frees its place and calls onplain: the user draws without the map. Else data-state="ok"
@@ -16,6 +18,7 @@
   const TAG = 'casora-live-map';
   const READY_MS = 12000;      // no engine by then: it cannot load, plain
   const TICK_MS = 5000;
+  const painters = {};         // name -> paint function for elements made by markup
   const down = {};             // user -> true after a failure
   const hassNow = () => { const ha = document.querySelector('home-assistant'); return ha && ha.hass; };
   const usable = (user) => { const H = window._casoraHaMap; return !!(H && H.ok() && !down[user || 'popup']); };
@@ -23,7 +26,7 @@
   // No controls; the credit stays as a small line.
   const CSS = '.maplibregl-ctrl-top-left,.maplibregl-ctrl-top-right,.maplibregl-ctrl-scale,.maplibregl-ctrl-attrib-button,.leaflet-control-zoom{display:none!important}'
     + '.maplibregl-ctrl-attrib,.leaflet-control-attribution{font-size:9px!important;line-height:1.3!important;padding:1px 6px!important;border-radius:8px 0 0 0;'
-    + 'background:rgba(255,255,255,.7)!important;color:#444!important}.maplibregl-ctrl-attrib-inner{display:block!important}.maplibregl-ctrl-attrib a,.leaflet-control-attribution a{color:inherit!important}';
+    + 'background:var(--ct-att-bg,rgba(255,255,255,.7))!important;color:var(--ct-att-fg,#444)!important}.maplibregl-canvas,.leaflet-map-pane{filter:var(--ct-filter,none)}.maplibregl-ctrl-attrib-inner{display:block!important}.maplibregl-ctrl-attrib a,.leaflet-control-attribution a{color:inherit!important}';
 
   const define = () => {
     if (typeof customElements === 'undefined' || !window.HTMLElement || customElements.get(TAG)) return;
@@ -72,7 +75,8 @@
         if (typeof this.onplain === 'function') this.onplain(user);
       }
       _paint(fit) {
-        if (typeof this.paint === 'function') this.paint(fit, this._engine);
+        const f = this.paint || painters[this.getAttribute('data-painter')];
+        if (typeof f === 'function') f.call(this, fit, this._engine);
       }
       _step() {
         const m = this._m;
@@ -96,5 +100,5 @@
     });
   };
   define();
-  window._casoraLiveMap = { TAG, usable, reset };
+  window._casoraLiveMap = { TAG, usable, reset, painters };
 })();

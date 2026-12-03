@@ -83,6 +83,18 @@ const ML = { loaded: () => true };
   assert.deepEqual(e.painted.map((x) => x[0]), [true, false], 'later paints do not fit again');
 }
 
+// An element made by markup names its painter (data-painter); the painter runs with the element as this.
+{
+  const p = page(); const e = p.make({ 'data-painter': 'demo' });
+  delete e.paint;
+  const seen = [];
+  p.M.painters.demo = function (fit) { seen.push([this, fit]); };
+  await p.tick(300);
+  p.engine.ml = ML;
+  await p.tick(300);
+  assert.deepEqual(seen, [[e, true]], 'the named painter paints, with the element as this');
+}
+
 // Leaflet (no WebGL2): the Leaflet map and its library are handed over.
 {
   const p = page(); const e = p.make();
