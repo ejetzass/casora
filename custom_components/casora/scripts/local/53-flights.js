@@ -403,9 +403,10 @@
     if (part === 'listhead') return U.line(listModel(h, now).line, []);
     if (part === 'list') {
       const html = listModel(h, now).rows.map((r) => {
-        const one = [{ label: r.label, value: r.route, tappable: true }];
+        // page: the core's tap path (touchend and click, one open per tap); a bare onclick never fires on the wall tablet.
+        const one = [{ label: r.label, value: r.route, tappable: true, page: 'flight|' + r.key }];
         return '<div data-casora-flight="' + esc(r.key)
-          + '" role="button" tabindex="0" onclick="window._casoraFlights && window._casoraFlights.openRow(this)"'
+          + '" role="button" tabindex="0"'
           + ' onkeydown="if (event.key === \'Enter\' || event.key === \' \') { event.preventDefault(); window._casoraFlights && window._casoraFlights.openRow(this); }">'
           + U.group(one, null) + '</div>';
       }).join('');
@@ -485,6 +486,8 @@
     openWith(ha && ha.hass, key, Date.now());
   };
   const openRow = (el) => openFlight(el && el.getAttribute ? el.getAttribute('data-casora-flight') : null);
+  // The core's page row (data-casora-page="flight|<key>") calls this with the key.
+  (window._casoraPages || (window._casoraPages = {})).flight = (key) => openFlight(key);
 
   // ── Manage flights: the popup lists every tracked flight and adds or stops one ────────────────────────
   // Add and stop write only through FlightRadar24's own text entities (Add to track, Remove from track), found by the
@@ -495,6 +498,7 @@
   const ADD_KEY = 'add_track';
   const REMOVE_KEY = 'remove_track';
   const WAIT = 30000;
+  const TAP_SLOP = 10;       // a finger that moves further is a swipe, not a tap (the core's slop)
   const TAP_GUARD = 400;      // the core's arm guard (casora-core.js, data-casora-arm): taps closer than this are one tap
   const MANAGE_NAME = 'Flüge verwalten';
   const PLACEHOLDER = 'Flugnummer, Rufzeichen oder Registrierung';
@@ -717,11 +721,26 @@
   const pathOf = (ev) => (ev && ev.composedPath ? ev.composedPath() : [ev && ev.target]) || [];
   const hit = (ev, attr) => pathOf(ev).filter((el) => el && el.getAttribute && el.getAttribute(attr) != null)[0] || null;
   function hassNow() { const ha = document.querySelector('home-assistant'); return ha ? ha.hass : null; }
+  // Add and Stop act on touchend as well as click: the popup's button-card cancels the click of a finger tap on a wall
+  // tablet. Same pattern as the device page's „In Home Assistant öffnen“ (18-ziele.js): a tap that did not move counts
+  // on touchend, and the click echo after it is swallowed.
+  const TOUCH_ECHO = 700;
+  let tp = null, touchAt = 0;
   const manageClick = (ev) => {
-    if (hit(ev, 'data-flights-add')) { addDraft(hassNow()); return; }
-    const st = hit(ev, 'data-flights-stop');
-    if (st && tapGuard()) askStop(hassNow(), st.getAttribute('data-flights-stop'));
+    const add = hit(ev, 'data-flights-add');
+    const st = add ? null : hit(ev, 'data-flights-stop');
+    if (!add && !st) return;
+    if (ev.type === 'touchend') touchAt = Date.now();
+    else if (Date.now() - touchAt < TOUCH_ECHO) { if (ev.preventDefault) ev.preventDefault(); if (ev.stopPropagation) ev.stopPropagation(); return; }
+    if (add) { addDraft(hassNow()); return; }
+    if (tapGuard()) askStop(hassNow(), st.getAttribute('data-flights-stop'));
   };
+  const manageTouchStart = (ev) => { const t = ev.touches && ev.touches[0]; tp = t ? { x: t.clientX, y: t.clientY, moved: false } : null; };
+  const manageTouchMove = (ev) => {
+    const t = ev.touches && ev.touches[0];
+    if (tp && t && (Math.abs(t.clientX - tp.x) > TAP_SLOP || Math.abs(t.clientY - tp.y) > TAP_SLOP)) tp.moved = true;
+  };
+  const manageTouchEnd = (ev) => { const moved = !!(tp && tp.moved); tp = null; if (!moved) manageClick(ev); };
   const manageKey = (ev) => {
     if (ev.key !== 'Enter' && ev.key !== ' ') return;
     const stop = hit(ev, 'data-flights-stop');
@@ -736,6 +755,9 @@
     try {
       if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
       document.addEventListener('click', manageClick, true);
+      document.addEventListener('touchstart', manageTouchStart, { capture: true, passive: true });
+      document.addEventListener('touchmove', manageTouchMove, { capture: true, passive: true });
+      document.addEventListener('touchend', manageTouchEnd, true);
       document.addEventListener('keydown', manageKey, true);
     } catch (e) { /* no page */ }
   };
