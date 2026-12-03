@@ -31,7 +31,16 @@
           "airport_destination_timezone_offset": 0,
           "airport_destination_timezone_abbr": "WET",
           "time_scheduled_departure": 1796119200,
-          "time_real_departure": 1796119920
+          "time_real_departure": 1796119920,
+          "segment_state": "airborne",
+          "aircraft_model": "Boeing 737-800",
+          "airline": "Testair Airlines",
+          "time_estimated_departure": 1796119500,
+          "time_real_arrival": null,
+          "airport_origin_latitude": 52.31,
+          "airport_origin_longitude": 4.76,
+          "airport_destination_latitude": 38.77,
+          "airport_destination_longitude": -9.13
         },
         {
           "id": "s2",
@@ -69,7 +78,16 @@
           "airport_origin_timezone_abbr": "WET",
           "airport_destination_timezone_offset": 3600,
           "airport_destination_timezone_abbr": "CET",
-          "time_scheduled_departure": 1796121000
+          "time_scheduled_departure": 1796121000,
+          "segment_state": "airborne",
+          "aircraft_model": "Airbus A320",
+          "airline": "Testair Airlines",
+          "time_estimated_departure": 1796121000,
+          "time_real_arrival": null,
+          "airport_origin_latitude": 38.77,
+          "airport_origin_longitude": -9.13,
+          "airport_destination_latitude": 40.49,
+          "airport_destination_longitude": -3.57
         }
       ]
     }
@@ -91,7 +109,16 @@
       "airport_destination_city": "Madrid",
       "airport_origin_timezone_offset": 3600,
       "airport_destination_timezone_offset": 3600,
-      "time_scheduled_departure": 1796125000
+      "time_scheduled_departure": 1796125000,
+      "segment_state": "scheduled",
+      "aircraft_model": "Airbus A320",
+      "airline": "Testair Airlines",
+      "time_estimated_departure": 1796125000,
+      "time_real_arrival": null,
+      "airport_origin_latitude": 52.31,
+      "airport_origin_longitude": 4.76,
+      "airport_destination_latitude": 40.49,
+      "airport_destination_longitude": -3.57
     }
   ],
   "overhead": [
