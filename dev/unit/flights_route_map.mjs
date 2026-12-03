@@ -3,7 +3,7 @@
 // Checked through the module's interface: the layer data a drawer gets, what a drawer hands to the map, and what the
 // popup shows. Made-up flights between public airports; HA's map is a fake that records what is drawn on it.
 //   node dev/unit/flights_route_map.mjs
-// @deckt: custom_components/casora/scripts/local/53a-flights-map.js#routeOf,drawMaplibre,drawLeaflet,attach
+// @deckt: custom_components/casora/scripts/local/53a-flights-map.js#routeOf,drawMaplibre,drawLeaflet,casora-flight-map
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { mapWindow } from './lib/ha_map_env.mjs';
@@ -168,22 +168,26 @@ const house = ({ webgl = true, ok = true, flightNow } = {}) => {
   };
   const hass = { connection: {}, hassUrl: (u) => u, themes: { darkMode: false }, config: { components: ok ? ['map_tiles'] : [] }, states: {} };
   w.document.querySelector = (q) => (q === 'home-assistant' ? { hass } : null);
-  w.customElements.get = (n) => (n === 'ha-map' ? function () {} : null);
+  const defs = {};
+  w.customElements.get = (n) => (n === 'ha-map' ? function () {} : defs[n] || null);
+  w.customElements.define = (n, c) => { defs[n] = c; };
+  w.HTMLElement = class extends w.FakeEl { constructor() { super('casora-live-map'); } };
+  w.runScript('local/12a-live-map.js');
   const f = flightNow || (() => flight());
   w._casoraFlights = { mapFlight: () => f(), redraw() { w.redrawn = (w.redrawn || 0) + 1; } };
   w.runScript('local/53a-flights-map.js');
-  const host = new w.FakeEl('casora-flight-map');
-  host.isConnected = true; host.setAttribute('data-key', 'k1');
+  const make = (key) => { const e = new defs['casora-flight-map'](); e.isConnected = true; e.setAttribute('data-key', key); return e; };
+  const host = make('k1');
   // The map's engine appears once the element is in the page.
   const give = (engine) => { engines[0].__e = engine; };
-  return { w, host, hass, engines, give, M: w._casoraFlightsMap };
+  return { w, host, make, hass, engines, give, M: w._casoraFlightsMap };
 };
 const settle = async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r)); };
 
 // With WebGL2: the route goes on HA's MapLibre map as layers, fitted whole, with the gestures off.
 {
   const { w, host, engines, give, M } = house();
-  M.attach(host);
+  host.connectedCallback();
   await settle();
   assert.equal(engines.length, 1, 'HA\'s ha-map is built into the host');
   assert.equal(w._casoraHaMap.liveCount(), 1, 'the map holds a place in the live-map budget');
@@ -201,7 +205,7 @@ const settle = async () => { for (let i = 0; i < 5; i++) await new Promise((r) =
 // Without WebGL2: HA\'s Leaflet map gets the same data through L.geoJSON
 {
   const { w, host, engines, give, M } = house();
-  M.attach(host);
+  host.connectedCallback();
   await settle();
   const lf = fakeLeaflet();
   give({ leafletMap: lf.lf, Leaflet: lf.L });
@@ -218,7 +222,7 @@ const settle = async () => { for (let i = 0; i < 5; i++) await new Promise((r) =
 // HA's map gets the style (controls off) once, whichever engine it builds
 for (const [name, engine] of [['MapLibre', () => ({ _map: fakeMaplibre() })], ['Leaflet', () => { const l = fakeLeaflet(); return { leafletMap: l.lf, Leaflet: l.L }; }]]) {
   const { w, host, engines, give, M } = house();
-  M.attach(host);
+  host.connectedCallback();
   await settle();
   const root = { styles: [], appendChild(n) { this.styles.push(n); } };
   engines[0].shadowRoot = root;
@@ -232,7 +236,7 @@ for (const [name, engine] of [['MapLibre', () => ({ _map: fakeMaplibre() })], ['
 {
   let at = 46;
   const { w, host, give, M } = house({ flightNow: () => flight({ latitude: at }) });
-  M.attach(host);
+  host.connectedCallback();
   await settle();
   const ml = fakeMaplibre();
   give({ _map: ml });
@@ -244,86 +248,87 @@ for (const [name, engine] of [['MapLibre', () => ({ _map: fakeMaplibre() })], ['
   assert.equal(plane(), 45, 'the aircraft moves with the flight');
 }
 
-// No map service (HA without map tiles): nothing is built, the map is down, and the popup is told to draw its plain stage
+// No map service (HA without map tiles): nothing is built, the map is plain, and the popup is told to draw its plain stage
 {
-  const { w, host, engines, M } = house({ ok: false });
-  assert.equal(M.usable(), false, 'no map service, no map');
-  M.attach(host);
+  const { w, host, engines } = house({ ok: false });
+  assert.equal(w._casoraLiveMap.usable('popup'), false, 'no map service, no map');
+  host.connectedCallback();
   await settle();
   assert.equal(engines.length, 0, 'no ha-map is built');
   assert.equal(w._casoraHaMap.liveCount(), 0, 'no place is taken');
+  assert.equal(host.getAttribute('data-state'), 'plain');
   assert.ok(w.redrawn >= 1, 'the popup is drawn again without the map');
 }
 
 // A map that never gets an engine in time stays plain and gives its place back
 {
-  const { w, host, engines, M } = house();
-  M.attach(host);
+  const { w, host, engines } = house();
+  host.connectedCallback();
   await settle();
   assert.equal(w._casoraHaMap.liveCount(), 1);
   const real = w.Date;
   w.Date = class extends real { static now() { return real.now() + 60000; } };
   w.tick();
   assert.equal(w._casoraHaMap.liveCount(), 0, 'a failed map gives its place back');
-  assert.equal(M.usable(), false, 'and the popup draws without it');
+  assert.equal(w._casoraLiveMap.usable('popup'), false, 'and the popup draws without it');
   assert.equal(engines[0].parentNode, null, 'the half-built ha-map is taken out');
 }
 
-// A map that fails in the popup leaves the saver's map alone, and the other way round
-for (const [failing, other] of [[null, 'city'], ['city', null]]) {
-  const { w, host, M } = house();
-  if (failing) host.setAttribute('data-names', failing);
-  M.attach(host);
-  await settle();
-  const real = w.Date;
-  w.Date = class extends real { static now() { return real.now() + 60000; } };
-  w.tick();
-  const usable = (names) => M.usable(names ? 'saver' : undefined);
-  assert.equal(usable(failing), false, 'the failed map is plain');
-  assert.equal(usable(other), true, 'the other one can still try its map');
-}
-
-// A fresh try for the saver's map clears only the saver's failure
+// No free place (four maps live): plain, and the popup is drawn again without the map
 {
-  const { w, host, M } = house();
-  host.setAttribute('data-names', 'city');
-  const popupHost = new w.FakeEl('casora-flight-map');
-  popupHost.isConnected = true; popupHost.setAttribute('data-key', 'k2');
-  M.attach(host);
-  M.attach(popupHost);
-  await settle();
-  const real = w.Date;
-  w.Date = class extends real { static now() { return real.now() + 60000; } };
-  w.tick();
-  assert.equal(M.usable('saver'), false, 'the saver\'s map failed');
-  assert.equal(M.usable(), false, 'the popup\'s map failed too');
-  M.reset('saver');
-  assert.equal(M.usable('saver'), true, 'a fresh try for the saver: it can try its map');
-  assert.equal(M.usable(), false, 'the popup keeps its own failure');
-}
-
-// No free place (four maps live): the host stays plain until one stops, then the popup is drawn again with the map
-{
-  const { w, host, engines, M } = house();
+  const { w, host, engines } = house();
   const others = [{}, {}, {}, {}];
   others.forEach((o) => w._casoraHaMap.take(o, () => {}));
-  M.attach(host);
+  host.connectedCallback();
   await settle();
   assert.equal(engines.length, 0, 'no ha-map without a place');
-  assert.equal(M.usable(), false);
+  assert.equal(w._casoraLiveMap.usable('popup'), false);
+  assert.ok(w.redrawn >= 1, 'the popup is drawn again');
+  // A place opens: the refused popup map is told, its failure is cleared and the popup is drawn again (it may try the map).
   const before = w.redrawn;
   w._casoraHaMap.free(others[0]);
-  assert.equal(M.usable(), true, 'a place is free: the map can be tried again');
-  assert.equal(w.redrawn, before + 1, 'the popup is drawn again');
+  assert.equal(w._casoraLiveMap.usable('popup'), true, 'a place opened: the popup may try the map again');
+  assert.equal(w.redrawn, before + 1, 'and is drawn again');
+}
+
+// The saver's refused map needs no redraw of the flights cards: the core listens for the element's event instead.
+{
+  const { w, make } = house();
+  [{}, {}, {}, {}].forEach((o) => w._casoraHaMap.take(o, () => {}));
+  const e = make('k2'); e.setAttribute('data-user', 'saver');
+  e.connectedCallback();
+  await settle();
+  assert.equal(e.getAttribute('data-state'), 'plain');
+  assert.ok(!w.redrawn, 'no flights-card redraw for the saver');
+  assert.equal(typeof e.onplain, 'undefined');
+}
+
+// A map that fails in the popup leaves the saver\'s map alone, and a fresh try for the saver clears only its own failure
+{
+  const { w, host, make } = house();
+  const saver = make('k2');
+  saver.setAttribute('data-user', 'saver');
+  host.connectedCallback();
+  saver.connectedCallback();
+  await settle();
+  const real = w.Date;
+  w.Date = class extends real { static now() { return real.now() + 60000; } };
+  w.tick();
+  const L = w._casoraLiveMap;
+  assert.equal(L.usable('saver'), false, 'the saver\'s map failed');
+  assert.equal(L.usable('popup'), false, 'the popup\'s map failed too');
+  L.reset('saver');
+  assert.equal(L.usable('saver'), true, 'a fresh try for the saver: it can try its map');
+  assert.equal(L.usable('popup'), false, 'the popup keeps its own failure');
 }
 
 // Closing the popup gives the place back
 {
-  const { w, host, M } = house();
-  const h = M.attach(host);
+  const { w, host } = house();
+  host.connectedCallback();
   await settle();
   assert.equal(w._casoraHaMap.liveCount(), 1);
-  h.stop();
+  host.disconnectedCallback();
   assert.equal(w._casoraHaMap.liveCount(), 0, 'the place is given back');
 }
 
@@ -331,7 +336,7 @@ for (const [failing, other] of [[null, 'city'], ['city', null]]) {
 {
   const { w, host, give, M } = house();
   host.setAttribute('data-names', 'city');
-  M.attach(host);
+  host.connectedCallback();
   await settle();
   const ml = fakeMaplibre();
   give({ _map: ml });
@@ -352,7 +357,7 @@ for (const [failing, other] of [[null, 'city'], ['city', null]]) {
     const out = {};
     for (const engine of ['MapLibre', 'Leaflet']) {
       const { w, host, give, M } = house({ flightNow: () => f });
-      M.attach(host);
+      host.connectedCallback();
       await settle();
       let view = null;
       if (engine === 'MapLibre') {
@@ -385,71 +390,6 @@ for (const [failing, other] of [[null, 'city'], ['city', null]]) {
   }
 }
 
-// ── A host that is drawn again keeps its map: the same flight in the next host moves the ha-map over, no new one is built ──
-{
-  const { w, host, engines, give, M } = house();
-  w.HTMLElement = class extends w.FakeEl { constructor() { super('casora-flight-map'); } };
-  let Cls = null;
-  w.customElements.define = (n, c) => { Cls = c; };
-  w._casoraFlightsMap = undefined;
-  w.runScript('local/53a-flights-map.js');
-  const el = () => { const e = new Cls(); e.isConnected = true; e.setAttribute('data-key', 'k1'); return e; };
-  const first = el();
-  first.connectedCallback();
-  await settle();
-  const ml = fakeMaplibre();
-  give({ _map: ml });
-  w.tick();
-  assert.equal(engines.length, 1);
-  first.isConnected = false;
-  first.disconnectedCallback();
-  const second = el();
-  second.connectedCallback();
-  await settle();
-  assert.equal(engines.length, 1, 'no second ha-map for the same flight');
-  assert.equal(engines[0].parentNode, second, 'the map sits in the new host');
-  assert.equal(w._casoraHaMap.liveCount(), 1, 'one place in the budget');
-  w.timers.forEach((t) => t.f());
-  assert.equal(w._casoraHaMap.liveCount(), 1, 'the map stays after the grace time');
-  // The browser may connect the new host before it lets the old one go (innerHTML): the same map again.
-  const third = el();
-  second.isConnected = false;
-  third.connectedCallback();
-  second.disconnectedCallback();
-  await settle();
-  assert.equal(engines.length, 1, 'no new ha-map when the new host connects first');
-  assert.equal(engines[0].parentNode, third, 'the map sits in the newest host');
-  w.timers.forEach((t) => t.f());
-  assert.equal(w._casoraHaMap.liveCount(), 1, 'the old host letting go does not stop the map');
-  third.isConnected = false;
-  third.disconnectedCallback();
-  w.timers.forEach((t) => t.f());
-  assert.equal(w._casoraHaMap.liveCount(), 0, 'a host that is gone for good gives its place back');
-}
-
-// ── A page rebuilt for a theme change: the kept ha-map takes the new mode at once, not on the next 5 s tick ──
-{
-  const { w, engines, give, M } = house();
-  w.HTMLElement = class extends w.FakeEl { constructor() { super('casora-flight-map'); } };
-  let Cls = null;
-  w.customElements.define = (n, c) => { Cls = c; };
-  w._casoraFlightsMap = undefined;
-  w.runScript('local/53a-flights-map.js');
-  const el = (theme) => { const e = new Cls(); e.isConnected = true; e.setAttribute('data-key', 'k1'); e.setAttribute('data-theme', theme); return e; };
-  const first = el('light');
-  first.connectedCallback();
-  await settle();
-  give({ _map: fakeMaplibre() });
-  w.tick();
-  assert.equal(engines[0].themeMode, 'light', 'the map starts in the light mode of its page');
-  first.isConnected = false;
-  first.disconnectedCallback();
-  const second = el('dark');
-  second.connectedCallback();
-  assert.equal(engines.length, 1, 'the same ha-map');
-  assert.equal(engines[0].themeMode, 'dark', 'the dark page sets the mode at once, before any tick');
-}
-
 // ── The flight popup: the map is the stage with the landing time and the bar under Ankunft; without a map the stage is as before ──
 const sec = (iso) => Math.round(Date.parse(iso) / 1000);
 const SOURCE = 'sensor.flight_tracker_one_tracked';
@@ -460,6 +400,8 @@ const popupHouse = ({ ok = true, lang = 'de' } = {}) => {
   w.casoraLocale = () => (lang === 'de' ? 'de-DE' : lang + '-' + lang.toUpperCase());
   w.runScript('local/00-finder.js');
   w.run(CORE_CLOCK);
+  w.customElements.get = (n) => null;
+  w.runScript('local/12a-live-map.js');
   w.runScript('local/53-flights.js');
   w.runScript('local/53a-flights-map.js');
   w._casoraHaMap.ok = () => ok;
@@ -486,7 +428,7 @@ const popupHouse = ({ ok = true, lang = 'de' } = {}) => {
   const { F, hass, now, key } = popupHouse();
   const stage = F.sec('stage', key, hass.states, hass, now);
   assert.match(stage, /^<stage image /, 'the map is the stage (an image stage)');
-  assert.ok(stage.includes('<casora-flight-map data-key='), 'the map element knows its flight');
+  assert.ok(stage.includes('<casora-flight-map data-user=\\"popup\\" data-key='), 'the map element knows its user and its flight');
   assert.ok(stage.includes('role=\\"img\\"'), 'the map is a picture for a screen reader');
   assert.ok(stage.includes('aria-label=\\"Karte mit der Route von Amsterdam nach Lisbon\\"'), 'the map label names the route');
   const rows = F.sec('rows', key, hass.states, hass, now);
@@ -524,15 +466,14 @@ const popupHouse = ({ ok = true, lang = 'de' } = {}) => {
 {
   // A map that failed after the popup opened: the stage and the rows are drawn again, the map card too.
   const { w, F, hass, now, key } = popupHouse();
-  const seen = w._casoraFlightsMap;
-  w._casoraHaMap.ok = () => true;
+    w._casoraHaMap.ok = () => true;
   const before = F.sec('stage', key, hass.states, hass, now);
   assert.match(before, /^<stage image /);
   w._casoraHaMap.ok = () => false;
   assert.match(F.sec('stage', key, hass.states, hass, now), /^<stage progress /, 'the map goes: the stage is the panel');
   w._casoraHaMap.ok = () => true;
   F.popup(hass, now);
-  assert.equal(seen.usable(), true, 'a newly opened popup tries the map again');
+  assert.equal(w._casoraLiveMap.usable('popup'), true, 'a newly opened popup tries the map again');
 }
 {
   // The minute redraw leaves the map card alone (it would build the map again); a map that goes or comes draws it too.

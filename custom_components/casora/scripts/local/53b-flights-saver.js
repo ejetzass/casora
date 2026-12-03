@@ -1,9 +1,8 @@
 // ── Flights: the Flights screensaver, a kind through the screensaver hook (46-screensaver.js: draw, has) ─────
 // Lives entirely here; the screensaver file knows nothing of flights. It reads the flights module's interface only
-// (window._casoraFlights: airborne, model, mapLabel) and the map's (window._casoraFlightsMap: usable), so the text column shows the popup's values from the same source.
+// (window._casoraFlights: airborne, model, mapLabel) and the map's (the live map's: usable), so the text column shows the popup's values from the same source.
 // Layout S1: the text column beside a map area (60 % map, in a portrait box the map on top). One row stands at the top of the text column (portrait: across the top, the map under it):
-// Upstream's own head (S.head, no title, as Energy flow draws it) at its left and the aircraft photo at its right, the flight text under it. The map area holds the route on HA's own map (53a-flights-map.js, the popup's map: same route data, drawers and
-// live-map budget), with the cities on the line. Without a map that can be tried it stays plain and the text stays.
+// Upstream's own head (S.head, no title, as Energy flow draws it) at its left and the aircraft photo at its right, the flight text under it. The map area holds the route on HA's own map (53a-flights-map.js, the popup's map: same route data and drawers; the shared live map element, kept by the screensaver core), with the cities on the line. Without a map that can be tried it stays plain and the text stays.
 // One flight in the air per turn: a turn is one five-minute slot (the length of a turn in „mix“), and the next turn
 // that draws takes the next flight. With no flight in the air the kind has nothing to show and is left out.
 (() => {
@@ -55,67 +54,30 @@
     return (word ? '<div class="fl-land">' + esc(F.stand(word)) + '</div>' : '')
       + (p ? '<div class="fl-bar"><i style="width:' + esc(p.pct) + '%"></i></div><div class="fl-prog">' + esc(tr(p.text)) + '</div>' : '');
   };
-  const isNight = (ctx) => (ctx.sun ? S.dayShare(ctx.now, ctx.sun.rise, ctx.sun.set) == null : ctx.now.getHours() < 7 || ctx.now.getHours() >= 20);
 
-  // The route map for this flight: the popup's map element, its colour the bar's, its mode the page's (a night page is dark
-  // whatever HA's mode is). The saver writes its page whenever the markup differs; the map module keeps the ha-map across that write
-  // (53a-flights-map.js: a host drawn again for the same flight takes the map over), so draw only answers markup.
+  // The route map for this flight: the shared live map element, kept by the screensaver core (data-keep: a page write never
+  // touches it), its colour the bar's, its mode the page's (a night page is dark whatever HA's mode is). A new flight is a new key.
   const mapOf = (row, f, dark) => {
-    const M = window._casoraFlightsMap;
-    return M && M.usable('saver') ? '<casora-flight-map data-key="' + esc(row.key) + '" data-names="city" data-theme="' + (dark ? 'dark' : 'light') + '" role="img" aria-label="'
-      + esc(F.mapLabel(f)) + '" style="--casora-popup-accent:#E08A5C;height:100%"></casora-flight-map>' : '';
-  };
-
-  // The page the saver wrote last for a flight and colour (fresh), and, per live page on screen, what is in it (kept): its markup, so the
-  // saver sees the same string and writes nothing, and its photo markup, so the picture stays while the text changes.
-  let fresh = null;
-  const kept = new WeakMap();
-  // The saver's page is a layer on the body; a preview in the Studio is not, and is never patched.
-  const liveRoot = (key, id) => {
-    const M = window._casoraFlightsMap, host = M.hostOf(key), root = host && host.closest('.fl'), layer = root && root.closest('[data-casora-window]');
-    return layer && layer.parentNode === document.body && root.getAttribute('data-head') === id ? root : null;
-  };
-  // The altitude moves with each position update, and the saver replaces its page whenever the markup differs: that would remove HA's map
-  // from the page, and it builds its engine anew (blank map, zoom back). The live page of the same flight and colour keeps its map: its column
-  // changes there (the photo in the top row only when its markup changes), and the markup answered stays the one the saver wrote.
-  // The clock in it moves on with the minute: the head is written again when its markup differs.
-  const patch = (root, photoHtml, restHtml, headHtml) => {
-    const hd = root.querySelector('.sv-head'), row = root.querySelector('.fl-row'), txt = root.querySelector('.fl-txt'), k = kept.get(root);
-    if (hd && k.head !== headHtml) { hd.outerHTML = headHtml; k.head = headHtml; }
-    if (k.photo !== photoHtml) {
-      const old = row.querySelector('[data-casora-photo]');
-      if (old) old.remove();
-      row.insertAdjacentHTML('beforeend', photoHtml);
-      k.photo = photoHtml;
-    }
-    txt.innerHTML = restHtml;
+    const L = window._casoraLiveMap;
+    return L && window._casoraFlightsMap && L.usable('saver') ? '<casora-flight-map data-keep="' + esc(row.key) + '" data-user="saver" data-key="' + esc(row.key) + '" data-names="city" data-theme="'
+      + (dark ? 'dark' : 'light') + '" role="img" aria-label="' + esc(F.mapLabel(f)) + '" style="--casora-popup-accent:#E08A5C;height:100%"></casora-flight-map>' : '';
   };
 
   const draw = (ctx) => {
     const now = +ctx.now, rows = rowsAt(ctx.hass, now);
     if (!rows.length) return '';
     const before = turn.key + '|' + turn.slot;
-    const row = pick(rows, now), f = row.flight, dark = !!ctx.dark || isNight(ctx);
-    const M = window._casoraFlightsMap;
+    const row = pick(rows, now), f = row.flight, dark = !!ctx.dark || S.isNight(ctx);
+    const L = window._casoraLiveMap;
     // A new turn tries the map again after a failure: a wall tablet runs for days.
-    if (M && before !== turn.key + '|' + turn.slot) M.reset('saver');
+    if (L && before !== turn.key + '|' + turn.slot) L.reset('saver');
     const m = F.model(ctx.hass, f, now);
     const motion = m.motion.map((r) => '<div><div class="fl-lab">' + esc(tr(r.label)) + '</div><b>' + esc(r.value) + '</b></div>').join('');
-    const mapHtml = mapOf(row, f, dark), id = row.key + '|' + (dark ? 'd' : 'l') + '|' + (mapHtml ? 'm' : 'p');
-    const clockHtml = S.head(ctx);
-    const openHtml = '<style>' + CSS + '</style><div class="cs-bg fl-bg ' + (dark ? 'fl-dark' : 'fl-light') + '"></div><div class="cs-in"><div class="fl ' + (dark ? 'fl-dark' : 'fl-light') + '" data-head="' + esc(id) + '"><div class="fl-row">';
-    const photoHtml = F.photoHtml(m.photo);
-    const midHtml = '</div><div class="fl-map">' + mapHtml + '</div><div class="fl-txt">';
-    const restHtml = '<div><div class="fl-no">' + esc(m.title) + '</div>' + (m.sub ? '<div class="fl-sub">' + esc(m.sub) + '</div>' : '') + '</div>'
-      + side(m.dep) + side(m.arr, landing(m)) + (motion ? '<div class="fl-motion">' + motion + '</div>' : '');
-    const root = mapHtml && liveRoot(row.key, id);
-    if (root) {
-      if (!kept.has(root) && fresh && fresh.id === id) kept.set(root, { html: fresh.html, photo: fresh.photo, head: fresh.head });
-      if (kept.has(root)) { patch(root, photoHtml, restHtml, clockHtml); return kept.get(root).html; }
-    }
-    const html = openHtml + clockHtml + photoHtml + midHtml + restHtml + '</div></div></div>';
-    fresh = { id, html, photo: photoHtml, head: clockHtml };
-    return html;
+    const clockHtml = S.head(ctx), photoHtml = F.photoHtml(m.photo), mapHtml = mapOf(row, f, dark);
+    return '<style>' + CSS + '</style><div class="cs-bg fl-bg ' + (dark ? 'fl-dark' : 'fl-light') + '"></div><div class="cs-in"><div class="fl ' + (dark ? 'fl-dark' : 'fl-light') + '"><div class="fl-row">'
+      + clockHtml + photoHtml + '</div><div class="fl-map">' + mapHtml + '</div><div class="fl-txt">'
+      + '<div><div class="fl-no">' + esc(m.title) + '</div>' + (m.sub ? '<div class="fl-sub">' + esc(m.sub) + '</div>' : '') + '</div>'
+      + side(m.dep) + side(m.arr, landing(m)) + (motion ? '<div class="fl-motion">' + motion + '</div>' : '') + '</div></div></div>';
   };
 
   // Its own id: a listed id equal to a built-in kind is drawn by the built-in one (screensaver_own_draw.mjs).

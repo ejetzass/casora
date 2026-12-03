@@ -1,19 +1,13 @@
 // ── Flights map: the route on HA's own map (ADR 0018) ─────────────────────────────────────────────────────
-// One route data source and two thin drawers. Other code sees window._casoraFlightsMap only:
+// The route data, two thin drawers and the element that paints them. Other code sees window._casoraFlightsMap only:
 //   routeOf(f, city) the route as GeoJSON (the flown part, the part still to fly, the airports, the aircraft with its
 //                   heading) and the view that fits it; null without a position. The airports carry their IATA code, or
 //                   their city when `city` is set (the screensaver)
 //   drawMaplibre / drawLeaflet   the drawers: MapLibre layers, and L.geoJSON on the Leaflet map HA uses by itself
 //                   without WebGL2 (found through the shared loader's lookups, window._casoraHaMap)
-//   attach(host)    builds HA's ha-map into a host through the shared loader (and its live-map budget), draws the
-//                   route of one flight and follows it; on a failed map or without a free place the host stays plain.
-//                   A host drawn again for the same flight takes the map over (the screensaver writes its page anew
-//                   whenever its text changes) and sets the map's mode from the new host at once.
-//                   Host attributes: data-key (the flight), data-names="city", data-theme="dark|light" (else HA's mode)
-//   hostOf(key)     the live map element of a flight, when it is in the page (the Flights screensaver changes the text beside it in place)
-//   reset(who)      a fresh try after a failure (a new popup; the saver asks it at each new turn)
-//   usable(who)     the map can be tried: the loader is there, HA's map service exists, and it has not failed here. The popup and
-//                   the saver (who = 'saver') each have their own failure: one going plain leaves the other alone
+//   TAG             <casora-flight-map>: the shared live map element (12a-live-map.js) that paints the route of one flight.
+//                   Host attributes: data-key (the flight), data-names="city", and the live map element's data-user
+//                   ("saver" or "popup") and data-theme. Budget, failure, reset and usable come from window._casoraLiveMap
 // The great circle takes the distance function Casora already has (window._casoraPerson.dist, 15-person.js).
 (() => {
   if (window._casoraFlightsMap) return;
@@ -163,29 +157,10 @@
     }).addTo(leaf);
   };
 
-  // ── The map in a host ───────────────────────────────────────────────────────────────────────────
-  // The host (the popup's stage) gets HA's ha-map through the shared loader: it takes a place in the live-map budget,
-  // waits for the map's engine, fits the whole route once and draws it again every few seconds (the aircraft moves).
-  // When the map cannot be there (no map service, no free place, HA's map does not load) the host stays plain and the
-  // popup is drawn again without it (down). A place that opens later draws it again with the map.
-  const READY_MS = 12000;      // no map by then: it cannot load, plain
-  const TICK_MS = 5000;
+  // ── The map element ─────────────────────────────────────────────────────────────────────────────
+  // <casora-flight-map> is the shared live map element (12a-live-map.js: HA's ha-map, the live-map budget, plain on failure,
+  // the mode) with the route painted on it: it fits the whole route once and draws it again every few seconds (the aircraft moves).
   const ZOOM = 12;             // the cap on a fit: high enough that a short route fills the map like a long one
-  const PARK_MS = 2000;        // a host that left the page waits this long for the same flight in a new host
-  const MAPS = {};             // flight key -> the handle of the map of that flight; a host that is not in the page any more may hand it on
-  // No controls; the credit stays as a small line.
-  const CSS = '.maplibregl-ctrl-top-left,.maplibregl-ctrl-top-right,.maplibregl-ctrl-scale,.maplibregl-ctrl-attrib-button,.leaflet-control-zoom{display:none!important}'
-    + '.maplibregl-ctrl-attrib,.leaflet-control-attribution{font-size:9px!important;line-height:1.3!important;padding:1px 6px!important;border-radius:8px 0 0 0;'
-    + 'background:rgba(255,255,255,.7)!important;color:#444!important}.maplibregl-ctrl-attrib-inner{display:block!important}.maplibregl-ctrl-attrib a,.leaflet-control-attribution a{color:inherit!important}';
-  const down = { popup: false, saver: false };
-  const WAITING = { popup: {}, saver: {} };   // stands in for a host that was refused a place: the host is gone when the page is drawn plain
-  const whoOf = (host) => (host.getAttribute('data-names') === 'city' ? 'saver' : 'popup');
-  const hassNow = () => { const ha = document.querySelector('home-assistant'); return ha && ha.hass; };
-  const redraw = () => { try { const F = window._casoraFlights; if (F && F.redraw) F.redraw(); } catch (e) { /* the next state push redraws */ } };
-  const setDown = (who, v) => { if (down[who] === v) return; down[who] = v; redraw(); };
-  const usable = (who) => { const H = window._casoraHaMap; return !!(H && H.ok() && !down[who || 'popup']); };
-  // A new popup (or, who = 'saver', a new saver turn) starts with a fresh try.
-  const reset = (who) => { who = who || 'popup'; down[who] = false; const H = window._casoraHaMap; if (H) H.free(WAITING[who]); };
   const colorOf = (host) => {
     try {
       const st = getComputedStyle(host);
@@ -193,120 +168,40 @@
     } catch (e) { return '#d9822b'; }
   };
   const flat = (b) => b[0][0] === b[1][0] && b[0][1] === b[1][1];
-
-  const attach = (first) => {
-    let host = first;
-    const key = host.getAttribute('data-key'), who = whoOf(host);
-    const own = {};              // the map's place in the budget (the host can change)
-    // A host drawn again for the same flight (the new host may connect before or after the old one leaves): same map.
-    const held = MAPS[key];
-    if (held && held.leftPage()) return held.move(host);
-    const H = window._casoraHaMap, hass = hassNow();
-    const st = { stopped: false, wait: null, tick: null, m: null, hook: null, ml: null, lf: null, L: null, layer: null, dark: null };
-    const stop = () => {
-      st.stopped = true;
-      clearInterval(st.wait); clearInterval(st.tick); st.wait = st.tick = null;
-      if (st.m) { st.m.remove(); st.m = null; }
-      if (H) H.free(own);
-    };
-    const fail = () => { stop(); setDown(who, true); };
-    if (!H || !hass || !H.ok()) { fail(); return { stop, release: stop }; }
-    if (!H.take(own, null)) {
-      // No free place: plain, and told when one opens.
-      H.take(WAITING[who], () => { H.free(WAITING[who]); setDown(who, false); });
-      setDown(who, true);
-      return { stop, release: stop };
-    }
-    const paint = (fit) => {
-      const F = window._casoraFlights, h = hassNow();
-      const route = routeOf(F && h ? F.mapFlight(h, key, Date.now()) : null, host.getAttribute('data-names') === 'city');
-      if (!route) return;
-      const look = { color: colorOf(host), dark: st.dark };
-      if (st.ml) { drawMaplibre(st.ml, route, look); if (fit) fitMaplibre(st.ml, route.bounds); }
-      else if (st.lf) { st.layer = drawLeaflet(st.L, st.lf, route, look, st.layer); if (fit) fitLeaflet(st.lf, route.bounds); }
-    };
-    const fitMaplibre = (ml, b) => {
-      ml.resize();
-      if (flat(b)) ml.jumpTo({ center: b[0], zoom: 5 });
-      else ml.fitBounds(b, { padding: { top: 56, bottom: 56, left: 44, right: 44 }, maxZoom: ZOOM, duration: 0 });
-    };
-    const fitLeaflet = (lf, b) => {
-      lf.invalidateSize();
-      if (flat(b)) lf.setView([b[0][1], b[0][0]], 5, { animate: false });
-      else lf.fitBounds([[b[0][1], b[0][0]], [b[1][1], b[1][0]]], { padding: [48, 48], maxZoom: ZOOM + 1, animate: false });
-    };
-    // The host's pinned mode, else HA's; the map takes it when it changes (a tick, or a host drawn again in another mode).
-    const mode = () => {
-      const h = hassNow(), pin = host.getAttribute('data-theme');
-      const dark = pin ? pin === 'dark' : !!(h && h.themes && h.themes.darkMode);
-      if (st.m && dark !== st.dark) { st.dark = dark; st.m.themeMode = dark ? 'dark' : 'light'; }
-    };
-    const update = () => {
-      if (st.stopped) return;
-      mode();
-      try { paint(false); } catch (e) { fail(); }
-    };
-    const step = () => {
-      const m = st.m;
-      if (st.stopped || !m) return;
-      // The loader turns the gestures off and adds the map's style when an engine shows (hook).
-      const { ml, lf } = st.hook();
-      if (ml && !st.ml) st.ml = ml;
-      if (lf && !st.lf) {
-        st.lf = lf;
-        // HA's Leaflet library comes with its engine (2026.10 and later), or sits on the element before that.
-        st.L = (m._engine && m._engine.Leaflet) || m.Leaflet || null;
-      }
-      if ((st.ml && st.ml.loaded()) || (st.lf && st.L)) {
-        clearInterval(st.wait); st.wait = null;
-        try { paint(true); } catch (e) { fail(); return; }
-        host.setAttribute('data-state', 'ok');
-        m.style.opacity = '1';
-        st.tick = setInterval(update, TICK_MS);
-        return;
-      }
-      if (Date.now() - st.t0 > READY_MS) fail();
-    };
-    H.defined().then((ok) => {
-      if (st.stopped) return;
-      if (!ok) { fail(); return; }
-      st.dark = host.getAttribute('data-theme') ? host.getAttribute('data-theme') === 'dark' : !!(hass.themes && hass.themes.darkMode);
-      const made = H.create({ hass, theme: st.dark ? 'dark' : 'light', ml: CSS, leaf: CSS,
-        props: { entities: [], zoom: 4, interactiveZones: false, autoFit: false, clusterMarkers: false },
-        style: 'display:block;width:100%;height:100%;opacity:0;transition:opacity .35s ease;' });
-      const m = made.el;
-      host.appendChild(m);
-      st.m = m; st.hook = made.hook; st.t0 = Date.now();
-      st.wait = setInterval(step, 150);
-    });
-    // The host leaves the page: the map waits a moment for the same flight in a new host, else it stops.
-    const handle = { stop, host: () => host,
-      leftPage() { return !st.stopped && !host.isConnected; },
-      release(from) { if (from !== host) return; st.drop = setTimeout(() => { if (!host.isConnected) { stop(); if (MAPS[key] === handle) delete MAPS[key]; } }, PARK_MS); },
-      move(to) {
-        clearTimeout(st.drop);
-        host = to;
-        if (st.m) { host.appendChild(st.m); if (st.tick) host.setAttribute('data-state', 'ok'); mode(); }
-        // HA's map may build its engine anew when it is moved: look for it again and draw the route whole.
-        st.ml = st.lf = null; st.layer = null; clearInterval(st.tick); st.tick = null;
-        if (!st.wait) { st.t0 = Date.now(); st.wait = setInterval(step, 150); }
-        return handle;
-      } };
-    MAPS[key] = handle;
-    return handle;
+  const fitMaplibre = (ml, b) => {
+    ml.resize();
+    if (flat(b)) ml.jumpTo({ center: b[0], zoom: 5 });
+    else ml.fitBounds(b, { padding: { top: 56, bottom: 56, left: 44, right: 44 }, maxZoom: ZOOM, duration: 0 });
   };
-
+  const fitLeaflet = (lf, b) => {
+    lf.invalidateSize();
+    if (flat(b)) lf.setView([b[0][1], b[0][0]], 5, { animate: false });
+    else lf.fitBounds([[b[0][1], b[0][0]], [b[1][1], b[1][0]]], { padding: [48, 48], maxZoom: ZOOM + 1, animate: false });
+  };
+  const paintRoute = (host, fit, engine) => {
+    const F = window._casoraFlights, h = hassNow();
+    const route = routeOf(F && h ? F.mapFlight(h, host.getAttribute('data-key'), Date.now()) : null, host.getAttribute('data-names') === 'city');
+    if (!route || !engine) return;
+    const look = { color: colorOf(host), dark: host._isDark };
+    if (engine.ml) { drawMaplibre(engine.ml, route, look); if (fit) fitMaplibre(engine.ml, route.bounds); }
+    else if (engine.lf) { host._layer = drawLeaflet(engine.L, engine.lf, route, look, host._layer); if (fit) fitLeaflet(engine.lf, route.bounds); }
+  };
+  // A popup map that cannot be there, or that gets a place: the popup's stage is drawn again (F.redraw kicks the casora_flights
+  // cards). The saver needs none: the screensaver core listens for the element's casora-live-map event.
+  const redraw = () => { try { const F = window._casoraFlights; if (F && F.redraw) F.redraw(); } catch (e) { /* the next state push redraws */ } };
+  const hassNow = () => { const ha = document.querySelector('home-assistant'); return ha && ha.hass; };
   const defineElement = () => {
-    if (typeof customElements === 'undefined' || !window.HTMLElement || customElements.get(TAG)) return;
-    customElements.define(TAG, class extends HTMLElement {
-      connectedCallback() { this.style.display = 'block'; this.style.position = 'relative'; this.style.overflow = 'hidden'; this._h = attach(this); }
-      disconnectedCallback() { if (this._h) this._h.release(this); this._h = null; }
+    const Base = typeof customElements !== 'undefined' && customElements.get('casora-live-map');
+    if (!Base || customElements.get(TAG)) return;
+    customElements.define(TAG, class extends Base {
+      connectedCallback() {
+        this.paint = (fit, engine) => paintRoute(this, fit, engine);
+        if (this.getAttribute('data-user') !== 'saver') this.onplain = redraw;
+        super.connectedCallback();
+      }
     });
   };
   defineElement();
 
-  // The live map element of a flight, when it is in the page (the saver changes the text beside it without replacing the page).
-  const hostOf = (key) => { const h = MAPS[key] && MAPS[key].host(); return h && h.isConnected ? h : null; };
-
-  window._casoraFlightsMap = { TAG, routeOf, drawMaplibre, drawLeaflet, attach, usable, reset, hostOf };
+  window._casoraFlightsMap = { TAG, routeOf, drawMaplibre, drawLeaflet };
 })();
