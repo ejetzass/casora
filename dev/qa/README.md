@@ -28,7 +28,8 @@ korrigieren, committen → `dev/qa/gate.sh --nachholen` (Minuten statt neuer Vol
    - JSON gültig (Übersetzungen, manifest, Vorlagen)
    - `tools/privacy-check.py` (ganzes Repo), `tools/i18ncheck.py`, `tools/sync-changelog.py --check`
    - gebaute Dateien passen zu ihren Quellen (`dev/qa/check-built-files.sh`: baut neu, nennt jede Abweichung vom Commit)
-2. **Unit-Tests** `dev/unit/*` (ohne HA; `--with …` aus der Aufrufzeile des Tests wird übernommen;
+2. **Unit-Tests** `dev/unit/*` (ohne HA; `--with …` aus der Aufrufzeile des Tests wird übernommen, ein
+   blankes `--with homeassistant` mit der Standardversion von `tools/ha-venv.sh` (`dev/qa/unit-withs.sh`, wie in CI);
    Tests mit `@ha-venv` im Kopf laufen mit der Python von `tools/ha-venv.sh` in dessen Standardversion,
    z. B. die HA-Annahmen, siehe unten); `dev/qa/unit-tests.sh` startet sie nebeneinander (`UNIT_JOBS`,
    Standard halbe Kernzahl, 2–6) und gibt die Ausgaben in Dateireihenfolge aus

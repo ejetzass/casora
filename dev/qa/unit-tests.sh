@@ -7,7 +7,8 @@
 # Same tests and the same invocation as the serial loop it replaces (gate.sh step "unit"):
 # - dev/unit/*.mjs with node; helpers with mandatory arguments ("node dev/unit/x.mjs <input>" in the
 #   first lines) are skipped, their Python test calls them,
-# - dev/unit/*_test.py with uv (Python 3.14) and the "--with …" packages from the test's head,
+# - dev/unit/*_test.py with uv (Python 3.14) and the "--with …" packages from the test's head
+#   (dev/qa/unit-withs.sh: a bare homeassistant gets the standard HA version of tools/ha-venv.sh),
 #   "@ha-venv" in the head: with the Python of tools/ha-venv.sh (default HA version),
 # - dev/pytest with pytest-homeassistant-custom-component and with HA's own pytest-homeassistant (2026.11).
 # Every test runs in its own process; they only read the checkout (writes go to temp dirs).
@@ -41,7 +42,7 @@ run_one() {
   fi
   if [ "$kind" = py ] && head -n 30 "$f" | grep -q "@ha-venv"; then kind=ha-venv; title="=== $f (tools/ha-venv.sh)"; fi
   if [ "$kind" = py ]; then
-    withs="$(head -n 30 "$f" | grep -o -- '--with [A-Za-z0-9_.=<>-]*' | sort -u | tr '\n' ' ')"
+    withs="$(dev/qa/unit-withs.sh "$f")"
     title="=== $f $withs"
   fi
   [ "$kind" = pytest-b ] && { f="dev/pytest (HA 2026.11)"; title="=== $f"; }
