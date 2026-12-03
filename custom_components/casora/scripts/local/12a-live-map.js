@@ -7,7 +7,9 @@
 //               its library L). Called once with fit = true when the engine shows, then every few seconds with fit = false
 //   data-painter  for an element made by markup, instead of el.paint: a name in _casoraLiveMap.painters (runs with
 //               the element as this)
-//   el.onplain  optional function(user), called when the map cannot be there
+//   el.onplain  optional function(user), called when the map cannot be there, and when a refused place opens (redraw)
+//   event       the same two moments are announced by a bubbling, composed event `casora-live-map` on the element: a host
+//               that draws the user (the screensaver core) listens for it and redraws at once
 //   plain       without a free place, without a map service, on a failed load or without an engine in time the element
 //               sets data-state="plain", frees its place and calls onplain: the user draws without the map. Else data-state="ok"
 //   usable(user)  the map can be tried: loader and map service are there and this user has not failed
@@ -45,11 +47,14 @@
       connectedCallback() {
         this.style.display = 'block'; this.style.position = 'relative'; this.style.overflow = 'hidden';
         this._stopped = false; this._own = {};
+        // A token per connect: a promise from an earlier connect finds another number and does nothing.
+        const gen = this._gen = (this._gen || 0) + 1;
         const H = window._casoraHaMap, hass = hassNow();
         if (!H || !hass || !H.ok()) return this._fail();
-        if (!H.take(this._own, null)) return this._fail();
+        // Refused: plain, but the place on the waiting list stays; onFree tells the user when one opens.
+        if (!H.take(this._own, () => this._opened(gen))) return this._fail(null, true);
         H.defined().then((ok) => {
-          if (this._stopped) return;
+          if (this._stopped || gen !== this._gen) return;
           if (!ok) return this._fail();
           this._isDark = this._dark();
           const made = H.create({ hass, theme: this._isDark ? 'dark' : 'light', ml: CSS, leaf: CSS,
@@ -61,18 +66,32 @@
         });
       }
       disconnectedCallback() { this._stop(); }
-      _stop() {
+      _stop(keepWait) {
         this._stopped = true;
         clearInterval(this._wait); clearInterval(this._tick); this._wait = this._tick = null;
         if (this._m) { this._m.remove(); this._m = null; }
         const H = window._casoraHaMap;
-        if (H && this._own) H.free(this._own);
+        if (H && this._own && !keepWait) H.free(this._own);
       }
-      _fail() {
+      // The user draws again: the callback for it, and the event for hosts that listen.
+      _redraw() {
+        if (typeof this.onplain === 'function') this.onplain(this._user);
+        if (typeof CustomEvent === 'function') this.dispatchEvent(new CustomEvent(TAG, { bubbles: true, composed: true }));
+      }
+      _fail(err, keepWait) {
         const user = this._user;
-        this._stop(); down[user] = true;
+        this._stop(keepWait); down[user] = true;
+        if (err) console.warn('casora-live-map: plain, ' + (err && err.message || err));
         this.setAttribute('data-state', 'plain');
-        if (typeof this.onplain === 'function') this.onplain(user);
+        this._redraw();
+      }
+      // A place opened for a refused element: its user may try again.
+      _opened(gen) {
+        const H = window._casoraHaMap;
+        if (gen !== this._gen || !this.isConnected) return;
+        if (H) H.free(this._own);
+        reset(this._user);
+        this._redraw();
       }
       _paint(fit) {
         const f = this.paint || painters[this.getAttribute('data-painter')];
@@ -88,12 +107,12 @@
         if ((ml && ml.loaded()) || (lf && L)) {
           clearInterval(this._wait); this._wait = null;
           this._engine = { ml: ml || null, lf: ml ? null : lf, L: ml ? null : L };
-          try { this._paint(true); } catch (e) { return this._fail(); }
+          try { this._paint(true); } catch (e) { return this._fail(e); }
           this.setAttribute('data-state', 'ok');
           m.style.opacity = '1';
           this._tick = setInterval(() => {
             this._mode();
-            try { this._paint(false); } catch (e) { this._fail(); }
+            try { this._paint(false); } catch (e) { this._fail(e); }
           }, TICK_MS);
         } else if (Date.now() - this._t0 > READY_MS) this._fail();
       }
