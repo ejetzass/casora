@@ -18,6 +18,7 @@
 //   window._casoraSaver.landSvg(scene, w, h)   → one drawn landscape (window._casoraSaver.SCENES)
 //   window._casoraSaver.html(kind, ctx)        → the screensaver's markup
 //   window._casoraSaver.mount(host, kind, o)   → draws into host and keeps it current; returns { update, destroy, kind }
+//   window._casoraSaver.isNight(ctx)          → night by the sun (by the clock without sun.sun): the one rule, kinds use it instead of a copy
 //   window._casoraSaver.pool(vars, has)        → the kinds that take turns in „mix“ (picked, with something to show)
 //   window._casoraSaver.kindAt(kind, now, pool) → the kind on show
 //   window._casoraSaver.canStart() / start()   → start by hand (the dashboard's ⋯ menu), only where one may start
@@ -1363,14 +1364,14 @@
   };
   var LIGHT_KINDS = ['wort', 'linie', 'woche', 'energie', 'ruhe', 'kalender'], NIGHT_KINDS = LIGHT_KINDS.concat(['wetter']);
   // Night by the sun (by the clock without sun.sun).
-  var isNight = function (ctx) { return ctx.sun ? S.dayShare(ctx.now, ctx.sun.rise, ctx.sun.set) == null : (ctx.now.getHours() < 7 || ctx.now.getHours() >= 20); };
+  S.isNight = function (ctx) { return ctx.sun ? S.dayShare(ctx.now, ctx.sun.rise, ctx.sun.set) == null : (ctx.now.getHours() < 7 || ctx.now.getHours() >= 20); };
   S.html = function (kind, ctx, pool) {
     var k = S.kindAt(kind, ctx.now, pool);
     h12 = use12(ctx.hass, ctx.vars);
     // Nothing to show (no weather entity, nothing playing, energy not set up, no camera): the sky, with its own look.
     if ((listed(k) && !S.has(k, { hass: ctx.hass, vars: ctx.vars, now: +ctx.now })) || (k === 'wetter' && !ctx.wx) || (k === 'musik' && !ctx.media) || (k === 'energie' && !ctx.energy) || (k === 'kameras' && !(ctx.cams && ctx.cams.length))) k = 'himmel';
     // The screensavers with a ground of their own are light by day and deep by night (and with a dark theme).
-    var dark = ctx.dark || (NIGHT_KINDS.indexOf(k) > -1 && isNight(ctx));
+    var dark = ctx.dark || (NIGHT_KINDS.indexOf(k) > -1 && S.isNight(ctx));
     var cls = (dark ? ' cs-dark' : '') + (!dark && LIGHT_KINDS.indexOf(k) > -1 ? ' cs-light' : '');
     // Weather under clouds: a greyer sky. The house at rest: in the middle while nothing asks for anyone.
     if (k === 'wetter' && !dark && /rain|thunder|snow|fog|mixed|cloudy-fill|lightning/.test(String((ctx.wx || {}).icon || ''))) cls += ' cs-grey';
@@ -1415,7 +1416,7 @@
   };
   S.mount = function (host, kind, o) {
     o = o || {};
-    var last = '', timer = 0, step = null, minute = null, moved = false;
+    var last = '', paintWarned = false, timer = 0, step = null, minute = null, moved = false;
     if (!document.getElementById('cs-sv-css')) {
       var st = document.createElement('style');
       st.id = 'cs-sv-css';
@@ -1456,7 +1457,10 @@
       if (o.sample) ctx = S.sample(ctx);
       var html = S.html(k, ctx);
       api.kind = k;
-      if (html !== last) { last = html; S.paint(host, html); }
+      // `last` is set after a good paint: a failed one is tried again. The error shows once in the console, the page stays.
+      if (html !== last) {
+        try { S.paint(host, html); last = html; } catch (e) { if (!paintWarned) { paintWarned = true; console.error(e); } }
+      }
       // Wander a few pixels so nothing burns in (not in a preview). o.drift: true, or a function asked every time
       // (the Studio switch). A call that sees a new minute (the one that changes the digits) keeps the step it had,
       // also when a throttled timer skipped the step's own moment: the step then follows with the next call.
@@ -1475,6 +1479,8 @@
     timer = setInterval(update, o.every || 20000);
     // Data that arrives later (forecast, calendar) repaints at once.
     listeners.push(update);
+    // A live map that went plain, or got its place, says so on its host (12a-live-map.js): draw again at once.
+    if (host.addEventListener) host.addEventListener('casora-live-map', update);
     api.update = update;
     // Once only: a second call must not take another mount's listener (indexOf -1 would splice the last one).
     api.destroy = function () {
@@ -1483,6 +1489,7 @@
       clearInterval(timer);
       var i = listeners.indexOf(update);
       if (i > -1) listeners.splice(i, 1);
+      if (host.removeEventListener) host.removeEventListener('casora-live-map', update);
       host.innerHTML = '';
     };
     return api;

@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
+const errors = [];
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 
 // A small fake DOM: elements, text, attributes, a template that parses simple markup, connected state.
@@ -25,6 +26,9 @@ class Node_ {
   }
   appendChild(c) { return this.insertBefore(c, null); }
   removeChild(c) { this.childNodes.splice(this.childNodes.indexOf(c), 1); c.parentNode = null; return c; }
+  addEventListener(t, f) { (this.ls = this.ls || []).push([t, f]); }
+  removeEventListener(t, f) { this.ls = (this.ls || []).filter((x) => x[0] !== t || x[1] !== f); }
+  fire(t) { (this.ls || []).filter((x) => x[0] === t).forEach((x) => x[1]()); }
   get firstChild() { return this.childNodes[0] || null; }
   querySelector(sel) {
     const m = /^\[([\w-]+)\]$/.exec(sel);
@@ -55,7 +59,7 @@ const doc = {
 };
 const win = { matchMedia: () => ({ matches: false }) };
 const box = {
-  window: win, document: doc, console, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, Object, Array,
+  window: win, document: doc, console: { error: (...a) => errors.push(a) }, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, Object, Array,
   setInterval: () => 1, clearInterval() {}, location: { search: '?casora_saver=0', pathname: '/' },
 };
 vm.createContext(box);
@@ -105,11 +109,19 @@ const before = host.textContent;
 const oldHtml = S.html;
 S.html = () => '<div class="cs-sv"><section><div data-keep="map"></div></section></div>';
 clock = '10:02';
-assert.throws(() => live.update(), /kept/);
+live.update();
+assert.equal(errors.length, 1, 'the error shows in the console');
+assert.match(String(errors[0][0]), /kept/);
+live.update();
+assert.equal(errors.length, 1, 'once, not on every try');
 assert.equal(host.querySelector('[data-keep]'), map);
 assert.ok(map.isConnected);
 assert.equal(host.textContent, before);
-S.html = oldHtml;
+// The failed markup was not remembered: a good one is drawn next time.
+S.html = oldHtml; clock = '10:05';
+live.update();
+assert.match(host.textContent, /10:05/, 'drawn again after the failure');
+clock = '10:02';
 
 // A key that is gone from the new markup is removed.
 withMap = false; clock = '10:03';
@@ -123,5 +135,17 @@ S.html = () => '<div class="cs-sv"><b>' + clock + '</b></div>';
 clock = '10:04';
 live.update();
 assert.equal(host.textContent, '10:04');
+// The event of a live map on the host redraws at once; after destroy it does nothing.
+S.html = () => '<div class="cs-sv"><b>' + clock + '</b></div>';
+clock = '10:06';
+host.fire('casora-live-map');
+assert.equal(host.textContent, '10:06', 'the event updates the mount');
 live.destroy();
+clock = '10:07';
+host.fire('casora-live-map');
+assert.equal(host.textContent, '', 'no listener left after destroy');
+assert.equal((host.ls || []).length, 0);
+// The night rule is the core's.
+assert.equal(S.isNight({ now: new Date('2026-11-14T23:00:00') }), true);
+assert.equal(S.isNight({ now: new Date('2026-11-14T12:00:00') }), false);
 console.log('screensaver_kept_node: ok');
