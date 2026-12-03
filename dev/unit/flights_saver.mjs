@@ -302,7 +302,7 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
 // The saver writes its page whenever a text changes (the altitude moves with each position update); the core keeps the node
 // that carries data-keep (46-screensaver.js, S.paint), so the markup must hold it under the same tags and with the same key.
 {
-  const { box, S } = page(); const hass = house();
+  const { S } = page(); const hass = house();
   const f = fl('p1');
   hass.set([f]);
   const keyOf = (html) => /data-keep="([^"]+)"/.exec(html)[1];
@@ -314,12 +314,10 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   assert.equal(keyOf(next), keyOf(first), 'the kept key is the flight: the same node stays');
   assert.equal(pathOf(next), pathOf(first), 'the node sits under the same tags');
   assert.ok(/9\.449\sm/.test(next), 'the column carries the new altitude (31000 ft)');
-  // A dark flip changes the mode of the live map on the screen (the core never touches a kept node's attributes).
-  const live = { attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } };
-  box.document.querySelector = (q) => (q === 'casora-flight-map[data-user="saver"]' ? live : null);
+  // A dark flip changes the kept map's mode through its markup (the core copies a kept node's new attribute values).
   hass.themes = { darkMode: true };
   const dark = drawAt(S, hass, T0 + 2 * MIN);
-  assert.equal(live.attrs['data-theme'], 'dark', 'the map on the screen goes dark');
+  assert.ok(dark.includes('data-theme="dark"'), 'the map goes dark');
   assert.equal(keyOf(dark), keyOf(first), 'with the same key');
   hass.themes = undefined;
   // A night page is dark through the head and the column alike.

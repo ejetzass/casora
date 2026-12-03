@@ -63,11 +63,6 @@
     return L && window._casoraFlightsMap && L.usable('saver') ? '<casora-flight-map data-keep="' + esc(row.key) + '" data-user="saver" data-key="' + esc(row.key) + '" data-names="city" data-theme="'
       + (dark ? 'dark' : 'light') + '" role="img" aria-label="' + esc(F.mapLabel(f)) + '" style="--casora-popup-accent:#E08A5C;height:100%"></casora-flight-map>' : '';
   };
-  // A kept node keeps its attributes too: the mode of a live map on screen follows day and night from here.
-  const setMode = (dark) => {
-    const el = document.querySelector('casora-flight-map[data-user="saver"]');
-    if (el) el.setAttribute('data-theme', dark ? 'dark' : 'light');
-  };
 
   const draw = (ctx) => {
     const now = +ctx.now, rows = rowsAt(ctx.hass, now);
@@ -79,7 +74,6 @@
     if (L && before !== turn.key + '|' + turn.slot) L.reset('saver');
     const m = F.model(ctx.hass, f, now);
     const motion = m.motion.map((r) => '<div><div class="fl-lab">' + esc(tr(r.label)) + '</div><b>' + esc(r.value) + '</b></div>').join('');
-    setMode(dark);
     const clockHtml = S.head(ctx), photoHtml = F.photoHtml(m.photo), mapHtml = mapOf(row, f, dark);
     return '<style>' + CSS + '</style><div class="cs-bg fl-bg ' + (dark ? 'fl-dark' : 'fl-light') + '"></div><div class="cs-in"><div class="fl ' + (dark ? 'fl-dark' : 'fl-light') + '"><div class="fl-row">'
       + clockHtml + photoHtml + '</div><div class="fl-map">' + mapHtml + '</div><div class="fl-txt">'
