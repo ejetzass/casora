@@ -3593,5 +3593,1915 @@
     "cam": "sec:cam"
    }
   }
+ ],
+ "05-standard-medien.js#col1": [
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1"
+   ],
+   "variables": {
+    "v": 1
+   },
+   "tap_action": {
+    "action": "none"
+   },
+   "hold_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { --ha-card-box-shadow: none !important; --button-card-box-shadow: none !important; --button-card-box-shadow-hover: none !important; overflow: visible !important; }\nha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; cursor: default !important; overflow: visible !important; will-change: auto !important; pointer-events: auto !important; }\nha-card::before, ha-card::after, #container::before, #container::after { display: none !important; }\nha-card:hover { box-shadow: none !important; }\nha-ripple { display: none !important; }"
+   },
+   "extra_styles": " #y { top: 0; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "field:a"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1"
+   ],
+   "variables": {
+    "v": 1
+   },
+   "tap_action": {
+    "action": "none"
+   },
+   "hold_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { --ha-card-box-shadow: none !important; --button-card-box-shadow: none !important; --button-card-box-shadow-hover: none !important; overflow: visible !important; }\nha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; cursor: default !important; overflow: visible !important; will-change: auto !important; pointer-events: auto !important; }\nha-card::before, ha-card::after, #container::before, #container::after { display: none !important; }\nha-card:hover { box-shadow: none !important; }\nha-ripple { display: none !important; }"
+   },
+   "extra_styles": " #container > #a:not(:empty) ~ #b:not(:empty), #container > #a:not(:empty) ~ #c:not(:empty), #container > #b:not(:empty) ~ #c:not(:empty) { margin-top: 18px; } #y { top: 0; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\" \"b\" \"c\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "b": [
+      {
+       "min-width": "0"
+      }
+     ],
+     "a": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "c": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "field:a",
+    "b": "field:b",
+    "c": "field:c"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1"
+   ],
+   "variables": {
+    "v": 1
+   },
+   "tap_action": {
+    "action": "none"
+   },
+   "hold_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { --ha-card-box-shadow: none !important; --button-card-box-shadow: none !important; --button-card-box-shadow-hover: none !important; overflow: visible !important; }\nha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; cursor: default !important; overflow: visible !important; will-change: auto !important; pointer-events: auto !important; }\nha-card::before, ha-card::after, #container::before, #container::after { display: none !important; }\nha-card:hover { box-shadow: none !important; }\nha-ripple { display: none !important; }"
+   },
+   "extra_styles": " #container > #hero:not(:empty) ~ #x_lbl:not(:empty), #container > #hero:not(:empty) ~ #y:not(:empty), #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: 18px; } #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: var(--casora-col-lbl-gap, 18px); } #y { top: 0; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"hero\" \"x_lbl\" \"y\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "x_lbl": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "hero": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "y": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "hero": "field:hero",
+    "x_lbl": "field:x_lbl",
+    "y": "field:y"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.w1"
+   ],
+   "variables": {
+    "v": 1
+   },
+   "tap_action": {
+    "action": "none"
+   },
+   "hold_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { --ha-card-box-shadow: none !important; --button-card-box-shadow: none !important; --button-card-box-shadow-hover: none !important; overflow: visible !important; }\nha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; cursor: default !important; overflow: visible !important; will-change: auto !important; pointer-events: auto !important; }\nha-card::before, ha-card::after, #container::before, #container::after { display: none !important; }\nha-card:hover { box-shadow: none !important; }\nha-ripple { display: none !important; }"
+   },
+   "extra_styles": " #container > #camai:not(:empty) ~ #cam:not(:empty) { margin-top: 18px; } #y { top: 0; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"camai\" \"cam\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "camai": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "cam": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "camai": "field:camai",
+    "cam": "field:cam"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent2",
+   "triggers_update": [
+    "sensor.w2"
+   ],
+   "variables": "__undefined__",
+   "tap_action": {
+    "action": "none"
+   },
+   "hold_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { --ha-card-box-shadow: none !important; --button-card-box-shadow: none !important; --button-card-box-shadow-hover: none !important; overflow: visible !important; }\nha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; cursor: default !important; overflow: visible !important; will-change: auto !important; pointer-events: auto !important; }\nha-card::before, ha-card::after, #container::before, #container::after { display: none !important; }\nha-card:hover { box-shadow: none !important; }\nha-ripple { display: none !important; }"
+   },
+   "extra_styles": "",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "field:a"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent2",
+   "triggers_update": [
+    "sensor.w2"
+   ],
+   "variables": "__undefined__",
+   "tap_action": {
+    "action": "none"
+   },
+   "hold_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { --ha-card-box-shadow: none !important; --button-card-box-shadow: none !important; --button-card-box-shadow-hover: none !important; overflow: visible !important; }\nha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; cursor: default !important; overflow: visible !important; will-change: auto !important; pointer-events: auto !important; }\nha-card::before, ha-card::after, #container::before, #container::after { display: none !important; }\nha-card:hover { box-shadow: none !important; }\nha-ripple { display: none !important; }"
+   },
+   "extra_styles": " #container > #a:not(:empty) ~ #b:not(:empty), #container > #a:not(:empty) ~ #c:not(:empty), #container > #b:not(:empty) ~ #c:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\" \"b\" \"c\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "b": [
+      {
+       "min-width": "0"
+      }
+     ],
+     "a": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "c": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "field:a",
+    "b": "field:b",
+    "c": "field:c"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent2",
+   "triggers_update": [
+    "sensor.w2"
+   ],
+   "variables": "__undefined__",
+   "tap_action": {
+    "action": "none"
+   },
+   "hold_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { --ha-card-box-shadow: none !important; --button-card-box-shadow: none !important; --button-card-box-shadow-hover: none !important; overflow: visible !important; }\nha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; cursor: default !important; overflow: visible !important; will-change: auto !important; pointer-events: auto !important; }\nha-card::before, ha-card::after, #container::before, #container::after { display: none !important; }\nha-card:hover { box-shadow: none !important; }\nha-ripple { display: none !important; }"
+   },
+   "extra_styles": " #container > #hero:not(:empty) ~ #x_lbl:not(:empty), #container > #hero:not(:empty) ~ #y:not(:empty), #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: 18px; } #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: var(--casora-col-lbl-gap, 18px); }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"hero\" \"x_lbl\" \"y\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "x_lbl": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "hero": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "y": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "hero": "field:hero",
+    "x_lbl": "field:x_lbl",
+    "y": "field:y"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent2",
+   "triggers_update": [
+    "sensor.w2"
+   ],
+   "variables": "__undefined__",
+   "tap_action": {
+    "action": "none"
+   },
+   "hold_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { --ha-card-box-shadow: none !important; --button-card-box-shadow: none !important; --button-card-box-shadow-hover: none !important; overflow: visible !important; }\nha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; cursor: default !important; overflow: visible !important; will-change: auto !important; pointer-events: auto !important; }\nha-card::before, ha-card::after, #container::before, #container::after { display: none !important; }\nha-card:hover { box-shadow: none !important; }\nha-ripple { display: none !important; }"
+   },
+   "extra_styles": " #container > #camai:not(:empty) ~ #cam:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"camai\" \"cam\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "0"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "camai": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "cam": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "camai": "field:camai",
+    "cam": "field:cam"
+   }
+  }
+ ],
+ "06-kalender.js#colCard1": [
+  {
+   "type": "custom:button-card",
+   "triggers_update": [
+    "sensor.w1"
+   ],
+   "variables": {
+    "calendars": null
+   },
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": "",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "var(--casora-popup-sec-gap, 18px)"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "[[[ return window._casoraCalendar ? window._casoraCalendar.sec(\"a\", states, hass, variables) : \"\"; ]]]"
+   },
+   "entity": "sensor.ent"
+  },
+  {
+   "type": "custom:button-card",
+   "triggers_update": [
+    "sensor.w1"
+   ],
+   "variables": {
+    "calendars": null
+   },
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": "",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "var(--casora-popup-sec-gap, 18px)"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "[[[ return window._casoraCalendar ? window._casoraCalendar.stage(window._casoraCalendar.sec(\"a\", states, hass, variables)) : \"\"; ]]]"
+   },
+   "entity": "sensor.ent"
+  },
+  {
+   "type": "custom:button-card",
+   "triggers_update": [
+    "sensor.w1"
+   ],
+   "variables": {
+    "calendars": null
+   },
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #a:not(:empty) ~ #b:not(:empty), #container > #a:not(:empty) ~ #c:not(:empty), #container > #b:not(:empty) ~ #c:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\" \"b\" \"c\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "var(--casora-popup-sec-gap, 18px)"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "b": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "c": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "[[[ return window._casoraCalendar ? window._casoraCalendar.sec(\"a\", states, hass, variables) : \"\"; ]]]",
+    "b": "[[[ return window._casoraCalendar ? window._casoraCalendar.sec(\"b\", states, hass, variables) : \"\"; ]]]",
+    "c": "[[[ return window._casoraCalendar ? window._casoraCalendar.sec(\"c\", states, hass, variables) : \"\"; ]]]"
+   },
+   "entity": "sensor.ent"
+  },
+  {
+   "type": "custom:button-card",
+   "triggers_update": [
+    "sensor.w1"
+   ],
+   "variables": {
+    "calendars": null
+   },
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #a:not(:empty) ~ #b:not(:empty), #container > #a:not(:empty) ~ #c:not(:empty), #container > #b:not(:empty) ~ #c:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\" \"b\" \"c\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "var(--casora-popup-sec-gap, 18px)"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "b": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "c": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "[[[ return window._casoraCalendar ? window._casoraCalendar.stage(window._casoraCalendar.sec(\"a\", states, hass, variables)) : \"\"; ]]]",
+    "b": "[[[ return window._casoraCalendar ? window._casoraCalendar.sec(\"b\", states, hass, variables) : \"\"; ]]]",
+    "c": "[[[ return window._casoraCalendar ? window._casoraCalendar.sec(\"c\", states, hass, variables) : \"\"; ]]]"
+   },
+   "entity": "sensor.ent"
+  },
+  {
+   "type": "custom:button-card",
+   "triggers_update": [
+    "sensor.w1"
+   ],
+   "variables": {
+    "calendars": null
+   },
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #hero:not(:empty) ~ #x_lbl:not(:empty), #container > #hero:not(:empty) ~ #y:not(:empty), #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: 18px; } #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: var(--casora-col-lbl-gap, 18px); }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"hero\" \"x_lbl\" \"y\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "var(--casora-popup-sec-gap, 18px)"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "hero": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "x_lbl": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "y": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "hero": "[[[ return window._casoraCalendar ? window._casoraCalendar.sec(\"hero\", states, hass, variables) : \"\"; ]]]",
+    "x_lbl": "[[[ return window._casoraCalendar ? window._casoraCalendar.sec(\"x_lbl\", states, hass, variables) : \"\"; ]]]",
+    "y": "[[[ return window._casoraCalendar ? window._casoraCalendar.sec(\"y\", states, hass, variables) : \"\"; ]]]"
+   },
+   "entity": "sensor.ent"
+  },
+  {
+   "type": "custom:button-card",
+   "triggers_update": [
+    "sensor.w1"
+   ],
+   "variables": {
+    "calendars": null
+   },
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #hero:not(:empty) ~ #x_lbl:not(:empty), #container > #hero:not(:empty) ~ #y:not(:empty), #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: 18px; } #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: var(--casora-col-lbl-gap, 18px); }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"hero\" \"x_lbl\" \"y\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "var(--casora-popup-sec-gap, 18px)"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "hero": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "x_lbl": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "y": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "hero": "[[[ return window._casoraCalendar ? window._casoraCalendar.sec(\"hero\", states, hass, variables) : \"\"; ]]]",
+    "x_lbl": "[[[ return window._casoraCalendar ? window._casoraCalendar.sec(\"x_lbl\", states, hass, variables) : \"\"; ]]]",
+    "y": "[[[ return window._casoraCalendar ? window._casoraCalendar.sec(\"y\", states, hass, variables) : \"\"; ]]]"
+   },
+   "entity": "sensor.ent"
+  },
+  {
+   "type": "custom:button-card",
+   "triggers_update": [
+    "sensor.w1"
+   ],
+   "variables": {
+    "calendars": null
+   },
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #camai:not(:empty) ~ #cam:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"camai\" \"cam\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "var(--casora-popup-sec-gap, 18px)"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "camai": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "cam": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "camai": "[[[ return window._casoraCalendar ? window._casoraCalendar.sec(\"camai\", states, hass, variables) : \"\"; ]]]",
+    "cam": "[[[ return window._casoraCalendar ? window._casoraCalendar.sec(\"cam\", states, hass, variables) : \"\"; ]]]"
+   },
+   "entity": "sensor.ent"
+  },
+  {
+   "type": "custom:button-card",
+   "triggers_update": [
+    "sensor.w1"
+   ],
+   "variables": {
+    "calendars": null
+   },
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #camai:not(:empty) ~ #cam:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"camai\" \"cam\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "var(--casora-popup-sec-gap, 18px)"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "camai": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "cam": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "camai": "[[[ return window._casoraCalendar ? window._casoraCalendar.sec(\"camai\", states, hass, variables) : \"\"; ]]]",
+    "cam": "[[[ return window._casoraCalendar ? window._casoraCalendar.sec(\"cam\", states, hass, variables) : \"\"; ]]]"
+   },
+   "entity": "sensor.ent"
+  },
+  {
+   "type": "custom:button-card",
+   "triggers_update": [
+    "sensor.w1"
+   ],
+   "variables": {
+    "calendars": null
+   },
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #wmonth:not(:empty) ~ #wday:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"wmonth\" \"wday\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "var(--casora-popup-sec-gap, 18px)"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "wmonth": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "overflow": "visible"
+      }
+     ],
+     "wday": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "wmonth": "[[[ return window._casoraCalendar ? window._casoraCalendar.sec(\"wmonth\", states, hass, variables) : \"\"; ]]]",
+    "wday": "[[[ return window._casoraCalendar ? window._casoraCalendar.sec(\"wday\", states, hass, variables) : \"\"; ]]]"
+   },
+   "entity": "sensor.ent"
+  },
+  {
+   "type": "custom:button-card",
+   "triggers_update": [
+    "sensor.w1"
+   ],
+   "variables": {
+    "calendars": null
+   },
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #wmonth:not(:empty) ~ #wday:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"wmonth\" \"wday\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "var(--casora-popup-sec-gap, 18px)"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "wmonth": [
+      {
+       "justify-self": "stretch"
+      },
+      {
+       "overflow": "visible"
+      }
+     ],
+     "wday": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "wmonth": "[[[ return window._casoraCalendar ? window._casoraCalendar.stage(window._casoraCalendar.sec(\"wmonth\", states, hass, variables)) : \"\"; ]]]",
+    "wday": "[[[ return window._casoraCalendar ? window._casoraCalendar.sec(\"wday\", states, hass, variables) : \"\"; ]]]"
+   },
+   "entity": "sensor.ent"
+  }
+ ],
+ "11-fussball.js#colCard1": [
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.ent"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": "",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "var(--casora-popup-sec-gap, 18px)"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "[[[ return window._casoraFootball ? window._casoraFootball.sec(\"a\", entity) : \"\"; ]]]"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.ent"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": "",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "var(--casora-popup-sec-gap, 18px)"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "[[[ return window._casoraFootball ? window._casoraFootball.stage(window._casoraFootball.sec(\"a\", entity)) : \"\"; ]]]"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.ent"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #a:not(:empty) ~ #b:not(:empty), #container > #a:not(:empty) ~ #c:not(:empty), #container > #b:not(:empty) ~ #c:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\" \"b\" \"c\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "var(--casora-popup-sec-gap, 18px)"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "b": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "c": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "[[[ return window._casoraFootball ? window._casoraFootball.sec(\"a\", entity) : \"\"; ]]]",
+    "b": "[[[ return window._casoraFootball ? window._casoraFootball.sec(\"b\", entity) : \"\"; ]]]",
+    "c": "[[[ return window._casoraFootball ? window._casoraFootball.sec(\"c\", entity) : \"\"; ]]]"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.ent"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #a:not(:empty) ~ #b:not(:empty), #container > #a:not(:empty) ~ #c:not(:empty), #container > #b:not(:empty) ~ #c:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"a\" \"b\" \"c\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "var(--casora-popup-sec-gap, 18px)"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "a": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "b": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "c": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "a": "[[[ return window._casoraFootball ? window._casoraFootball.stage(window._casoraFootball.sec(\"a\", entity)) : \"\"; ]]]",
+    "b": "[[[ return window._casoraFootball ? window._casoraFootball.sec(\"b\", entity) : \"\"; ]]]",
+    "c": "[[[ return window._casoraFootball ? window._casoraFootball.sec(\"c\", entity) : \"\"; ]]]"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.ent"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #hero:not(:empty) ~ #x_lbl:not(:empty), #container > #hero:not(:empty) ~ #y:not(:empty), #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: 18px; } #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: var(--casora-col-lbl-gap, 18px); }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"hero\" \"x_lbl\" \"y\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "var(--casora-popup-sec-gap, 18px)"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "hero": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "x_lbl": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "y": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "hero": "[[[ return window._casoraFootball ? window._casoraFootball.sec(\"hero\", entity) : \"\"; ]]]",
+    "x_lbl": "[[[ return window._casoraFootball ? window._casoraFootball.sec(\"x_lbl\", entity) : \"\"; ]]]",
+    "y": "[[[ return window._casoraFootball ? window._casoraFootball.sec(\"y\", entity) : \"\"; ]]]"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.ent"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #hero:not(:empty) ~ #x_lbl:not(:empty), #container > #hero:not(:empty) ~ #y:not(:empty), #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: 18px; } #container > #x_lbl:not(:empty) ~ #y:not(:empty) { margin-top: var(--casora-col-lbl-gap, 18px); }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"hero\" \"x_lbl\" \"y\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "var(--casora-popup-sec-gap, 18px)"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "hero": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "x_lbl": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "y": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "hero": "[[[ return window._casoraFootball ? window._casoraFootball.sec(\"hero\", entity) : \"\"; ]]]",
+    "x_lbl": "[[[ return window._casoraFootball ? window._casoraFootball.sec(\"x_lbl\", entity) : \"\"; ]]]",
+    "y": "[[[ return window._casoraFootball ? window._casoraFootball.sec(\"y\", entity) : \"\"; ]]]"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.ent"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #camai:not(:empty) ~ #cam:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"camai\" \"cam\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "var(--casora-popup-sec-gap, 18px)"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "camai": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "cam": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "camai": "[[[ return window._casoraFootball ? window._casoraFootball.sec(\"camai\", entity) : \"\"; ]]]",
+    "cam": "[[[ return window._casoraFootball ? window._casoraFootball.sec(\"cam\", entity) : \"\"; ]]]"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.ent"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #camai:not(:empty) ~ #cam:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"camai\" \"cam\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "var(--casora-popup-sec-gap, 18px)"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "camai": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "cam": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "camai": "[[[ return window._casoraFootball ? window._casoraFootball.sec(\"camai\", entity) : \"\"; ]]]",
+    "cam": "[[[ return window._casoraFootball ? window._casoraFootball.sec(\"cam\", entity) : \"\"; ]]]"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.ent"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #wmonth:not(:empty) ~ #wday:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"wmonth\" \"wday\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "var(--casora-popup-sec-gap, 18px)"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "wmonth": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "wday": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "wmonth": "[[[ return window._casoraFootball ? window._casoraFootball.sec(\"wmonth\", entity) : \"\"; ]]]",
+    "wday": "[[[ return window._casoraFootball ? window._casoraFootball.sec(\"wday\", entity) : \"\"; ]]]"
+   }
+  },
+  {
+   "type": "custom:button-card",
+   "entity": "sensor.ent",
+   "triggers_update": [
+    "sensor.ent"
+   ],
+   "tap_action": {
+    "action": "none"
+   },
+   "show_icon": false,
+   "show_name": false,
+   "show_label": false,
+   "show_state": false,
+   "card_mod": {
+    "style": ":host { display: block; } ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; } ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; } #container { background: transparent !important; }"
+   },
+   "extra_styles": " #container > #wmonth:not(:empty) ~ #wday:not(:empty) { margin-top: 18px; }",
+   "styles": {
+    "card": [
+     {
+      "background": "transparent"
+     },
+     {
+      "border": "none"
+     },
+     {
+      "box-shadow": "none"
+     },
+     {
+      "padding": "0"
+     }
+    ],
+    "grid": [
+     {
+      "grid-template-areas": "\"wmonth\" \"wday\""
+     },
+     {
+      "grid-template-columns": "minmax(0, 1fr)"
+     },
+     {
+      "row-gap": "var(--casora-popup-sec-gap, 18px)"
+     },
+     {
+      "align-content": "start"
+     }
+    ],
+    "custom_fields": {
+     "wmonth": [
+      {
+       "justify-self": "stretch"
+      }
+     ],
+     "wday": [
+      {
+       "justify-self": "stretch"
+      }
+     ]
+    }
+   },
+   "custom_fields": {
+    "wmonth": "[[[ return window._casoraFootball ? window._casoraFootball.stage(window._casoraFootball.sec(\"wmonth\", entity)) : \"\"; ]]]",
+    "wday": "[[[ return window._casoraFootball ? window._casoraFootball.sec(\"wday\", entity) : \"\"; ]]]"
+   }
+  }
  ]
 }
