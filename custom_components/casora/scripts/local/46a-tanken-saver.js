@@ -45,14 +45,16 @@
   // The preview's example where the house has no prices (neutral names).
   const SAMPLE = [['Ringstraße', 1.729, 2.1, -1.5, 1.4], ['Am Markt', 1.739, 1.2, 0.9, -0.7], ['Lindenallee', 1.749, 3.0, 2.4, 1.9], ['Bahnhofstraße', 1.769, 1.7, -0.8, -1.3],
     ['Industrieweg', 1.789, 3.8, -2.6, -1.9], ['Mühlweg', 1.809, 4.4, 1.6, -3.1]];
-  const sampleSensor = (fuel, more, n) => ({ entity_id: F.prefix + fuel, state: String(SAMPLE[0][1] + more), attributes: { fuel, source: 'sample', radius_km: 5, origin: 'home',
+  const sampleSensor = (fuel, more, n, center) => ({ entity_id: F.prefix + fuel, state: String(SAMPLE[0][1] + more), attributes: { fuel, source: 'sample', radius_km: 5, origin: 'home', center,
     stations: SAMPLE.slice(0, n).map((r) => ({ n: tr(r[0]), b: '', p: r[1] + more, o: true, d: r[2], x: r[3], y: r[4] })) } });
   // In a preview the context's hass gets the example as its Home fuel type, so has and draw read it like any other.
   const sample = (ctx) => {
     if (turnFuel(ctx.hass, ctx.now)) return;
     const states = Object.assign({}, ctx.hass && ctx.hass.states);
     Object.keys(states).filter((id) => id.indexOf(F.prefix) === 0).forEach((id) => delete states[id]);
-    [['e10', 0, SAMPLE.length], ['e5', 0.06, 3]].forEach(([fuel, more, n]) => { states[F.prefix + fuel] = sampleSensor(fuel, more, n); });
+    // Around home when zone.home is there, so the preview can draw the street map; without it the plain drawing.
+    const zh = (states['zone.home'] || {}).attributes || {}, center = typeof zh.latitude === 'number' && typeof zh.longitude === 'number' ? [zh.latitude, zh.longitude] : undefined;
+    [['e10', 0, SAMPLE.length], ['e5', 0.06, 3]].forEach(([fuel, more, n]) => { states[F.prefix + fuel] = sampleSensor(fuel, more, n, center); });
     ctx.hass = Object.assign({}, ctx.hass, { states });
   };
 

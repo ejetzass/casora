@@ -170,4 +170,20 @@ assert.deepEqual(resets, ['saver', 'saver'], 'the next turn again');
 // The element asks for its painter by name (the painter reads the latest turn).
 assert.ok(live.includes('data-painter="tanken"') && typeof win._casoraLiveMap.painters.tanken === 'function', 'the kind registers its painter');
 
+// The preview's example stations sit around home (#784): zone.home gives the center; without it the preview stays plain.
+const withHome = (h) => ({ ...h, states: { ...h.states, 'zone.home': { entity_id: 'zone.home', state: 'zoning', attributes: { latitude: 48.2, longitude: 11.6 } } } });
+usable = true;
+const homePrev = S.sample(ctxOf(withHome(hassOf(null))));
+const homeSensor = homePrev.hass.states['sensor.casora_tanken_zuhause_e10'];
+assert.deepEqual([...homeSensor.attributes.center], [48.2, 11.6], 'preview with zone.home: the example is centered on home');
+assert.ok(homeSensor.attributes.stations.every((x) => typeof x.x === 'number' && typeof x.y === 'number'), 'the example stations keep their offsets around that center');
+const homeHtml = S.html('tanken', homePrev);
+assert.ok(/<casora-live-map [^>]*data-keep="tanken"/.test(homeHtml) && !homeHtml.includes('class="ct-map"'), 'a preview with a usable map holds the kept map element');
+usable = false;
+assert.ok(S.html('tanken', S.sample(ctxOf(withHome(hassOf(null))))).includes('class="ct-map"'), 'a preview without a usable map: the plain drawing');
+usable = true;
+const noHome = S.sample(ctxOf(hassOf(null))).hass.states['sensor.casora_tanken_zuhause_e10'];
+assert.equal(noHome.attributes.center, undefined, 'no zone.home: no center');
+assert.ok(S.html('tanken', S.sample(ctxOf(hassOf(null)))).includes('class="ct-map"'), 'no zone.home: the plain preview even with a usable map');
+
 console.log('tanken_saver: ok');
