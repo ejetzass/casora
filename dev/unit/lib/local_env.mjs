@@ -22,11 +22,5 @@ export function loadLocal(file) {
   return globalThis;
 }
 
-// Only the popup column builder (and its gap rule) of 01-basis.js, on the current window: for tests that run a popup
-// and bring their own stubs (the whole 01-basis would overwrite them).
-export function loadColumnBuilder() {
-  const s = fs.readFileSync(new URL('01-basis.js', DIR), 'utf8');
-  const a = s.indexOf('window._casoraColGap = '), b = s.indexOf('// ═', a);
-  if (a < 0 || b < 0) throw new Error('01-basis.js: column builder markers not found');
-  new Function(s.slice(a, b))();
-}
+// The whole 01-basis.js on a bare window: call it first, so a test's own stubs come after and win.
+export function loadBasis() { return loadLocal('01-basis.js'); }

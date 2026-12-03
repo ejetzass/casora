@@ -1014,7 +1014,7 @@ window._casoraColGap = window._casoraColGap || function (keys) {
   }
   return css;
 };
-/* Popup column: one button-card stacking fields. o = { entity, watch, field(k), style(k), gap?: px, extra?: css }. */
+// Popup column: one button-card stacking fields. o = { entity, watch, field(k), style(k), gap?: px, extra?: css }.
 window._casoraColumn = window._casoraColumn || function (keys, o) {
   var cf = {}, cs = {}, gap = window._casoraColGap(keys);
   keys.forEach(function (k) { cf[k] = o.field(k); cs[k] = o.style(k); });

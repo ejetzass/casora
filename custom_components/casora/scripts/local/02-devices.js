@@ -1339,7 +1339,7 @@
   ].join('\n');
   /* Column: fields stacked, gap only between non-empty fields (_casoraColGap). */
   H.col = function (keys, fields, watch, entity, extra) {
-    return window._casoraColumn(keys, { entity: entity || undefined, watch: watch || [], gap: 20, extra: extra,
+    return (window._casoraColumn || function () { return { type: 'custom:button-card' }; })(keys, { entity: entity || undefined, watch: watch || [], gap: 20, extra: extra,
       field: function (k) { return H.own(fields[k]); }, style: function () { return [{ 'justify-self': 'stretch' }, { 'min-width': '0' }]; } });
   };
   /* o = { entity, watch, fields, top: ['hero'], left: [...], right: [...], colExtra } – fehlende Felder fallen weg. */
