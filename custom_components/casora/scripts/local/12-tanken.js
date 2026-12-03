@@ -16,8 +16,11 @@
   var FUEL = { e5: 'Super E5', e10: 'Super E10', diesel: 'Diesel' };
   var loc = function () { return window.casoraLocale ? window.casoraLocale() : 'de-DE'; };
   var fmt = function (n, d) { return Number(n).toLocaleString(loc(), { minimumFractionDigits: d, maximumFractionDigits: d }); };
-  // Zwei Nachkommastellen reichen (Wunsch 09.10.2026), die Zehntel-Cent-„9“ fällt weg.
-  var price = function (p) { return fmt(p, 2); };
+  // Two decimals (the tenth-of-a-cent „9“ drops), except the Fuel Prices integration: it delivers a real third decimal.
+  // The source decides, never the digits.
+  var decimalsFor = function (source) { return source === 'fuel_prices' ? 3 : 2; };
+  // Bound once per view in info(): I.fmt(p) formats a price; no call site needs to know the source.
+  var priceFor = function (source) { return function (p) { return fmt(p, decimalsFor(source)); }; };
   var km = function (d) { return fmt(d, 1) + ' km'; };
   // Shared with other views (the Tanken screensaver): formats and fuel names.
   K.price = price; K.km = km; K.fuel = FUEL;
@@ -53,7 +56,7 @@
     var n = parseFloat(st && st.state);
     return { price: isNaN(n) ? null : n, fuel: FUEL[a.fuel] || a.fuel || '', stations: Array.isArray(a.stations) ? a.stations : [],
       typical: Array.isArray(a.typical) ? a.typical : null, low: a.low, high: a.high, learn: a.learn_days_left,
-      radius: a.radius_km, origin: a.origin, center: Array.isArray(a.center) && a.center.length === 2 && a.center[0] != null ? a.center : null, updated: a.updated, error: a.error, source: a.source, count: a.count };
+      radius: a.radius_km, origin: a.origin, center: Array.isArray(a.center) && a.center.length === 2 && a.center[0] != null ? a.center : null, updated: a.updated, error: a.error, source: a.source, fmt: priceFor(a.source), decimals: decimalsFor(a.source), count: a.count };
   };
 
   // ── Empfehlung (rein rechnerisch, dev/unit/tanken_empfehlung.mjs) ─────────
@@ -138,7 +141,7 @@
     else if (I.price == null && !I.stations.length) sub = 'Preise werden geladen';
     else sub = [I.fuel, adviceFor(I, carInfo(p, states)).short].filter(Boolean).join(' · ');
     return { icon: 'mdi:gas-station', iconTone: 'accent', label: 'Tanken', sub: sub,
-      value: I.price != null ? 'ab ' + price(I.price) + ' €' : '—', page: 'tanken|' + (p || '') };
+      value: I.price != null ? 'ab ' + I.fmt(I.price) + ' €' : '—', page: 'tanken|' + (p || '') };
   };
   (window._casoraPages || (window._casoraPages = {})).tanken = function (arg) { K.openFor(arg || null); };
   K.row = function (p, states) {
@@ -278,7 +281,6 @@
     }
     return '<div ' + wrap + 'background:' + color(s) + '" data-logo="kuerzel">' + abbr(true) + '</div>';
   };
-  var sup = function (p) { return esc(price(p)); };
   var short = function (n) {
     // „Freie Tankstelle Mühlweg“ → „Mühlweg“: Gattungswörter weg, letztes Wort bleibt.
     var w = String(n || '').split(/\s+/).filter(function (x) { return !/^(freie|tankstelle|tankpunkt|tankhof|autohof|stadttankstelle)$/i.test(x); });
@@ -312,7 +314,7 @@
       out += '<div class="ct-scale" style="position:relative;height:8px;border-radius:99px;margin:18px 9px 8px;background:linear-gradient(90deg,' + k.GOOD + ',#E2BE5A 55%,' + k.BAD + ')">'
         + '<i style="position:absolute;top:-5px;left:' + pos + '%;width:18px;height:18px;box-sizing:border-box;border-radius:50%;background:#fff;border:3px solid ' + k.T.ink + ';transform:translateX(-50%)"></i></div>'
         + '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:500;color:' + k.SUB + ';font-variant-numeric:tabular-nums;margin:0 2px">'
-        + '<span>' + esc(price(lo)) + ' € Tief</span><span style="font-weight:700;color:' + k.T.ink + '">jetzt ' + esc(price(I.price)) + ' €</span><span>' + esc(price(hi)) + ' € Hoch</span></div>';
+        + '<span>' + esc(I.fmt(lo)) + ' € Tief</span><span style="font-weight:700;color:' + k.T.ink + '">jetzt ' + esc(I.fmt(I.price)) + ' €</span><span>' + esc(I.fmt(hi)) + ' € Hoch</span></div>';
     }
     return out + '</div>';
   };
@@ -343,7 +345,7 @@
   var mountDay = function (I) {
     var slot = V && V.inner.querySelector('.ct-day-chart');
     if (!slot) return;
-    var cfg = { type: 'custom:casora-chart', kind: 'bar', points: dayPoints(I, tok()), unit: '€', decimals: 2, height: 120 };
+    var cfg = { type: 'custom:casora-chart', kind: 'bar', points: dayPoints(I, tok()), unit: '€', decimals: I.decimals, height: 120 };
     customElements.whenDefined('casora-chart').then(function () {
       if (!slot.isConnected) return;
       var el = document.createElement('casora-chart');
@@ -359,7 +361,7 @@
     return '<div class="ct-top" style="display:grid;grid-template-columns:repeat(' + s.length + ',minmax(0,1fr));gap:10px">' + s.map(function (x, i) {
       return '<div style="min-width:0;background:' + (i ? k.ROW : k.TINT(k.GOOD)) + ';border-radius:' + k.RAD + ';padding:14px 8px 12px;text-align:center">'
         + '<div style="display:flex;justify-content:center;margin-bottom:8px">' + K.mark(x, 38, k.dark) + '</div>'
-        + '<div style="font-size:17px;font-weight:800;color:' + k.T.ink + ';font-variant-numeric:tabular-nums">' + sup(x.p) + '</div>'
+        + '<div style="font-size:17px;font-weight:800;color:' + k.T.ink + ';font-variant-numeric:tabular-nums">' + esc(I.fmt(x.p)) + '</div>'
         + '<div style="font-size:12.5px;font-weight:600;color:' + k.T.ink + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px">' + esc(short(x.n)) + '</div>'
         + '<div style="font-size:12px;font-weight:500;color:' + k.SUB + '">' + (x.d != null ? esc(km(x.d)) : '&nbsp;') + '</div></div>';
     }).join('') + '</div>';
@@ -445,7 +447,7 @@
     });
     var shadow = onMap ? ' style="filter:drop-shadow(0 1px 2px rgba(0,0,0,' + (k.dark ? '.5' : '.22') + '))"' : '';
     placed.slice().reverse().forEach(function (q) {
-      var b = q.g.best, m = isMin(b), t = price(b.p);
+      var b = q.g.best, m = isMin(b), t = I.fmt(b.p);
       s += '<g class="ct-pin"' + shadow + '><rect x="' + f1(q.x - pw / 2) + '" y="' + f1(q.y - ph / 2) + '" width="' + pw + '" height="' + ph + '" rx="' + ph / 2 + '" fill="'
         + (m ? k.GOOD : (k.dark ? '#4A423B' : '#FFFDF9')) + '"/>'
         + '<text x="' + f1(q.x) + '" y="' + f1(q.y + 1) + '" text-anchor="middle" dominant-baseline="middle" font-size="13" font-weight="700" ' + FONT + ' fill="' + (m ? '#fff' : (k.dark ? '#EEE8E1' : '#3A322B')) + '">'
@@ -718,7 +720,7 @@
     var out = UI.group(rows.map(function (x, i) {
       return { image: LEAD + i, imageFit: 'cover', label: x.n || x.b || '?',
         sub: [x.d != null ? km(x.d) : null, x.o ? 'offen' : 'zu'].filter(Boolean).join(' · '), subTone: x.o ? null : 'warn',
-        value: price(x.p) + ' €' };
+        value: I.fmt(x.p) + ' €' };
     }), null).replace(/<img src="casora-tank-logo:(\d+)"[^>]*>/g, function (m, i) { return K.mark(rows[+i], 38, dark); });
     if (more) out += '<div style="font-size:12.5px;font-weight:500;text-align:center;margin-top:10px;color:var(--casora-soft-sub, inherit)">und ' + more + ' weitere</div>';
     if (!s.length) out = UI.group([{ icon: 'mdi:gas-station-off-outline', iconTone: 'rgba(255,255,255,0.18)', label: 'Gerade keine offen' }], null);
@@ -741,7 +743,7 @@
     var I = info(states[sid]), k = tok(), A = adviceFor(I, car);
     var sp = function (px) { return '<div style="height:' + px + 'px"></div>'; };
     var n = I.stations.length;
-    var head = UI.line(I.price != null ? 'ab ' + price(I.price) + ' €' : 'Noch keine Preise',
+    var head = UI.line(I.price != null ? 'ab ' + I.fmt(I.price) + ' €' : 'Noch keine Preise',
       wide && n ? [I.fuel, n === 1 ? '1 Tankstelle' + (I.radius ? ' in ' + fmt(I.radius, 0) + ' km' : '') : n + ' Tankstellen' + (I.radius ? ' in ' + fmt(I.radius, 0) + ' km' : '')] : [I.fuel]) + sp(20);
     var foot = '<div class="ct-src" style="font-family:' + k.T.font + ';font-size:12px;font-weight:500;color:' + k.SUB + ';text-align:center;padding:2px 6px 0;">'
       // Je Teil ein eigener Text (die Übersetzung arbeitet je Textstück).
