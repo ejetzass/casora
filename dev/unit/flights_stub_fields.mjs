@@ -4,6 +4,8 @@
 //   node dev/unit/flights_stub_fields.mjs
 // Why text: the fixtures are local to each test file and a test runs when imported, so no fixture data can be imported.
 // Every snake_case key written in dev/unit/flights_*.mjs counts; NOT_FLIGHT lists the ones that are not flight fields.
+// Single-word keys (airline, callsign, heading ...) are not scanned: the fixtures use hundreds of single words that are no
+// flight field.
 // @deckt: custom_components/casora/scripts/local/53-flights.js
 // @deckt: custom_components/casora/scripts/local/53a-flights-map.js
 // @deckt: custom_components/casora/scripts/local/53b-flights-saver.js
