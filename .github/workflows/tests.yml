@@ -71,7 +71,7 @@ jobs:
         run: |
           bad=0
           for f in dev/unit/*_test.py; do
-            withs="$(head -n 30 "$f" | grep -o -- '--with [A-Za-z0-9_.=<>-]*' | sort -u | tr '\n' ' ')"
+            withs="$(dev/qa/unit-withs.sh "$f")"
             echo "::group::$f $withs"; uv run --python 3.14 $withs python "$f" || { echo "::error file=$f::Unit-Test fehlgeschlagen"; bad=1; }; echo "::endgroup::"
           done
           exit $bad
