@@ -66,9 +66,9 @@ const page = new Node_('BODY'); page.root = true;
 const host = new Node_('DIV'); page.appendChild(host);
 host.getRootNode = () => doc;
 // A kind of the test: a head with the clock and a text around a kept map, which sits two levels down.
-let clock = '10:00', text = 'Hello', withMap = true, mapKey = 'map';
+let clock = '10:00', text = 'Hello', theme = 'light', withMap = true, mapKey = 'map';
 S.html = () => '<div class="cs-sv" data-t="' + clock + '"><div class="head">' + clock + '</div><div class="stage" id="s-' + clock + '"><p>' + text + '</p>'
-  + (withMap ? '<div class="m" data-keep="' + mapKey + '"></div>' : '') + '<p>after ' + clock + '</p></div></div>';
+  + (withMap ? '<div class="m" data-keep="' + mapKey + '" data-theme="' + theme + '"></div>' : '') + '<p>after ' + clock + '</p></div></div>';
 const live = S.mount(host, 'wort', { context: () => ({ now: new Date('2026-11-14T10:00:00'), vars: {} }) });
 const map = host.querySelector('[data-keep]');
 assert.ok(map && map.isConnected, 'the kept node is drawn');
@@ -86,6 +86,15 @@ assert.match(host.textContent, /^10:01Worldafter 10:01$/, 'head, text and the si
 assert.equal(host.firstElementChild.getAttribute('data-t'), '10:01', 'attributes of the ancestors are new');
 assert.equal(host.querySelector('[data-keep]').parentNode.getAttribute('id'), 's-10:01');
 assert.equal(host.firstElementChild.childNodes.length, 2);
+
+// The kept node takes its placeholder's attributes (night: dark), and keeps the ones it set itself.
+map.setAttribute('data-state', 'ok');
+theme = 'dark'; clock = '10:02';
+live.update();
+assert.equal(host.querySelector('[data-keep]'), map);
+assert.equal(map.getAttribute('data-theme'), 'dark', 'the kept node takes the new attribute');
+assert.equal(map.getAttribute('data-state'), 'ok', 'an attribute the node set itself stays');
+clock = '10:01';
 
 // Same markup again: nothing to do, still the same object.
 live.update();
