@@ -118,7 +118,7 @@
   // not stack; markers smaller there too.
   M.padding = function (w, h) { return h < 170 ? { top: 34, bottom: 22, left: 20, right: 20 } : { top: 46, bottom: 36, left: 28, right: 28 }; };
   M.markerScale = function (h) { return h < 170 ? 0.58 : 0.68; };
-  M.MAX_LIVE = 4;       // WebGL maps at once; a tile over the limit stays plain until another one stops
+  M.MAX_LIVE = window._casoraHaMap ? window._casoraHaMap.MAX_LIVE : 4;  // WebGL maps at once: the shared loader owns the budget
   M.MIN_HEIGHT = 100;   // below this (a small phone tile) a map shows nothing useful: plain tile
   M.LINGER_MS = 30000;  // a map out of view is kept this long (scrolling past), then stopped
   M.READY_MS = 12000;   // no tiles by then: the map cannot load, plain tile
@@ -135,8 +135,7 @@
     // HA's markers (48 px) are made for a full map; on a tile they would cover it (scale composes with MapLibre's transform).
     + 'ha-entity-marker{scale:var(--casora-marker-scale,.68);transform-origin:50% 100%}';
   var hassNow = function () { var ha = document.querySelector('home-assistant'); return ha && ha.hass; };
-  var live = new Set(), waiting = new Set();
-  M.liveCount = function () { return live.size; };
+  M.liveCount = function () { var H = window._casoraHaMap; return H ? H.liveCount() : 0; };
 
   var defineTile = function () {
     if (!window.customElements || customElements.get('casora-tile-map')) return;
@@ -181,15 +180,15 @@
         }
       }
       _start() {
-        if (live.size >= M.MAX_LIVE) { waiting.add(this); return; }
-        waiting.delete(this);
         var H = window._casoraHaMap, hass = hassNow();
         if (!H || !hass || !H.ok()) { this._fail(); return; }
+        // Over the limit the tile stays plain; the loader calls _update when a place opens.
+        if (!H.take(this, () => this._update())) return;
         this._starting = true;
-        live.add(this);
         H.defined().then((ok) => {
+          var kept = this._starting;  // _stop clears it: the tile gave its place up while ha-map loaded
           this._starting = false;
-          if (!this.isConnected || !live.has(this)) return;
+          if (!this.isConnected || !kept) return;
           if (!ok) { this._fail(); return; }
           this._build(hass);
         });
@@ -263,11 +262,10 @@
         clearTimeout(this._linger); this._linger = null;
         clearInterval(this._wait); clearInterval(this._tick); this._wait = this._tick = null;
         this._starting = false;
-        waiting.delete(this);
         if (this._host) this._host.removeAttribute(FLAG);
         if (this._layer) this._layer.remove();
         this._el = this._layer = this._ml = this._hass = null;
-        if (live.delete(this)) Array.from(waiting).forEach(function (t) { t._update(); });
+        if (window._casoraHaMap) window._casoraHaMap.free(this);
       }
     }
     customElements.define('casora-tile-map', TileMap);
