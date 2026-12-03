@@ -816,7 +816,7 @@
   };
   /* Column of sections, as in the calendar popup; stageKeys: these sections stand in the v3 stage. */
   var colCard = function (keys, entityId, stageKeys) {
-    return (window._casoraColumn || function () { return { type: 'custom:button-card' }; })(keys, { entity: entityId, watch: [entityId], rowGap: 'var(--casora-popup-sec-gap, 18px)',
+    return window._casoraColumn(keys, { entity: entityId, watch: [entityId], rowGap: 'var(--casora-popup-sec-gap, 18px)',
       field: function (k) {
         var inner = 'window._casoraFootball.sec(' + JSON.stringify(k) + ', entity)';
         if (stageKeys && stageKeys.indexOf(k) > -1) inner = 'window._casoraFootball.stage(' + inner + ')';

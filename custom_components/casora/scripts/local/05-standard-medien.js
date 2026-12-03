@@ -719,7 +719,7 @@ window._casoraStdLayout = function (ui, o) {
     + '\nha-card::before, ha-card::after, #container::before, #container::after { display: none !important; }'
     + '\nha-card:hover { box-shadow: none !important; }\nha-ripple { display: none !important; }';
   var col = function (keys) {
-    var card = (window._casoraColumn || function () { return { type: 'custom:button-card' }; })(keys, { entity: ui.entity, watch: ui.triggers_update, extra: ui.extra_styles_col,
+    var card = window._casoraColumn(keys, { entity: ui.entity, watch: ui.triggers_update, extra: ui.extra_styles_col,
       field: function (k) { return f[k]; }, style: function (k) { return st[k] || [{ 'justify-self': 'stretch' }]; } });
     card.variables = ui.variables;
     card.hold_action = { action: 'none' };
