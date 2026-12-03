@@ -633,7 +633,7 @@
   /* Spalte aus Abschnitten (custom_fields, je eine Hülle aus sec/wsec), für beide Popups.
      stageKeys: these sections stand in the v3 stage (K.stage). */
   var colCard = function (keys, entityId, watch, vars, fn, stageKeys) {
-    var card = (window._casoraColumn || function () { return { type: 'custom:button-card' }; })(keys, { entity: entityId, watch: watch, rowGap: 'var(--casora-popup-sec-gap, 18px)',
+    var card = (window._casoraColumn || function () { return { type: 'custom:button-card' }; })(keys, { entity: entityId || undefined, watch: watch, rowGap: 'var(--casora-popup-sec-gap, 18px)',
       field: function (k) {
         var inner = 'window._casoraCalendar.' + fn + '(' + JSON.stringify(k) + ', states, hass, variables)';
         if (stageKeys && stageKeys.indexOf(k) > -1) inner = 'window._casoraCalendar.stage(' + inner + ')';

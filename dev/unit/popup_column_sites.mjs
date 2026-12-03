@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/01-basis.js#_casoraColumn custom_components/casora/scripts/local/02-devices.js#H.col custom_components/casora/scripts/local/03-popups.js custom_components/casora/scripts/local/05-standard-medien.js
+// @deckt: custom_components/casora/scripts/local/01-basis.js#_casoraColumn custom_components/casora/scripts/local/02-devices.js#H.col custom_components/casora/scripts/local/03-popups.js custom_components/casora/scripts/local/05-standard-medien.js custom_components/casora/scripts/local/06-kalender.js#colCard custom_components/casora/scripts/local/11-fussball.js#colCard
 // Every popup column site builds the same card as before the column builder (t759): each site's own makeCol
 // (or H.col) is cut out of its file, run with invented fields, and compared with a fixture recorded from the old copies.
 //   node dev/unit/popup_column_sites.mjs            check

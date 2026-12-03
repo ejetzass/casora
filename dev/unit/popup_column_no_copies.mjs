@@ -8,7 +8,9 @@ import assert from 'node:assert/strict';
 const DIR = process.argv[2] || new URL('../../custom_components/casora/scripts/local/', import.meta.url).pathname;
 const AREAS = /'grid-template-areas': keys\.map\(/g;
 const copies = [];
-for (const f of fs.readdirSync(DIR).filter((n) => n.endsWith('.js') && n !== '01-basis.js').sort()) {
+const files = fs.readdirSync(DIR).filter((n) => n.endsWith('.js') && n !== '01-basis.js').sort();
+assert.ok(files.length > 10, 'scripts found in ' + DIR);
+for (const f of files) {
   const s = fs.readFileSync(DIR + '/' + f, 'utf8');
   let m;
   while ((m = AREAS.exec(s))) {
