@@ -1090,11 +1090,6 @@
       return HH.layout({ entity: id, watch: watch, fields: r1, top: ['hero', 'chart'], left: ['ctl'], right: ['more'], settings: id });
     }
 
-    var colStyle = ':host { display: block; } ha-card { background: transparent !important; border: none !important;'
-      + ' border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important;'
-      + ' -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; }'
-      + ' ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; }'
-      + ' #container { background: transparent !important; }';
     var wrapperStyle = [
       ':host { --ha-card-box-shadow: none !important; --button-card-box-shadow: none !important; --button-card-box-shadow-hover: none !important; overflow: visible !important; }',
       'ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; cursor: default !important; overflow: visible !important; }',
@@ -1106,21 +1101,7 @@
       '#container { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }',
     ].join('\n');
     var makeCol = function (keys) {
-      var cf = {}, cs = {};
-      keys.forEach(function (k) { cf[k] = fields[k]; cs[k] = fstyle[k]; });
-      return {
-        type: 'custom:button-card', entity: id, triggers_update: watch,
-        tap_action: { action: 'none' }, show_icon: false, show_name: false, show_label: false, show_state: false,
-        card_mod: { style: colStyle },
-        extra_styles: window._casoraColGap ? window._casoraColGap(keys) : '',
-        styles: {
-          card: [{ background: 'transparent' }, { border: 'none' }, { 'box-shadow': 'none' }, { padding: '0' }],
-          grid: [{ 'grid-template-areas': keys.map(function (k) { return '"' + k + '"'; }).join(' ') }, { 'grid-template-columns': 'minmax(0, 1fr)' },
-                 { 'row-gap': '0' }, { 'align-content': 'start' }],
-          custom_fields: cs,
-        },
-        custom_fields: cf,
-      };
+      return (window._casoraColumn || function () { return { type: 'custom:button-card' }; })(keys, { entity: id, watch: watch, field: function (k) { return fields[k]; }, style: function (k) { return fstyle[k]; } });
     };
     var top = {}, topStyle = {}, topAreas = [];
     ['hero', 'chart'].forEach(function (k) { if (fields[k] !== undefined) { top[k] = fields[k]; topStyle[k] = fstyle[k]; topAreas.push(k); } });
@@ -2162,11 +2143,6 @@
          zweispaltig, „Mehr“. Keine Spalte kann leer auslaufen. */
       return HH.layout({ entity: entity.entity_id, watch: watch, fields: fields, top: ['hero', 'week', 'ideaBand'], left: ['todoWide'], right: ['more'] });
     }
-    var colStyle = ':host { display: block; } ha-card { background: transparent !important; border: none !important;'
-      + ' border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important;'
-      + ' -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; }'
-      + ' ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; }'
-      + ' #container { background: transparent !important; }';
     var wrapperStyle = [
       ':host { --ha-card-box-shadow: none !important; --button-card-box-shadow: none !important; --button-card-box-shadow-hover: none !important; overflow: visible !important; }',
       'ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; cursor: default !important; overflow: visible !important; }',
@@ -2178,20 +2154,7 @@
       '#container { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }',
     ].join('\n');
     var makeCol = function (keys) {
-      var cf = {}, cs = {};
-      keys.forEach(function (k) { cf[k] = fields[k]; cs[k] = fstyle[k]; });
-      return {
-        type: 'custom:button-card', entity: entity.entity_id, triggers_update: watch,
-        tap_action: { action: 'none' }, show_icon: false, show_name: false, show_label: false, show_state: false,
-        card_mod: { style: colStyle }, extra_styles: window._casoraColGap ? window._casoraColGap(keys) : '',
-        styles: {
-          card: [{ background: 'transparent' }, { border: 'none' }, { 'box-shadow': 'none' }, { padding: '0' }],
-          grid: [{ 'grid-template-areas': keys.map(function (k) { return '"' + k + '"'; }).join(' ') }, { 'grid-template-columns': 'minmax(0, 1fr)' },
-                 { 'row-gap': '0' }, { 'align-content': 'start' }],
-          custom_fields: cs,
-        },
-        custom_fields: cf,
-      };
+      return (window._casoraColumn || function () { return { type: 'custom:button-card' }; })(keys, { entity: entity.entity_id, watch: watch, field: function (k) { return fields[k]; }, style: function (k) { return fstyle[k]; } });
     };
     return {
       type: 'custom:button-card', entity: entity.entity_id,
@@ -2775,11 +2738,6 @@
       return HH.layout({ entity: entity.entity_id, watch: watch, fields: fc, top: v3C ? ['line'] : undefined, stage: v3C ? 'stage' : null,
         left: v3C ? ['tank_s', 'state_s'] : ['state_s'], right: ['service_s', 'more'], settings: entity.entity_id });
     }
-    var colStyle = ':host { display: block; } ha-card { background: transparent !important; border: none !important;'
-      + ' border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important;'
-      + ' -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; }'
-      + ' ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; }'
-      + ' #container { background: transparent !important; }';
     var wrapperStyle = [
       ':host { --ha-card-box-shadow: none !important; --button-card-box-shadow: none !important; --button-card-box-shadow-hover: none !important; overflow: visible !important; }',
       'ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; cursor: default !important; overflow: visible !important; }',
@@ -2791,20 +2749,7 @@
       '#container { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }',
     ].join('\n');
     var makeCol = function (keys) {
-      var cf = {}, cs = {};
-      keys.forEach(function (k) { cf[k] = sec(k); cs[k] = [{ 'justify-self': 'stretch' }]; });
-      return {
-        type: 'custom:button-card', entity: entity.entity_id, triggers_update: watch,
-        tap_action: { action: 'none' }, show_icon: false, show_name: false, show_label: false, show_state: false,
-        card_mod: { style: colStyle }, extra_styles: window._casoraColGap ? window._casoraColGap(keys) : '',
-        styles: {
-          card: [{ background: 'transparent' }, { border: 'none' }, { 'box-shadow': 'none' }, { padding: '0' }],
-          grid: [{ 'grid-template-areas': keys.map(function (k) { return '"' + k + '"'; }).join(' ') }, { 'grid-template-columns': 'minmax(0, 1fr)' },
-                 { 'row-gap': '0' }, { 'align-content': 'start' }],
-          custom_fields: cs,
-        },
-        custom_fields: cf,
-      };
+      return (window._casoraColumn || function () { return { type: 'custom:button-card' }; })(keys, { entity: entity.entity_id, watch: watch, field: sec, style: function () { return [{ 'justify-self': 'stretch' }]; } });
     };
     return {
       type: 'custom:button-card', entity: entity.entity_id, triggers_update: watch,
@@ -3782,11 +3727,6 @@
       return HH.layout({ entity: entity.entity_id, watch: watch, fields: fb, top: v3B ? [] : undefined, stage: v3B ? 'stage' : null,
         left: G ? ['live', 'range'] : ['range'], right: v3B ? ['service', 'last_s', 'ai'] : ['service', 'ai', 'more'], settings: entity.entity_id });
     }
-    var colStyle = ':host { display: block; } ha-card { background: transparent !important; border: none !important;'
-      + ' border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important;'
-      + ' -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; }'
-      + ' ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; }'
-      + ' #container { background: transparent !important; }';
     var wrapperStyle = [
       ':host { --ha-card-box-shadow: none !important; --button-card-box-shadow: none !important; --button-card-box-shadow-hover: none !important; overflow: visible !important; }',
       'ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; cursor: default !important; overflow: visible !important; }',
@@ -3798,20 +3738,7 @@
       '#container { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }',
     ].join('\n');
     var makeCol = function (keys) {
-      var cf = {}, cs = {};
-      keys.forEach(function (k) { cf[k] = sec(k); cs[k] = [{ 'justify-self': 'stretch' }]; });
-      return {
-        type: 'custom:button-card', entity: entity.entity_id, triggers_update: watch,
-        tap_action: { action: 'none' }, show_icon: false, show_name: false, show_label: false, show_state: false,
-        card_mod: { style: colStyle }, extra_styles: window._casoraColGap ? window._casoraColGap(keys) : '',
-        styles: {
-          card: [{ background: 'transparent' }, { border: 'none' }, { 'box-shadow': 'none' }, { padding: '0' }],
-          grid: [{ 'grid-template-areas': keys.map(function (k) { return '"' + k + '"'; }).join(' ') }, { 'grid-template-columns': 'minmax(0, 1fr)' },
-                 { 'row-gap': '0' }, { 'align-content': 'start' }],
-          custom_fields: cs,
-        },
-        custom_fields: cf,
-      };
+      return (window._casoraColumn || function () { return { type: 'custom:button-card' }; })(keys, { entity: entity.entity_id, watch: watch, field: sec, style: function () { return [{ 'justify-self': 'stretch' }]; } });
     };
     return {
       type: 'custom:button-card', entity: entity.entity_id, triggers_update: watch,
