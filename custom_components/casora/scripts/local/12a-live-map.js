@@ -5,7 +5,8 @@
 //               without it HA's mode). A change of either mode source reaches the map (the pin at once, HA's within a tick)
 //   el.paint    function(fit, engine) set by the user, engine = { ml, lf, L } (ml: MapLibre map, or lf: Leaflet map and
 //               its library L). Called once with fit = true when the engine shows, then every few seconds with fit = false
-//   data-painter  instead of el.paint (an element made by markup): a name in _casoraLiveMap.painters; the function runs with the element as this
+//   data-painter  for an element made by markup, instead of el.paint: a name in _casoraLiveMap.painters (runs with
+//               the element as this)
 //   el.onplain  optional function(user), called when the map cannot be there
 //   plain       without a free place, without a map service, on a failed load or without an engine in time the element
 //               sets data-state="plain", frees its place and calls onplain: the user draws without the map. Else data-state="ok"
