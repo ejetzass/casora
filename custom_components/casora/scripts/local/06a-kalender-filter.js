@@ -29,12 +29,9 @@
     return false;
   };
   // The entries (word lists) that hold at least one word; the Studio uses the count for its "filter on" summary.
-  // saver (screensavers only): the Screensaver filter's words (calendar_filter_screensaver) count too.
-  window.casoraCalendarFilterEntries = function (settings, saver) {
+  window.casoraCalendarFilterEntries = function (settings) {
     var saved = settings || (window.casoraSettings ? window.casoraSettings() : (window.CASORA_SETTINGS || {}));
-    var text = String((saved && saved.calendar_filter) || '');
-    if (saver) text += ',' + String((saved && saved.calendar_filter_screensaver) || '');
-    return text.split(',').map(words).filter(function (e) { return e.length; });
+    return String((saved && saved.calendar_filter) || '').split(',').map(words).filter(function (e) { return e.length; });
   };
   // saver (5th argument, screensavers only): the Screensaver filter's words hide a title on top of the rule above.
   // They use the plain word rule only; a recorded decision never speaks for them (it is not about these words).
@@ -60,10 +57,7 @@
     });
     if (hidden) return false;
     if (!saver) return true;
-    return !String((saved && saved.calendar_filter_screensaver) || '').split(',').some(function (raw) {
-      var wanted = words(raw);
-      return wanted.length > 0 && hasPhrase(text, wanted);
-    });
+    return !window.casoraCalendarFilterEntries({ calendar_filter: saved && saved.calendar_filter_screensaver }).some(function (entry) { return hasPhrase(text, entry); });
   };
   // The calendar state's exported decision for one event (its casora_filter_match), or null. The screensaver and
   // the Agenda tile's pick (06-kalender.js) use it; the event's uid decides, the message only for the current event.

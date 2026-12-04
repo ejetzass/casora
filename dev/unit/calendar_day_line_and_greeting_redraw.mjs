@@ -94,6 +94,11 @@ console.log('ok the day line leads with the next timed event (all-day and filter
   await settle();
   const m = win._casoraSaver.dayLine([], now, { hass, cals: ['calendar.mock_a'], settings });
   assert.equal(m.lead && m.lead.title, 'Lunch Termin', 'the recorded no-match decision applies to the headline');
+  // A Screensaver filter word of the same title still hides it there; the tile's check keeps it (the decision clears "lunch").
+  const withSaver = { calendar_filter: 'lunch', calendar_filter_screensaver: 'termin' };
+  const hidden = win._casoraSaver.dayLine([], now, { hass, cals: ['calendar.mock_a'], settings: withSaver });
+  assert.equal(hidden.lead, null, 'a Screensaver filter word hides the event the recorded decision cleared');
+  assert.equal(win.casoraCalendarAllows('Lunch Termin', withSaver, states['calendar.mock_a'].attributes, 'uid-1'), true, 'the tile check still shows it');
 }
 console.log('ok the day-line headline follows recorded decisions');
 
