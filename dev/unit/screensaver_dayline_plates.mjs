@@ -142,8 +142,9 @@ const defects = (d, want, leadOn) => {
   return out;
 };
 
-// ---- 1. The big one: 10,000 seeded random days x 3 box shapes x 9 languages ----
-const DAYS = Number(process.env.DAYS || 10000);
+// ---- 1. The big one: 10,000 seeded random days x 3 box shapes, each day in one of the 9 languages in turn ----
+// (FULL=1 crosses every day with all 9 languages: 9 times the layouts, minutes instead of seconds.)
+const DAYS = Number(process.env.DAYS || 10000), FULL = !!process.env.FULL;
 {
   let seed = 20261204;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
@@ -161,7 +162,7 @@ const DAYS = Number(process.env.DAYS || 10000);
       return { start, mins, cal: pick(CALS), t: Math.floor(rnd() * 10) };
     });
     const fmt = rnd() < 0.3 ? '12' : '24';
-    for (const lang of Object.keys(LANGS)) {
+    for (const lang of FULL ? Object.keys(LANGS) : [Object.keys(LANGS)[day % 9]]) {
       const events = raw.map((r, i) => ({ title: TITLES[lang][r.t] + (rnd() < 0.2 ? ' ' + (i + 1) : ''), start: r.start, end: r.start + r.mins * 60000, allDay: false, cal: r.cal }));
       const from = now - 3 * 3600000, to = now + 15 * 3600000;
       const want = events.filter((e) => e.start < to && e.end > from).length;
@@ -177,7 +178,7 @@ const DAYS = Number(process.env.DAYS || 10000);
     }
   }
   delete win.casoraTr; delete win.casoraLocale;
-  console.log(DAYS + ' days x 3 shapes x 9 languages = ' + stats.layouts + ' layouts (3 shapes, 5 every 20th day), ' + stats.plates + ' Plates, ' + stats.withMore + ' layouts with "+N" (' + stats.more + ' in all), ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s');
+  console.log(DAYS + ' days x 3 shapes x ' + (FULL ? 'every' : 'one of the') + ' 9 languages = ' + stats.layouts + ' layouts (3 shapes, 5 every 20th day), ' + stats.plates + ' Plates, ' + stats.withMore + ' layouts with "+N" (' + stats.more + ' in all), ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s');
   assert.deepEqual(found, {}, 'defects: ' + JSON.stringify(found, null, 1));
 }
 
@@ -213,6 +214,46 @@ const DAYS = Number(process.env.DAYS || 10000);
     }
   }
   console.log(report.join('\n'));
+}
+
+// ---- 2b. The width estimate keeps its margin: S.textW is never under a conservative width table ----
+// The table is the advance widths (em) of Helvetica Bold, from Adobe's public AFM metrics for the standard 14 fonts
+// (the same widths as Arial Bold and Liberation Sans Bold). It is wider than Roboto Bold, the font Home Assistant
+// sets, and system-ui fonts are of the same order, so a text the estimate holds against this table fits the real font
+// with room to spare. CJK ideographs and kana are exactly one em wide.
+{
+  const GROUPS = [[.278, ' !\'/\u00a0\u202f\u2009\u200ailjI|.,'], [.333, ':;ft()-'], [.389, 'r'], [.474, '"'], [.5, 'z'], [.556, '0123456789acekJsvxy#\u2013'], [.584, '+'],
+    [.611, 'bdghnopquFLTZ?'], [.667, 'EPSVXY'], [.722, 'ABCDHKNRU&'], [.778, 'GOQw'], [.833, 'M'], [.889, 'm%'], [.944, 'W'], [.975, '@']];
+  const EM = {};
+  for (const [w, chars] of GROUPS) for (const c of chars) EM[c] = w;
+  // Letters that do not break down into a base letter and an accent.
+  Object.assign(EM, { '\u00df': .611, '\u00f8': .611, '\u00e6': .889, '\u0153': .944, '\u0142': .278, '\u0141': .611, '\u00d8': .778, '\u00c6': 1, '\u0152': 1, '\u00f0': .611, '\u00fe': .611, '\u2019': .278, '\u00b7': .278 });
+  const emOf = (c) => {
+    if (c > '\u2e3f') return 1;
+    const w = EM[c] ?? EM[c.normalize('NFD')[0]];
+    assert.ok(w, 'the width table lacks ' + JSON.stringify(c));
+    return w;
+  };
+  const tableW = (str, size) => [...String(str)].reduce((sum, c) => sum + emOf(c), 0) * size;
+  // The table itself is sane: an ordinary letter is not wider than the widest.
+  assert.ok(emOf('i') < emOf('n') && emOf('n') < emOf('W') && emOf('\u4f1a') === 1);
+  const fails = [];
+  const check = (str, size, what) => { const est = S.textW(str, size), tab = tableW(str, size); if (est < tab) fails.push(what + ' ' + JSON.stringify(str) + ': estimate ' + est.toFixed(1) + ' < table ' + tab.toFixed(1)); };
+  // Every language's weekday names (the hour numbers carry the day's name, in capitals) and every clock time it can show.
+  for (const [lang, loc] of Object.entries(LANGS)) {
+    for (const wd of ['long', 'short']) for (let d = 1; d <= 7; d++) {
+      const name = new Intl.DateTimeFormat(loc, { weekday: wd }).format(new Date(2026, 10, 1 + d));
+      check(name, 22, lang + ' weekday'); check(name.toLocaleUpperCase(loc), 22, lang + ' weekday');
+    }
+    for (const h12 of [false, true]) for (let min = 0; min < 1440; min += 7) {
+      const t = new Intl.DateTimeFormat(loc, { hour: 'numeric', minute: '2-digit', hour12: h12 }).format(new Date(2026, 10, 20, 0, min));
+      check(t + ' \u2013 ' + t, 19, lang + ' time');
+    }
+  }
+  // Titles with wide letters, and every sample title of every language, at the sizes of the Plate (wide 25, tall 21).
+  const WIDE = ['MW', 'WM', 'WWWWWWWW', 'MMMMMMMM', 'Wilhelmina Müller', '@home %', 'mmm www', '\u4f1a\u8b70\u3068\u6253\u3061\u5408\u308f\u305b', '\u30c7\u30a3\u30ca\u30fc', 'Mw Wm Mm'];
+  for (const size of [25, 21]) for (const t of [...WIDE, ...Object.values(TITLES).flat()]) check(t, size, 'title');
+  assert.deepEqual(fails, [], 'S.textW fell under the width table:\n' + fails.slice(0, 8).join('\n'));
 }
 
 // ---- 3. The rest of the rules, on small days ----

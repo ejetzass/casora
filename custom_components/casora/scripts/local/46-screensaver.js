@@ -1265,6 +1265,8 @@
   S.textW = function (str, size) {
     var w = 0;
     String(str).split('').forEach(function (c) {
+      // Past U+2E3F come CJK, kana, Hangul, full-width forms and emoji (an emoji is two halves here, so it counts double): about
+      // a full em each. None of the 9 languages' own letters is that high.
       w += /[iljtfIr.,:;'!| ]/.test(c) ? .32 : /[mwMW@%]/.test(c) ? .95 : c > '⹿' ? 1.05 : /[A-Z0-9]/.test(c) ? .68 : .58;
     });
     return w * size * 1.1 + 2;
@@ -1293,7 +1295,7 @@
     var nowV = X({ p: now, o: 0 }), tickV = ticks.map(function (t) { return { v: X({ p: t.pct, o: 0 }), half: Math.max(S.textW('00', 22), t.w) / 2 + 3 }; });
     var near = function (it) { return it.lead ? 0 : it.x <= now && it.x2 > now ? 1e9 : 2e9 + (it.x > now ? it.x - now : now - it.x2); };
     var hTwo = P.py + 1.2 * P.t + 1 + 1.2 * P.s, hOne = P.py + 1.2 * P.t, gx = 10, gy = 8, wMin = Ws[0];
-    var lay = function (pool, pin) {
+    var arrange = function (pool, pin) {
       var byStart = pool.slice().sort(function (a, b) { return a.x - b.x; }), lanes = laneFit(byStart, pin), turn = 0;
       var lp = S.lanePlace(Math.max.apply(null, lanes.concat(-1)) + 1);
       var bars = byStart.map(function (it, i) {
@@ -1391,7 +1393,7 @@
     var pool = m.items.filter(function (it) { return it.lane >= 0; }), lead = m.items.filter(function (it) { return it.lead; })[0], pin = null, res;
     if (lead && pool.indexOf(lead) < 0) { pool.push(lead); pin = { it: lead, from: 0 }; }
     for (;;) {
-      res = lay(pool, pin);
+      res = arrange(pool, pin);
       if (!res.failed.length) break;
       // The lead is laid out first, on the line, then on the first lane above it (a stem there misses the Now dot).
       if (lead && (!pin || !pin.from) && res.failed.some(function (b) { return b.it === lead; })) { pin = { it: lead, from: pin ? 2 : 0 }; continue; }
@@ -1446,7 +1448,7 @@
     var label = function (it) { var e = it.e; return { title: e.title, time: clockOf(e.start) + (e.end && e.end > e.start ? ' – ' + clockOf(e.end) : '') }; };
     // x as a share of the line plus units: the picture holds when the box is wider than the layout was made for.
     var xAt = function (x, o) { return 'calc(' + Math.max(0, Math.min(100, x)).toFixed(4) + '% + ' + u(o) + ')'; };
-    var lay = function (name) {
+    var drawPart = function (name) {
       var L = S.dayPlates(m, name, label, tk), html = '';
       L.bars.forEach(function (b) {
         var it = b.it, a = Math.max(0, it.x), z = Math.min(100, it.x2), st = b.lane ? ';bottom:calc(var(--cs-ly) + ' + u(b.at.bottom) + ');height:' + u(b.at.height) : '';
@@ -1466,7 +1468,7 @@
       });
       return { html: '<div class="cs-lay cs-' + esc(name) + '">' + html + (L.more ? '<em class="cs-more">+' + Number(L.more) + '</em>' : '') + '</div>', ly: L.ly, td: L.td };
     };
-    var wide = lay('wide'), tall = lay('tall');
+    var wide = drawPart('wide'), tall = drawPart('tall');
     return '<div class="cs-in">' + head(ctx, title, sub, true)
       + '<div class="cs-body" style="--cs-lyw:' + esc(u(wide.ly)) + ';--cs-lyt:' + esc(u(tall.ly)) + ';--cs-tdw:' + esc(u(wide.td)) + ';--cs-tdt:' + esc(u(tall.td)) + '"><div class="cs-line"><u style="left:' + pct(m.now) + '%"></u></div>'
       + ticks + wide.html + tall.html + '<div class="cs-now" style="left:' + pct(m.now) + '%"></div></div></div>';
