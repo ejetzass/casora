@@ -46,4 +46,16 @@ const after2 = built;
 assert.ok(after2 > after1, 'a new zone and language build their own formats');
 for (let i = 0; i < 20; i++) draw(other);
 assert.equal(built, after2, 'and those are cached as well');
+// The zone cache is keyed by zone: the same language in a new zone builds exactly one more format and reads that zone's
+// offset (a constant key would reuse the first zone's format and show the same home time for every zone).
+const textOf = (zone) => JSON.stringify(ctx._casoraFlights.model(hass(zone, 'de'), flight, NOW));
+const beforeZones = built;
+const lisbon = textOf('Europe/Lisbon');
+assert.equal(built, beforeZones + 1, 'a new zone builds one format, the language is cached');
+const tokyo = textOf('Asia/Tokyo');
+assert.equal(built, beforeZones + 2, 'the next new zone builds one more');
+assert.notEqual(lisbon, tokyo, 'two zones give two different home times');
+assert.notEqual(lisbon, JSON.stringify(ctx._casoraFlights.model(h, flight, NOW)), 'Lisbon differs from Amsterdam');
+for (let i = 0; i < 5; i++) { textOf('Europe/Lisbon'); textOf('Asia/Tokyo'); }
+assert.equal(built, beforeZones + 2, 'both zones are cached now');
 console.log('ok flights_intl_cache');

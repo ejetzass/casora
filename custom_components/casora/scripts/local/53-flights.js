@@ -59,7 +59,7 @@
   const redrawFlights = (force) => { if (window.casoraKickAll) window.casoraKickAll('flights', (el) => wantsFlights(el, force)); };
   const scheduleMinute = (now) => {
     if (minuteTimer) return;
-    // timer-intl: the minute redraw builds no format of its own; the zone and 12/24-hour formats are cached per zone and language
+    // timer-intl: the row clock goes through casoraClockText in casora-core.js, which this script cannot cache (its own zone and 12/24-hour formats are cached)
     minuteTimer = setTimeout(() => {
       minuteTimer = null;
       redrawFlights(false);
