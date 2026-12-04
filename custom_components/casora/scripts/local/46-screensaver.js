@@ -689,7 +689,11 @@
   LINE.minW = (16 + 2 * 3) / (820 - 2 * M) * 100;
   // Bands (all-day and long appointments) stand in rows above the body: a row's height and gap, the room below them, the
   // most rows, and the room at the end of the first row that holds the count "+N" (units; the numbers mirror the CSS).
-  LINE.band = { row: 30, gap: 6, below: 16, max: 3, more: 54 };
+  LINE.band = { row: 30, gap: 6, below: 16, max: 3, more: 54, min: 24 };
+  // A Band narrower than `min` is counted instead of drawn. Like LINE.minW, in % of the narrowest body (the 2 units of air after a
+  // Band that ends inside the window are drawn off its width, so they count in); the room of the count the same way.
+  LINE.band.minP = (LINE.band.min + 2) / (820 - 2 * M) * 100;
+  LINE.band.moreP = LINE.band.more / (820 - 2 * M) * 100;
   S.LINE = LINE;
   var CSS = '.cs-sv{position:absolute;inset:0;overflow:hidden;container-type:size;text-align:left;'
     + '--ink:#F7F1E8;--ink2:rgba(247,241,232,.72);--ink3:rgba(247,241,232,.42);--plate:rgba(255,255,255,.09);--line:rgba(255,255,255,.17);--acc:#E08A5C;color:var(--ink);'
@@ -1211,8 +1215,15 @@
   // room), the evening shows tomorrow morning. Cropping 6–24 to now–24 instead would change the scale every hour and
   // end at midnight. S.dayLine is the model: { from, to, now (%), running, next, lead, items: [{ e, x, x2, past, lead }] }.
   var endOf = function (e) { return e.end && e.end > e.start ? e.end : e.start; };
-  // A Band: an all-day appointment or one over 24 hours. It is no Bar and never leads.
-  var isBand = function (e) { return e.allDay || endOf(e) - e.start > 86400000; };
+  // One day after `ts` by the clock (23 or 25 hours on the day the clocks change).
+  var dayAfter = function (ts) { var d = new Date(ts); return +new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds()); };
+  // A Band: an all-day appointment or one over 24 hours (by the clock). It is no Bar and never leads.
+  var isBand = function (e) { return e.allDay || endOf(e) > dayAfter(e.start); };
+  // The first slot from `k` (below `max`) where nothing in `slots[k]` ([from, to] pairs) overlaps [a, b]: a lane or a row.
+  var firstFree = function (slots, a, b, k, max) {
+    while (k < max && (slots[k] || []).some(function (r) { return r[0] < b && a < r[1]; })) k++;
+    return k;
+  };
   // Lanes: each bar takes the first lane that is free at its start (its drawn width counts, a short one has LINE.minW,
   // plus LINE.laneGap); lane 0 is on the line, then below, above, below ... A bar beyond the last lane gets -1.
   // `first` ({ it, from }) is laid out before the others, from lane `from` on. → the lanes, in the order of `list` (by start)
@@ -1220,8 +1231,7 @@
     var lanes = [], out = [];
     var put = function (it, i) {
       var a = Math.max(0, it.x), b = Math.max(Math.min(100, it.x2), a + LINE.minW) + LINE.laneGap, k = it === (first && first.it) ? first.from : 0;
-      var busy = function (l) { return (lanes[l] || []).some(function (r) { return r[0] < b && a < r[1]; }); };
-      while (k < LINE.maxLanes && busy(k)) k++;
+      k = firstFree(lanes, a, b, k, LINE.maxLanes);
       out[i] = k >= LINE.maxLanes ? -1 : k;
       if (k < LINE.maxLanes) (lanes[k] = lanes[k] || []).push([a, b]);
     };
@@ -1234,16 +1244,24 @@
   // → { list: [{ e, x, x2, row, a, last }], rows, more, h }; h: the room the rows take above the body (0 for none).
   S.dayBands = function (events, from, to, pos) {
     var B = LINE.band, rows = [], list = (events || []).filter(function (e) { return e && isBand(e) && isFinite(e.start); }).map(function (e) {
-      var end = e.end > e.start ? e.end : e.start + 86400000;
+      var end = e.end > e.start ? e.end : dayAfter(e.start);
       return { e: e, end: end, a: Math.max(e.start, from), b: Math.min(end, to) };
     }).filter(function (s) { return s.b > s.a; }).sort(function (p, q) { return p.end - q.end || p.a - q.a; });
     list.forEach(function (s) {
-      var k = 0;
-      while (rows[k] && rows[k].some(function (r) { return s.a < r[1] && r[0] < s.b; })) k++;
+      var k = firstFree(rows, s.a, s.b, 0, Infinity);
       (rows[k] = rows[k] || []).push([s.a, s.b]);
       s.row = k; s.x = pos(s.a); s.x2 = pos(s.b);
     });
-    var shown = list.filter(function (s) { return s.row < B.max; }), n = Math.min(rows.length, B.max);
+    // A Band drawn narrower than B.min (a sliver at the window's edge, or what the count in row 0 leaves) is counted too. Counting
+    // one can start the count that stops row 0, so look again until no Band drops out.
+    var shown = list.filter(function (s) { return s.row < B.max; });
+    for (;;) {
+      var more = list.length - shown.length;
+      var keep = shown.filter(function (s) { return Math.min(s.x2, s.row || !more ? 100 : 100 - B.moreP) - s.x >= B.minP; });
+      if (keep.length === shown.length) break;
+      shown = keep;
+    }
+    var n = shown.reduce(function (r, s) { return Math.max(r, s.row + 1); }, 0);
     return { list: shown, rows: n, more: list.length - shown.length, h: n ? n * (B.row + B.gap) - B.gap + B.below : 0 };
   };
   S.dayLine = function (events, now, cal) {
@@ -1268,12 +1286,13 @@
       next = pickEv && !pick.on ? pickEv : null;
     }
     var lead = running || next;
-    var items = timed.filter(function (e) { return e.start < to && endOf(e) > from; }).slice(0, 24).map(function (e) {
+    var inWindow = timed.filter(function (e) { return e.start < to && endOf(e) > from; });
+    var items = inWindow.slice(0, 24).map(function (e) {
       return { e: e, x: pos(e.start), x2: pos(endOf(e)), past: endOf(e) <= t, lead: e === lead, lane: 0 };
     });
     var lanes = 0, fit = laneFit(items);
     items.forEach(function (it, i) { it.lane = fit[i]; lanes = Math.max(lanes, it.lane + 1); });
-    return { from: from, to: to, now: pos(t), pos: pos, running: running, next: next, lead: lead, items: items, bands: S.dayBands(events, from, to, pos), lanes: lanes, cut: timed.filter(function (e) { return e.start < to && endOf(e) > from; }).length - items.length };
+    return { from: from, to: to, now: pos(t), pos: pos, running: running, next: next, lead: lead, items: items, bands: S.dayBands(events, from, to, pos), lanes: lanes, cut: inWindow.length - items.length };
   };
   // Where `lanes` lanes stand, in units from the line's centre (up is positive): the odd lanes below the line, the even
   // ones from 2 above it. Each side has the room of two lanes (40, pitch 20 at most); with more, the lanes get thinner.
@@ -1462,7 +1481,7 @@
         : isShownTomorrow(m.next.start, now) ? window.casoraDayWord(1, { tr: T }) + ' ' + T('um ' + clockOf(m.next.start))
         : nd.charAt(0).toLocaleUpperCase(loc()) + nd.slice(1) + ' ' + T('um ' + clockOf(m.next.start));
     } else {
-      title = (ctx.events || []).some(function (e) { return !isBand(e) && sameShownDay(e.start, now); }) ? T('Heute nichts mehr') : T('Heute keine Termine');
+      title = (ctx.events || []).some(function (e) { return !e.allDay && sameShownDay(e.start, now); }) ? T('Heute nichts mehr') : T('Heute keine Termine');
     }
     var pct = function (v) { return Math.max(0, Math.min(100, v)).toFixed(2); };
     // The hours: every third one; midnight carries the coming day's name.
@@ -1500,22 +1519,22 @@
     };
     // The Bands: strips over their time in rows above the body (the body gives up their room, --cs-bh). Row 0 stops before
     // the count "+N" of the Bands that found no row. A Band that runs past the window says until when.
-    var bands = m.bands, B = LINE.band, bh = '';
+    var bands = m.bands, B = LINE.band, bandHtml = '';
     bands.list.forEach(function (s) {
       // An all-day Band ends at the start of the day after its last one.
       var e = s.e, past = s.end > m.to, last = s.end - 1;
       // An all-day Band says its last day (not when it ends today or is one day long), a timed one its end.
-      var et = !past ? '' : e.allDay ? (e.end - e.start <= 86400000 || sameShownDay(last, now) ? '' : untilOf(last, now, Number(shownYmd(last, zoneHass)[2]))) : untilOf(s.end, now, clockOf(s.end));
+      var et = !past ? '' : e.allDay ? (sameShownDay(last, e.start) || sameShownDay(last, now) ? '' : untilOf(last, now, Number(shownYmd(last, zoneHass)[2]))) : untilOf(s.end, now, clockOf(s.end));
       // 2 units of air after each Band that ends inside the window (Bands that meet at midnight do not touch).
       var right = 'calc(' + pct(100 - s.x2) + '% + ' + (s.x2 < 100 ? u(2) : '0cqmin') + ')';
-      bh += '<div class="cs-band' + (s.a >= window.casoraDayStart(now, zoneHass, 1) ? ' cs-tm' : '') + '" style="left:' + pct(s.x) + '%;right:' + esc(s.row || !bands.more ? right : 'max(' + right + ', ' + u(B.more) + ')')
+      bandHtml += '<div class="cs-band' + (s.a >= window.casoraDayStart(now, zoneHass, 1) ? ' cs-tm' : '') + '" style="left:' + pct(s.x) + '%;right:' + esc(s.row || !bands.more ? right : 'max(' + right + ', ' + u(B.more) + ')')
         + ';top:' + esc(u(s.row * (B.row + B.gap))) + esc(barTone(e)) + '"><b data-no-i18n>' + esc(e.title) + '</b>' + (et ? '<small>' + esc(et) + '</small>' : '') + '</div>';
     });
-    if (bands.more) bh += '<em class="cs-bmore">+' + Number(bands.more) + '</em>';
+    if (bands.more) bandHtml += '<em class="cs-bmore">+' + Number(bands.more) + '</em>';
     var wide = drawPart('wide'), tall = drawPart('tall');
     return '<div class="cs-in">' + head(ctx, title, sub, true)
       + '<div class="cs-body" style="--cs-bh:' + esc(u(bands.h)) + ';--cs-lyw:' + esc(u(wide.ly)) + ';--cs-lyt:' + esc(u(tall.ly)) + ';--cs-tdw:' + esc(u(wide.td)) + ';--cs-tdt:' + esc(u(tall.td)) + '"><div class="cs-line"><u style="left:' + pct(m.now) + '%"></u></div>'
-      + (bh ? '<div class="cs-bands" style="height:' + esc(u(bands.h - B.below)) + '">' + bh + '</div>' : '') + ticks + wide.html + tall.html + '<div class="cs-now" style="left:' + pct(m.now) + '%"></div></div></div>';
+      + (bandHtml ? '<div class="cs-bands" style="height:' + esc(u(bands.h - B.below)) + '">' + bandHtml + '</div>' : '') + ticks + wide.html + tall.html + '<div class="cs-now" style="left:' + pct(m.now) + '%"></div></div></div>';
   };
   // Seven days side by side: weather, appointments, waste. Today stands out.
   var TONES = ['#4E9E95', '#5B8FC9', '#6AAE78', '#DE8A4E', '#E8B04A'];

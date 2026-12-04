@@ -156,7 +156,7 @@ const defects = (d, want, leadOn, wantBands = 0) => {
   if (new Set(d.bands.map((b) => b.y0.toFixed(1))).size > 3) out.push('more than 3 rows of Bands');
   if (d.bmore && d.bands.some((b) => Math.abs(b.y1 - (d.bounds.y1 + d.bh - 16)) < 0.2 && b.x1 > d.W - 46 + 0.1)) out.push('a Band in row 0 runs into the count');
   d.bands.forEach((b, i) => {
-    // (a sliver at a window edge, or one the count hides, may have no width left: the page draws it 0 wide)
+    if (b.x1 - b.x0 < S.LINE.band.min - 0.1) out.push('Band sliver: ' + (b.x1 - b.x0).toFixed(1) + ' wide');
     for (let j = 0; j < i; j++) if (hit(b, d.bands[j])) out.push('Bands over each other');
     if (b.x0 < -0.1 || b.x1 > d.W + 0.1) out.push('Band off the body: ' + JSON.stringify(b));
     if (b.y0 < d.bounds.y1 + 16 - 0.1) out.push('Band too near the body');
