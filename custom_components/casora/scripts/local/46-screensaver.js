@@ -678,9 +678,12 @@
   // instead of grey plates: light by day, deep by night (cs-light; --ink, --ink2, --ink3, --plate, --line, --acc).
   var u = function (n) { return (n / 8.2).toFixed(3) + 'cqmin'; };
   var M = 72;
-  // The day line's window and its plates (#233): hours before and after now, the gap between two plates, and per
-  // layout a plate's width (both in % of the line) and how many rows a plate holds.
-  var LINE = { back: 3, ahead: 15, gap: 1.2, wide: { w: 24, rows: 5 }, tall: { w: 34, rows: 8 }, laneGap: 1, maxLanes: 11 };
+  // The day line's window (#233): hours before and after now. Per layout, the body of its narrowest box in units (wide:
+  // 4:3, tall: 3:4), the type sizes of a plate's title and times (t, s), its padding around the text (px, py), and how
+  // wide a plate starts (from) and grows (to), in shares of the body. The numbers mirror the CSS.
+  var LINE = { back: 3, ahead: 15, laneGap: 1, maxLanes: 11,
+    wide: { ws: [Math.round(820 * 4 / 3) - 2 * M, Math.round(820 * 16 / 9) - 2 * M], h: 820 - 250 - 50, t: 25, s: 21, px: 43, py: 30, from: .3, to: .6 },
+    tall: { ws: [820 - 2 * M], h: Math.round(820 * 4 / 3) - 420 - 60, t: 21, s: 19, px: 35, py: 28, from: .5, to: .9 } };
   // A bar's least drawn width in % of the line: its min-width (16) plus the ring (3) on each side, over the body's
   // width in the worst case, a square box (820 units wide, minus the body's side margins M).
   LINE.minW = (16 + 2 * 3) / (820 - 2 * M) * 100;
@@ -768,11 +771,11 @@
     + '.cs-sv .cs-pk{position:absolute;transform:translate(-50%, -130%);font-size:' + u(26) + ';font-weight:700;font-variant-numeric:tabular-nums;}.cs-sv .cs-pk.cs-lo{transform:translate(-50%, 35%);}'
     + '.cs-sv .cs-hours{position:absolute;left:0;right:0;bottom:-' + u(48) + ';display:flex;justify-content:space-between;font-size:' + u(23) + ';font-weight:600;color:rgba(255,255,255,.8);font-variant-numeric:tabular-nums;}'
     // Day line (#233): the line with its hours near the foot of the box, the appointments as plates standing on it.
-    // --cs-ly: the line's height over the body's foot (the fewer rows the tallest plate has, the higher, so the
-    // whole stands in the middle), --cs-pw: a plate's width (S.LINE).
+    // --cs-ly: the line's height over the body's foot, --cs-td: how far the hour numbers move down; both per layout
+    // (S.dayPlates makes room under the line for the plates that hang there).
     + '.cs-sv.cs-linie{background:linear-gradient(160deg, #173335 0%, #0F2224 100%);--acc:#7FD0C4;--cs-pl:#21403F;--cs-pe:rgba(255,255,255,.17);--cs-gr:#132A2C;--cs-sh:none;}'
     + '.cs-sv.cs-linie.cs-light{background:linear-gradient(160deg, #E4EEEA 0%, #D2E3DD 100%);--acc:#2F7F76;--cs-pl:#F7FBF9;--cs-pe:rgba(42,37,32,.24);--cs-gr:#DBE8E3;--cs-sh:0 ' + u(3) + ' ' + u(14) + ' rgba(28,44,40,.1);}'
-    + '.cs-sv.cs-linie .cs-body{top:' + u(250) + ';bottom:' + u(50) + ';--cs-pw:' + LINE.wide.w + '%;--cs-ly:calc(' + u(84) + ' + (' + LINE.wide.rows + ' - var(--cs-nw, 1)) * ' + u(35.5) + ' - var(--cs-pu, 0cqmin));}'
+    + '.cs-sv.cs-linie .cs-body{top:' + u(250) + ';bottom:' + u(50) + ';--cs-ly:var(--cs-lyw);--cs-td:var(--cs-tdw);}'
     // What is over is the quiet part and fades out at the left; what comes carries the accent.
     + '.cs-sv .cs-line{position:absolute;left:0;right:0;bottom:calc(var(--cs-ly) - ' + u(5) + ');height:' + u(10) + ';border-radius:99px;background:linear-gradient(90deg, transparent 0%, var(--line) 9%);}'
     + '.cs-sv .cs-line u{position:absolute;right:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg, var(--acc) 0%, var(--acc) 62%, color-mix(in srgb, var(--acc) 38%, transparent) 100%);}'
@@ -788,12 +791,11 @@
     + '.cs-sv .cs-seg.cs-cl{border-top-left-radius:0;border-bottom-left-radius:0;}.cs-sv .cs-seg.cs-cr{border-top-right-radius:0;border-bottom-right-radius:0;}'
     + '.cs-sv .cs-now{position:absolute;bottom:calc(var(--cs-ly) - ' + u(16) + ');width:' + u(32) + ';height:' + u(32) + ';margin-left:-' + u(16) + ';border-radius:50%;background:var(--ink);border:' + u(7) + ' solid var(--acc);box-shadow:0 0 0 ' + u(12) + ' color-mix(in srgb, var(--acc) 26%, transparent);}'
     // A plate stands on a thin post at its first appointment's start, like a flag; the corner at the post is tight.
-    + '.cs-sv .cs-stem{position:absolute;bottom:calc(var(--cs-ly) + ' + u(11) + ' + var(--cs-pu, 0cqmin));width:' + u(2) + ';height:' + u(37) + ';border-radius:99px;background:var(--ink3);}'
-    + '.cs-sv .cs-ev{position:absolute;bottom:calc(var(--cs-ly) + ' + u(40) + ' + var(--cs-pu, 0cqmin));width:var(--cs-pw);display:flex;flex-direction:column;padding:' + u(6) + ';'
+    + '.cs-sv .cs-stem{position:absolute;margin-left:-' + u(1) + ';width:' + u(2) + ';border-radius:99px;background:var(--ink3);}'
+    + '.cs-sv .cs-ev{position:absolute;display:flex;flex-direction:column;padding:' + u(6) + ';'
     +   'background:var(--cs-pl);border:' + u(1.5) + ' solid var(--cs-pe);border-radius:' + u(24) + ' ' + u(24) + ' ' + u(24) + ' ' + u(6) + ';box-shadow:var(--cs-sh);}'
     + '.cs-sv .cs-r{min-width:0;padding:' + u(7) + ' ' + u(14) + ' ' + u(8) + ';border-radius:' + u(18) + ';display:flex;flex-direction:column;gap:' + u(1) + ';}'
-    + '.cs-sv .cs-r{position:relative;}.cs-sv .cs-r + .cs-r{margin-top:' + u(2) + ';}.cs-sv .cs-r + .cs-r::before{content:"";position:absolute;left:' + u(14) + ';right:' + u(14) + ';top:-' + u(1) + ';height:1px;background:var(--cs-pe);}'
-    + '.cs-sv .cs-r.cs-lead::before, .cs-sv .cs-r.cs-lead + .cs-r::before{display:none;}'
+    + '.cs-sv .cs-r{position:relative;}'
     + '.cs-sv .cs-r b{display:block;font-size:' + u(25) + ';font-weight:700;letter-spacing:-.015em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
     + '.cs-sv .cs-r span{display:flex;align-items:center;gap:' + u(9) + ';font-size:' + u(21) + ';font-weight:600;line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;}'
     + '.cs-sv .cs-r span i{flex:none;width:' + u(10) + ';height:' + u(10) + ';border-radius:50%;background:var(--cs-c);}'
@@ -803,7 +805,7 @@
     + '.cs-sv .cs-ev.cs-lead{background:var(--acc);border-color:transparent;}.cs-sv .cs-r.cs-lead{background:var(--acc);color:#10201F;}.cs-sv.cs-light .cs-r.cs-lead{color:#fff;}'
     + '.cs-sv .cs-r.cs-lead span{color:inherit;}.cs-sv .cs-r.cs-lead span i{background:currentColor;opacity:.75;}'
     // More appointments than a plate holds: how many have no row.
-    + '.cs-sv .cs-more{font-style:normal;padding:' + u(5) + ' ' + u(14) + ' ' + u(6) + ';font-size:' + u(21) + ';font-weight:700;line-height:1.2;color:var(--ink2);font-variant-numeric:tabular-nums;}'
+    + '.cs-sv .cs-more{position:absolute;right:0;bottom:-' + u(34) + ';font-style:normal;padding:' + u(5) + ' ' + u(14) + ' ' + u(6) + ';font-size:' + u(21) + ';font-weight:700;line-height:1.2;color:var(--ink2);font-variant-numeric:tabular-nums;}'
     // Two layouts of the plates, one for wide boxes and one for narrow ones (a plate takes another share of the line there).
     + '.cs-sv .cs-lay.cs-tall{display:none;}'
     // Week
@@ -942,7 +944,7 @@
     + '@container (aspect-ratio < 1){.cs-sv .cs-top{flex-direction:column;}.cs-sv .cs-wx{text-align:left;padding-top:0;}.cs-sv .cs-wx .cs-t{justify-content:flex-start;}'
     + '.cs-sv .cs-top .cs-time{font-size:' + u(190) + ';}.cs-sv .cs-words{font-size:' + u(118) + ';}.cs-sv .sv-bar{flex-direction:column;align-items:flex-start;}.cs-sv .cs-name{text-align:left;}'
     + '.cs-sv .sv-bar .cs-time{font-size:' + u(160) + ';}'
-    + '.cs-sv .sv-head{flex-direction:column-reverse;gap:' + u(34) + ';}.cs-sv .sv-head .cs-clock:last-child{text-align:left;}.cs-sv .cs-body{top:' + u(420) + ';}.cs-sv.cs-linie .cs-body{top:' + u(420) + ';bottom:' + u(60) + ';--cs-pw:' + LINE.tall.w + '%;--cs-ly:calc(' + u(168) + ' + (' + LINE.tall.rows + ' - var(--cs-nt, 1)) * ' + u(31) + ' - var(--cs-pu, 0cqmin));}.cs-sv.cs-woche .cs-body{top:' + u(400) + ';}'
+    + '.cs-sv .sv-head{flex-direction:column-reverse;gap:' + u(34) + ';}.cs-sv .sv-head .cs-clock:last-child{text-align:left;}.cs-sv .cs-body{top:' + u(420) + ';}.cs-sv.cs-linie .cs-body{top:' + u(420) + ';bottom:' + u(60) + ';--cs-ly:var(--cs-lyt);--cs-td:var(--cs-tdt);}.cs-sv.cs-woche .cs-body{top:' + u(400) + ';}'
     // Weather: the clock leaves, the days go under the current weather, the curve stays at the bottom.
     + '.cs-sv.cs-wetter .cs-corner{display:none;}.cs-sv .cs-wk{left:' + u(M) + ';right:' + u(M) + ';width:auto;top:' + u(400) + ';}.cs-sv .cs-wd{height:' + u(64) + ';}'
     // Week: seven rows instead of seven columns.
@@ -1200,6 +1202,22 @@
   // room), the evening shows tomorrow morning. Cropping 6–24 to now–24 instead would change the scale every hour and
   // end at midnight. S.dayLine is the model: { from, to, now (%), running, next, lead, items: [{ e, x, x2, past, lead }] }.
   var endOf = function (e) { return e.end && e.end > e.start ? e.end : e.start; };
+  // Lanes: each bar takes the first lane that is free at its start (its drawn width counts, a short one has LINE.minW,
+  // plus LINE.laneGap); lane 0 is on the line, then below, above, below ... A bar beyond the last lane gets -1.
+  // `first` ({ it, from }) is laid out before the others, from lane `from` on. → the lanes, in the order of `list` (by start)
+  var laneFit = function (list, first) {
+    var lanes = [], out = [];
+    var put = function (it, i) {
+      var a = Math.max(0, it.x), b = Math.max(Math.min(100, it.x2), a + LINE.minW) + LINE.laneGap, k = it === (first && first.it) ? first.from : 0;
+      var busy = function (l) { return (lanes[l] || []).some(function (r) { return r[0] < b && a < r[1]; }); };
+      while (k < LINE.maxLanes && busy(k)) k++;
+      out[i] = k >= LINE.maxLanes ? -1 : k;
+      if (k < LINE.maxLanes) (lanes[k] = lanes[k] || []).push([a, b]);
+    };
+    if (first) put(first.it, list.indexOf(first.it));
+    list.forEach(function (it, i) { if (!first || it !== first.it) put(it, i); });
+    return out;
+  };
   S.dayLine = function (events, now, cal) {
     var t = +now, h = 3600000, from = t - LINE.back * h, to = t + LINE.ahead * h;
     var pos = function (x) { return (x - from) / (to - from) * 100; };
@@ -1225,54 +1243,167 @@
     var items = timed.filter(function (e) { return e.start < to && endOf(e) > from; }).slice(0, 24).map(function (e) {
       return { e: e, x: pos(e.start), x2: pos(endOf(e)), past: endOf(e) <= t, lead: e === lead, lane: 0 };
     });
-    // Lanes: each bar takes the first lane that is free at its start (its drawn width counts, a short one has
-    // LINE.minW, plus LINE.laneGap); lane 0 is on the line, then below, above, below ... A bar beyond the last lane gets -1.
-    var freeAt = [], lanes = 0;
-    items.forEach(function (it) {
-      var a = Math.max(0, it.x), b = Math.min(100, it.x2), k = 0;
-      while (k < freeAt.length && freeAt[k] > a) k++;
-      if (k >= LINE.maxLanes) { it.lane = -1; return; }
-      freeAt[k] = Math.max(b, a + LINE.minW) + LINE.laneGap;
-      it.lane = k;
-      lanes = Math.max(lanes, k + 1);
-    });
-    return { from: from, to: to, now: pos(t), pos: pos, running: running, next: next, lead: lead, items: items, lanes: lanes };
+    var lanes = 0, fit = laneFit(items);
+    items.forEach(function (it, i) { it.lane = fit[i]; lanes = Math.max(lanes, it.lane + 1); });
+    return { from: from, to: to, now: pos(t), pos: pos, running: running, next: next, lead: lead, items: items, lanes: lanes, cut: timed.filter(function (e) { return e.start < to && endOf(e) > from; }).length - items.length };
   };
   // Where `lanes` lanes stand, in units from the line's centre (up is positive): the odd lanes below the line, the even
   // ones from 2 above it. Each side has the room of two lanes (40, pitch 20 at most); with more, the lanes get thinner.
-  // Bars of neighbouring lanes are 6 apart (the 3 rings never meet). plateUp: how far the line drops, so the plates
-  // and posts, which add it back, stay where they are; tickDown: how far the hour numbers move down on the line.
+  // Bars of neighbouring lanes are 6 apart (the 3 rings never meet). tickDown: how far the hour numbers move down.
   // The numbers mirror the CSS: lane 0 is the .cs-seg (bottom -8, height 16), 12 is under it, 14 over it, 11 is where
-  // a post starts and 3 its ring, 18 is the hour numbers' distance (26) less the 8 they keep below the lowest lane.
+  // 3 is a bar's ring, 18 is the hour numbers' distance (26) less the 8 they keep below the lowest lane.
   S.lanePlace = function (lanes) {
     var down = Math.floor(lanes / 2), up = Math.max(0, Math.floor((lanes - 1) / 2)), n = Math.max(up, down);
     var g = n ? Math.min(20, 40 / n) : 20, h = Math.max(2, Math.min(13, g - 6));
     return {
-      plateUp: up ? 14 + (up - 1) * g + h + 3 - 11 : 0, tickDown: down ? 12 + down * g - 18 : 0,
+      tickDown: down ? 12 + down * g - 18 : 0,
       at: function (k) { return k === 0 ? { bottom: -8, height: 16 } : k % 2 ? { bottom: -(12 + (k + 1) / 2 * g), height: h } : { bottom: 14 + (k / 2 - 1) * g, height: h }; }
     };
   };
-  // The plates: an appointment gets a plate of width w (%) at its start; those that begin while that plate would
-  // still stand there share it, a row each, the earliest on top (close appointments never shrink to a dot without
-  // a title). So plates never overlap. More rows than a plate holds: the least important go (what is over first,
-  // then the latest; never the one that leads) and are counted. → [{ left, x, rows: [it], more }]
-  S.plates = function (items, w, rows) {
-    var out = [], cur = null;
-    var weight = function (it) { return it.lead ? 3e9 : it.past ? it.x : 2e9 - it.x; };
-    items.forEach(function (it) {
-      var left = Math.max(0, Math.min(100 - w, it.x));
-      if (cur && left < cur.left + w + LINE.gap) { cur.rows.push(it); return; }
-      cur = { left: left, x: Math.max(0, Math.min(100, it.x)), rows: [it], more: 0 };
-      out.push(cur);
+  // A text's width in units, estimated by kind of character (the page measures nothing), with a margin: a plate that is
+  // a little too wide costs nothing, one too narrow would cut the title.
+  S.textW = function (str, size) {
+    var w = 0;
+    String(str).split('').forEach(function (c) {
+      w += /[iljtfIr.,:;'!| ]/.test(c) ? .32 : /[mwMW@%]/.test(c) ? .95 : c > '⹿' ? 1.05 : /[A-Z0-9]/.test(c) ? .68 : .58;
     });
-    out.forEach(function (p) {
-      if (p.rows.length <= rows) return;
-      // Never a bare +1: the line that would say so takes a title's place, so at least two are counted.
-      var keep = p.rows.slice().sort(function (a, b) { return weight(b) - weight(a); }).slice(0, rows - 1);
-      p.more = p.rows.length - keep.length;
-      p.rows = p.rows.filter(function (it) { return keep.indexOf(it) > -1; });
-    });
-    return out;
+    return w * size * 1.1 + 2;
+  };
+  // The plates of one layout ("wide" or "tall"): every appointment gets its own plate, joined by a stem to its bar, so a
+  // bar is clearly linked to its title. Plain arithmetic in units (u(n) = n/8.2 cqmin; y from the line's centre, up is
+  // positive). x is a share of the line plus units: a point { p, o } stands at p% of the body plus o, so it moves with the
+  // box. A layout holds for every body width in LINE[name].ws (wide: 4:3 to 16:9): each x is a pair, one per width,
+  // and two things are apart only when they are on the same side of each other at both ends (so in between too).
+  // A bar below the line has its plate below the hour numbers, one above the line above it; bars on the line take turns by
+  // start, the lead above. A stem never runs through a bar, a plate, an hour number or the Now dot. Who gets a plate: the
+  // lead, the other running ones, then the rest by how close they are to now. An appointment without room gets no bar
+  // either: it is counted, and the rest is laid out again.
+  // label(it) → { title, time }; ticks: [{ pct, w }], the hour numbers. → { ly, td, bars, plates, more }
+  S.dayPlates = function (m, name, label, ticks) {
+    var P = LINE[name], Ws = P.ws, now = m.now;
+    var n = Ws.length;
+    var X = function (pt) { var r = [], q = Math.max(0, Math.min(100, pt.p)) / 100; for (var k = 0; k < n; k++) r[k] = q * Ws[k] + pt.o; return r; };
+    var add = function (v, d) { var r = []; for (var k = 0; k < n; k++) r[k] = v[k] + d; return r; };
+    // a [a0, a1] and b [b0, b1] (pairs of x per width) are `gap` apart, the same one on the left at every width
+    var apart = function (a0, a1, b0, b1, gap) {
+      var l = true, r = true;
+      for (var k = 0; k < n; k++) { if (a1[k] + gap > b0[k]) l = false; if (b1[k] + gap > a0[k]) r = false; }
+      return l || r;
+    };
+    var nowV = X({ p: now, o: 0 }), tickV = ticks.map(function (t) { return { v: X({ p: t.pct, o: 0 }), half: Math.max(S.textW('00', 22), t.w) / 2 + 3 }; });
+    var near = function (it) { return it.lead ? 0 : it.x <= now && it.x2 > now ? 1e9 : 2e9 + (it.x > now ? it.x - now : now - it.x2); };
+    var hTwo = P.py + 1.2 * P.t + 1 + 1.2 * P.s, hOne = P.py + 1.2 * P.t, gx = 10, gy = 8, wMin = Ws[0];
+    var lay = function (pool, pin) {
+      var byStart = pool.slice().sort(function (a, b) { return a.x - b.x; }), lanes = laneFit(byStart, pin), turn = 0;
+      var lp = S.lanePlace(Math.max.apply(null, lanes.concat(-1)) + 1);
+      var bars = byStart.map(function (it, i) {
+        var at = lp.at(lanes[i]), l = X({ p: it.x, o: 0 }), tx = label(it), z = X({ p: it.x2, o: 0 });
+        var b = { it: it, lane: lanes[i], l: l, r: z.map(function (x, k) { return Math.max(x, l[k] + 16); }), lo: at.bottom, hi: at.bottom + at.height, at: at };
+        b.up = b.lane ? b.lane % 2 === 0 : it.lead || turn++ % 2 === 1;
+        b.edge = b.up ? b.hi : b.lo;
+        var tw = S.textW(tx.title, P.t), ww = Math.max(tw, 19 + S.textW(tx.time, P.s));
+        b.one = it.lead || (it.x <= now && it.x2 > now);
+        b.opts = [{ h: hTwo, two: true, full: Math.min(ww + P.px, P.to * wMin) }].concat(b.one ? [{ h: hOne, full: Math.min(tw + P.px, P.to * wMin) }] : []);
+        b.rw = Math.min.apply(null, b.r.map(function (x, k) { return x - l[k]; }));
+        return b;
+      });
+      // The stem's x along its bar, never at the rim; not through the Now dot, an hour number (below), or a bar further out.
+      // Its own side first; when no x is free there, the other side (a stem from a bar below the line may rise past it).
+      bars.forEach(function (b) {
+        var xs = [8, 3.5, b.rw - 1.5];
+        for (var c0 = 20; c0 < Math.min(b.rw - 1.1, 120); c0 += 20) xs.push(c0);
+        xs = xs.map(function (c) { return Math.max(3.5, Math.min(c, b.rw - 1.1)); });
+        var free = function (up) {
+          var e = up ? b.hi : b.lo, cross = up ? e < 0 : e > 0, half = Math.sqrt(Math.max(0, 16.1 * 16.1 - (cross ? 0 : e * e))) + 1;
+          return xs.filter(function (c, j) {
+            var x = add(b.l, c);
+            return xs.indexOf(c) === j && (!cross && Math.abs(e) >= 16.1 || apart(x, x, nowV, nowV, half))
+              && (up || tickV.every(function (t) { return apart(x, x, t.v, t.v, t.half); }))
+              && bars.every(function (o) { return o === b || !(up ? o.hi > b.hi : o.lo < b.lo) || apart(x, x, o.l, o.r, 4); });
+          });
+        };
+        b.xs = [free(b.up), free(!b.up)];
+        b.cands = [];
+      });
+      // Where a plate of width w can hang on one of those stems: to the right of it first, then standing further left. At the
+      // left end of the body it stands at 0, at the right end it may reach into the margin; elsewhere it hangs on its stem.
+      var candidates = function (b, si, w) {
+        var out = [];
+        for (var ci = 0; ci < 3; ci++) b.xs[si].forEach(function (c) {
+          var pt = { p: b.it.x, o: c - [6, .5 * w, w - 8][ci] }, l = X(pt), x = add(b.l, c);
+          if (l.some(function (v) { return v < 0; })) { pt = { p: 0, o: 0 }; l = X(pt); }
+          if (x.every(function (v, k) { return v >= l[k] + 2 && v <= l[k] + w - 6; })) out.push({ pt: pt, l: l, x: x, c: c });
+        });
+        return out;
+      };
+      var tickDist = 26 + lp.tickDown, upBase = Math.max.apply(null, bars.map(function (b) { return b.hi; }).concat(8)) + 24;
+      var rooms = bars.some(function (b) { return !b.up; }) ? [1, 2, 3].map(function (k) { return k * (hTwo + gy) + 7; }) : [0], best = null;
+      rooms.forEach(function (room) {
+        if (best && !best.failed.length) return;
+        var ly = tickDist + 39.4 + room, top = P.h - ly - 4, bot = 6 - ly, plates = [], stems = [], failed = [];
+        var right = function (pl) { return add(pl.l, pl.w); };
+        var fits = function (pl, st, self) {
+          if (pl.t > top + 1e-6 || pl.b < bot - 1e-6 || pl.l.some(function (x) { return x < 0; }) || right(pl).some(function (x, k) { return x > Ws[k] + 48; })) return false;
+          return plates.every(function (p) {
+            return p === self || pl.b >= p.t + gy || p.b >= pl.t + gy || apart(pl.l, right(pl), p.l, right(p), gx)
+              ? (!st || p.b >= st.y1 || p.t <= st.y0 || apart(st.x, st.x, p.l, right(p), 4)) : false;
+          }) && stems.every(function (q) { return q.pl === self || pl.b >= q.y1 || pl.t <= q.y0 || apart(q.x, q.x, pl.l, right(pl), 4); });
+        };
+        var put = function (b) {
+          for (var oi = 0; oi < b.opts.length; oi++) for (var si = 0; si < 2; si++) {
+            var o = b.opts[oi], up = si ? !b.up : b.up, w = Math.min(o.full, P.from * wMin), levels = up ? [upBase] : [-(tickDist + 40) - o.h];
+            plates.forEach(function (p) { if (p.up === up) levels.push(up ? p.t + gy : p.b - gy - o.h); });
+            levels.sort(function (x, y) { return up ? x - y : y - x; });
+            var cands = b.cands[oi * 2 + si] = b.cands[oi * 2 + si] || candidates(b, si, w), e = up ? b.hi : b.lo;
+            for (var ki = 0; ki < cands.length; ki++) for (var li = 0; li < levels.length; li++) {
+              var k = cands[ki], lv = levels[li];
+              var pl = { pt: k.pt, l: k.l, w: w, b: lv, t: lv + o.h, up: up, o: o, bar: b }, st = { x: k.x, c: k.c, y0: up ? e : pl.t, y1: up ? pl.b : e, pl: pl };
+              if (fits(pl, st)) { plates.push(pl); stems.push(st); pl.st = st; return true; }
+            }
+          }
+          return false;
+        };
+        // The set is placed from the right: the later a bar starts, the nearer its plate stands to the line, so no stem
+        // meets a plate (from the left as the second try).
+        var place = function (set) {
+          for (var dir = 1; dir >= -1; dir -= 2) {
+            plates = []; stems = [];
+            if (set.slice().sort(function (a, b) { return dir * (b.it.x - a.it.x); }).every(put)) return true;
+          }
+          return false;
+        };
+        // Appointments join by rank while they fit. When a plate still finds room beside the others, they stay where they
+        // are; else the whole set is placed anew.
+        var kept = [];
+        bars.slice().sort(function (a, b) { return near(a.it) - near(b.it) || a.it.x - b.it.x; }).forEach(function (b) {
+          var p0 = plates, s0 = stems;
+          plates = p0.slice(); stems = s0.slice();
+          if (put(b) || place(kept.concat([b]))) return kept.push(b);
+          plates = p0; stems = s0; failed.push(b);
+        });
+        // Each plate grows to the right up to its full title, as far as nothing is in the way.
+        plates.forEach(function (p) { while (p.w < p.o.full) { var w0 = p.w; p.w = Math.min(p.o.full, p.w + 4); if (!fits(p, null, p)) { p.w = w0; break; } } });
+        if (!best || failed.length < best.failed.length) best = { ly: ly, td: lp.tickDown, bars: bars, plates: plates, failed: failed };
+      });
+      return best;
+    };
+    // Drop what has no room, lay the rest out again.
+    var pool = m.items.filter(function (it) { return it.lane >= 0; }), lead = m.items.filter(function (it) { return it.lead; })[0], pin = null, res;
+    if (lead && pool.indexOf(lead) < 0) { pool.push(lead); pin = { it: lead, from: 0 }; }
+    for (;;) {
+      res = lay(pool, pin);
+      if (!res.failed.length) break;
+      // The lead is laid out first, on the line, then on the first lane above it (a stem there misses the Now dot).
+      if (lead && (!pin || !pin.from) && res.failed.some(function (b) { return b.it === lead; })) { pin = { it: lead, from: pin ? 2 : 0 }; continue; }
+      var gone = res.failed.map(function (b) { return b.it; }).filter(function (it) { return !it.lead; });
+      // A running one without room: a bar of lower rank may stand in its way, so the lowest of those goes first.
+      var rest = pool.filter(function (it) { return near(it) >= 2e9; }).sort(function (x, y) { return near(y) - near(x); });
+      if (gone.some(function (it) { return near(it) < 2e9; }) && rest.length) gone = rest.slice(0, 1);
+      if (!gone.length) gone = pool.filter(function (it) { return !it.lead; }).sort(function (a, b) { return near(b) - near(a); }).slice(0, 1);
+      if (!gone.length) break;
+      pool = pool.filter(function (it) { return gone.indexOf(it) < 0; });
+    }
+    return { ly: res.ly, td: res.td, bars: res.bars, plates: res.plates, more: m.items.length + m.cut - pool.length };
   };
   DRAW.linie = function (ctx) {
     // By the whole minute: the line moves on with the clock's digits, not with every repaint in between.
@@ -1304,43 +1435,41 @@
     var pct = function (v) { return Math.max(0, Math.min(100, v)).toFixed(2); };
     // The hours: every third one; midnight carries the coming day's name.
     // A quarter-hour grid: zones are whole quarter hours off UTC, so full hours of the Display zone are on it.
-    var ticks = '';
+    var ticks = '', tk = [];
     for (var q = Math.ceil(m.from / 900000) * 900000; q <= m.to; q += 900000) {
       var zt = zoneHM(q), hq = zt[0];
       if (zt[1] || hq % 3) continue;
-      ticks += '<div class="cs-tick' + (hq ? '' : ' cs-day') + '" style="left:' + pct(m.pos(q)) + '%">' + esc(hq ? hq : shownDayName(q, true)) + '</div>';
+      var tl = String(hq ? hq : shownDayName(q, true));
+      tk.push({ pct: m.pos(q), w: S.textW(hq ? tl : tl.toLocaleUpperCase(loc()), 22) + (hq ? 0 : .07 * 22 * tl.length) });
+      ticks += '<div class="cs-tick' + (hq ? '' : ' cs-day') + '" style="left:' + pct(m.pos(q)) + '%">' + esc(tl) + '</div>';
     }
-    var lp = S.lanePlace(m.lanes);
-    var segs = m.items.map(function (it) {
-      if (it.lane < 0) return '';
-      var a = Math.max(0, it.x), b = Math.min(100, it.x2), pos = lp.at(it.lane), st = '';
-      if (it.lane) st = ';bottom:calc(var(--cs-ly) + ' + u(pos.bottom) + ');height:' + u(pos.height);
-      // Running: solid up to now, light after it (a share of the drawn part).
-      if (it.x <= m.now && it.x2 > m.now && b > a) {
-        var share = pct((m.now - a) / (b - a) * 100) + '%';
-        st += ';background:linear-gradient(90deg, var(--cs-b) ' + share + ', color-mix(in srgb, var(--cs-b) 40%, var(--cs-gr)) ' + share + ')';
-      }
-      return '<div class="cs-seg' + (it.past ? ' cs-past' : '') + (it.x < 0 ? ' cs-cl' : '') + (it.x2 > 100 ? ' cs-cr' : '') + '" style="left:' + pct(a) + '%;width:' + pct(b - a) + '%' + esc(barTone(it.e) + st) + '"></div>';
-    }).join('');
-    var used = {};
+    var label = function (it) { var e = it.e; return { title: e.title, time: clockOf(e.start) + (e.end && e.end > e.start ? ' – ' + clockOf(e.end) : '') }; };
+    // x as a share of the line plus units: the picture holds when the box is wider than the layout was made for.
+    var xAt = function (x, o) { return 'calc(' + Math.max(0, Math.min(100, x)).toFixed(4) + '% + ' + u(o) + ')'; };
     var lay = function (name) {
-      var cfg = LINE[name], html = '';
-      used[name] = 1;
-      S.plates(m.items, cfg.w, cfg.rows).forEach(function (p) {
-        var one = p.rows.length === 1 && !p.more, cls = (p.rows.every(function (it) { return it.past; }) ? ' cs-past' : '') + (one && p.rows[0].lead ? ' cs-lead' : '');
-        used[name] = Math.max(used[name], p.rows.length + (p.more ? 1 : 0));
-        html += '<i class="cs-stem" style="left:' + pct(p.x) + '%"></i><div class="cs-ev' + cls + '" style="left:' + pct(p.left) + '%">' + p.rows.map(function (it) {
-          var e = it.e;
-          return '<div class="cs-r' + (it.past ? ' cs-past' : '') + (it.lead ? ' cs-lead' : '') + '"><b data-no-i18n>' + esc(e.title) + '</b><span><i style="--cs-c:' + esc(tone(e)) + '"></i>'
-            + esc(clockOf(e.start) + (e.end && e.end > e.start ? ' – ' + clockOf(e.end) : '')) + '</span></div>';
-        }).join('') + (p.more ? '<em class="cs-more">+' + Number(p.more) + '</em>' : '') + '</div>';
+      var L = S.dayPlates(m, name, label, tk), html = '';
+      L.bars.forEach(function (b) {
+        var it = b.it, a = Math.max(0, it.x), z = Math.min(100, it.x2), st = b.lane ? ';bottom:calc(var(--cs-ly) + ' + u(b.at.bottom) + ');height:' + u(b.at.height) : '';
+        // Running: solid up to now, light after it (a share of the drawn part).
+        if (it.x <= m.now && it.x2 > m.now && z > a) {
+          var share = pct((m.now - a) / (z - a) * 100) + '%';
+          st += ';background:linear-gradient(90deg, var(--cs-b) ' + share + ', color-mix(in srgb, var(--cs-b) 40%, var(--cs-gr)) ' + share + ')';
+        }
+        html += '<div class="cs-seg' + (it.past ? ' cs-past' : '') + (it.x < 0 ? ' cs-cl' : '') + (it.x2 > 100 ? ' cs-cr' : '') + '" style="left:' + pct(a) + '%;width:' + pct(z - a) + '%' + esc(barTone(it.e) + st) + '"></div>';
       });
-      return '<div class="cs-lay cs-' + esc(name) + '">' + html + '</div>';
+      L.plates.forEach(function (p) {
+        var it = p.bar.it, e = it.e, tx = label(it);
+        html += '<i class="cs-stem" style="left:' + esc(xAt(it.x, p.st.c - 1)) + ';bottom:calc(var(--cs-ly) + ' + esc(u(p.st.y0)) + ');height:' + esc(u(p.st.y1 - p.st.y0)) + '"></i>'
+          + '<div class="cs-ev' + (it.past ? ' cs-past' : '') + (it.lead ? ' cs-lead' : '') + '" style="left:' + esc(xAt(p.pt.p, p.pt.o)) + ';bottom:calc(var(--cs-ly) + ' + esc(u(p.b)) + ');width:' + esc(u(p.w)) + '">'
+          + '<div class="cs-r' + (it.past ? ' cs-past' : '') + (it.lead ? ' cs-lead' : '') + '"><b data-no-i18n>' + esc(tx.title) + '</b>'
+          + (p.o.two ? '<span><i style="--cs-c:' + esc(tone(e)) + '"></i>' + esc(tx.time) + '</span>' : '') + '</div></div>';
+      });
+      return { html: '<div class="cs-lay cs-' + esc(name) + '">' + html + (L.more ? '<em class="cs-more">+' + Number(L.more) + '</em>' : '') + '</div>', ly: L.ly, td: L.td };
     };
     var wide = lay('wide'), tall = lay('tall');
     return '<div class="cs-in">' + head(ctx, title, sub, true)
-      + '<div class="cs-body" style="--cs-nw:' + Number(used.wide) + ';--cs-nt:' + Number(used.tall) + ';--cs-pu:' + esc(u(lp.plateUp)) + ';--cs-td:' + esc(u(lp.tickDown)) + '"><div class="cs-line"><u style="left:' + pct(m.now) + '%"></u></div>'
-      + ticks + segs + wide + tall + '<div class="cs-now" style="left:' + pct(m.now) + '%"></div></div></div>';
+      + '<div class="cs-body" style="--cs-lyw:' + esc(u(wide.ly)) + ';--cs-lyt:' + esc(u(tall.ly)) + ';--cs-tdw:' + esc(u(wide.td)) + ';--cs-tdt:' + esc(u(tall.td)) + '"><div class="cs-line"><u style="left:' + pct(m.now) + '%"></u></div>'
+      + ticks + wide.html + tall.html + '<div class="cs-now" style="left:' + pct(m.now) + '%"></div></div></div>';
   };
   // Seven days side by side: weather, appointments, waste. Today stands out.
   var TONES = ['#4E9E95', '#5B8FC9', '#6AAE78', '#DE8A4E', '#E8B04A'];

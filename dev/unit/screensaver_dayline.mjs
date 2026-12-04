@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#dayLine,plates,html,CSS
+// @deckt: custom_components/casora/scripts/local/46-screensaver.js#dayLine,dayPlates,html,CSS
 // Day line screensaver (#233, 46-screensaver.js). Before: the headline only ever named an appointment that starts
 // later (a running one never led), close appointments shrank to a bare dot without a title, the accent filled the
 // part of the day that was over, the light plates had no edge, and the finished day kept its room until midnight.
@@ -25,9 +25,9 @@ const draw = (events, now, o) => S.html('linie', S.context({ hass, now: new Date
 const headOf = (html) => { const m = html.match(/class="cs-sum cs-accent"><b>(.*?)<\/b>(.*?)<\/div>/); return [m[1], m[2]]; };
 // One layout's part of the markup (wide boxes and narrow ones each have their own plates).
 const layout = (html, name) => html.split('<div class="cs-lay cs-' + name + '">')[1].split('<div class="cs-lay')[0].split('<div class="cs-now"')[0];
-const plates = (part) => part.split('<div class="cs-ev').slice(1).map((p) => ({ left: Number(p.match(/left:([\d.]+)%/)[1]), lead: /^ ?[^"]*cs-lead/.test(p.split('"')[0]),
-  rows: [...p.matchAll(/<div class="cs-r([^"]*)"><b data-no-i18n>(.*?)<\/b><span><i[^>]*><\/i>(.*?)<\/span>/g)].map((m) => ({ cls: m[1], title: m[2], time: m[3] })),
-  more: Number((p.match(/class="cs-more">\+(\d+)</) || [0, 0])[1]) }));
+const plates = (part) => part.split('<div class="cs-ev').slice(1).map((p) => ({ left: Number(p.match(/left:calc\(([\d.]+)%/)[1]), lead: /^ ?[^"]*cs-lead/.test(p.split('"')[0]), past: /^ ?[^"]*cs-past/.test(p.split('"')[0]),
+  title: p.match(/<b data-no-i18n>(.*?)<\/b>/)[1], time: (p.match(/<span><i[^>]*><\/i>(.*?)<\/span>/) || [])[1] }));
+const moreOf = (part) => Number((part.match(/class="cs-more">\+(\d+)</) || [0, 0])[1]);
 
 const day = [ev('Schule', 20, 7, 45, 300), ev('Schwimmkurs', 20, 18, 45, 45), ev('Abendessen', 20, 20, 0, 60), ev('Zahnarzt', 21, 9, 0, 45), ev('Markt', 23, 10, 0, 60)];
 
@@ -44,50 +44,34 @@ assert.deepEqual(headOf(draw([{ title: 'Feiertag', start: at(20, 0), end: at(21,
   const two = [ev('Lang', 20, 18, 0, 180), ev('Kurz', 20, 18, 30, 60)];
   assert.deepEqual(headOf(draw(two, at(20, 19, 0))), ['Kurz', 'noch 30 Min.']);
   assert.deepEqual(headOf(draw([ev('Nachtschicht', 20, 22, 0, 480)], at(20, 23, 0))), ['Nachtschicht', 'bis Sa 06:00']);
-  const led = plates(layout(draw(day, at(20, 19, 12)), 'wide')).flatMap((p) => p.rows).filter((r) => /cs-lead/.test(r.cls)).map((r) => r.title);
+  const led = plates(layout(draw(day, at(20, 19, 12)), 'wide')).filter((p) => p.lead).map((p) => p.title);
   assert.deepEqual(led, ['Schwimmkurs'], 'the running one carries the accent on the line too');
 }
 
-// 2. No loss of information: close appointments keep their titles (they shrank to a bare dot), in both layouts.
+// 2. No loss of information: close appointments keep their titles (they shrank to a bare dot), in both layouts, each on a Plate
+// of its own (the shared Plates are gone).
 {
   const close = [ev('Arzt', 20, 8, 30, 45), ev('Elterngespräch', 20, 9, 0, 30), ev('Markt', 20, 9, 45, 60), ev('Friseur', 20, 10, 15, 30)];
   const html = draw(close, at(20, 8, 10));
   for (const name of ['wide', 'tall']) {
-    const p = plates(layout(html, name));
-    assert.deepEqual(p.flatMap((x) => x.rows.map((r) => r.title)), ['Arzt', 'Elterngespräch', 'Markt', 'Friseur'], name + ': every title is there, in order');
-    assert.deepEqual(p.flatMap((x) => x.rows.map((r) => r.time)), ['08:30 – 09:15', '09:00 – 09:30', '09:45 – 10:45', '10:15 – 10:45'], name + ': and every time');
-    assert.equal(p.reduce((n, x) => n + x.more, 0), 0, name + ': nothing counted away');
+    const p = plates(layout(html, name)).sort((a, b) => a.time.localeCompare(b.time));
+    assert.deepEqual(p.map((x) => x.title), ['Arzt', 'Elterngespräch', 'Markt', 'Friseur'], name + ': every title is there, a Plate each');
+    assert.deepEqual(p.map((x) => x.time), ['08:30 – 09:15', '09:00 – 09:30', '09:45 – 10:45', '10:15 – 10:45'], name + ': and every time');
+    assert.equal(moreOf(layout(html, name)), 0, name + ': nothing counted away');
+    assert.equal((layout(html, name).match(/class="cs-stem"/g) || []).length, 4, name + ': a Stem each');
   }
-  assert.equal(plates(layout(html, 'wide')).length, 1, 'they share one plate, a row each');
-  assert.equal((html.match(/class="cs-seg/g) || []).length, 4, 'and each has its stretch on the line');
+  assert.equal((html.match(/class="cs-seg/g) || []).length, 8, 'and each has its stretch on the line (in both layouts)');
   assert.ok(!/sv-dot/.test(html), 'no bare dots');
 }
-// Truly too many: the count says so (never a bare +1), what leads always keeps its row.
+// Truly too many: what has no Plate has no Bar and is counted; what leads always keeps its Plate.
 {
-  const many = [ev('Früh', 20, 7, 0, 30), ...Array.from({ length: 8 }, (_, i) => ev('T' + i, 20, 8, 30 + i * 10, 10))];
-  const p = plates(layout(draw(many, at(20, 8, 10)), 'wide'));
-  assert.equal(p.length, 1);
-  assert.deepEqual(p[0].rows.map((r) => r.title), ['T0', 'T1', 'T2', 'T3'], 'the next ones stay, what is over goes first');
-  assert.equal(p[0].more, 5, 'the rest is counted: 9 appointments, 4 rows, +5');
-  assert.ok(/cs-lead/.test(p[0].rows[0].cls));
-  const tall = plates(layout(draw(many, at(20, 8, 10)), 'tall'));
-  assert.equal(tall[0].rows.length + tall[0].more, 9, 'narrow box: rows and count add up as well');
-  // The model: every appointment is in exactly one plate or counted, plates never overlap, the lead is never dropped.
-  let seed = 11;
-  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  for (let round = 0; round < 300; round++) {
-    const n = 1 + Math.floor(rnd() * 14), lead = Math.floor(rnd() * n);
-    const items = Array.from({ length: n }, (_, i) => ({ x: rnd() * 110 - 8, i })).sort((a, b) => a.x - b.x).map((it, i) => ({ ...it, past: it.x < 16.67, lead: i === lead }));
-    for (const cfg of [S.LINE.wide, S.LINE.tall]) {
-      const out = S.plates(items, cfg.w, cfg.rows);
-      assert.equal(out.reduce((k, p) => k + p.rows.length + p.more, 0), n, 'all accounted for');
-      out.forEach((p, i) => {
-        assert.ok(p.left >= 0 && p.left + cfg.w <= 100.0001, 'inside the line');
-        if (i) assert.ok(p.left >= out[i - 1].left + cfg.w + S.LINE.gap - 1e-9, 'plates do not overlap');
-        assert.ok(p.rows.length + (p.more ? 1 : 0) <= cfg.rows && p.more !== 1, 'no more rows than fit, never +1');
-      });
-      assert.ok(out.some((p) => p.rows.some((it) => it.lead)), 'what leads keeps its row');
-    }
+  const many = [ev('Früh', 20, 7, 0, 30), ...Array.from({ length: 12 }, (_, i) => ev('T' + i, 20, 8, 30 + i * 10, 10))];
+  const html = draw(many, at(20, 8, 10));
+  for (const name of ['wide', 'tall']) {
+    const part = layout(html, name), p = plates(part);
+    assert.equal(p.length + moreOf(part), 13, name + ': every appointment has a Plate or is counted');
+    assert.equal((part.match(/class="cs-seg/g) || []).length, p.length, name + ': no Plate, no Bar');
+    assert.ok(moreOf(part) > 1 && p.some((x) => x.lead && x.title === 'T0'), name + ': the lead (T0) keeps its Plate');
   }
 }
 
@@ -130,10 +114,10 @@ assert.deepEqual(headOf(draw([{ title: 'Feiertag', start: at(20, 0), end: at(21,
   assert.ok(!/Schule/.test(evening), 'what ended six hours ago is gone from the line');
   assert.ok(/Zahnarzt/.test(layout(evening, 'wide')), 'tomorrow morning is already on it');
   assert.match(evening, /class="cs-tick cs-day" style="left:[\d.]+%">Sa</, 'midnight carries the coming day\'s name');
-  const noon = plates(layout(draw(day, at(20, 13, 30)), 'wide'));
-  assert.ok(/cs-past/.test(noon[0].rows[0].cls) && noon[0].rows[0].title === 'Schule', 'what ended less than three hours ago stays, quiet');
+  const noon = plates(layout(draw(day, at(20, 13, 30)), 'wide')).filter((p) => p.title === 'Schule');
+  assert.ok(noon.length === 1 && noon[0].past, 'what ended less than three hours ago stays, quiet');
   assert.ok(S.dayLine(day, at(20, 13, 30)).items[0].x < 0, 'it began before the window');
-  assert.equal(noon[0].left, 0, 'its plate stands at the left end');
+  assert.equal(noon[0].left, 0, 'its plate hangs on the left end');
 }
 
 // Within a minute nothing is drawn anew (the tablet asks every five seconds).
