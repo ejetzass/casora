@@ -13,11 +13,11 @@
   // TodoListEntityFeature: create 1, delete 2, update 4, due date 16, description 64.
   var FEAT = { create: 1, remove: 2, update: 4, due: 16, desc: 64 };
   try { T.sel = localStorage.getItem(KEY) || 'all'; } catch (e) { /* the default */ }
-  var esc = function (t) { return (window.casoraEsc || String)(t); };
+  var esc = function (t) { return (window.casoraEsc || function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); })(t); };
   var Sh = function () { return window._casoraShopping; };
   var hassNow = function () { var ha = document.querySelector('home-assistant'); return (ha && ha.hass) || null; };
   var has = function (st, bit) { return !!(Number(((st || {}).attributes || {}).supported_features) & bit); };
-  T.nameOf = function (states, id) { var s = states && states[id]; return (s && s.attributes && s.attributes.friendly_name) || id; };
+  T.nameOf = function (states, id) { var s = states && states[id]; return (s && s.attributes && (window.casoraEntityName ? window.casoraEntityName.of(null, id, s.attributes.friendly_name) : s.attributes.friendly_name)) || id; };
   T.ids = function (states, vars) {
     var S = states || {}, own = vars && vars.lists;
     var ok = function (id) { return !!S[id] && S[id].state !== 'unavailable' && S[id].state !== 'unknown'; };
@@ -51,7 +51,7 @@
     var two = function (n) { return String(n).padStart(2, '0'); };
     var clock = dateOnly ? '' : ' ' + two(d.getHours()) + ':' + two(d.getMinutes());
     var over = dateOnly ? days < 0 : d.getTime() < at.getTime();
-    var word = days === 0 ? 'Heute' : days === 1 ? 'Morgen' : d.getDate() + '.' + (d.getMonth() + 1) + '.';
+    var word = window.casoraDayWord(d, { now: at });
     return { text: over && days !== 0 ? 'Überfällig · ' + word : word + clock, over: over };
   };
   // Due ones first, soonest on top; the rest keep the list's own order.

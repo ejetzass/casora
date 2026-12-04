@@ -289,7 +289,7 @@
       var it = byId[id];
       if (it && String(it.to) !== String(a.latest_version)) it = null;
       var key = !it ? 'none' : it.status === 'running' ? 'running' : it.status === 'error' ? 'error' : (LV[it.level] ? it.level : 'unknown');
-      return { id: id, it: it, key: key, name: h.nameOf ? h.nameOf(id) : (a.friendly_name || id) };
+      return { id: id, it: it, key: key, name: h.nameOf ? h.nameOf(id) : ((window.casoraEntityName ? window.casoraEntityName.of(null, id, a.friendly_name) : a.friendly_name) || id) };
     }).sort(function (x, y) { return (RANK[x.key] - RANK[y.key]) || x.name.localeCompare(y.name); });
 
     window._casoraUpdAiSweep();
@@ -509,6 +509,11 @@
       o.demand = pick(/_pi_heating_demand$/);
     }
     var fn = (states[id] && states[id].attributes.friendly_name) || id;
+    // HA 2026.11+: a user-given entity name carries the device's name in front („Flur Fußbodenheizung Flur“). When the
+    // friendly name is exactly „<device> <own name>“, the row takes the own name (docs/ha-annahmen.md, FriendlyName).
+    // Any such name, not only a doubled one as casoraEntityName shows it: the row names the room, the kind word goes below.
+    var own = window.casoraEntityName ? window.casoraEntityName.own(hass, id, fn) : '';
+    if (own) fn = own;
     o.name = String(fn).replace(/^(Fu(ß|ss)bodenheizung|Room Climate)\s*/i, '').trim() || fn;
     return o;
   };
@@ -1390,8 +1395,7 @@
   var esc = window.casoraEsc || function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var dayStart = function (d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
   var dayName = function (d) {
-    var diff = Math.round((dayStart(d) - dayStart(new Date())) / 86400000);
-    return diff === 0 ? 'Heute' : diff === 1 ? 'Morgen' : DAYL[d.getDay()];
+    return window.casoraDayWord(d, { date: function (x) { return DAYL[x.getDay()]; } });
   };
   var mins = function (m) {
     m = Number(m); if (!m) return null;
@@ -3855,7 +3859,7 @@
   };
   var nameOf = function (states, id) {
     var e = states[id]; if (!e) return id.replace(/^update\./, '');
-    return String(e.attributes.title || e.attributes.friendly_name || id).replace(/\s+(Update|Firmware|Software-Aktualisierung)$/i, '').trim() || id;
+    return String(e.attributes.title || (window.casoraEntityName ? window.casoraEntityName.of(null, id, e.attributes.friendly_name) : e.attributes.friendly_name) || id).replace(/\s+(Update|Firmware|Software-Aktualisierung)$/i, '').trim() || id;
   };
   var deep = function (root, sel, out) {
     out = out || [];
@@ -4094,7 +4098,7 @@
       if (sum && sum.length > 90) sum = sum.slice(0, 88).replace(/\s+\S*$/, '') + ' …';
       return {
         entity: id, iconTone: 'rgba(0,0,0,0)', image: h.logoOf ? h.logoOf(id) : null, logo: true,
-        label: String(a.title || a.friendly_name || id).replace(/\s+Update$/i, ''),
+        label: String(a.title || (window.casoraEntityName ? window.casoraEntityName.of(null, id, a.friendly_name) : a.friendly_name) || id).replace(/\s+Update$/i, ''),
         sub: [ver, sum].filter(Boolean),
         action: a.in_progress ? 'Wird aktualisiert' : 'Aktualisieren', actionTone: 'accent', actionBusy: !!a.in_progress,
         /* 1.0.5: am Handy runder Download-Knopf statt Text (casora-core .hui-actx). */
@@ -4128,7 +4132,7 @@
     return X.restartIds(states).map(function (id) {
       var a = states[id].attributes || {};
       return { entity: id, iconTone: 'rgba(0,0,0,0)', image: h && h.logoOf ? h.logoOf(id) : null, logo: true,
-        label: String(a.title || a.friendly_name || id).replace(/\s+Update$/i, ''),
+        label: String(a.title || (window.casoraEntityName ? window.casoraEntityName.of(null, id, a.friendly_name) : a.friendly_name) || id).replace(/\s+Update$/i, ''),
         sub: a.installed_version || null, value: 'Neustart erforderlich', valueTone: 'warn', valueIcon: 'mdi:restart',
         svc: { domain: 'homeassistant', service: 'restart' }, confirm: 'Neustart' };
     });
@@ -4555,12 +4559,14 @@
     var n = String(name || '');
     if (!room) return n;
     var r = n.replace(new RegExp('\\s*\\b' + String(room).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b\\s*', 'i'), ' ').trim();
-    return r || n;
+    if (!r) return n;
+    // #283: what is left after the cut starts with a capital (casoraCapCut, casora-core.js); an uncut name stays.
+    return window.casoraCapCut ? window.casoraCapCut(r, n) : r;
   };
   S.short = function (n, r) { return short(n, r); };
   var nameOf = function (id, states) {
     var st = states[id];
-    return (st && st.attributes && st.attributes.friendly_name) || id.split('.').pop().replace(/_/g, ' ');
+    return (st && st.attributes && (window.casoraEntityName ? window.casoraEntityName.of(null, id, st.attributes.friendly_name) : st.attributes.friendly_name)) || id.split('.').pop().replace(/_/g, ' ');
   };
 
   /* Bereich eines Raums: Registry der Gruppe, sonst einer Leuchte, sonst ein

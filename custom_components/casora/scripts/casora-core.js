@@ -94,6 +94,52 @@
   };
 })();
 
+// casora-entity-name:begin – the name of an entity as Casora shows it (display only, never for matching).
+// Since HA 2026.11 a name the user gave an entity carries the device's name in front of it in friendly_name
+// (docs/ha-annahmen.md, FriendlyName): device „Flur“ + „Fußbodenheizung Flur“ → „Flur Fußbodenheizung Flur“.
+//   casoraEntityName(hass, id, states)   friendly name, or the entity's own name when the friendly name is exactly
+//                                        „<device> <own name>“ and the own name already holds the device's name as
+//                                        whole word(s) (the doubled case). „Flur Thermostat“ stays: the device says
+//                                        where it is. Without a friendly name the id; without the registry unchanged.
+//   casoraEntityName.of(hass, id, fn)    the same for a friendly name the caller already read ('' stays '').
+//   casoraEntityName.own(hass, id, fn)   the own name when fn is exactly „<device> <own name>“, else '' (for callers
+//                                        that cut more, e.g. the heating popup's room rows).
+// hass may be missing: the home-assistant element's hass is taken then.
+(function () {
+  var flat = function (s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); };
+  var words = function (s) { return ' ' + flat(String(s).toLowerCase().replace(/[\-_\/.,;:()|+&]+/g, ' ')) + ' '; };
+  var live = function () {
+    try { var el = document.querySelector('home-assistant'); return (el && el.hass) || null; } catch (_) { return null; }
+  };
+  // { own, dev } when fn is exactly „<device> <own name>“ (case and spacing aside), else null.
+  var parts = function (hass, id, fn) {
+    fn = flat(fn);
+    if (!fn || !id) return null;
+    hass = hass || live();
+    var e = hass && hass.entities && hass.entities[id];
+    var own = flat(e && e.name);
+    if (!own || !e.device_id) return null;
+    var d = hass.devices && hass.devices[e.device_id];
+    var dev = flat(d && (d.name_by_user || d.name));
+    if (!dev || fn.toLowerCase() !== (dev + ' ' + own).toLowerCase()) return null;
+    return { own: own, dev: dev };
+  };
+  var of = function (hass, id, fn) {
+    var p = parts(hass, id, fn);
+    if (p && words(p.own).indexOf(words(p.dev)) > -1) return p.own;
+    return fn == null ? '' : String(fn);
+  };
+  var name = function (hass, id, states) {
+    var S = states || (hass && hass.states) || ((hass = hass || live()) && hass.states) || {};
+    var st = S[id];
+    return of(hass, id, st && st.attributes && st.attributes.friendly_name) || String(id == null ? '' : id);
+  };
+  name.of = of;
+  name.own = function (hass, id, fn) { var p = parts(hass, id, fn); return p ? p.own : ''; };
+  window.casoraEntityName = name;
+})();
+// casora-entity-name:end
+
 // button-card renders a plain name or label (text from the card config, the entity's friendly_name as fallback)
 // and its default state text as HTML. For Casora's cards these are text: escape them – only characters that are
 // not escaped yet, so a value Casora code already escaped stays as it is. Names, labels and states from a
@@ -817,7 +863,7 @@ window.casoraHaptic = window.casoraHaptic || function (kind) {
     var names = confirmNames();
     var own = cfg.name && typeof cfg.name === 'string' && cfg.name.indexOf('[[[') < 0 && cfg.name;
     var name = (cfg.__byId ? (typeof names[id] === 'string' && names[id]) || own : own || (typeof names[id] === 'string' && names[id]))
-      || (st && st.attributes && st.attributes.friendly_name) || id;
+      || (st && st.attributes && (window.casoraEntityName ? window.casoraEntityName.of(null, id, st.attributes.friendly_name) : st.attributes.friendly_name)) || id;
     var svc = String(act.perform_action || act.service || '');
     var s = st ? String(st.state) : '';
     // Position (Regler, „25 %“ … im Cover-Popup): kleiner als jetzt = schließen, sonst öffnen.
@@ -952,7 +998,7 @@ window.casoraHaptic = window.casoraHaptic || function (kind) {
     var states = (h && h.hass && h.hass.states) || {};
     var names = confirmNames();
     var key = ids.slice().sort().join(',');
-    var fn = function (x) { var st = states[x]; return (st && st.attributes && st.attributes.friendly_name) || x; };
+    var fn = function (x) { var st = states[x], n = st && st.attributes && st.attributes.friendly_name; return (n && (window.casoraEntityName ? window.casoraEntityName.of(h && h.hass, x, n) : n)) || x; };
     var list = ids.slice(0, 3).map(fn).join(', ') + (ids.length > 3 ? ' +' + (ids.length - 3) : '');
     return { name: w.name, verb: w.verb, title: (typeof names[key] === 'string' && names[key]) || T(ids.length + ' Geräte'),
       text: list + ' – ' + T('Wirklich ' + w.verb.toLowerCase() + '?') };
@@ -1147,11 +1193,11 @@ window.casoraHaptic = window.casoraHaptic || function (kind) {
     var locks = [], gates = 0, doors = 0, windows = 0, doorsT = 0, windowsT = 0;
     // Namen der Öffnungen je Art (bis drei Öffnungen nennt die Rückfrage sie beim Namen, 07.10.2026).
     var nm = { d: [], g: [], w: [], wt: [], dt: [] };
-    var nameOf = function (id) { return String(((S[id] || {}).attributes || {}).friendly_name || id).trim(); };
+    var nameOf = function (id) { return String((window.casoraEntityName ? window.casoraEntityName.of(hass, id, ((S[id] || {}).attributes || {}).friendly_name) : ((S[id] || {}).attributes || {}).friendly_name) || id).trim(); };
     flat.forEach(function (id) {
       var e = S[id] || {}, s = String(e.state || '').toLowerCase(), a = e.attributes || {};
       var dom = id.split('.')[0];
-      if (dom === 'lock') { if (s === 'unlocked' || s === 'unlocking' || s === 'open' || s === 'opening') locks.push(a.friendly_name || id); }
+      if (dom === 'lock') { if (s === 'unlocked' || s === 'unlocking' || s === 'open' || s === 'opening') locks.push(nameOf(id)); }
       else if (dom === 'cover') {
         // A gate within security.closed_up_to counts as closed (issue 138, window.casoraCoverOpen in 34-security-covers.js).
         var gOpen = window.casoraCoverOpen ? window.casoraCoverOpen(e, 'gate') : (s === 'open' || s === 'opening');
@@ -3122,7 +3168,7 @@ window.casoraMenuGlass = {
 
       var eid = variables['action_' + idx + '_entity'];
       var attrs = (states[eid] && states[eid].attributes) || {};
-      var name = String(attrs.friendly_name || eid || '');
+      var name = String((window.casoraEntityName ? window.casoraEntityName.of(null, eid, attrs.friendly_name) : attrs.friendly_name) || eid || '');
       var p = String(prefix || '').trim();
 
       if (p && name.toLowerCase().indexOf(p.toLowerCase() + ' ') === 0) {
@@ -3960,11 +4006,11 @@ window.casoraMenuGlass = {
           kind: 'player',
           entity: eid,
           art: art,
-          title: title || norm(a.friendly_name) || 'Medien',
+          title: title || norm((window.casoraEntityName ? window.casoraEntityName.of(null, eid, a.friendly_name) : a.friendly_name)) || 'Medien',
           // Echter Medientitel (ohne Ersatz durch den Gerätenamen) – Weich gruppiert danach.
           mtitle: title,
           subtitle: artist,
-          source: norm(a.app_name || a.source || a.friendly_name),
+          source: norm(a.app_name || a.source || (window.casoraEntityName ? window.casoraEntityName.of(null, eid, a.friendly_name) : a.friendly_name)),
           started: ms(s.last_changed),
           state: st,
           playing: st === 'playing' || st === 'buffering',
@@ -4012,7 +4058,7 @@ window.casoraMenuGlass = {
           title: title,
           subtitle: norm(a.user),
           // Friendly name ("PS5"), not a.source (verbose "PlayStation Network").
-          source: norm(a.friendly_name) || norm(a.source) || 'PlayStation',
+          source: norm((window.casoraEntityName ? window.casoraEntityName.of(null, eid, a.friendly_name) : a.friendly_name)) || norm(a.source) || 'PlayStation',
           started: ms(s.last_changed),
           state: stateIsTitle ? 'playing' : st,
           playing: stateIsTitle ? true : st === 'playing',
@@ -6190,7 +6236,7 @@ window.casoraMenuGlass = {
           if (SC.prefetch) { try { SC.prefetch(ids, hass.states); } catch (_) {} }
           return ids.map((id) => ({
             id: id,
-            label: (hass.states[id].attributes || {}).friendly_name
+            label: (window.casoraEntityName ? window.casoraEntityName.of(hass, id, (hass.states[id].attributes || {}).friendly_name) : (hass.states[id].attributes || {}).friendly_name)
               || id.replace('scene.', '').replace(/_/g, ' '),
             icon: window.casoraFilledIcon((hass.states[id].attributes || {}).icon || 'mdi:layers'),
             active: SC.isActive ? !!SC.isActive(id, hass.states) : false,
@@ -6242,7 +6288,7 @@ window.casoraMenuGlass = {
         })
         .map((id) => ({
           id: id,
-          label: (states[id].attributes || {}).friendly_name
+          label: (window.casoraEntityName ? window.casoraEntityName.of(null, id, (states[id].attributes || {}).friendly_name) : (states[id].attributes || {}).friendly_name)
             || id.replace('scene.', '').replace(/_/g, ' '),
           icon: (states[id].attributes || {}).icon || 'mdi:layers',
           active: false,
@@ -7575,7 +7621,10 @@ window.casoraMenuGlass = {
       gap: 12px;
       padding: 0 calc(8px + var(--casora-popup-gutter, 26px)) 24px;
       --ha-card-background: var(--casora-popup-row-fill, rgba(255, 255, 255, 0.10));
-      --card-background-color: var(--casora-popup-row-fill, rgba(255, 255, 255, 0.10));
+      /* Not the plate fill: ha-card paints the plate from --ha-card-background, while HA's dropdown (ha-dropdown,
+         select rows) paints its open list from --card-background-color. The see-through row fill there let the
+         rows behind shine through the list (#279); keep it on the theme's opaque surface. */
+      --card-background-color: var(--secondary-background-color, rgb(40, 40, 40));
       --ha-card-border-radius: var(--casora-popup-row-radius, 20px);
       --ha-card-border-width: 0px;
       --ha-card-box-shadow: var(--casora-popup-plate-shadow, none);
@@ -8403,6 +8452,15 @@ window.casoraMenuGlass = {
     function placeRoomOf(src) {
       var n = src, cfg = null;
       try { cfg = typeof window._casoraLovelaceCfg === 'function' ? window._casoraLovelaceCfg() : null; } catch (e) { cfg = null; }
+      // The Studio's popup preview builds its source card off screen (#casora-popup-src, casora-panel-popups.js), with
+      // no dashboard to tell Home from a room: the room being edited is the place (#279; null on Home, which names none).
+      for (var k = 0, up = src; up && k < 60; k++) {
+        up = up.parentNode || up.host || null;
+        if (up && up.id === 'casora-popup-src') {
+          var sr = window._casoraStudioRoom;
+          return sr && typeof sr.name === 'string' ? sr.name.trim() : '';
+        }
+      }
       for (var i = 0; n && i < 60; i++) {
         n = n.parentNode || n.host || null;
         if (!n || n === src || !n._config) continue;
@@ -8498,6 +8556,8 @@ window.casoraMenuGlass = {
     var hr = src._hass || (document.querySelector('home-assistant') || {}).hass;
     try { return memberRoomOf(id, hr); } catch (e) { return ''; }
   }
+  // The Studio's popup preview reads the label from its source card before it takes the card down (#279).
+  window._casoraRoomLabelOf = roomLabelOf;
   /* r487: the title a device's sub page takes from the row tapped for it. Only in a popup over several rooms (its label
      „Zuhause“ or none): there the row's name is what tells the devices apart („Küche“ of „Jalousie Küche“) and no room
      stands above the page, so cutting the room off the device's name left just „Jalousie“. A room's popup keeps its
@@ -9198,6 +9258,10 @@ window.casoraMenuGlass = {
       // the blinds kept the single blind's label after ‹).
       else if (data && data.__casoraRingSrc) { this._ringSrc = data.__casoraRingSrc; this._ringLast = null; this._ringSo = this._ringSrc._stateObj || null; }
       else if (!wasOpen) { this._ringSrc = null; this._ringLast = null; }
+      // The Studio's preview has no tile behind it (its source card is gone once the popup is built): it hands the
+      // tile's room label over (casora_room_label, #279); kept for the pages opened inside, like the ring's tile.
+      if (data && typeof data.casora_room_label === 'string') this._srcRoom = data.casora_room_label;
+      else if (!wasOpen || this._ringSrc) this._srcRoom = null;
       var keepSrc = { value: this._ringSrc, writable: true, configurable: true, enumerable: false };
       try { if (data && typeof data === 'object') Object.defineProperty(data, '__casoraRingSrc', keepSrc); } catch (e) { /* frozen config */ }
       try { if (this._cfgCurrent && typeof this._cfgCurrent === 'object') Object.defineProperty(this._cfgCurrent, '__casoraRingSrc', keepSrc); } catch (e) { /* frozen */ }
@@ -9413,7 +9477,7 @@ window.casoraMenuGlass = {
         this.style.removeProperty('--casora-popup-accent-ink');
         this._headerRing.style.removeProperty('--ring-ink');
       }
-      var room = sf && this._ringSrc ? roomLabelOf(this._ringSrc) : '';
+      var room = !sf ? '' : this._ringSrc ? roomLabelOf(this._ringSrc) : (this._srcRoom || '');
       this._roomLabel = room;
       // The label a module sets (the single lamp's room) counts too: „G9 Spot Terrasse“ under „TERRASSE“ → „G9 Spot“
       // (detail round #38, §3 title without the room).
@@ -11737,7 +11801,25 @@ window.casoraMenuGlass = {
     });
     var rest = k ? words.map(function (w) { return w.slice(k).join(' '); }) : null;
     if (!rest || rest.some(function (r) { return !r || /^[\d\W_]+$/.test(r); })) rest = list;
+    else rest = rest.map(function (r) { return window.casoraCapCut(r); });   // #283
     return ids ? roomForTwins(rest, ids) : rest;
+  };
+  /* Issue 283: a name whose front was cut off (shared words, the room word) keeps its lowercase start – „cooking“,
+     „left“ in English. Display only: the rest's first letter becomes a capital (in the dashboard language), unless its
+     first word is deliberately lowercase with a capital inside („iPad“, „eBike“). whole: the name before the cut; the
+     same text back means nothing was cut, and it stays as it is. */
+  window.casoraCapCut = function (rest, whole) {
+    var s = String(rest == null ? '' : rest);
+    if (whole != null && s.trim() === String(whole).trim()) return s;
+    var lead = /^\s*/.exec(s)[0].length;
+    var word = Array.from(s.slice(lead).split(/\s/)[0] || '');
+    if (!word.length || /\p{Lu}/u.test(word.slice(1).join(''))) return s;
+    var loc;
+    try { loc = typeof window.casoraLocale === 'function' ? window.casoraLocale() : undefined; } catch (e) { loc = undefined; }
+    var up;
+    try { up = word[0].toLocaleUpperCase(loc); } catch (e) { up = word[0].toUpperCase(); }
+    if (Array.from(up).length !== 1) return s;   // „ß“ → „SS“: leave it
+    return s.slice(0, lead) + up + s.slice(lead + word[0].length);
   };
   // The room of an entity: its area, else its device's area (HA's registry), else the dashboard room it sits in.
   function roomOfEntity(id) {
@@ -15679,7 +15761,11 @@ window.casoraMenuGlass = {
     if (!cur || CASORA_HELPER.test(String(cur.entity_id || ''))) return null;
     var t = cur.last_changed ? Date.parse(cur.last_changed) : NaN;
     if (!isFinite(t)) return null;
-    var h0 = hass || (document.querySelector('home-assistant') || {}).hass, S0 = (h0 && h0.states) || {};
+    // The scan reads HA's own states, not the hass a template got (#282): button-card hands templates a states Proxy that
+    // watches every entity read through it, so scanning it made a popup stage redraw on any change in the house – its
+    // moons and range buttons were replaced several times a second and a mouse click between press and release was lost.
+    var hm = typeof document !== 'undefined' && document.querySelector ? (document.querySelector('home-assistant') || {}).hass : null;
+    var h0 = (hm && hm.states ? hm : null) || hass, S0 = (h0 && h0.states) || {};
     if (Date.now() - startC.at > 10000) {
       startC.at = Date.now(); startC.m = {}; startC.n = 0; startC.start = null;
       Object.keys(S0).forEach(function (k) {
@@ -15759,6 +15845,94 @@ window.casoraMenuGlass = {
     // An event is dated by its own time stamp: a restored one is old, so a real event just after the start still counts.
     if (hass && String(id).indexOf('event.') !== 0 && typeof window.casoraSinceMs === 'function' && window.casoraSinceMs({ entity_id: id, last_changed: new Date(at).toISOString() }, hass) === null) return null;
     return at;
+  };
+})();
+// The camera alert text of the camera tiles and badges: "Hat geklingelt", "<trigger> erkannt", "Bewegung erkannt" or ''.
+// Defined here once; the button-card templates call window.casoraCameraAlert (and guard for a core not loaded yet).
+(function () {
+  if (window.casoraCameraAlert) return;
+  /* Ring publishes ding/motion as event.* entities whose state is the
+     timestamp of the last one, so "recent" is the whole alert model.
+     Reading sensor.time subscribes the caller to the minute tick, which
+     is what lets a stale alert expire without another camera event. */
+  window.casoraCameraAlert = function (hass, states, cams, windowMinutes, card, ringOnly) {
+    const reg = (hass && hass.entities) || {};
+    const deviceClassOf = (st) => ((st || {}).attributes || {}).device_class;
+    const devs = {};
+    cams.forEach(function (id) {
+      const d = reg[id] && reg[id].device_id;
+      if (d) devs[d] = true;
+    });
+    const span = (Number(windowMinutes) > 0 ? Number(windowMinutes) : 5) * 60000;
+    const now = Date.now();
+    /* A sensor.time without a usable value never changes, so it cannot end the alert: the timer does that.
+       Without the module, preserve the original timer behaviour for a missing sensor. */
+    const unusable = window.casoraTimeUnusable ? window.casoraTimeUnusable(states) : !states['sensor.time'];
+    let ding = false, motion = false, expiry = Infinity;
+    const cache = window._casoraListedCameraAlerts || (window._casoraListedCameraAlerts = {});
+    /* ringOnly (the plain camera tile of a camera without listed triggers): only a doorbell press counts, no listed trigger and no motion. */
+    const cameras = ringOnly ? [] : ((window.CASORA_SETTINGS || {}).cameras || []);
+    let listed = null;
+    cameras.forEach(function (camera) {
+      if (!camera || !cams.some(function (id) { return id === camera.entity_id || (camera.device_id && reg[id] && reg[id].device_id === camera.device_id); })) return;
+      (camera.detection_triggers || []).forEach(function (id) {
+        const st = states[id], value = st && st.state;
+        const item = cache[id] || (cache[id] = {});
+        const at = window.casoraDetectionAt(id, value, item.previous, st && st.last_changed, hass);
+        item.previous = value;
+        if (at !== null) item.at = at;
+        if (item.at && now - item.at <= span && (!listed || item.at > listed.at)) listed = { at: item.at, name: /ding|doorbell|button/.test(id) ? 'Hat geklingelt' : ((st && st.attributes && (window.casoraEntityName ? window.casoraEntityName.of(hass, id, st.attributes.friendly_name) : st.attributes.friendly_name)) || id) + ' erkannt' };
+      });
+    });
+    if (listed) expiry = Math.min(expiry, listed.at + span + 1);
+    /* One scan of the registry. A press that is only a binary_sensor on the camera's device (Reolink style) counts
+       when the shared doorbell rule says so (window.casoraIsDoorbell); the sensor going off is no new ring. */
+    Object.keys(reg).forEach(function (id) {
+      if (!devs[reg[id].device_id]) return;
+      if (id.indexOf('event.') === 0) {
+        const t = Date.parse(states[id] && states[id].state);
+        if (!isFinite(t) || now - t > span) return;
+        if (/ding|doorbell|button/.test(id) || deviceClassOf(states[id]) === 'doorbell') ding = true;
+        else if (!ringOnly && /motion/.test(id)) motion = true;
+        else return;
+        expiry = Math.min(expiry, t + span + 1);
+      } else if (ringOnly && id.indexOf('binary_sensor.') === 0 && typeof window.casoraIsDoorbell === 'function' && window.casoraIsDoorbell(hass, id)) {
+        const st = states[id], value = st && st.state;
+        const item = cache[id] || (cache[id] = {});
+        const at = window.casoraDetectionAt(id, value, item.previous, st && st.last_changed, hass);
+        item.previous = value;
+        if (at !== null) item.at = at;
+        if (!item.at || now - item.at > span) return;
+        ding = true;
+        expiry = Math.min(expiry, item.at + span + 1);
+      }
+    });
+    if (card && typeof card.addController === 'function') {
+      if (!card._casoraCameraAlertClock) {
+        const clock = { timer: null, disconnected: false, hostDisconnected() {
+          if (this.timer !== null) clearTimeout(this.timer);
+          this.timer = null;
+          this.disconnected = true;
+        }, hostConnected() {
+          if (this.disconnected) {
+            this.disconnected = false;
+            card.requestUpdate('_config', null);
+          }
+        } };
+        card._casoraCameraAlertClock = clock;
+        card.addController(clock);
+      }
+      const clock = card._casoraCameraAlertClock;
+      if (clock.timer !== null) clearTimeout(clock.timer);
+      clock.timer = null;
+      if (unusable && isFinite(expiry)) {
+        clock.timer = setTimeout(() => {
+          clock.timer = null;
+          if (card.isConnected) card.requestUpdate('_config', null);
+        }, Math.max(1, Math.min(expiry - now, 60000)));
+      }
+    }
+    return ding ? 'Hat geklingelt' : listed ? listed.name : motion ? 'Bewegung erkannt' : '';
   };
 })();
 /* Sicherheits-Symbole an einer Stelle (03.10.2026): Kontakt-/Schloss-/Alarm-Unter-Badges
@@ -16242,7 +16416,7 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
   }
 
   function nameOf(st) {
-    return (st && st.attributes && st.attributes.friendly_name) || (st && st.entity_id) || '';
+    return (st && st.attributes && (window.casoraEntityName ? window.casoraEntityName.of(null, st.entity_id, st.attributes.friendly_name) : st.attributes.friendly_name)) || (st && st.entity_id) || '';
   }
 
   function tidyName(n) {
@@ -16715,7 +16889,9 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
 
     if (listedDetection(id)) {
       if (window.casoraDetectionAt(id, s, prev, Math.round(Number(entry.when) * 1000), hassOf()) === null) return null;
-      return { label: name + ' erkannt', icon: 'camera', tone: 'accent', passive: true };
+      // A listed doorbell sensor reads like the camera badge (same words as window.casoraCameraAlert).
+      var ring = /ding|doorbell|button/.test(id);
+      return { label: ring ? 'Hat geklingelt' : name + ' erkannt', icon: 'camera', tone: 'accent', passive: true };
     }
 
     if (isDoorbell(id, st)) {

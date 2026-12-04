@@ -189,6 +189,8 @@ window.casoraPriceKwh = function (v) {
     return y || x;
   };
   var friendly = function (S, id) { return String(((id && S[id] && S[id].attributes) || {}).friendly_name || '').trim(); };
+  // The name as shown: without the device's name HA puts in front of a name that already holds it (casoraEntityName).
+  var shown = function (hass, S, id) { var n = friendly(S, id); return window.casoraEntityName ? String(window.casoraEntityName.of(hass, id, n)).trim() : n; };
   var ownSensors = function (hass, p) {
     var pw = window.casoraEnergyPowers(hass, p), own = pw.grid.concat(pw.solar, pw.battery);
     // The sources' meters too (also the legacy grid format with flow_from/flow_to lists).
@@ -238,7 +240,7 @@ window.casoraPriceKwh = function (v) {
       // A disabled entity has no state at all (and is missing from hass.entities): no meter and no power → skip.
       if (!S[id] && !power) return;
       var energy = !power && S[id] && KWH_FACTOR[String((S[id].attributes || {}).unit_of_measurement || '')] ? id : null;
-      var name = String(d.name || '').trim() || friendly(S, id) || friendly(S, power);
+      var name = String(d.name || '').trim() || shown(hass, S, id) || shown(hass, S, power);
       name = name ? (name.replace(NAME_TAIL, '').trim() || name) : stem(id).replace(/_/g, ' ');
       list.push({ id: id, name: name, power: power, w: wattOf(S, power), energy: energy, kwh: kwhOf(S, energy),
         daily: !!energy && DAILY.test(id + ' ' + friendly(S, id)) });
@@ -1645,12 +1647,36 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
       if (e && (e.hidden || e.hidden_by || e.disabled_by || e.platform === 'workday' || e.platform === 'holiday')) return false;
       return !isWasteCalendar(hass, id, wasteCal);
     }).sort().map(function (id, n) {
-      return { entity: id, name: (S[id].attributes || {}).friendly_name || id, color: CAL_PALETTE[n % CAL_PALETTE.length] };
+      return { entity: id, name: (window.casoraEntityName ? window.casoraEntityName.of(hass, id, (S[id].attributes || {}).friendly_name) : (S[id].attributes || {}).friendly_name) || id, color: CAL_PALETTE[n % CAL_PALETTE.length] };
     });
     calAutoMemo = { S: S, E: E, cfg: cfg, draftWaste: draftWaste, out: out };
     return out;
   };
   // casora-calendars:end
+  // casora-day-word:start
+  /* The day wording, written once: "Heute" / "Morgen" / weekday / date. day: a Date, or the day count (0 = today).
+     o.now: the clock (Date); o.tr: translator for the two words; o.weekday(d): text for the days 2..6 ahead
+     and, with o.back, up to o.back-1 days behind today; o.date(d): the rest (default "d.m.");
+     o.past 'today': a day before today says "Heute". A day count gives the two words, else ''.
+     Anything else (undefined, a string, an invalid Date) gives ''. */
+  window.casoraDayWord = function (day, o) {
+    o = o || {};
+    var n = day, d = null;
+    if (typeof day !== 'number') {
+      if (Object.prototype.toString.call(day) !== '[object Date]' || isNaN(day.getTime())) return '';
+      var t = o.now ? new Date(o.now) : new Date();
+      d = new Date(day);
+      n = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 86400000);
+    }
+    var tr = o.tr || function (x) { return x; };
+    if (n === 0 || (n < 0 && o.past === 'today')) return tr('Heute');
+    if (n === 1) return tr('Morgen');
+    if (!d) return '';
+    var back = o.back || 0;
+    if (o.weekday && ((n > 1 && n < 7) || (n < 0 && n > -back))) return o.weekday(d);
+    return o.date ? o.date(d) : d.getDate() + '.' + (d.getMonth() + 1) + '.';
+  };
+  // casora-day-word:end
   // casora-home-next:start
   // The line under the Home greeting (#157, variables.casora_greeting_next): next calendar event and next waste pickup.
   window.casoraHomeNext = function (hass, vars, now) {
@@ -1658,11 +1684,9 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
     var S = hass.states || {}, tr = function (x) { return window.casoraTr ? window.casoraTr(x) : x; };
     var t = now || new Date(), day0 = new Date(t); day0.setHours(0, 0, 0, 0);
     var word = function (d) {
-      var n = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - day0) / 86400000);
-      if (n <= 0) return tr('Heute');
-      if (n === 1) return tr('Morgen');
-      var lang = (hass.locale && hass.locale.language) || hass.language || 'de';
-      return n < 7 ? d.toLocaleDateString(lang, { weekday: 'long' }) : d.getDate() + '.' + (d.getMonth() + 1) + '.';
+      return window.casoraDayWord(d, { now: t, tr: tr, past: 'today', weekday: function (x) {
+        return x.toLocaleDateString((hass.locale && hass.locale.language) || hass.language || 'de', { weekday: 'long' });
+      } });
     };
     var W = null;
     try { W = window.casoraDevice && window.casoraDevice.waste ? window.casoraDevice.waste(hass, {}) : null; } catch (e) { W = null; }
@@ -3975,7 +3999,7 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
         .sort(function (a, b) { return num(a.state) - num(b.state); })
         .map(function (e) {
           var n = num(e.state);
-          return { id: e.entity_id, name: String((e.attributes || {}).friendly_name || e.entity_id), sub: n != null ? Math.round(n) + ' %' : null };
+          return { id: e.entity_id, name: String((window.casoraEntityName ? window.casoraEntityName.of(hass, e.entity_id, (e.attributes || {}).friendly_name) : (e.attributes || {}).friendly_name) || e.entity_id), sub: n != null ? Math.round(n) + ' %' : null };
         });
     },
   });
