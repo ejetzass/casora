@@ -59,6 +59,7 @@
   const redrawFlights = (force) => { if (window.casoraKickAll) window.casoraKickAll('flights', (el) => wantsFlights(el, force)); };
   const scheduleMinute = (now) => {
     if (minuteTimer) return;
+    // timer-intl: the minute redraw builds no format of its own; the zone and 12/24-hour formats are cached per zone and language
     minuteTimer = setTimeout(() => {
       minuteTimer = null;
       redrawFlights(false);
@@ -142,26 +143,36 @@
     return typeof v === 'number' && isFinite(v) && Math.abs(v) <= 14 * 3600 ? v : null;
   };
   // 12 or 24 hours, in the order of 01-basis.js: the profile's time format first, else the HA user's language.
+  // The tile is drawn again every minute: one probe result per language, one format per zone (no new Intl object per redraw).
+  const hour12 = {};
   const use12 = (hass) => {
     const f = hass && hass.locale && hass.locale.time_format;
     if (f === '12') return true;
     if (f === '24') return false;
     const lang = (hass && hass.locale && hass.locale.language) || (hass && hass.language) || (window.casoraLocale ? window.casoraLocale() : undefined);
-    try { return !!new Intl.DateTimeFormat(lang, { hour: 'numeric' }).resolvedOptions().hour12; } catch (e) { return false; }
+    const k = String(lang);
+    if (!(k in hour12)) { try { hour12[k] = !!new Intl.DateTimeFormat(lang, { hour: 'numeric' }).resolvedOptions().hour12; } catch (e) { hour12[k] = false; } }
+    return hour12[k];
   };
   // The clock of the core formatter, passed the 12/24-hour choice per call.
   const coreClock = (zone, ms, twelve) => (typeof window.casoraClockText === 'function'
     ? window.casoraClockText({ locale: { time_zone: 'server' }, config: { time_zone: zone } }, twelve, new Date(ms))
     : null);
-  const validZone = (z) => {
-    if (!z) return null;
-    try { new Intl.DateTimeFormat('en-US', { timeZone: String(z) }); return String(z); } catch (e) { return null; }
+  const zoneFormats = new Map(); // zone -> its formatter, or null when the zone is not valid
+  const zoneFormat = (z) => {
+    if (!zoneFormats.has(z)) {
+      let f = null;
+      try { f = new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric',
+        hour: 'numeric', minute: 'numeric', second: 'numeric' }); } catch (e) { f = null; }
+      zoneFormats.set(z, f);
+    }
+    return zoneFormats.get(z);
   };
+  const validZone = (z) => (z && zoneFormat(String(z)) ? String(z) : null);
   // The UTC offset of an HA zone at one instant, in seconds.
   const zoneSeconds = (zone, ms) => {
     const p = {};
-    new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric',
-      hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(new Date(ms))
+    zoneFormat(zone).formatToParts(new Date(ms))
       .forEach((x) => { p[x.type] = +x.value; });
     return (Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ms / 1000) * 1000) / 1000;
   };
@@ -613,6 +624,7 @@
     const entity = entityOf(hass, ADD_KEY);
     if (!entity) return setState(a, 'failed');
     a.base = trackedOf(hass).map(idKey);
+    // timer-intl: only sets the state to unconfirmed, no format is built
     a.timer = setTimeout(() => { if (a.state === 'pending') setState(a, 'unconfirmed'); }, WAIT);
     setState(a, 'pending');
     send(hass, entity, value, a, (state) => setState(a, state));
@@ -625,6 +637,7 @@
     const entity = entityOf(hass, REMOVE_KEY);
     const a = manage.stop = { key, state: 'pending', timer: null };
     if (!value || !entity) return setState(a, 'failed');
+    // timer-intl: only sets the state to unconfirmed, no format is built
     a.timer = setTimeout(() => { if (a.state === 'pending') setState(a, 'unconfirmed'); }, WAIT);
     setState(a, 'pending');
     send(hass, entity, value, a, (state) => setState(a, state));
