@@ -20,7 +20,7 @@ const at = (d, h, m) => +new Date(2026, 10, d, h, m || 0);
 const ev = (title, cal, d, h, m, mins) => ({ title, cal, start: at(d, h, m), end: at(d, h, m) + mins * 60000, allDay: false });
 const CALS = ['calendar.a', 'calendar.b', 'calendar.c'];
 const draw = (events, now, cals = CALS) => S.html('linie', S.context({ hass, now: new Date(now), vars: {}, sun: null, wx: null, rooms: [], cals, events }));
-const segs = (html) => [...html.matchAll(/<div class="(cs-seg[^"]*)" style="([^"]*)"/g)].map((x) => ({ cls: x[1], st: x[2] }));
+const segs = (html) => [...html.split('<div class="cs-lay cs-tall">')[0].matchAll(/<div class="(cs-seg[^"]*)" style="([^"]*)"/g)].map((x) => ({ cls: x[1], st: x[2] }));
 
 // WCAG relative luminance and contrast ratio.
 const lum = (rgb) => { const c = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
