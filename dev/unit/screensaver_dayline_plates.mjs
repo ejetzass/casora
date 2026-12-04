@@ -3,6 +3,7 @@
 // arithmetic (a Plate's width is estimated from its text; the page measures nothing), so this test lays out 10,000
 // random days as the markup says it and measures the drawing: no Stem through a Bar, a Plate, an hour number or
 // the Now dot, no Plate over another, nothing off screen, and an appointment without a Plate is counted in "+N".
+// The days also carry Bands (all-day and long appointments, in rows above the body): nothing overlaps a Band.
 //   node dev/unit/screensaver_dayline_plates.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -84,8 +85,18 @@ for (const name of ['wide', 'tall']) {
 const SHAPES = { 'tablet wide': [1280, 800], 'tablet tall': [800, 1280], 'iPad 4:3': [1024, 768], 'iPad Air': [1180, 820], 'screen 16:9': [1920, 1080] };
 const read1 = (html, shapeName) => {
   const [sw, sh] = SHAPES[shapeName], k = 820 / Math.min(sw, sh), name = sw >= sh ? 'wide' : 'tall', M = 72;
-  const W = sw * k - 2 * M, H = name === 'wide' ? 820 - 300 : sh * k - 480, key = name === 'wide' ? 'w' : 't';
+  const bh = bodyVar(html, 'bh'), W = sw * k - 2 * M, H = (name === 'wide' ? 820 - 300 : sh * k - 480) - bh, key = name === 'wide' ? 'w' : 't';
   const ly = bodyVar(html, 'ly' + key), td = bodyVar(html, 'td' + key), p = part(html, name);
+  // The Bands: x from left and right (a share of the line plus units, `max` for the stop before the count), y from
+  // the strip's top, which stands `bh` above the body's top.
+  const len = (s) => { const q = s.match(/^calc\(([\d.]+)% \+ ([\d.]+)cqmin\)$/); return Number(q[1]) * W / 100 + cq(q[2]); };
+  const side = (s) => { const q = s.match(/^max\((calc\(.*?\)), ([\d.]+)cqmin\)$/); return q ? Math.max(len(q[1]), cq(q[2])) : len(s); };
+  const bandTop = H - ly + bh;
+  const bands = [...html.matchAll(/<div class="cs-band[^"]*" style="left:([^;]*);right:([^;]*);top:(-?[\d.]+)cqmin/g)].map((x) => {
+    const y1 = bandTop - cq(x[3]);
+    return { x0: Number(x[1].replace('%', '')) * W / 100, x1: W - side(x[2]), y0: y1 - 30, y1 };
+  });
+  const bmore = Number((html.match(/<em class="cs-bmore">\+(\d+)<\/em>/) || [0, 0])[1]);
   const bars = [...p.matchAll(/<div class="cs-seg[^"]*" style="([^"]*)"/g)].map((x) => {
     const st = x[1], l = Number(prop(st, 'left').replace('%', '')) * W / 100, w = Math.max(16, Number(prop(st, 'width').replace('%', '')) * W / 100);
     const bottom = prop(st, 'bottom'), y0 = bottom ? yOf(bottom) : -8, h = bottom ? cq(prop(st, 'height').replace('cqmin', '')) : 16;
@@ -105,7 +116,7 @@ const read1 = (html, shapeName) => {
   });
   const more = Number((p.match(/<em class="cs-more">\+(\d+)<\/em>/) || [0, 0])[1]);
   const now = Number(html.match(/class="cs-now" style="left:([\d.]+)%"/)[1]) * W / 100;
-  return { W, H, ly, name, bars, stems, plates, ticks, more, now, M, sw: sw * k, bounds: { x0: 0, x1: W + M, y0: -ly, y1: H - ly } };
+  return { W, H, ly, name, bars, stems, plates, ticks, more, now, M, sw: sw * k, bands, bmore, bh, bounds: { x0: 0, x1: W + M, y0: -ly, y1: H - ly } };
 };
 const hit = (a, b, eps = 0.05) => a.x0 < b.x1 - eps && b.x0 < a.x1 - eps && a.y0 < b.y1 - eps && b.y0 < a.y1 - eps;
 const inside = (a, r) => a.x0 >= r.x0 - 0.1 && a.x1 <= r.x1 + 0.1 && a.y0 >= r.y0 - 0.1 && a.y1 <= r.y1 + 0.1;
@@ -114,7 +125,7 @@ const touches = (a, b) => a.x0 <= b.x1 + 1e-6 && b.x0 <= a.x1 + 1e-6 && a.y0 <= 
 const hitsDot = (st, nowX) => { const dx = Math.max(st.x0 - nowX, 0, nowX - st.x1), dy = Math.max(st.y0, 0, -st.y1); return Math.hypot(dx, dy) < 16 - 0.05; };
 
 // What a drawing must satisfy. `want`: the appointments in the window; `lead`: whether the lead is on the line.
-const defects = (d, want, leadOn) => {
+const defects = (d, want, leadOn, wantBands = 0) => {
   const out = [];
   const n = d.bars.length;
   if (d.plates.length !== n || d.stems.length !== n) out.push('Bars ' + n + ', Stems ' + d.stems.length + ', Plates ' + d.plates.length);
@@ -139,6 +150,18 @@ const defects = (d, want, leadOn) => {
   });
   if (d.ticks.some((t) => t.y0 < -d.ly)) out.push('hour number below the body');
   d.bars.forEach((b) => { if (b.x0 < -1e-6 || b.x1 > d.W + d.M - 1e-6) out.push('Bar off screen'); });
+  // Bands: all counted (shown or in "+N"), at most 3 rows, none over another, inside the body, above everything else, and
+  // row 0 stops before the count.
+  if (d.bands.length + d.bmore !== wantBands) out.push('Bands ' + d.bands.length + ' + ' + d.bmore + ' of ' + wantBands);
+  if (new Set(d.bands.map((b) => b.y0.toFixed(1))).size > 3) out.push('more than 3 rows of Bands');
+  if (d.bmore && d.bands.some((b) => Math.abs(b.y1 - (d.bounds.y1 + d.bh - 16)) < 0.2 && b.x1 > d.W - 46 + 0.1)) out.push('a Band in row 0 runs into the count');
+  d.bands.forEach((b, i) => {
+    // (a sliver at a window edge, or one the count hides, may have no width left: the page draws it 0 wide)
+    for (let j = 0; j < i; j++) if (hit(b, d.bands[j])) out.push('Bands over each other');
+    if (b.x0 < -0.1 || b.x1 > d.W + 0.1) out.push('Band off the body: ' + JSON.stringify(b));
+    if (b.y0 < d.bounds.y1 + 16 - 0.1) out.push('Band too near the body');
+    if ([...d.bars, ...d.stems, ...d.plates, ...d.ticks].some((o) => hit(b, o))) out.push('Band overlaps a Bar, Stem, Plate or hour number');
+  });
   if (leadOn && !(d.plates.some((p) => p.lead) && d.bars.length)) out.push('the lead has no Plate');
   if (d.plates.some((p) => /\.\.\.$/.test(String(p.title)))) out.push('title cut by us');
   return out;
@@ -163,11 +186,19 @@ const DAYS = Number(process.env.DAYS || 10000), FULL = !!process.env.FULL;
       const mins = k < 0.25 ? 1 + Math.floor(rnd() * 5) : k < 0.85 ? 10 + Math.floor(rnd() * 110) : 180 + Math.floor(rnd() * 900);
       return { start, mins, cal: pick(CALS), t: Math.floor(rnd() * 10) };
     });
+    // Bands: all-day over 1 to 8 days (HA's way: start at 00:00, end at 00:00 after the last day) and timed ones over 24 h.
+    const nb = rnd() < 0.4 ? 0 : 1 + Math.floor(rnd() * 6);
+    const bandRaw = Array.from({ length: nb }, () => {
+      if (rnd() < 0.6) { const d0 = 17 + Math.floor(rnd() * 5); return { allDay: true, start: at(d0, 0), end: at(d0 + 1 + Math.floor(rnd() * 8), 0), cal: pick(CALS), t: Math.floor(rnd() * 10) }; }
+      const start = now - Math.round(rnd() * 40 * 60) * 60000;
+      return { allDay: false, start, end: start + (25 * 60 + Math.round(rnd() * 3000)) * 60000, cal: pick(CALS), t: Math.floor(rnd() * 10) };
+    });
+    const wantBands = bandRaw.filter((r) => r.start < now + 15 * 3600000 && r.end > now - 3 * 3600000).length;
     const fmt = rnd() < 0.3 ? '12' : '24';
     for (const lang of FULL ? Object.keys(LANGS) : [Object.keys(LANGS)[day % 9]]) {
-      const events = raw.map((r, i) => ({ title: TITLES[lang][r.t] + (rnd() < 0.2 ? ' ' + (i + 1) : ''), start: r.start, end: r.start + r.mins * 60000, allDay: false, cal: r.cal }));
+      const events = raw.map((r, i) => ({ title: TITLES[lang][r.t] + (rnd() < 0.2 ? ' ' + (i + 1) : ''), start: r.start, end: r.start + r.mins * 60000, allDay: false, cal: r.cal })).concat(bandRaw.map((r) => ({ title: TITLES[lang][r.t], start: r.start, end: r.end, allDay: r.allDay, cal: r.cal })));
       const from = now - 3 * 3600000, to = now + 15 * 3600000;
-      const want = events.filter((e) => e.start < to && e.end > from).length;
+      const want = events.filter((e) => e.end - e.start <= 24 * 3600000 && !e.allDay && e.start < to && e.end > from).length;
       const html = drawCached(lang, fmt, events, now);
       const lead = S.dayLine(events, now).lead;
       const leadOn = !!(lead && lead.start < to && lead.end > from);
@@ -175,7 +206,7 @@ const DAYS = Number(process.env.DAYS || 10000), FULL = !!process.env.FULL;
       for (const shape of Object.keys(SHAPES).slice(0, day % 20 ? 3 : 5)) {
         const d = read1(html, shape);
         stats.layouts++; stats.plates += d.plates.length; stats.more += d.more; if (d.more) stats.withMore++;
-        for (const f of defects(d, want, leadOn)) { const key = shape + ': ' + f.replace(/[\d.]+/g, '#').slice(0, 60); found[key] = (found[key] || 0) + 1; if (found[key] === 1) { found[key + ' (first)'] = 'day ' + day + ' ' + lang; if (process.env.SHOW) console.log(key, f, JSON.stringify({ ...d, ticks: undefined }, (k, v) => (typeof v === 'number' ? Math.round(v * 10) / 10 : v))); } }
+        for (const f of defects(d, want, leadOn, wantBands)) { const key = shape + ': ' + f.replace(/[\d.]+/g, '#').slice(0, 60); found[key] = (found[key] || 0) + 1; if (found[key] === 1) { found[key + ' (first)'] = 'day ' + day + ' ' + lang; if (process.env.SHOW) console.log(key, f, JSON.stringify({ ...d, ticks: undefined }, (k, v) => (typeof v === 'number' ? Math.round(v * 10) / 10 : v))); } }
       }
     }
   }
@@ -202,16 +233,16 @@ const DAYS = Number(process.env.DAYS || 10000), FULL = !!process.env.FULL;
   for (const [name, D] of Object.entries({ ...FIXED, worst })) {
     for (const fmt of ['24', '12']) {
       const html = draw('en', fmt, D.events, D.now), m = S.dayLine(D.events, D.now);
-      const timed = D.events.filter((e) => !e.allDay), from = D.now - 3 * 3600000, to = D.now + 15 * 3600000;
-      const want = timed.filter((e) => e.start < to && e.end > from).length;
+      const isBand = (e) => e.allDay || e.end - e.start > 24 * 3600000, timed = D.events.filter((e) => !isBand(e)), from = D.now - 3 * 3600000, to = D.now + 15 * 3600000;
+      const want = timed.filter((e) => e.start < to && e.end > from).length, wantBands = D.events.filter((e) => isBand(e) && e.start < to && e.end > from).length;
       for (const shape of Object.keys(SHAPES)) {
         const d = read1(html, shape), leadOn = !!m.lead;
-        assert.deepEqual(defects(d, want, leadOn), [], name + ' / ' + shape + ' / ' + fmt + ' h');
+        assert.deepEqual(defects(d, want, leadOn, wantBands), [], name + ' / ' + shape + ' / ' + fmt + ' h');
         const running = timed.filter((e) => e.start <= D.now && e.end > D.now).length, titles = d.plates.map((p) => p.title);
         const missing = timed.filter((e) => e.start <= D.now && e.end > D.now && titles.indexOf(e.title.replace(/&/g, '&amp;')) < 0);
         if (name !== 'worst' && process.env.SHOW) console.log(name, shape, fmt, 'missing', missing.map((e) => e.title), 'more', d.more, JSON.stringify(d.plates.map((p) => p.title)));
         if (name !== 'worst') assert.deepEqual(missing.map((e) => e.title), [], name + ' / ' + shape + ': every running appointment has a Plate (of ' + running + ')');
-        if (fmt === '24') report.push(name + ' ' + shape + ': ' + d.more + ' in "+N", running ' + running + (name === 'worst' ? ', without Plate ' + missing.length : ''));
+        if (fmt === '24') report.push(name + ' ' + shape + ': ' + d.more + ' in "+N", ' + d.bands.length + ' Bands + ' + d.bmore + ' in "+N", running ' + running + (name === 'worst' ? ', without Plate ' + missing.length : ''));
       }
     }
   }
