@@ -325,7 +325,7 @@ window.CASORA_TILE_TYPES = [
     classes: ["safety"], accept: "weather_warning",
     icon: "attention2", color: "var(--casora-color-orange, #FF9F0A)", fields: [
       ICON,
-      { key: "sensors", type: "list", label: "Warning sensors", domains: ["binary_sensor", "sensor"], classes: ["safety"], accept: "weather_warning",
+      { key: "sensors", type: "list", sortable: false, label: "Warning sensors", domains: ["binary_sensor", "sensor"], classes: ["safety"], accept: "weather_warning",
         placeholder: "Add a warning sensor", hint: "E.g. the NINA or Meteoalarm warnings or the DWD warning level for your town. The other warnings of the same device come along by themselves." },
       { ...TITLE, placeholder: "Warnings" },
     ] },
@@ -1040,6 +1040,52 @@ window.CASORA_EXTRA_ICONS = Object.fromEntries([
       // Only what is still ours (the dashboard module loaded meanwhile sets its own).
       if (window._casoraHouseLights === H.lights) { if (H.was === undefined) delete window._casoraHouseLights; else window._casoraHouseLights = H.was; }
       if (window._casoraHomeLightVars === H.home) { if (H.wasHome === undefined) delete window._casoraHomeLightVars; else window._casoraHomeLightVars = H.wasHome; }
+    },
+  };
+  // The room a popup names above its title (casora-core.js roomLabelOf) is the dashboard's room of the tile's entity,
+  // window._casoraRoomOf, which reads the open dashboard's config – the Studio has none, so a device without an HA area
+  // said „Zuhause“ in the preview and „Waschküche“ on the dashboard (#279). While the preview is open the lookup reads
+  // the rooms being edited by the same rule: Home is no room, only an entity in exactly one room has one.
+  const studioRoomOf = (rooms) => {
+    const skip = /^(home|favoriten|favorites|zuhause)$/i;
+    const home = rooms.find((r) => r && r.path === "home") || rooms[0];
+    const map = {};
+    (rooms.length > 1 ? rooms.filter((r) => r !== home) : rooms).forEach((r) => {
+      const name = String((r && r.name) || "").trim();
+      if (!name || skip.test(name)) return;
+      (function walk(list, d) {
+        if (!Array.isArray(list) || d > 8) return;
+        list.forEach((c) => {
+          if (!c || typeof c !== "object") return;
+          if (typeof c.entity === "string" && !names(c.template).includes("casora_room")) {
+            const m = (map[c.entity] = map[c.entity] || []);
+            if (!m.includes(name)) m.push(name);
+          }
+          walk(c.cards, d + 1);
+        });
+      })(r.tiles, 0);
+    });
+    return (eid) => (eid && map[eid] && map[eid].length === 1 ? map[eid][0] : null);
+  };
+  let roomOfHeld = null;
+  window.casoraStudioRoomOf = {
+    on(getRooms) {
+      this.off();
+      if (typeof getRooms !== "function") return;
+      const was = window._casoraRoomOf;
+      // Built per call: the rooms change in place while they are edited (a few dozen tiles, cheap).
+      const lookup = (eid) => {
+        const r = getRooms();
+        return r ? studioRoomOf(r)(eid) : was ? was(eid) : null;
+      };
+      window._casoraRoomOf = lookup;
+      roomOfHeld = { was, lookup };
+    },
+    off() {
+      const H = roomOfHeld;
+      roomOfHeld = null;
+      if (!H || window._casoraRoomOf !== H.lookup) return;
+      if (H.was === undefined) delete window._casoraRoomOf; else window._casoraRoomOf = H.was;
     },
   };
   // A thermostat's room temperature (window.casoraRoomTempOf) reads the dashboard's room headers – in the Studio the
