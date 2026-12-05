@@ -1061,7 +1061,7 @@
       // All-day events and titles the line's own settings filter out do not lead; the pick then names the next timed one.
       var pick = calRule.next(cal.hass.states || {}, { calendars: cal.cals.map(function (id) { return { entity: id }; }) }, function (ev) {
         return ev.allDay || (window.casoraCalendarAllows && !window.casoraCalendarAllows(ev.name, cal.settings, attrsOf(cal.hass, {
-          title: ev.name, uid: ev.uid, cal: ev.cal && ev.cal.entity, start: +ev.start, end: +ev.end, allDay: ev.allDay }), ev.uid || null));
+          title: ev.name, uid: ev.uid, cal: ev.cal && ev.cal.entity, start: +ev.start, end: +ev.end, allDay: ev.allDay }), ev.uid || null, true));
       }, t);
       var pickEv = pick ? (timed.filter(function (e) { return e.start === +pick.start && e.title === pick.name; })[0]
         || { title: pick.name, start: +pick.start, end: +pick.end, allDay: false, on: pick.on, cal: pick.cal && pick.cal.entity }) : null;
@@ -1387,7 +1387,7 @@
     });
     if (!ctx.events.length) ctx.events = [[0, 8, 30, 45, 'Arzttermin'], [0, 12, 30, 60, 'Mittagessen'], [0, 18, 30, 90, 'Einkaufen'], [0, 20, 45, 75, 'Kino'], [1, 10, 0, 120, 'Einkaufen'], [4, 20, 15, 135, 'Kino'], [5, 10, 30, 150, 'Mittagessen']]
       .map(function (e) { return { title: T(e[4]), start: at(e[0], e[1], e[2]), end: at(e[0], e[1], e[2]) + e[3] * 60000, allDay: false }; })
-      .filter(function (e) { return !window.casoraCalendarAllows || window.casoraCalendarAllows(e.title, ctx.settings); });
+      .filter(function (e) { return !window.casoraCalendarAllows || window.casoraCalendarAllows(e.title, ctx.settings, null, null, true); });
     if (!ctx.media) ctx.media = { title: 'Golden Hour', artist: 'Casora', where: T('Wohnzimmer'), cover: '', dur: 228, pos: 87 };
     if (!ctx.energy) ctx.energy = { solar: 3240, grid: -1180, battery: -640, soc: 72, hasSolar: true, hasBattery: true, house: 1420 };
     if (!ctx.cams || !ctx.cams.length) ctx.cams = ['Eingang', 'Garten', 'Garage', 'Terrasse'].map(function (n, i) { return { id: 'camera.sample_' + i, name: T(n), url: '', stream: false }; });
@@ -1406,7 +1406,7 @@
     // The calendar asks for its whole grid (the month, or two weeks), the others for the coming eight days.
     var grid = kind === 'kalender' ? S.calGrid(now, hass, vars) : null;
     var events = (o.events !== undefined ? o.events : !cals.length ? [] : grid ? S.events(hass, cals, grid.weeks * 7, grid.start) : S.events(hass, cals, 8)).filter(function (e) {
-      return !window.casoraCalendarAllows || window.casoraCalendarAllows(e.title, o.settings, attrsOf(hass, e), e.uid || null);
+      return !window.casoraCalendarAllows || window.casoraCalendarAllows(e.title, o.settings, attrsOf(hass, e), e.uid || null, true);
     });
     // Collapse duplicates only after filtering: distinct coded events can have the same title.
     if (o.events === undefined) {

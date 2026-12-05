@@ -33,7 +33,9 @@
     var saved = settings || (window.casoraSettings ? window.casoraSettings() : (window.CASORA_SETTINGS || {}));
     return String((saved && saved.calendar_filter) || '').split(',').map(words).filter(function (e) { return e.length; });
   };
-  window.casoraCalendarAllows = function (title, settings, attrs, uid) {
+  // saver (5th argument, screensavers only): the Screensaver filter's words hide a title on top of the rule above.
+  // They use the plain word rule only; a recorded decision never speaks for them (it is not about these words).
+  window.casoraCalendarAllows = function (title, settings, attrs, uid, saver) {
     var meta = attrs && attrs.casora_filter_match;
     // A uid with its own decision takes that one; otherwise the state's message decision (the screensaver hands
     // it over only for the event that is the state's current message). An event decision needs its title.
@@ -45,7 +47,7 @@
     var named = decision ? decision.matches.map(function (m) { return String(m).trim().toLowerCase(); }) : [];
     var text = words(title);
     var saved = settings || (window.casoraSettings ? window.casoraSettings() : (window.CASORA_SETTINGS || {}));
-    return !String((saved && saved.calendar_filter) || '').split(',').some(function (raw) {
+    var hidden = String((saved && saved.calendar_filter) || '').split(',').some(function (raw) {
       var entry = raw.trim().toLowerCase();
       if (!entry) return false;
       // The decision speaks for the entries the export knew (meta.entries), or without that list only for the entries it names.
@@ -53,6 +55,9 @@
       var wanted = words(raw);
       return wanted.length > 0 && hasPhrase(text, wanted);
     });
+    if (hidden) return false;
+    if (!saver) return true;
+    return !window.casoraCalendarFilterEntries({ calendar_filter: saved && saved.calendar_filter_screensaver }).some(function (entry) { return hasPhrase(text, entry); });
   };
   // The calendar state's exported decision for one event (its casora_filter_match), or null. The screensaver and
   // the Agenda tile's pick (06-kalender.js) use it; the event's uid decides, the message only for the current event.

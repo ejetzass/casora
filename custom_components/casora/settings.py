@@ -39,7 +39,7 @@ STORAGE_VERSION = 1
 # Only these sections are known to Casora; anything else is not stored. security: covers in security (#76).
 # climate: room types and changed recommended values of the room climate (#202).
 # bin_types: {"list": [...]} replaces the ready-made waste bin types; an empty list is kept on purpose.
-SECTIONS = ("waste", "calendars", "notify", "scenes", "contacts", "security", "media", "night_entity", "ebike", "umzug", "basis", "welcome", "community", "climate", "cameras", "calendar_filter", "calendar_options", "bin_types")
+SECTIONS = ("waste", "calendars", "notify", "scenes", "contacts", "security", "media", "night_entity", "ebike", "umzug", "basis", "welcome", "community", "climate", "cameras", "calendar_filter", "calendar_filter_screensaver", "calendar_options", "bin_types")
 
 
 def ai_text_language(hass: HomeAssistant) -> str:
