@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-import { CORE_CLOCK } from './flights_fixtures.mjs';
+import { CORE_CLOCK, CORE_TAP_HELPER } from './flights_fixtures.mjs';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 const SRC = read('custom_components/casora/scripts/local/53-flights.js');
@@ -47,6 +47,7 @@ const runtime = (opts = {}) => {
   vm.runInContext('Date.now = () => globalThis.__now', ctx);
   vm.runInContext(read('custom_components/casora/scripts/local/00-finder.js'), ctx);
   vm.runInContext(CORE_CLOCK, ctx);
+  vm.runInContext(CORE_TAP_HELPER, ctx);   // window.casoraTap: Add and Stop count their taps through it
   vm.runInContext(SRC, ctx);
   lastCtx = ctx;
   return ctx._casoraFlights;

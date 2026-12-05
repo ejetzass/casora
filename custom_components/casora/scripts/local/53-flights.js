@@ -509,9 +509,7 @@
   const ADD_KEY = 'add_track';
   const REMOVE_KEY = 'remove_track';
   const WAIT = 30000;
-  const TAP_SLOP = 10;       // a finger that moves further is a swipe, not a tap (the core's slop)
-  const TAP_GUARD = 400;      // the core's arm guard (casora-core.js, data-casora-arm): taps closer than this are one tap, and a click this soon after a touchend is its echo
-  let tp = null, touchAt = 0;  // the finger now down (start point, moved) and the time of the last touchend
+  const TAP_GUARD = 400;      // the core's arm guard (casora-core.js, data-casora-arm): taps closer than this are one tap
   const MANAGE_NAME = 'Flüge verwalten';
   const PLACEHOLDER = 'Flugnummer, Rufzeichen oder Registrierung';
   const STOP_WORD = 'Verfolgung beenden';
@@ -733,30 +731,20 @@
 
   // Input, click and keys: one capture listener each, found through the path (the popup sits in shadow roots).
   const pathOf = (ev) => (ev && ev.composedPath ? ev.composedPath() : [ev && ev.target]) || [];
-  const hit = (ev, attr) => pathOf(ev).filter((el) => el && el.getAttribute && el.getAttribute(attr) != null)[0] || null;
+  const hit = (path, attr) => path.filter((el) => el && el.getAttribute && el.getAttribute(attr) != null)[0] || null;
   function hassNow() { const ha = document.querySelector('home-assistant'); return ha ? ha.hass : null; }
-  // Add and Stop act on touchend as well as click: the popup's button-card cancels the click of a finger tap on a wall
-  // tablet. Same pattern as the device page's „In Home Assistant öffnen“ (18-ziele.js): a tap that did not move counts
-  // on touchend, and the click echo after it is swallowed.
-  const manageClick = (ev) => {
-    const add = hit(ev, 'data-flights-add');
-    const st = add ? null : hit(ev, 'data-flights-stop');
-    if (!add && !st) return;
-    if (ev.type === 'touchend') touchAt = Date.now();
-    else if (Date.now() - touchAt < TAP_GUARD) { if (ev.preventDefault) ev.preventDefault(); if (ev.stopPropagation) ev.stopPropagation(); return; }
-    if (add) { addDraft(hassNow()); return; }
-    if (tapGuard()) askStop(hassNow(), st.getAttribute('data-flights-stop'));
+  // Add and Stop: one tap per finger or mouse click through the core's shared helper (the popup's button-card cancels
+  // the click of a finger tap on a wall tablet). Keys stay below: Enter in the field adds too.
+  const manageHit = (path) => hit(path, 'data-flights-add') || hit(path, 'data-flights-stop');
+  const manageTap = (el) => {
+    if (el.getAttribute('data-flights-add') != null) { addDraft(hassNow()); return; }
+    if (tapGuard()) askStop(hassNow(), el.getAttribute('data-flights-stop'));
   };
-  const manageTouchStart = (ev) => { const t = ev.touches && ev.touches[0]; tp = t ? { x: t.clientX, y: t.clientY, moved: false } : null; };
-  const manageTouchMove = (ev) => {
-    const t = ev.touches && ev.touches[0];
-    if (tp && t && (Math.abs(t.clientX - tp.x) > TAP_SLOP || Math.abs(t.clientY - tp.y) > TAP_SLOP)) tp.moved = true;
-  };
-  const manageTouchEnd = (ev) => { const moved = !!(tp && tp.moved); tp = null; if (!moved) manageClick(ev); };
   const manageKey = (ev) => {
     if (ev.key !== 'Enter' && ev.key !== ' ') return;
-    const stop = hit(ev, 'data-flights-stop');
-    const add = hit(ev, 'data-flights-add') || (ev.key === 'Enter' ? hit(ev, 'data-flights-in') : null);
+    const path = pathOf(ev);
+    const stop = hit(path, 'data-flights-stop');
+    const add = hit(path, 'data-flights-add') || (ev.key === 'Enter' ? hit(path, 'data-flights-in') : null);
     if (!stop && !add) return;
     if (ev.preventDefault) ev.preventDefault();
     if (ev.repeat || ev.isComposing) return;
@@ -766,10 +754,7 @@
   const installManage = () => {
     try {
       if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
-      document.addEventListener('click', manageClick, true);
-      document.addEventListener('touchstart', manageTouchStart, { capture: true, passive: true });
-      document.addEventListener('touchmove', manageTouchMove, { capture: true, passive: true });
-      document.addEventListener('touchend', manageTouchEnd, true);
+      if (typeof window.casoraTap === 'function') window.casoraTap(document, manageHit, manageTap, { keys: false });
       document.addEventListener('keydown', manageKey, true);
     } catch (e) { /* no page */ }
   };
