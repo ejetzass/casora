@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-import { CORE_CLOCK, CORE_TAP_HELPER } from './flights_fixtures.mjs';
+import { CORE_CLOCK, coreTapHelper } from './flights_fixtures.mjs';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 const SRC = read('custom_components/casora/scripts/local/53-flights.js');
@@ -43,7 +43,7 @@ const runtime = () => {
   vm.runInContext(read('custom_components/casora/scripts/local/00-finder.js'), ctx);
   vm.runInContext(CORE_CLOCK, ctx);
   vm.runInContext(CORE_TAP, ctx);   // the core's touchstart, touchmove, click and touchend listeners
-  vm.runInContext(CORE_TAP_HELPER, ctx);   // window.casoraTap, for Add and Stop
+  vm.runInContext(coreTapHelper(), ctx);   // window.casoraTap, for Add and Stop
   vm.runInContext(SRC, ctx);
   return ctx._casoraFlights;
 };

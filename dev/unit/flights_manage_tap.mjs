@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-import { CORE_CLOCK, CORE_TAP_HELPER } from './flights_fixtures.mjs';
+import { CORE_CLOCK, coreTapHelper } from './flights_fixtures.mjs';
 
 const SRC = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/53-flights.js', import.meta.url), 'utf8');
 const FINDER = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/00-finder.js', import.meta.url), 'utf8');
@@ -29,7 +29,7 @@ const runtime = (helper) => {
   vm.runInContext('Date.now = () => globalThis.__now', ctx);
   vm.runInContext(FINDER, ctx);
   vm.runInContext(CORE_CLOCK, ctx);
-  if (helper === 'real') vm.runInContext(CORE_TAP_HELPER, ctx);
+  if (helper === 'real') vm.runInContext(coreTapHelper(), ctx);
   vm.runInContext(SRC, ctx);
   return ctx._casoraFlights;
 };

@@ -734,7 +734,8 @@
   const hit = (path, attr) => path.filter((el) => el && el.getAttribute && el.getAttribute(attr) != null)[0] || null;
   function hassNow() { const ha = document.querySelector('home-assistant'); return ha ? ha.hass : null; }
   // Add and Stop: one tap per finger or mouse click through the core's shared helper (the popup's button-card cancels
-  // the click of a finger tap on a wall tablet). Keys stay below: Enter in the field adds too.
+  // the click of a finger tap on a wall tablet). Keys stay below: Enter in the field adds too, and a held key or
+  // composing does nothing (the helper's keys have neither).
   const manageHit = (path) => hit(path, 'data-flights-add') || hit(path, 'data-flights-stop');
   const manageTap = (el) => {
     if (el.getAttribute('data-flights-add') != null) { addDraft(hassNow()); return; }
@@ -754,6 +755,7 @@
   const installManage = () => {
     try {
       if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
+      // casora-core loads first (casora-local waits for it); unit tests may load this module alone.
       if (typeof window.casoraTap === 'function') window.casoraTap(document, manageHit, manageTap, { keys: false });
       document.addEventListener('keydown', manageKey, true);
     } catch (e) { /* no page */ }

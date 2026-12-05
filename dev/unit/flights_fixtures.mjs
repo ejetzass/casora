@@ -15,13 +15,13 @@ const clockFn = () => {
 export const CORE_CLOCK = clockFn();
 
 // Casora core's shared tap helper window.casoraTap, taken from casora-core.js as it stands (between its markers).
-const tapHelper = () => {
+// A function, not a constant: a test that does not need the helper still loads on a core that does not have it yet.
+export const coreTapHelper = () => {
   const a = CORE.indexOf('// casora-tap:start');
   const b = CORE.indexOf('// casora-tap:end', a);
   assert.ok(a > 0 && b > a, 'window.casoraTap missing in casora-core.js');
   return CORE.slice(a, b);
 };
-export const CORE_TAP_HELPER = tapHelper();
 
 const readRepo = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 const LANGS = ['en', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'nb'];
