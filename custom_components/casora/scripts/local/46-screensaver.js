@@ -100,17 +100,17 @@
     if (!isFinite(r) || !isFinite(s) || s <= r || n < r || n > s) return null;
     return (n - r) / (s - r);
   };
-  // Sunrise and sunset of today from sun.sun (next_rising / next_setting are always the coming ones).
+  // The sun's day around now from sun.sun: today's rise and set by day, the coming night's ends by night (next_rising /
+  // next_setting are always the coming ones). The state is not read: HA flips it and the attributes at different moments,
+  // but the attributes agree with each other.
   S.sunTimes = function (hass, now) {
     var st = hass && hass.states && hass.states['sun.sun'];
     if (!st) return null;
     var rise = Date.parse(st.attributes.next_rising), set = Date.parse(st.attributes.next_setting), day = 86400000;
     if (isNaN(rise) || isNaN(set)) return null;
-    var n = +now;
-    // By day the coming sunrise is tomorrow's: today's was a day earlier (close enough for a picture).
-    if (st.state === 'above_horizon') return { rise: rise - day, set: set };
-    // By night: before midnight both are tomorrow's, after midnight both are today's.
-    return n > set - day && rise > set ? { rise: rise - day, set: set - day } : { rise: rise, set: set };
+    // The sunset comes first: it is day, and the coming sunrise is tomorrow's (today's was a day earlier, close enough
+    // for a picture). The sunrise comes first: it is night, both are the next ones.
+    return set < rise ? { rise: rise - day, set: set } : { rise: rise, set: set };
   };
   // The moon's phase as astral 2.2 (astral.moon.phase, the library HA's Moon integration uses) has it: the moon's
   // elongation from four correction terms. Worked from the instant, not the date. +6.43° is astral's own offset, kept
@@ -388,7 +388,7 @@
     var a = best.st.attributes;
     var dur = Number(a.media_duration), pos = Number(a.media_position), at = Date.parse(a.media_position_updated_at || '');
     if (isFinite(pos) && !isNaN(at)) pos = Math.min(isFinite(dur) ? dur : pos + 1e9, pos + (Date.now() - at) / 1000);
-    return { title: String(a.media_title), artist: String(a.media_artist || a.media_album_name || a.app_name || ''), where: String(a.friendly_name || ''),
+    return { title: String(a.media_title), artist: String(a.media_artist || a.media_album_name || a.app_name || ''), where: String((window.casoraEntityName ? window.casoraEntityName.of(null, best.st.entity_id, a.friendly_name) : a.friendly_name) || ''),
       cover: a.entity_picture_local || a.entity_picture || '', dur: isFinite(dur) && dur > 0 ? dur : null, pos: isFinite(pos) && pos >= 0 ? pos : null };
   };
   // The house's power right now from Home Assistant's energy settings (00-finder.js): watts, signed as HA keeps them
@@ -448,7 +448,7 @@
     if (!(CD && CD.notSurveillance && CD.notSurveillance(hass, id, true))) return '';
     return CD.isPrinter && CD.isPrinter(hass, id) && !CD.notSurveillance(hass, id, false) ? 'printer' : 'map';
   };
-  var camName = function (hass, id) { return String((((hass && hass.states) || {})[id].attributes || {}).friendly_name || id.slice(7)); };
+  var camName = function (hass, id) { return String((window.casoraEntityName ? window.casoraEntityName.of(hass, id, (((hass && hass.states) || {})[id].attributes || {}).friendly_name) : (((hass && hass.states) || {})[id].attributes || {}).friendly_name) || id.slice(7)); };
   // Every camera the Studio offers (not a diagnostic one): [{ id, name, auto, why }], auto = „Automatic“ takes it.
   S.cameraChoices = function (hass) {
     var S0 = (hass && hass.states) || {}, R = (hass && hass.entities) || {};
@@ -574,7 +574,13 @@
   };
   var kw = function (w) { var a = Math.abs(w); return a >= 1000 ? (a / 1000).toLocaleString(loc(), { maximumFractionDigits: 1 }) + ' kW' : Math.round(a) + ' W'; };
   var wxIcon = function (cond) { return '/casora_assets/weather/' + (WX[cond] || 'cloudy-fill') + '.svg'; };
-  var dayName = function (ts, short) { return new Intl.DateTimeFormat(loc(), { weekday: short ? 'short' : 'long' }).format(new Date(ts)); };
+  // One Intl.DateTimeFormat per language and options: a new one per redraw holds native memory that is freed late.
+  var fmts = {};
+  var fmt = function (lang, opts) {
+    var key = lang + JSON.stringify(opts);
+    return fmts[key] || (fmts[key] = new Intl.DateTimeFormat(lang, opts));
+  };
+  var dayName = function (ts, short) { return fmt(loc(), { weekday: short ? 'short' : 'long' }).format(new Date(ts)); };
   var sameDay = function (a, b) { var x = new Date(a), y = new Date(b); return x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate(); };
 
   // 12 hours like the dashboard's clock (#191): the dashboard's „12-hour clock“ switch (use_12h) first, then the HA
@@ -586,7 +592,7 @@
     var f = hass && hass.locale && hass.locale.time_format;
     if (f === '12') return true;
     if (f === '24') return false;
-    try { return !!new Intl.DateTimeFormat((hass && hass.locale && hass.locale.language) || (hass && hass.language) || loc(), { hour: 'numeric' }).resolvedOptions().hour12; } catch (e) { return false; }
+    try { return !!fmt((hass && hass.locale && hass.locale.language) || (hass && hass.language) || loc(), { hour: 'numeric' }).resolvedOptions().hour12; } catch (e) { return false; }
   };
   // Set by S.html for the screensaver being drawn: whether its times read in 12 hours.
   var h12 = false;
@@ -596,10 +602,10 @@
     return (h12 ? String(h) : String(h).padStart(2, '0')) + ':' + String(now.getMinutes()).padStart(2, '0');
   };
   var dateText = function (now) {
-    var d = new Intl.DateTimeFormat(loc(), { weekday: 'long', day: 'numeric', month: 'long' }).format(now);
+    var d = fmt(loc(), { weekday: 'long', day: 'numeric', month: 'long' }).format(now);
     return d.charAt(0).toUpperCase() + d.slice(1);
   };
-  var hm = function (ts) { return new Intl.DateTimeFormat(loc(), h12 ? { hour: 'numeric', minute: '2-digit', hour12: true } : { hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(ts)); };
+  var hm = function (ts) { return fmt(loc(), h12 ? { hour: 'numeric', minute: '2-digit', hour12: true } : { hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(ts)); };
 
   // ── Drawing ──────────────────────────────────────────────────────────────
   // One unit is a hundredth of the box's shorter side (cqmin), so a preview and a wall tablet look the same.
@@ -1056,8 +1062,9 @@
       }, t);
       var pickEv = pick ? (timed.filter(function (e) { return e.start === +pick.start && e.title === pick.name; })[0]
         || { title: pick.name, start: +pick.start, end: +pick.end, allDay: false, on: pick.on, cal: pick.cal && pick.cal.entity }) : null;
-      running = pickEv && pickEv.on ? pickEv : null;
-      next = pickEv && !pickEv.on ? pickEv : null;
+      // Running or not is the pick's answer: the list's copy of the same appointment has no `on`.
+      running = pickEv && pick.on ? pickEv : null;
+      next = pickEv && !pick.on ? pickEv : null;
     }
     var lead = running || next;
     var items = timed.filter(function (e) { return e.start < to && endOf(e) > from; }).slice(0, 24).map(function (e) {
@@ -1280,7 +1287,7 @@
   // 16.–29. November, en 16–29 November); two months take their short names (30. Nov. – 13. Dez.).
   S.spanText = function (from, to) {
     var a = new Date(+from), b = new Date(+to);
-    var f = new Intl.DateTimeFormat(loc(), { day: 'numeric', month: a.getMonth() === b.getMonth() ? 'long' : 'short' });
+    var f = fmt(loc(), { day: 'numeric', month: a.getMonth() === b.getMonth() ? 'long' : 'short' });
     // Across New Year Intl would add both years: the two days on their own then, the year stays out of the title.
     var text = typeof f.formatRange === 'function' && a.getFullYear() === b.getFullYear() ? f.formatRange(a, b) : f.format(a) + ' – ' + f.format(b);
     return text.charAt(0).toUpperCase() + text.slice(1);
@@ -1289,7 +1296,7 @@
     var g = S.calGrid(ctx.now, ctx.hass, ctx.vars), ev = ctx.events || [], cals = ctx.cals || [];
     var y = g.start.getFullYear(), m = g.start.getMonth(), d = g.start.getDate();
     var tone = function (e) { var i = cals.indexOf(e.cal); return TONES[(i < 0 ? 0 : i) % TONES.length]; };
-    var month = new Intl.DateTimeFormat(loc(), { month: 'long' }).format(ctx.now);
+    var month = fmt(loc(), { month: 'long' }).format(ctx.now);
     // The big thing: the month and its year, or the two weeks' first and last day (--cs-n: its length, the
     // stylesheet fits the size to it).
     var span = g.two ? S.spanText(g.start, new Date(y, m, d + 13)) : '';
@@ -1670,7 +1677,7 @@
     var cn = document.createElement('div');
     cn.className = 'cs-sv-cn';
     cn.setAttribute('data-no-i18n', '');
-    cn.textContent = String((st.attributes || {}).friendly_name || id);
+    cn.textContent = String((window.casoraEntityName ? window.casoraEntityName.of(null, id, (st.attributes || {}).friendly_name) : (st.attributes || {}).friendly_name) || id);
     box.appendChild(cn);
     box._close = function () { clearInterval(timer); box.remove(); if (layer && layer._close === box._close) layer._close = null; };
     box.addEventListener('click', function () { haptic('light'); box._close(); });

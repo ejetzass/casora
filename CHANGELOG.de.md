@@ -4,6 +4,24 @@ Casora ist aus [Hemma](https://github.com/willsanderson/Hemma) 2.1.2 (MIT) entst
 dem 26.09.2026 eigenständig weiterentwickelt. Hemmas frühere Einträge stehen in der Git-Historie.
 Die englische Fassung steht in [CHANGELOG.md](CHANGELOG.md).
 
+## 26.12.3 – 04.12.2026
+
+### Behoben
+- **Überschrift der Tageslinie (#303):** Ein laufender Termin galt manchmal als nächster, und die Überschrift zählte ins Minus („in -12 Min.“), in anderen Sprachen auf Deutsch. Sie zeigt ihn jetzt als laufend („jetzt · bis …“). In der Minute, in der ein Termin endet, gehen Kalender-Kachel, Begrüßungszeile und Bildschirmschoner zum nächsten über. Danke an @ejetzass.
+- **Sonne vor Sonnenaufgang im Bildschirmschoner „Himmel“ (#304):** Kurz vor Sonnenaufgang konnte die Sonne auf drei Viertel ihres Bogens springen. Tag und Nacht richten sich jetzt nach den Sonnenzeiten statt nach dem Zustand, den Home Assistant einen Moment versetzt umstellt. Danke an @ejetzass.
+
+### Qualität
+- Das Studio nimmt seine Symbole aus derselben Tabelle wie die Dashboards und wird dadurch rund 277 KB kleiner (#297). Danke an @ejetzass.
+
+## 26.12.2 – 04.12.2026
+
+### Behoben
+- **Doppelte Gerätenamen:** Seit Home Assistant 2026.11 steht vor einer selbst benannten Entität der Gerätename, ein Thermostat „Fußbodenheizung Flur“ am Gerät „Flur“ hieß deshalb „Flur Fußbodenheizung Flur“. Kacheln, Badges, Popup-Titel und -Zeilen, die Suche, Rückfragen und Benachrichtigungen zeigen wieder den eigenen Namen, wenn er den Gerätenamen schon enthält; die Raumliste einer Heizungsgruppe zeigt den kurzen Namen („Flur“). Ein Name ohne den Gerätenamen bleibt, wie Home Assistant ihn liefert („Flur Thermostat“).
+- **Speicher des Bildschirmschoners auf Wandtablets (#302):** Der Bildschirmschoner baute bei jedem Neuzeichnen neue Datumsformate, deren Speicher der Browser erst spät freigab. Er behält jetzt eines je Sprache. Danke an @ejetzass.
+
+### Qualität
+- Die Tageswörter (Heute, Morgen, Wochentag, Datum) stehen an einer Stelle (#301). Danke an @ejetzass.
+
 ## 26.12.1 – 04.12.2026
 
 ### Neu

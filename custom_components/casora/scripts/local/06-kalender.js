@@ -84,7 +84,8 @@
     var ha = document.querySelector('home-assistant');
     var cache = loadCache(ha && ha.hass, variables);
     var consider = function (ev, attrs, uid) {
-      if (isNaN(ev.start) || !K.allowsTitle(ev.name, attrs, uid) || (!ev.on && ev.end < now)) return;
+      // Over at its end minute: running is start <= now < end, so an event that ends now is neither running nor ahead.
+      if (isNaN(ev.start) || !K.allowsTitle(ev.name, attrs, uid) || (!ev.on && ev.end <= now)) return;
       if (skip && skip(ev)) return;
       events.push(ev);
     };
