@@ -8,11 +8,16 @@ const CORE = fs.readFileSync(new URL('../../custom_components/casora/scripts/cas
 
 const clockFn = () => {
   const start = 'window.casoraClockText = function (hass, use12, now) {';
-  const a = CORE.indexOf(start);
-  assert.ok(a > 0, 'casoraClockText missing in casora-core.js');
-  return CORE.slice(a, CORE.indexOf('\n    };', a) + '\n    };'.length);
+  assert.ok(CORE.indexOf(start) > 0, 'casoraClockText missing in casora-core.js');
+  // From the shared formatter cache above the clock when core has one (the clock reads it), else from the clock itself.
+  const cache = CORE.indexOf('    // One formatter per locale, zone and options');
+  const a = cache > 0 && cache < CORE.indexOf(start) ? cache : CORE.indexOf(start);
+  return CORE.slice(a, CORE.indexOf('\n    };', CORE.indexOf(start)) + '\n    };'.length);
 };
-export const CORE_CLOCK = clockFn();
+// The Display zone helpers (casora-time.js) come first, as core loads them before its clock: the clock and the
+// screensaver read casoraTimeZone and casoraWall from them. Left out on a Stable that has no casora-time.js yet.
+const TIME = new URL('../../custom_components/casora/scripts/casora-time.js', import.meta.url);
+export const CORE_CLOCK = (fs.existsSync(TIME) ? fs.readFileSync(TIME, 'utf8') + '\n' : '') + clockFn();
 
 // Casora core's shared tap helper window.casoraTap, taken from casora-core.js as it stands (between its markers).
 // A function, not a constant: a test that does not need the helper still loads on a core that does not have it yet.
