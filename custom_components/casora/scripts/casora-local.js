@@ -273,6 +273,8 @@ const MODULES = [
   '53-flights',
   '53a-flights-map',
   '53b-flights-saver',
+  '53-tv-remote',
+  '53-tablet-battery',
 ];
 
 const START_MODULES = MODULES.slice(0, 5);
