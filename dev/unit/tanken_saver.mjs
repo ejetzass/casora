@@ -197,4 +197,29 @@ const noHome = S.sample(ctxOf(hassOf(null))).hass.states['sensor.casora_tanken_z
 assert.equal(noHome.attributes.center, undefined, 'no zone.home: no center');
 assert.ok(S.html('tanken', S.sample(ctxOf(hassOf(null)))).includes('class="ct-map"'), 'no zone.home: the plain preview even with a usable map');
 
+// The source decides the decimals (#876). Stand-ins for the House's shared parts, which theme-tanken alone does not have: the
+// Fuel prices tile's source-aware K.price (3 decimals for 'fuel_prices', else 2) and its map, which formats its labels with data.fmt.
+const tank = win._casoraTank, realPrice = tank.price, realMap = tank.map;
+tank.price = (p, source) => Number(p).toLocaleString('de-DE', { minimumFractionDigits: source === 'fuel_prices' ? 3 : 2, maximumFractionDigits: source === 'fuel_prices' ? 3 : 2 });
+let mapFmt = null;
+usable = false; // the drawn map takes data.fmt; the live map is painted by the browser
+tank.map = (data, ...rest) => { mapFmt = data.fmt; return realMap(data, ...rest); };
+const withSource = (source) => ({ states: { 'sensor.casora_tanken_zuhause_e10': { ...sensor(STATIONS), attributes: { ...sensor(STATIONS).attributes, source } },
+  'sensor.casora_tanken_zuhause_diesel': { ...fuelSensor('diesel', 1.659), attributes: { ...fuelSensor('diesel', 1.659).attributes, source: 'tankerkoenig' } } } });
+const fp = S.html('tanken', ctxOf(withSource('fuel_prices'), slotAt(base)));
+assert.ok(fp.includes('ab 1,739 €'), 'Fuel prices: the headline has 3 decimals');
+assert.deepEqual(rows(fp).map((r) => r.split('|').filter(Boolean)[2]), ['1,739 €', '1,739 €', '1,759 €', '1,789 €', '1,829 €'], 'Fuel prices: every row price has 3 decimals');
+assert.equal(small(fp), 'Diesel ab 1,66 €', 'the small line uses the other fuel type\'s own source (Tankerkoenig: 2 decimals)');
+assert.equal(mapFmt(1.739), '1,739', 'Fuel prices: the map labels have 3 decimals');
+const tk = S.html('tanken', ctxOf(withSource('tankerkoenig'), slotAt(base)));
+assert.ok(tk.includes('ab 1,74 €') && rows(tk)[0].includes('1,74 €'), 'Tankerkoenig: 2 decimals');
+assert.equal(mapFmt(1.739), '1,74', 'Tankerkoenig: the map labels have 2 decimals');
+// The small line of a Fuel prices type behind a Tankerkoenig headline: its own source, 3 decimals.
+const mixed = withSource('tankerkoenig');
+mixed.states['sensor.casora_tanken_zuhause_diesel'].attributes.source = 'fuel_prices';
+assert.equal(small(S.html('tanken', ctxOf(mixed, slotAt(base)))), 'Diesel ab 1,659 €', 'the small line: a Fuel prices type has 3 decimals');
+tank.price = realPrice;
+tank.map = realMap;
+assert.ok(S.html('tanken', ctxOf(withSource('fuel_prices'))).includes('ab 1,74 €'), 'theme-tanken alone ignores the source: 2 decimals');
+
 console.log('tanken_saver: ok');
