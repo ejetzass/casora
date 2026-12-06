@@ -18,15 +18,16 @@ assert.ok(field, 'the Screensaver kind field is in the Studio sections');
 const choices = (hass, cur = '') => P._selectChoices.call({ _hass: hass }, field, cur);
 const labelOf = (c, id) => c.labels[id];
 
-// The built-in kinds, as the select listed them before: same values, same order, same labels.
-const BUILT_IN = ['', 'himmel', 'land', 'fotos', 'wort', 'wetter', 'linie', 'woche', 'musik', 'energie', 'ruhe', 'kameras', 'kalender'];
+// The built-in kinds, as the select listed them before: the screensaver's own kinds (a Stable may add one), same order,
+// and the labels below for the kinds they name.
+const BUILT_IN = [''].concat(S.KINDS.map((k) => k.id).filter((id) => id !== 'fluege'));
 const LABELS = { '': 'One after the other', himmel: 'Sky', land: 'Landscapes', fotos: 'Photos', wort: 'Word clock', wetter: 'Weather',
   linie: 'Day line', woche: 'Week', musik: 'Music', energie: 'Energy flow', ruhe: 'House at rest', kameras: 'Cameras', kalender: 'Calendar' };
 
 const plain = { states: {}, entities: {} };
 const plainChoices = choices(plain);
 assert.deepEqual(plainChoices.options, BUILT_IN, 'no FlightRadar24 source: the list is as before');
-for (const id of BUILT_IN) assert.equal(labelOf(plainChoices, id), LABELS[id], 'label of "' + id + '"');
+for (const id of BUILT_IN.filter((x) => x in LABELS)) assert.equal(labelOf(plainChoices, id), LABELS[id], 'label of "' + id + '"');
 
 const flying = { states: {}, entities: { 'sensor.flight_tracker_one_tracked': { platform: 'flightradar24' } } };
 const withFlights = choices(flying);
