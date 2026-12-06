@@ -11,7 +11,7 @@
   // Mirrors u in 46-screensaver.js (line 599): one unit is a hundredth of the box's shorter side.
   const u = (n) => (n / 8.2).toFixed(3) + 'cqmin';
   const ROWS = 5, PORTRAIT_ROWS = 3;
-  const from = (p) => tr('ab ' + K.price(p) + ' €');
+  const from = (p, source) => tr('ab ' + K.price(p, source) + ' €');
 
   // One turn is one five-minute slot. A fuel type with no open station with a price is left out of the turns.
   const TURN_MS = 300000;
@@ -29,7 +29,7 @@
       if (a.source == null || !Array.isArray(a.stations)) return null;
       const open = a.stations.filter((s) => s && s.o && s.p != null && !isNaN(s.p))
         .sort((x, y) => x.p - y.p || (x.d == null ? 99 : x.d) - (y.d == null ? 99 : y.d));
-      return open.length ? { key: a.fuel, fuel: K.fuel[a.fuel] || a.fuel || '', radius: a.radius_km, center: Array.isArray(a.center) && a.center.length === 2 ? a.center : null, stations: open } : null;
+      return open.length ? { key: a.fuel, source: a.source, fuel: K.fuel[a.fuel] || a.fuel || '', radius: a.radius_km, center: Array.isArray(a.center) && a.center.length === 2 ? a.center : null, stations: open } : null;
     }).filter((f) => f && !seen[f.key] && (seen[f.key] = 1))
       .sort((x, y) => ORDER.indexOf(x.key) - ORDER.indexOf(y.key));
   };
@@ -108,9 +108,9 @@
     const d = turnFuel(ctx.hass, ctx.now);
     if (!d) return '';
     const dark = !!ctx.dark || S.isNight(ctx), mode = dark ? 'tk-dark' : 'tk-light';
-    const list = d.stations.slice(0, ROWS), data = { radius: d.radius, stations: d.stations, fmt: K.price };
+    const list = d.stations.slice(0, ROWS), data = { radius: d.radius, stations: d.stations, fmt: (p) => K.price(p, d.source) };
     const pal = { dark, ACC: dark ? '#6FC3B8' : '#2F7F76', GOOD: dark ? '#4FAE63' : '#2E8A44', RAD: '0' };
-    // fmt: the map formats its price labels with the view's own format when it has one, so the screensaver hands it the shared one.
+    // fmt: the map formats its price labels with the view's own format when it has one, so the screensaver hands it the shared one (with the source).
   // The drawing's own width and height follow the box it fills (wide in landscape, a flat band in portrait): it is fitted into the box (fit), never cropped, so no label is cut off at an edge.
     // Labels go on exactly the listed stations (only). A label that physically cannot fit keeps its dot, as in the Tanken view.
     // Street map: the kept element alone in the map area (the same tags around it every turn); the plain drawing without one.
@@ -127,10 +127,10 @@
     const maps = live ? '<' + LM.TAG + ' class="tk-live" data-keep="tanken" data-user="saver" data-painter="tanken" data-theme="' + (dark ? 'dark' : 'light') + '"></' + LM.TAG + '>'
       : mapOf('tk-m5', ROWS, 520, 380) + mapOf('tk-m3', PORTRAIT_ROWS, 530, 300);
     const rows = list.map((s, i) => '<li class="tk-r' + (i ? '' : ' tk-best') + '"><span class="tk-n">' + window.casoraEsc(s.n || s.b) + '</span><span class="tk-d">' + (s.d == null ? '' : window.casoraEsc(K.km(s.d))) + '</span>'
-      + '<b class="tk-p">' + window.casoraEsc(K.price(s.p)) + ' €</b></li>').join('');
-    const sub = d.fuel + ' · ' + from(list[0].p);
+      + '<b class="tk-p">' + window.casoraEsc(K.price(s.p, d.source)) + ' €</b></li>').join('');
+    const sub = d.fuel + ' · ' + from(list[0].p, d.source);
     return '<style>' + CSS + '</style><div class="tk-ground ' + mode + '"></div><div class="cs-in tk ' + mode + '">' + S.head(ctx, tr('Tanken'), sub, true)
-      + '<div class="cs-body"><div class="tk-body' + (d.others.length ? ' tk-some' : '') + '"><div class="tk-map">' + maps + '</div><ul class="tk-list">' + rows + '</ul></div>' + (d.others.length ? '<div class="tk-others">' + window.casoraEsc(d.others.map((o) => o.fuel + ' ' + from(o.stations[0].p)).join(' · ')) + '</div>' : '') + '</div></div>';
+      + '<div class="cs-body"><div class="tk-body' + (d.others.length ? ' tk-some' : '') + '"><div class="tk-map">' + maps + '</div><ul class="tk-list">' + rows + '</ul></div>' + (d.others.length ? '<div class="tk-others">' + window.casoraEsc(d.others.map((o) => o.fuel + ' ' + from(o.stations[0].p, o.source)).join(' · ')) + '</div>' : '') + '</div></div>';
   };
 
   // Its own id: a listed id equal to a built-in kind is drawn by the built-in one.
