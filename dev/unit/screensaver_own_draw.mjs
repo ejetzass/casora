@@ -12,6 +12,10 @@ const win = { matchMedia: () => ({ matches: false }) };
 const box = { window: win, console, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, setInterval: () => 0, clearInterval() {}, location: { search: '', pathname: '/' } };
 vm.createContext(box);
 loadCalendars(win);
+// The Display zone helpers (casora-time.js): the dashboard core loads them before any local module. Skipped on a
+// Stable that has no casora-time.js yet.
+const TIME = new URL('../../custom_components/casora/scripts/casora-time.js', import.meta.url);
+if (fs.existsSync(TIME)) new Function('window', 'document', fs.readFileSync(TIME, 'utf8'))(win, { querySelector: () => null });
 vm.runInContext(read('custom_components/casora/scripts/local/46-screensaver.js'), box);
 const S = win._casoraSaver;
 
