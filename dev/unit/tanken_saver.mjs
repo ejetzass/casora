@@ -220,6 +220,9 @@ mixed.states['sensor.casora_tanken_zuhause_diesel'].attributes.source = 'fuel_pr
 assert.equal(small(S.html('tanken', ctxOf(mixed, slotAt(base)))), 'Diesel ab 1,659 €', 'the small line: a Fuel prices type has 3 decimals');
 tank.price = realPrice;
 tank.map = realMap;
-assert.ok(S.html('tanken', ctxOf(withSource('fuel_prices'))).includes('ab 1,74 €'), 'theme-tanken alone ignores the source: 2 decimals');
+// The original price is back. On theme-tanken alone it ignores the source (2 decimals); on the House the shared one decides.
+const own = S.html('tanken', ctxOf(withSource('fuel_prices'), slotAt(base)));
+assert.ok(own.includes(realPrice(1.739, 'fuel_prices') === '1,74' ? 'ab 1,74 €' : 'ab 1,739 €'), 'the restored K.price decides again');
+assert.ok(S.html('tanken', ctxOf(withSource('tankerkoenig'), slotAt(base))).includes('ab 1,74 €'), 'Tankerkoenig: 2 decimals either way');
 
 console.log('tanken_saver: ok');
