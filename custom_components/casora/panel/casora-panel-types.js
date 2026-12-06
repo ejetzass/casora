@@ -418,7 +418,7 @@ window.CASORA_TILE_TYPES = [
   // only offered when Pulse is installed (onlyIf), the device assistant suggests it for the home page.
   { id: "casora_pulse", label: "Pulse", template: "casora_pulse", domains: ["sensor"], ownData: true, icon: "pulse",
     color: "var(--casora-color-green, #30D158)", entityLabel: "Pulse problems", entityPlaceholder: "Automatic",
-    onlyIf: (hass) => !!(hass && hass.entities && Object.values(hass.entities).some((e) => e && e.platform === "pulse")),
+    onlyIf: (hass) => !!window.casoraPulseInstalled && window.casoraPulseInstalled(hass),
     fields: [ICON, { ...TITLE, placeholder: "Pulse" }] },
   // Robot lawn mower (regular device card since 26.10; community card in 1.5): any lawn_mower entity. Status,
   // battery and connection; mow, pause, back to the station and park. Battery, connection, error, next start,
@@ -1173,7 +1173,10 @@ window.CASORA_EXTRA_ICONS = Object.fromEntries([
       // casoraStateFit holds a second, short form (.sf-s) the dashboard shows only on narrow tiles – read the
       // long one ("Heizt auf 21°" was "Heizt auf 21°Heizt").
       if (d.body) d.body.querySelectorAll(".sf-s").forEach((n) => n.remove());
-      return ((d.body && d.body.textContent) || "").trim() || null;
+      // The whole markup does not match a phrase when casoraStateFit wraps the text ("Morgen 11:00 · Müllabfuhr" of the
+      // Agenda tile stayed German): translate the text that is left once more, as the dashboard does per text node.
+      const txt = ((d.body && d.body.textContent) || "").trim();
+      return (txt && typeof window.casoraTr === "function" ? window.casoraTr(txt) : txt) || null;
     } catch (e) {
       return null;
     }

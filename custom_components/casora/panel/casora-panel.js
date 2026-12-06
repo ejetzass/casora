@@ -5938,9 +5938,8 @@ const TILE_MAIN_FIND = {
 // falls die Registry die Integration nicht nennt.
 const platformHit = (spec, reg, st) => {
   if (!spec || !spec.platform) return false;
-  if (reg && reg.platform === spec.platform) return true;
-  const a = (st && st.attributes) || {};
-  return spec.platform === "teamtracker" && a.sport_path != null && "team_abbr" in a && "opponent_abbr" in a;
+  if (spec.platform === "teamtracker" && window.casoraTeamTracker) return window.casoraTeamTracker(reg, st);
+  return !!reg && reg.platform === spec.platform;
 };
 // Tractive device_tracker: by platform, or by the manufacturer of its device or the one behind it (test house).
 // HA puts the tracker on the tracker hardware ("Tracker <id>", in Spanish "Rastreador <id>"); the pet's name is only
@@ -27746,7 +27745,10 @@ class CasoraPanel extends HTMLElement {
       el.querySelector(".mstate").textContent = (window.casoraWithStudioRooms || ((r, f) => f()))(tempRooms, () =>
         // Casora: Zustandstext wie im Dashboard (state_display der Vorlage).
         (window.casoraTileState && window.casoraTileState(tile, ent, this._hass, this._state && this._state.templates, editRooms))
-        || tileStateWord(kind, tile, ent, this._hass.states, this._hass, this._calendarSettings(kind)));
+        // The calendar module's tile text is German like every dashboard text (button-card translates it there): the
+        // preview translates it here, else an English Studio read "Morgen 11:00 · …" (gate 06.12.2026, r68).
+        || ((w) => (w && typeof window.casoraTr === "function" ? window.casoraTr(String(w)) : w))(
+          tileStateWord(kind, tile, ent, this._hass.states, this._hass, this._calendarSettings(kind))));
       // Wie in der Kachelliste: ohne Gerät zeigt das Dashboard nur den Namen.
       // Gerät fehlt in HA: wie die Dashboard-Kachel (casora_entity, Zustand casora_missing).
       const gone = tileEntityGone(tile, this._hass.states);
