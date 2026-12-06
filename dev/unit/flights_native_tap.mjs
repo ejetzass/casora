@@ -2,13 +2,13 @@
 // waited for a click that the popup's button-card cancels (as in device_page_native_tap.mjs). Expected: a tap that
 // does not move acts once on touchend, its click echo does nothing, a swipe does nothing, a desktop click still works.
 // The row goes through the core's own tap handler (taken from casora-core.js as it stands); Add and Stop through the
-// module's own listeners. Touchstart, touchend and click are sent by hand.
+// core's shared helper window.casoraTap. Touchstart, touchend and click are sent by hand.
 //   node dev/unit/flights_native_tap.mjs
-// @deckt: custom_components/casora/scripts/local/53-flights.js#openRow,manageClick
+// @deckt: custom_components/casora/scripts/local/53-flights.js#openRow,manageTap
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-import { CORE_CLOCK } from './flights_fixtures.mjs';
+import { CORE_CLOCK, coreTapHelper } from './flights_fixtures.mjs';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 const SRC = read('custom_components/casora/scripts/local/53-flights.js');
@@ -43,6 +43,7 @@ const runtime = () => {
   vm.runInContext(read('custom_components/casora/scripts/local/00-finder.js'), ctx);
   vm.runInContext(CORE_CLOCK, ctx);
   vm.runInContext(CORE_TAP, ctx);   // the core's touchstart, touchmove, click and touchend listeners
+  vm.runInContext(coreTapHelper(), ctx);   // window.casoraTap, for Add and Stop
   vm.runInContext(SRC, ctx);
   return ctx._casoraFlights;
 };
