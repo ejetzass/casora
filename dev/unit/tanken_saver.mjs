@@ -17,6 +17,10 @@ loadCalendars(win);
 const resets = [];
 let usable = false, failed = false;
 win._casoraLiveMap = { TAG: 'casora-live-map', usable: (u) => usable && !failed && u === 'saver', reset: (u) => { resets.push(u); failed = false; }, painters: {} };
+// The Display zone helpers (casora-time.js): the dashboard core loads them before any local module. Skipped on a
+// Stable that has no casora-time.js yet.
+const TIME = new URL('../../custom_components/casora/scripts/casora-time.js', import.meta.url);
+if (fs.existsSync(TIME)) new Function('window', 'document', fs.readFileSync(TIME, 'utf8'))(win, { querySelector: () => null });
 for (const f of ['12-tanken.js', '12-tanken-zuhause.js', '46-screensaver.js', '46a-tanken-saver.js']) vm.runInContext(read(f), box);
 const S = win._casoraSaver;
 
