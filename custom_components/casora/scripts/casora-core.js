@@ -86,6 +86,7 @@
       window.casoraDayKey = (t) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
     }
     if (!window.casoraDayStart) window.casoraDayStart = (t, hass, n) => { const d = new Date(typeof t === 'string' ? t + 'T00:00:00' : t); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + (n || 0)).getTime(); };
+    if (!window.casoraNextDay) window.casoraNextDay = (t) => { const d = new Date(t); return d.setDate(d.getDate() + 1); };
     if (!window.casoraWall) window.casoraWall = (t) => { const d = new Date(t); return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), hour: d.getHours(), minute: d.getMinutes(), second: d.getSeconds() }; };
   }
 }
