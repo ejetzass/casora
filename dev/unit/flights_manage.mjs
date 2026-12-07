@@ -156,6 +156,32 @@ const later = (ms) => { lastCtx.__now += ms; };
   assert.equal(page.input.value, 'KL99', 'the field keeps what was typed');
 }
 
+// ── #915: the field keeps its touches and keys (the popup section's button-card cancels a touchend inside it, and
+// on Android a cancelled touchend gives no focus: a short tap did nothing). Same guard as the Assist field. ──
+{
+  const F = runtime(); const hass = house([flight('a')]);
+  const tag = (/<input data-flights-in[^>]*>/.exec(form(F, hass)) || [''])[0];
+  const handler = (name) => {
+    const m = new RegExp(' ' + name + '="([^"]*)"').exec(tag);
+    assert.ok(m, 'the field has ' + name + ' (#915)');
+    return new Function('event', 'document', m[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&'));
+  };
+  const fire = (name, self) => {
+    const ev = { stopped: false, stopPropagation() { this.stopped = true; } };
+    handler(name).call(self, ev, { activeElement: null });
+    return ev;
+  };
+  const field = (focused) => {
+    const self = { focused, focus() { this.focused = true; }, getRootNode: () => ({ activeElement: focused ? self : null }) };
+    return self;
+  };
+  assert.ok(fire('ontouchstart', field(false)).stopped, 'touchstart stays with the field');
+  const tapped = field(false);
+  assert.ok(fire('ontouchend', tapped).stopped, 'touchend stays with the field: button-card never cancels it');
+  assert.ok(tapped.focused, 'a short tap focuses the field');
+  for (const k of ['onkeydown', 'onkeyup', 'onkeypress']) assert.ok(fire(k, field(true)).stopped, k + ' stays with the field: button-card would take Space as a tap');
+}
+
 // ── The popup list: every tracked flight, the empty text, escaped texts ──
 {
   const F = runtime(); const hass = house([flight('a', { flight_number: 'KL1234' }), flight('b', { flight_number: 'KL1235',
