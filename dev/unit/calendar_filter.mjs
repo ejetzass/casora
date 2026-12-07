@@ -231,7 +231,7 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
 // The preview takes the filter from the settings page's draft, as the kind chips take theirs.
 {
   class PreviewPanel { _fieldFor() { return { options: [''], optionLabels: { '': 'One after the other' } }; } }
-  const previewWindow = { casoraSettings: () => ({}),
+  const previewWindow = { casoraSettings: () => ({}), __casoraPanelInternals: { casoraTimeReady: () => Promise.resolve() },
     casoraTr: () => '', casoraEnergyPrefs: {}, addEventListener() {} };
   // Any DOM call the Studio makes returns a stub; only the calls the test reads are real.
   const node = () => new Proxy(function () {}, {
