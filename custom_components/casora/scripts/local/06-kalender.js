@@ -210,7 +210,7 @@
         r = r || [];
         // Each successful fetch also goes to the Waste calendar verdict (00-finder.js casoraWasteJudge; the calendar
         // module runs without it in some unit tests).
-        if (window.casoraWasteJudge) window.casoraWasteJudge(c.entity, r, { s: s, e: e });
+        if (window.casoraWasteJudge) window.casoraWasteJudge(hass, c.entity, r, { s: s, e: e });
         return r.map(function (ev) {
           var sd = ev.start && (ev.start.dateTime || ev.start.date), ed = ev.end && (ev.end.dateTime || ev.end.date);
           var all = !(ev.start && ev.start.dateTime);

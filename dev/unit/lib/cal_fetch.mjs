@@ -1,4 +1,4 @@
-// Loads the calendar fetch helpers of 00-finder.js (block casora-cal-fetch: casoraCalSpan, casoraWasteJudge,
+// Loads the calendar fetch helpers of 00-finder.js (block casora-cal-fetch: casoraWasteJudge,
 // casoraCalFetch) into a vm context, for tests that run the calendar module (06-kalender.js) on its own. The Waste
 // calendar verdict rule is a stub there: nothing counts as a Waste calendar.
 import fs from 'node:fs';

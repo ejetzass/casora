@@ -1,7 +1,7 @@
 // Waste calendar detected by content: 3+ fetched events and more than half match a Bin type, whatever the
 // integration or language. Detection only leaves the calendar out of the greeting line.
 //   node dev/unit/waste_calendar_detect.mjs
-// @deckt: custom_components/casora/scripts/local/00-finder.js#casoraWasteContent,casoraWasteJudge,casoraCalSpan,casoraHomeNext,casoraWasteCalendar custom_components/casora/scripts/local/06-kalender.js#load
+// @deckt: custom_components/casora/scripts/local/00-finder.js#casoraWasteContent,casoraWasteJudge,casoraWasteScan,casoraHomeNext,casoraWasteCalendar custom_components/casora/scripts/local/06-kalender.js#load custom_components/casora/scripts/casora-time.js#casoraCalendarWindow
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -11,6 +11,7 @@ globalThis.addEventListener = () => {};
 globalThis.setTimeout = () => 0;
 globalThis.customElements = { get: () => null, define() {}, whenDefined: () => new Promise(() => {}) };
 const read = (f) => fs.readFileSync(new URL('../../custom_components/casora/scripts/local/' + f, import.meta.url), 'utf8');
+new Function(read('../casora-time.js'))();
 new Function(read('00-finder.js'))();
 new Function(read('06a-kalender-filter.js'))();
 new Function(read('06-kalender.js'))();
@@ -58,7 +59,7 @@ titles = ['GFT', 'PMD', 'Restafval'];
 await K.load(hass, {}, true); await flush();
 assert.equal(window._casoraWasteCals[ID], true);
 titles = [];
-K.month = new Date(new Date().getFullYear() + 1, 5, 1);
+K.month = (new Date().getFullYear() + 1) + '-06-01';
 await K.load(hass, {}, true); await flush();
 assert.equal(window._casoraWasteCals[ID], true, 'another month writes no verdict');
 K.month = null;
@@ -77,7 +78,7 @@ window._casoraWasteCals = {}; window._casoraWasteTs = {};
 titles = ['GFT', 'PMD', 'Restafval'];
 urls = [];
 await K.load(hass, {}, true); await flush();
-const tileUrl = urls[0]; 
+const tileUrl = urls[0];
 window._casoraWasteCals = {}; window._casoraWasteTs = {}; urls = [];
 hass.states[ID] = { ...hass.states[ID], last_updated: 'x' }; // a state change makes the next pick fetch again
 window.casoraDevice = { waste: () => ({ bins: [] }) };
@@ -86,4 +87,60 @@ assert.equal(urls[0], tileUrl, 'the greeting fetch uses the tile’s window');
 assert.equal(line(), '', 'greeting alone: the calendar is detected after its fetch');
 const n = urls.length; line(); await flush();
 assert.equal(urls.length, n, 'no new fetch within 5 minutes');
+
+// At this instant the browser is in March, but New York is still on February 28.
+// The rolling end lands on April 1, after the spring DST change.
+const browserZone = process.env.TZ;
+process.env.TZ = 'UTC';
+const RealDate = Date;
+let now = Date.parse('2026-03-01T04:30:00Z');
+globalThis.Date = class extends RealDate {
+  constructor(...args) { super(...(args.length ? args : [now])); }
+  static now() { return now; }
+};
+try {
+  hass.config = { time_zone: 'America/New_York' };
+  hass.locale.time_zone = 'server';
+  const expected = 'calendars/' + ID + '?start=2026-01-26T05%3A00%3A00.000Z&end=2026-04-01T04%3A00%3A00.000Z';
+  window._casoraWasteCals = {}; window._casoraWasteTs = {}; urls = [];
+  assert.equal(await window.casoraWasteScan(hass, [ID]), true);
+  assert.deepEqual(urls, [expected], 'the scan uses the Display-zone month and DST-aware bounds');
+  assert.equal(window._casoraWasteCals[ID], true);
+
+  K.month = null;
+  titles = [];
+  K.load(hass, {}, true); await flush();
+  assert.equal(urls.at(-1), expected, 'the default popup requests exactly the same bounds');
+  assert.equal(window._casoraWasteCals[ID], false, 'the default popup refreshes the verdict');
+
+  let resolve;
+  hass.callApi = (m, path) => {
+    urls.push(path);
+    return new Promise((r) => { resolve = r; });
+  };
+  K.month = '2026-04-01';
+  K.load(hass, {}, true);
+  assert.equal(urls.at(-1), 'calendars/' + ID + '?start=2026-02-23T05%3A00%3A00.000Z&end=2026-05-11T04%3A00%3A00.000Z');
+  K.month = null;
+  const pickups = ['GFT', 'PMD', 'Restafval'].map((summary) => ({ summary, start: { date: '2026-04-02' } }));
+  resolve(pickups); await flush();
+  assert.equal(window._casoraWasteCals[ID], false, 'an off-month response keeps its original bounds after navigation');
+
+  window._casoraWasteTs = {};
+  const scan = window.casoraWasteScan(hass, [ID]);
+  assert.equal(urls.at(-1), expected);
+  now = Date.parse('2026-03-01T05:30:00Z');
+  resolve(pickups); await scan;
+  assert.equal(window._casoraWasteCals[ID], false, 'a response for the previous default window cannot rejudge after midnight');
+
+  window._casoraWasteCals[ID] = true;
+  window._casoraWasteTs = {};
+  hass.callApi = () => Promise.reject(new Error('Calendar unavailable'));
+  assert.equal(await window.casoraWasteScan(hass, [ID]), true);
+  assert.equal(window._casoraWasteCals[ID], true, 'a failed request keeps the previous verdict');
+} finally {
+  globalThis.Date = RealDate;
+  if (browserZone === undefined) delete process.env.TZ;
+  else process.env.TZ = browserZone;
+}
 console.log('ok waste_calendar_detect');

@@ -28,6 +28,7 @@ globalThis.addEventListener = noop;
 globalThis.setTimeout = () => 0;
 globalThis.requestAnimationFrame = () => 0;
 globalThis.fetch = () => Promise.reject(new Error('offline'));
+new Function(read('custom_components/casora/scripts/casora-time.js'))();
 new Function(read('custom_components/casora/scripts/local/00-finder.js'))();
 
 let Panel = null;
