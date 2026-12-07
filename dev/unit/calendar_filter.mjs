@@ -230,7 +230,7 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
 // window.casoraSettings (from 00-finder.js), but it returns {}: the settings page never sets CASORA_SETTINGS on load.
 // The preview takes the filter from the settings page's draft, as the kind chips take theirs.
 {
-  class PreviewPanel {}
+  class PreviewPanel { _fieldFor() { return { options: [''], optionLabels: { '': 'One after the other' } }; } }
   const previewWindow = { casoraSettings: () => ({}),
     casoraTr: () => '', casoraEnergyPrefs: {}, addEventListener() {} };
   // Any DOM call the Studio makes returns a stub; only the calls the test reads are real.
