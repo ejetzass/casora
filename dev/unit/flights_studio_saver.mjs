@@ -66,6 +66,8 @@ const rendered = (entities) => {
   panel._hass = { devices: {}, entities, states: {} };
   panel._markDirty = () => {};
   panel._mirrorToPair = () => {};
+  // The kind field of the Studio's list (only the first choice: the chips take the module's list once it is loaded).
+  panel._fieldFor = () => ({ label: 'Screensaver', options: [''], optionLabels: { '': 'One after the other' } });
   const root = new Element('div');
   panel._csRender = () => { root.textContent = ''; panel._csSaverPreview(root, new Element('div')); };
   panel._csSaverPreview(root, new Element('div'));
