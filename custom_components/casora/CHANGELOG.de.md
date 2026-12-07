@@ -4,6 +4,54 @@ Casora ist aus [Hemma](https://github.com/willsanderson/Hemma) 2.1.2 (MIT) entst
 dem 26.09.2026 eigenständig weiterentwickelt. Hemmas frühere Einträge stehen in der Git-Historie.
 Die englische Fassung steht in [CHANGELOG.md](CHANGELOG.md).
 
+## 26.12.12 – 07.12.2026
+
+### Verbessert
+- **Tankempfehlung (#347):** Bei einer langsamen Preisquelle (Integration Fuel Prices mit ihren 24 Stunden) zählt die Empfehlung zur Tageszeit nicht mehr ihre Lerntage herunter, um dann wortlos zu verschwinden: Die Kachel sagt, dass die Preise für eine Empfehlung zu selten kommen. Tankerkönig behält seine Empfehlung wie bisher. Danke an @ejetzass.
+- **Popups öffnen schneller (#348):** Beim Öffnen eines Popups wird nicht mehr etwa zehnmal die ganze Seite durchsucht, sondern nur das Popup. Danke an @ejetzass.
+- **Popup-Spalten (#345):** Alle Popup-Spalten entstehen an einer Stelle; am Aussehen ändert sich nichts. Danke an @ejetzass.
+- **Solar und Akku im Studio (#308):** Die Felder der Energie-Kachel sagen, was sie tun: meist leer lassen, denn die Energie-Einstellungen von Home Assistant werden zusammengezählt, und ein Sensor hier ersetzt sie. „Akku heute“ heißt jetzt „Akku heute entladen“. Für einen Speicher mit nur getrennten Sensoren für Laden und Entladen verweist der Hinweis auf „Zwei Sensoren“ in den Akku-Einstellungen von Home Assistant.
+
+### Behoben
+- **Energie-Seiten mit mehreren Quellen (#308):** Ist im Diagramm die zweite Solaranlage oder der zweite Akku gewählt, zeigt das Ablesen jetzt den Wert dieser Quelle; vorher blieb die große Zahl auf dem aktuellen Gesamtwert.
+
+## 26.12.11 – 06.12.2026
+
+### Verbessert
+- **Tageslinie (#333):** Die Tageslinie im Bildschirmschoner sagt in einfachen Worten, wann: „beginnt jetzt“, „noch 55 Min.“, „endet in 5 Min.“, „um 18:00“, „Morgen um 09:00“. Termine, die sich überschneiden, bekommen eigene Spuren, statt übereinander zu liegen. Danke an @ejetzass.
+- **Kamera-Bildschirmschoner (#344, #346):** Der Kopf sagt, dass ein Tipp auf eine Kamera das Livebild öffnet und ein Tipp woanders das Dashboard, und das Livebild zeigt „‹ Zurück zu den Kameras“. Freie Felder eines nicht vollen Rasters zeigen ein Haus und „Dashboard“. Im abwechselnden Bildschirmschoner schließt ein Livebild nicht mehr auf eine andere Art. Danke an @ejetzass.
+- **Bildschirmschoner im Studio (#341):** Die Chips über der Vorschau sind jetzt die einzige Auswahl für die Art des Bildschirmschoners; die zweite Auswahl „Bildschirmschoner“ ist weg. Die Chips behalten den Tastaturfokus. Danke an @ejetzass.
+- **Müll-Kachel (#340):** Einrichtung, Studio und Kachel entscheiden mit einer Regel, was als Müllquelle zählt; die Einrichtung legt keine Müll-Kachel mehr an, die leer bleibt. Ein in Home Assistant versteckter Müllkalender wird nicht mehr von selbst gefunden: Unter Einstellungen › Müllabfuhr eingetragen zählt er immer. Danke an @ejetzass.
+- **Kamera-Kachel am Handy (#339):** Liegen die Kameras des Sicherheits-Badges von Zuhause in mehreren Räumen, steht die Kamera-Kachel jetzt auf Zuhause statt im Raum der ersten Kamera.
+- **Tankpreise (#336, #343):** Die Kachelliste im Studio zeigt bei der Tankpreise-Kachel die Preise statt „Nicht festgelegt“, und niederländische Tankstellen (TinQ, BP, Tango, OK, Argos, Pin & Drive) zeigen ihr Logo. Danke an @ejetzass.
+- **Wettereffekte:** Nebel legt keinen grauen Schleier mehr über das Hausfoto; Regen, Schnee und Wind bleiben.
+
+### Behoben
+- **Desktop ohne Hover (#338):** Auf einem breiten Bildschirm, der kein Hover meldet (etwa ein Windows-PC mit Touch oder Stift), fehlte die Raumleiste, die Uhr stand links auf halber Höhe und die Wiedergabe-Karte lag unter der Seitenleiste. Ab 1601 px gilt jetzt immer das Desktop-Layout.
+- **Abgeschnittene Überschriften im Bildschirmschoner (#335):** Eine auf zwei Zeilen gekürzte Überschrift zeigt nicht mehr den Anfang der nächsten Zeile, und Buchstaben wie g, p und y werden nicht mehr abgeschnitten. Danke an @ejetzass.
+- **Tippflächen-Test (#334):** Der Test prüft jetzt alle Skripte, nicht nur die lokalen. Danke an @ejetzass.
+
+## 26.12.10 – 06.12.2026
+
+### Verbessert
+- **Lampen offline in Popups (#318):** Die Licht-Popups und die Studio-Vorschau zählen Lampen jetzt wie Licht-Badge und Kachel und sagen, wenn Lampen offline sind, etwa „4 von 7 an · 1 offline“. Danke an @ejetzass.
+
+### Behoben
+- **Warnung beim Scharfschalten (#321):** Beim Scharfschalten der Alarmanlage fragt Casora jetzt nach allen offenen Türen und Fenstern, die das Sicherheits-Badge zählt, nicht nur nach den Sicherheitsgeräten der Räume. Im Studio ausgeblendete oder ausgeschlossene Türen und Fenster bleiben außen vor. Danke an @ejetzass.
+- **Kamera-Verlaufsleiste (#332):** Die Leiste baut nicht mehr jede Minute ein neues Zeitformat, das auf Wandtablets nach und nach Speicher belegte. Ein neuer Test prüft alle Timer darauf. Danke an @ejetzass.
+- **Kachelreihe auf Tablets:** Direkt nach dem Laden konnte eine Reihe, deren Kacheln alle passen, zwei Seitenpunkte und einen ausgeblendeten rechten Rand behalten. Die Reihe misst jetzt noch einmal, wenn die Kacheln eingeschoben sind.
+
+## 26.12.9 – 06.12.2026
+
+### Verbessert
+- **Besser lesbare Designs:** Alle sieben Designs wurden auf Kontrast gemessen, hell und dunkel, am Desktop und am Handy. Zweitschrift, Zustandstext auf leuchtenden Kacheln und Warntexte in Popups sind tagsüber dunkler und nachts heller, wo sie schwer zu lesen waren; Casora Glas hat eine eigene Zweitschrift über dem Foto. In Casora Farbe behalten die Kacheln ihre kräftigen Farben, und die Schrift darauf wird auf hellen Farben wie Gelb, Orange und Türkis dunkel.
+- **Symbole immer weiß:** Symbole auf einem farbigen Kreis sind überall weiß, in der Glocke, auf Kacheln, Badges und in Popups. Wo Weiß schwer lesbar wäre, nimmt die Glocke einen tieferen Ton der Farbe. Auch der Hauptknopf eines Popups, etwa „Verriegeln“ im Schloss-Popup, ist weiß auf tieferem Akzent.
+
+### Behoben
+- **Verbraucher im Energie-Popup (#331):** Sensoren eines Wechselrichters oder einer Batterie aus dem Energie-Dashboard erscheinen nicht mehr als Hausverbraucher, und eine im Studio gewählte Verbraucherliste wird nicht mehr durch die automatische Suche ersetzt.
+- **Agenda-Kachel im englischen Studio:** Die Studio-Vorschau zeigte den nächsten Termin der Agenda-Kachel auf Deutsch („Morgen 11:00“).
+- **Kalender:** Die Tage der Nachbarmonate in der Monatsansicht waren zu blass.
+
 ## 26.12.8 – 06.12.2026
 
 ### Neu

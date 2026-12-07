@@ -284,7 +284,12 @@
     if (!k || typeof window._hpChartCfg !== 'function') return null;
     var sp = span(k.focus), c = window._hpChartCfg(key, k.label, sp, k.color, k.height);
     c.series[0].entity = k.entity;
-    if (k.series) c.series = k.series.map(function (x) { return { entity: x.entity, name: x.name, color: c.series[0].color }; });
+    if (k.series) {
+      c.series = k.series.map(function (x) { return { entity: x.entity, name: x.name, color: c.series[0].color }; });
+      // The page's number listens to the first source's sensor: name it, so the source picked in the chart's switch
+      // reads along while scrubbing (#308: with the second one picked the time moved, the number stayed).
+      c.read_as = k.entity;
+    }
     if (k.hero) c.readout = 'hero';
     if (sp === '24h' && window._hpSmooth) window._hpSmooth(key, '15min');
     return c;
@@ -579,7 +584,7 @@
       var HC = window.casoraEnergyConsumers ? window.casoraEnergyConsumers(hass) : null;
       if (HC) return { card: K.secCard([C.home].concat(window.casoraEnergyConsumers.ids(HC)), K.call('_casoraSoftEnergy', 'auto', { home: C.home, auto: { ha: true } }), states) };
       if (!window._casoraAutoConsumers) return null;
-      var CA = { home: C.home, auto: { exclude: [C.home, C.solar, C.grid, C.batt, C.charge, C.discharge, C.output].concat(C.pv).filter(Boolean), area: null, max: 5 } };
+      var CA = { home: C.home, auto: { exclude: [C.home, C.solar, C.grid, C.batt, C.charge, C.discharge, C.output].concat(C.pv).filter(Boolean), sources: window._casoraSoftEnergy.autoSources(C), area: null, max: 5 } };
       var cand = window._casoraAutoConsumers(hass, states, CA.auto);
       return cand.ids.length ? { card: K.secCard([C.home].concat(cand.ids.slice(0, 60)), K.call('_casoraSoftEnergy', 'auto', CA), states) } : null;
     },
@@ -681,7 +686,7 @@
       f.top = { card: K.secCard([C.home].concat(window.casoraEnergyConsumers.ids(HC)), K.call('_casoraSoftEnergy', 'auto', { home: C.home, auto: { ha: true } }), states) };
     } else if (focus === 'home' && window._casoraAutoConsumers) {
       var CA = { home: C.home, auto: { exclude: [C.home, C.solar, C.grid, C.batt, C.charge, C.discharge, C.output].concat(C.pv).filter(Boolean),
-        area: null, max: 5 } };
+        sources: E.autoSources(C), area: null, max: 5 } };
       var cand = window._casoraAutoConsumers(hass, states, CA.auto);
       if (cand.ids.length) f.top = { card: K.secCard([C.home].concat(cand.ids.slice(0, 60)), K.call('_casoraSoftEnergy', 'auto', CA), states) };
     }

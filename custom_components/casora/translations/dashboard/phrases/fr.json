@@ -2706,6 +2706,9 @@
     "Keine Werte": "Aucune valeur",
     "Solaranteil am Verbrauch": "Part solaire de la consommation",
     "Preise werden gesammelt": "Collecte des prix",
+    "Keine Empfehlung möglich": "Pas de recommandation possible",
+    "Die Preise hier ändern sich zu selten für eine Empfehlung zur Tageszeit.": "Les prix changent ici trop rarement pour une recommandation selon l'heure de la journée.",
+    "Preise zu selten": "Prix trop rarement actualisés",
     "Warten lohnt sich nicht.": "Attendre ne vaut pas la peine.",
     "Claude sucht ein Rezept …": "Claude cherche une recette …",
     "kaum Unterschied": "presque aucune différence",
@@ -2972,7 +2975,7 @@
     "Lamellenstellung": "Lames",
     "Breaking": "Changement majeur",
     "● KI-Fehler": "● Erreur IA",
-    "Tippen für das Livebild": "Touche pour l’image en direct",
+    "Dashboard": "Tableau de bord",
     "Bildschirmschoner starten": "Lancer l’économiseur d’écran",
     "Zusammen abspielen": "Lire ensemble",
     "Person erkannt": "Personne détectée",
@@ -3068,6 +3071,8 @@
     "Wiedergabe/Pause": "Lecture/Pause",
     "Stummschalten": "Couper le son",
     "Apps": "Applications",
+    "Zurück zu den Kameras": "Retour aux caméras",
+    "Kamera antippen für das Livebild, woanders für das Dashboard": "Touche une caméra pour le direct, ailleurs pour le tableau de bord",
     "Kein Kraftstoff gewählt": "Aucun carburant choisi",
     "Keine Preisquelle": "Aucune source de prix",
     "Einstellen im Studio → Tanken": "Régler dans Studio → Carburant",
@@ -4863,6 +4868,10 @@
     [
       "^(Super E5|Super E10|Diesel) · Preise werden gesammelt$",
       "{1} · collecte des prix"
+    ],
+    [
+      "^(Super E5|Super E10|Diesel) · Preise zu selten$",
+      "{1} · prix trop rarement actualisés"
     ],
     [
       "^Die Empfehlung kommt, sobald genug Preise gesammelt sind, in etwa (\\d+) Tagen\\.$",

@@ -2706,6 +2706,9 @@
     "Keine Werte": "Brak wartości",
     "Solaranteil am Verbrauch": "Udział słońca w zużyciu",
     "Preise werden gesammelt": "Zbieranie cen",
+    "Keine Empfehlung möglich": "Brak rekomendacji",
+    "Die Preise hier ändern sich zu selten für eine Empfehlung zur Tageszeit.": "Ceny tutaj zmieniają się zbyt rzadko, by podać rekomendację dotyczącą pory dnia.",
+    "Preise zu selten": "Ceny zmieniają się zbyt rzadko",
     "Warten lohnt sich nicht.": "Czekanie się nie opłaca.",
     "Claude sucht ein Rezept …": "Claude szuka przepisu …",
     "kaum Unterschied": "prawie bez różnicy",
@@ -2972,7 +2975,7 @@
     "Lamellenstellung": "Lamele",
     "Breaking": "Istotna zmiana",
     "● KI-Fehler": "● Błąd AI",
-    "Tippen für das Livebild": "Dotknij, aby zobaczyć obraz na żywo",
+    "Dashboard": "Pulpit",
     "Bildschirmschoner starten": "Uruchom wygaszacz ekranu",
     "Zusammen abspielen": "Odtwarzaj razem",
     "Person erkannt": "Wykryto osobę",
@@ -3068,6 +3071,8 @@
     "Wiedergabe/Pause": "Odtwórz/Pauza",
     "Stummschalten": "Wycisz",
     "Apps": "Aplikacje",
+    "Zurück zu den Kameras": "Wróć do kamer",
+    "Kamera antippen für das Livebild, woanders für das Dashboard": "Dotknij kamery, aby zobaczyć obraz na żywo, gdzie indziej – panel",
     "Kein Kraftstoff gewählt": "Nie wybrano paliwa",
     "Keine Preisquelle": "Brak źródła cen",
     "Einstellen im Studio → Tanken": "Ustaw w Studio → Tankowanie",
@@ -4863,6 +4868,10 @@
     [
       "^(Super E5|Super E10|Diesel) · Preise werden gesammelt$",
       "{1} · zbieranie cen"
+    ],
+    [
+      "^(Super E5|Super E10|Diesel) · Preise zu selten$",
+      "{1} · ceny zmieniają się zbyt rzadko"
     ],
     [
       "^Die Empfehlung kommt, sobald genug Preise gesammelt sind, in etwa (\\d+) Tagen\\.$",
