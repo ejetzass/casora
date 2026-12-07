@@ -59,7 +59,7 @@
   const redrawFlights = (force) => { if (window.casoraKickAll) window.casoraKickAll('flights', (el) => wantsFlights(el, force)); };
   const scheduleMinute = (now) => {
     if (minuteTimer) return;
-    // timer-intl: the row clock goes through casoraClockText in casora-core.js, which this script cannot cache (its own zone and 12/24-hour formats are cached)
+    // timer-intl: the row clock goes through casoraClockText in casora-core.js or casora-time.js, which this script cannot cache (its own zone and 12/24-hour formats are cached)
     minuteTimer = setTimeout(() => {
       minuteTimer = null;
       redrawFlights(false);
@@ -129,7 +129,7 @@
 
   // ── Times (#684): the airport clock from FlightRadar24's offset, the home time when it differs ─────
   // FlightRadar24 gives Unix seconds per time and each airport's UTC offset in seconds. The airport clock is the core
-  // formatter (window.casoraClockText, casora-core.js) read at the instant shifted by that offset, in UTC; the home
+  // formatter (window.casoraClockText, casora-core.js or casora-time.js) read at the instant shifted by that offset, in UTC; the home
   // clock is the same formatter in HA's zone. The home time shows only when its UTC offset at that instant differs.
   // A time without its airport's offset shows no clock at all (no guess from the browser's zone).
   const LATE = 5 * MIN;      // the status threshold: a fixed value, no setting

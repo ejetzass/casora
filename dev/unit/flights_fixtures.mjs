@@ -17,7 +17,10 @@ const clockFn = () => {
 // The Display zone helpers (casora-time.js) come first, as core loads them before its clock: the clock and the
 // screensaver read casoraTimeZone and casoraWall from them. Left out on a Stable that has no casora-time.js yet.
 const TIME = new URL('../../custom_components/casora/scripts/casora-time.js', import.meta.url);
-export const CORE_CLOCK = (fs.existsSync(TIME) ? fs.readFileSync(TIME, 'utf8') + '\n' : '') + clockFn();
+const TIME_SRC = fs.existsSync(TIME) ? fs.readFileSync(TIME, 'utf8') : '';
+// Once casora-time.js defines casoraClockText itself, it is the whole clock: clockFn() would assert the function missing in core.
+export const CORE_CLOCK = TIME_SRC.includes('window.casoraClockText = function')
+  ? TIME_SRC : (TIME_SRC ? TIME_SRC + '\n' : '') + clockFn();
 
 // Casora core's shared tap helper window.casoraTap, taken from casora-core.js as it stands (between its markers).
 // A function, not a constant: a test that does not need the helper still loads on a core that does not have it yet.
