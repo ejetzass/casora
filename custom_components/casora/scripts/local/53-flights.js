@@ -670,11 +670,16 @@
 
   // The form: the field, the add button and the two feedback rows. The markup never changes (no value, no state), so
   // a redraw leaves the field alone; the module paints the feedback and the button into these nodes.
+  // The field keeps its touches and keys, as the Assist field does: the popup section's button-card cancels a
+  // touchend inside it (no focus on Android, #915) and takes Space as a tap. Enter still adds (capture listener).
+  const FIELD_GUARD = ' ontouchstart="event.stopPropagation();"'
+    + ' ontouchend="event.stopPropagation();if(document.activeElement!==this&&this.getRootNode().activeElement!==this){this.focus();}"'
+    + ' onkeydown="event.stopPropagation();" onkeyup="event.stopPropagation();" onkeypress="event.stopPropagation();"';
   const FORM_HTML = '<style>[data-flights-add][aria-disabled="true"]{color:var(--casora-popup-sub-color,var(--secondary-text-color));opacity:.6;cursor:default;}'
     + '[data-flights-in]::placeholder{color:inherit;opacity:.72;}[data-flights-msg]:empty,[data-flights-stop-msg]:empty{display:none;}</style>'
     + '<div style="display:flex;flex-direction:column;gap:8px;">'
     + '<div style="display:flex;gap:8px;align-items:center;">'
-    + '<input data-flights-in type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="' + esc(PLACEHOLDER)
+    + '<input data-flights-in' + FIELD_GUARD + ' type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="' + esc(PLACEHOLDER)
     + '" aria-label="' + esc(PLACEHOLDER) + '" style="flex:1 1 auto;min-width:0;min-height:44px;box-sizing:border-box;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:0;box-shadow:inset 0 0 0 1px rgba(127,127,127,.55);'
     + 'background:var(--casora-popup-row-fill,rgba(127,127,127,.15));color:inherit;">'
     + '<span role="button" tabindex="0" data-flights-add aria-disabled="false" style="display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;'
