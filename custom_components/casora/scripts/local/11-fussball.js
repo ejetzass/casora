@@ -102,8 +102,7 @@
 
   /* Sensor → einheitliche Spieldaten. null, wenn es kein Team-Tracker-Sensor ist. */
   K.is = function (st) {
-    var a = st && st.attributes;
-    return !!(a && a.sport_path != null && 'team_abbr' in a && 'opponent_abbr' in a);
+    return window.casoraTeamTracker(null, st);
   };
   /* Team Tracker hängt das Elfmeterschießen an: „1(3)“. */
   var score = function (x) {
@@ -147,17 +146,14 @@
   };
   K.when = function (d, now) {
     if (!d) return '';
-    var n = diffDays(d, now);
-    if (n === 0) return 'Heute';
-    if (n === 1) return 'Morgen';
-    if ((n > 1 && n < 7) || (n < 0 && n > -7)) return DAYS[d.getDay()];
-    return DAYS[d.getDay()] + ' ' + dm(d);
+    return window.casoraDayWord(d, { now: now, back: 7,
+      weekday: function (x) { return DAYS[x.getDay()]; },
+      date: function (x) { return DAYS[x.getDay()] + ' ' + dm(x); } });
   };
   /* Popup: immer mit Datum („So 11.10.“), nur heute/morgen als Wort. */
   K.day = function (d, now) {
     if (!d) return '';
-    var n = diffDays(d, now);
-    return n === 0 ? 'Heute' : n === 1 ? 'Morgen' : DAYS[d.getDay()] + ' ' + dm(d);
+    return window.casoraDayWord(d, { now: now, date: function (x) { return DAYS[x.getDay()] + ' ' + dm(x); } });
   };
   K.until = function (d, now) {
     if (!d) return '';
@@ -816,30 +812,13 @@
   };
   /* Column of sections, as in the calendar popup; stageKeys: these sections stand in the v3 stage. */
   var colCard = function (keys, entityId, stageKeys) {
-    var colStyle = ':host { display: block; } ha-card { background: transparent !important; border: none !important;'
-      + ' border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important;'
-      + ' -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; }'
-      + ' ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; }'
-      + ' #container { background: transparent !important; }';
-    var cf = {}, cs = {};
-    keys.forEach(function (k) {
-      var inner = 'window._casoraFootball.sec(' + JSON.stringify(k) + ', entity)';
-      if (stageKeys && stageKeys.indexOf(k) > -1) inner = 'window._casoraFootball.stage(' + inner + ')';
-      cf[k] = '[[[ return window._casoraFootball ? ' + inner + ' : ""; ]]]';
-      cs[k] = [{ 'justify-self': 'stretch' }];
-    });
-    return {
-      type: 'custom:button-card', entity: entityId, triggers_update: [entityId],
-      tap_action: { action: 'none' }, show_icon: false, show_name: false, show_label: false, show_state: false,
-      card_mod: { style: colStyle }, extra_styles: window._casoraColGap ? window._casoraColGap(keys) : '',
-      styles: {
-        card: [{ background: 'transparent' }, { border: 'none' }, { 'box-shadow': 'none' }, { padding: '0' }],
-        grid: [{ 'grid-template-areas': keys.map(function (k) { return '"' + k + '"'; }).join(' ') }, { 'grid-template-columns': 'minmax(0, 1fr)' },
-               { 'row-gap': 'var(--casora-popup-sec-gap, 18px)' }, { 'align-content': 'start' }],
-        custom_fields: cs,
+    return window._casoraColumn(keys, { entity: entityId, watch: [entityId], rowGap: 'var(--casora-popup-sec-gap, 18px)',
+      field: function (k) {
+        var inner = 'window._casoraFootball.sec(' + JSON.stringify(k) + ', entity)';
+        if (stageKeys && stageKeys.indexOf(k) > -1) inner = 'window._casoraFootball.stage(' + inner + ')';
+        return '[[[ return window._casoraFootball ? ' + inner + ' : ""; ]]]';
       },
-      custom_fields: cf,
-    };
+      style: function () { return [{ 'justify-self': 'stretch' }]; } });
   };
   K.popup = function (entity) {
     if (!entity) return { type: 'vertical-stack', cards: [] };

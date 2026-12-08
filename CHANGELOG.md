@@ -4,6 +4,229 @@ Casora grew out of [Hemma](https://github.com/willsanderson/Hemma) 2.1.2 (MIT) a
 developed independently since 26.09.2026. Hemma's earlier entries are in the Git history.
 The German version is in [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## 26.12.17 – 07.12.2026
+
+### New
+- **Own bin types for the waste tile (#366):** your own entries (words, color, icon) are checked before the built-in bin table, so a collection like "Textile" gets its own color and icon on the tile and in the popup. They are cleaned when saved and go along when a dashboard is shared. Editing them in the Studio follows. Thanks to @ejetzass.
+
+### Improved
+- **Readable dim text (#367):** the dim sub-line color of Dämmerung (dark) and Salbei (dark and light) now reaches 4.5:1 contrast. Thanks to @ejetzass.
+
+## 26.12.16 – 07.12.2026
+
+### Fixed
+- **Lights popup (#363):** a lamp that is unavailable is no longer switched or dimmed from the popup. Its page shows "Unavailable" with an inert dial, and the room dial only drives the lamps that work. Thanks to @ejetzass.
+
+### Quality
+- **Display zone check (#365):** a test now fails when new code reads dates or times in the browser's zone instead of the display zone. Thanks to @ejetzass.
+
+## 26.12.15 – 07.12.2026
+
+### Improved
+- **Light tiles with several lamps (#361):** a tile is offline only when every lamp of its list is, and then says "All offline"; with one lamp out it shows the count, for example "3 on · 1 offline". A tap on its icon or its switch now switches the whole list like the light badge: if any lamp is on, all go off, else all go on. Thanks to @ejetzass.
+
+### Fixed
+- **People popup on the phone (#358):** with at least one person in the people badge, the popup dropped every device tracker, also the ones that stand for other people. Now only trackers that belong to a listed person are left out.
+- **Security:** the phone check on the User-Agent no longer slows down on a crafted header, and the Studio opens only dashboards on the same host.
+
+## 26.12.14 – 07.12.2026
+
+### Improved
+- **Display zone everywhere (#355):** the "since" texts (alarm, person, pet, lock, smart meter, goals, heating, media, switches, contacts), the visit and lock event lists, the heating schedule and the Studio's clock preview now follow the Display zone like the tile and the screensaver. With the profile set to "server" and a tablet in another zone, the heating schedule's "today" is Home Assistant's day. With both zones equal nothing changes. Thanks to @ejetzass.
+- **Security covers (#357):** the security covers and the blinds tile now decide "open" by one rule. A blind closing without a position counts as closed in both, and "X of Y open" counts only covers that are available; with all of them unavailable it says "Unavailable". Thanks to @ejetzass.
+- **Energy popup:** day, week and month now read the same hours of the statistics, and week and month also say up to which hour ("This week · as of 13:00").
+- **Popup columns (#352):** the calendar, football and media columns are built in the same place as all other popup columns; nothing changes on screen. Thanks to @ejetzass.
+
+### Fixed
+- **Typing on an Android tablet (#353):** in landscape the on-screen keyboard made the window so low that the dashboard switched to the phone layout and closed the popup. While a text field has focus that no longer happens; turning the tablet still switches. Thanks to @ejetzass.
+- **Doorbell on the camera tile (#354):** a plain camera tile missed a ring in the first seconds after loading. It now draws itself once more when the data it needs has arrived. Thanks to @ejetzass.
+- **Energy popup, day larger than the week:** a week loaded just before the full hour and a day loaded just after it could show a day larger than its week.
+
+## 26.12.13 – 07.12.2026
+
+### Improved
+- **Fan and air purifier popups on a wide screen (#350):** with a short Status list (up to two rows) the popup is one column, 552 wide: dial, history, status, as on the phone. With three or more Status rows it stays two columns. A device with PM2.5 alone no longer gets an empty Status block. Thanks to @ejetzass.
+
+### Fixed
+- **Fans and air purifiers without speed (#349):** a device with presets but no speed showed "Off" in its popup while it was on, and offered levels and a slider that Home Assistant refuses. Its popup now shows a status dial with the preset ("Sleep") and the presets beside it. A filter counted in hours reads "718 h" instead of "718 %". Thanks to @ejetzass.
+
+## 26.12.12 – 07.12.2026
+
+### Improved
+- **Fuel prices tip (#347):** with a slow price source (the Fuel Prices integration at its 24 h default), the time-of-day tip no longer counts down its learning days and then vanishes without a word: the tile says the prices come in too rarely for a tip. Tankerkönig keeps its tip as before. Thanks to @ejetzass.
+- **Popups open faster (#348):** opening a popup no longer searches the whole page about ten times; it only looks inside the popup. Thanks to @ejetzass.
+- **Popup columns (#345):** all popup columns are built in one place; nothing changes on screen. Thanks to @ejetzass.
+- **Solar and battery in the Studio (#308):** the energy tile's fields say what they do: usually leave them empty, because Home Assistant's energy settings are added up, and a sensor here replaces them. "Battery today" is now "Battery discharged today". For a storage with only separate charge and discharge sensors the hint points to "Two sensors" in Home Assistant's battery settings.
+
+### Fixed
+- **Energy pages with several sources (#308):** with the second solar system or battery picked in the chart, reading the chart now shows that source's value; before, the big number stayed on the current total.
+
+## 26.12.11 – 06.12.2026
+
+### Improved
+- **Day line headline (#333):** the screensaver's day line says when in plain words: "starts now", "55 min left", "ends in 5 min", "at 18:00", "Tomorrow at 09:00". Appointments that overlap get their own lanes instead of lying on top of each other. Thanks to @ejetzass.
+- **Cameras screensaver (#344, #346):** the head says that a tap on a camera opens the live picture and a tap anywhere else opens the dashboard, and the live picture shows "‹ Back to the cameras". Free cells of a grid that is not full show a house and "Dashboard". In the alternating screensaver, a live picture no longer closes onto another kind. Thanks to @ejetzass.
+- **Screensaver page in the Studio (#341):** the chips above the preview are now the one control for the kind of screensaver; the second "Screensaver" select is gone. The chips keep the keyboard focus. Thanks to @ejetzass.
+- **Waste tile (#340):** auto-setup, the Studio and the tile now use one rule for what counts as a waste source, so auto-setup no longer adds a waste tile that stays empty. A waste calendar hidden in Home Assistant is no longer picked up on its own: name it under Settings › Waste collection and it always counts. Thanks to @ejetzass.
+- **Cameras tile on the phone (#339):** when the cameras of the Home security badge are in several rooms, the Cameras tile now sits on Home instead of in the room of the first camera.
+- **Fuel prices (#336, #343):** the Studio tile list shows the Fuel prices tile's prices instead of "Not set", and Dutch stations (TinQ, BP, Tango, OK, Argos, Pin & Drive) show their logo. Thanks to @ejetzass.
+- **Weather effects:** fog no longer lays a grey veil over the house photo; rain, snow and wind stay.
+
+### Fixed
+- **Desktop without hover (#338):** on a wide screen that reports no hover (for example a Windows PC with touch or pen), the dashboard showed no room bar, the clock halfway down the left and the Now Playing card under the sidebar. From 1601 px the desktop layout now always applies.
+- **Clamped screensaver headlines (#335):** a headline cut to two lines no longer shows the top of its next line, and letters like g, p and y are no longer cut off. Thanks to @ejetzass.
+- **Tap target test (#334):** the test now checks every script, not only the local ones. Thanks to @ejetzass.
+
+## 26.12.10 – 06.12.2026
+
+### Improved
+- **Lamps offline in popups (#318):** the light popups and the Studio preview now count lamps the same way as the light badge and tile, and say when lamps are offline, for example "4 of 7 on · 1 offline". Thanks to @ejetzass.
+
+### Fixed
+- **Arm warning (#321):** arming the alarm now asks about every open door and window the security badge counts, not only the security devices of the rooms. Doors and windows hidden or excluded in the Studio stay out. Thanks to @ejetzass.
+- **Camera history strip (#332):** the strip no longer builds a new time format every minute, which slowly used up memory on wall tablets. A new test checks every timer for this. Thanks to @ejetzass.
+- **Tile row on tablets:** right after loading, a row whose tiles all fit could keep two page dots and a faded right edge. The row now measures again once the tiles have slid in.
+
+## 26.12.9 – 06.12.2026
+
+### Improved
+- **More readable designs:** all seven designs were measured for contrast, light and dark, on desktop and phone. Secondary text, state text on lit tiles and warning text in popups are darker by day and lighter by night where they were hard to read; Casora Glas got its own secondary text over the photo. In Casora Farbe the tiles keep their bright colours and the text on them turns dark on light colours such as yellow, orange and teal.
+- **Symbols always white:** symbols on a coloured circle are white everywhere, in the bell, on tiles, badges and in popups. Where white would be hard to read, the bell uses a deeper shade of the colour. The main button of a popup, such as "Lock" in the lock popup, is white on a deeper accent too.
+
+### Fixed
+- **Energy popup consumers (#331):** sensors of an inverter or a battery from the Energy dashboard no longer show up as household consumers, and a consumer list you chose in the Studio is no longer replaced by the automatic search.
+- **Agenda tile in the English Studio:** the Studio preview showed the Agenda tile's next appointment in German ("Morgen 11:00").
+- **Calendar:** the days of the neighbouring months in the month view were too faint.
+
+## 26.12.8 – 06.12.2026
+
+### New
+- **Fuel prices tile without a car (#274, #328):** under Studio › Fuel prices › Nearby you switch on E5, E10 and Diesel, with prices measured from home. A new Fuel prices tile shows them side by side (or the cheapest price and a count when they do not fit), and its popup opens the familiar fuel prices view with a choice of fuel above it. Thanks to @ejetzass.
+
+### Improved
+- **Agenda tile in auto-setup (#322):** auto-setup now adds the Agenda tile when the house has a calendar with appointments. Thanks to @ejetzass.
+- **Pulse and football tiles in auto-setup (#329):** auto-setup, the Studio and the tiles now decide with the same rule whether there is data. A house with Pulse devices but no problems sensor now gets the Pulse tile, and the Studio offers the Pulse tile only when it would find data. Thanks to @ejetzass.
+- **Station logos from the name (#327):** when the source sends no brand, as the Fuel Prices integration does, the brand is read from the station name, so known brands show their logo instead of the pump icon. Thanks to @ejetzass.
+- **One search window in the Studio (#289, #325):** adding a tile, the Studio search and the bell's ignore list now share one search window, with the same keys and behaviour everywhere. Thanks to @ejetzass.
+
+### Fixed
+- **Station logos in the list (#330):** in the fuel prices station list the logos sat a few pixels off and were cut off. They now fit their place. Thanks to @ejetzass.
+
+## 26.12.7 – 06.12.2026
+
+### New
+- **TV remote community card (#269):** a tile for TVs and boxes of Home Assistant's Android TV Remote integration shows on/off and the running app. Its popup hosts the Firemote card when it is installed; otherwise Casora brings its own remote with direction pad, back, home, play/pause, volume and the apps. Add it in the Studio under Community.
+- **Clock screensaver:** a new screensaver shows the time as a clock face with a sweeping second hand or in large digits, 12 or 24 hours as Home Assistant is set.
+- **Wall tablet battery:** under Studio › Settings › Tapping & tablet › Wall tablet a small battery under the top right capsule shows the wall tablet's charge, from a battery sensor, Fully Kiosk Browser or the Fully Kiosk integration. When it runs low and is not charging, the bell says so. Off by default.
+
+### Improved
+- **Room list on tablets and displays (#224):** a tap on Home while Home is already open now opens the room list, like the Rooms button on the phone. On every device the room list is grouped by Home Assistant's floors when rooms sit on more than one floor.
+- **Buttons on the music screensaver:** play/pause, next, previous and volume work right on the screensaver without waking the dashboard. A player paused there stays on show for 10 minutes so you can start it again.
+
+### Fixed
+- **Several batteries or solar systems (#308):** with more than one battery or solar source, their circles in the energy flow now open the Battery or Solar page instead of the first sensor, and the head of the Battery page shows the batteries' power instead of the house's. Thanks to @carsten862.
+
+## 26.12.6 – 05.12.2026
+
+### New
+- **Calendar filter for the screensavers only (#310, #315):** under Studio › Settings › Calendars a second title filter hides events on the screensavers only; the Agenda tile, the greeting and the calendar popup still show them. Thanks to @ejetzass.
+
+### Improved
+- **Tap on a dial's ring (#316):** on touch devices a tap on the ring of a dial, away from the knob, now sets the value there, like a mouse click. A touch at the knob still grabs it, and a tap right after scrolling changes nothing. Thanks to @ejetzass.
+- **Screensaver and "since" times in your profile's time zone (#320):** when your Home Assistant profile uses the server's time zone, the screensaver clock, its dates and events and the "since" line of a tile now follow it, like the clock in the top bar. Thanks to @ejetzass.
+
+### Fixed
+- **Blinds popup (#317):** the words under the dial ("3 of 5 open") now follow the covers like the heading instead of keeping the count from when the popup opened. Thanks to @ejetzass.
+- **Guide and README (#319):** they now say exactly when the alarm asks before arming and disarming. Thanks to @ejetzass.
+
+## 26.12.5 – 05.12.2026
+
+### Fixed
+- **Release notes in the update popup:** since Home Assistant 2026.12 the update popup showed "No release notes" for every update, because Home Assistant now delivers the notes in a different format. Casora reads both formats again.
+- **Same-named devices in auto-setup (#313):** when two devices in one area shared a name, for example a speaker and a TV both named after the room, auto-setup suggested only one of them. Both are suggested now; one machine seen through two integrations (maker integration and WashData) still appears once. Thanks to @ejetzass.
+- **Waste tile in auto-setup (#314):** creating another dashboard left out the waste tile when the waste data set up in the Studio did not match the automatic detection. The calendar and sensors from Casora's waste settings now count as well. Thanks to @ejetzass.
+
+## 26.12.4 – 05.12.2026
+
+### New
+- **Moon phase in the Sky screensaver (#305):** at night the moon shows its real phase instead of a full disc, lit on the right while waxing (mirrored south of the equator). Thanks to @ejetzass.
+- **Several batteries and solar systems (#308):** every battery and every solar source in Home Assistant's energy settings now counts. The energy flow and the Battery tile show one shared charge level (weighted by capacity when Home Assistant knows it), and the Battery and Solar pages list each one with its power and charge level. The charge level sensor from Home Assistant's energy settings is used first.
+
+### Improved
+- **Fuel prices page (#311):** the map is now the page's square centrepiece with the radius circle in its middle, stations without a logo show a pump icon instead of initials, the cheapest stations keep their full name, and long lists open with "Show all". Thanks to @ejetzass.
+
+### Fixed
+- **Finger taps in popups (#306, #307):** on touch devices some controls only reacted to a mouse click: the waste popup's "Put out" switch, the add button of the shopping list, the actions of the person popup, the "Device" row of a sensor page, the live picture of a Frigate camera and the camera timeline. They react to a finger tap again, once per tap. Thanks to @ejetzass for the report and the analysis.
+- **Fuel prices page header (#312):** while the fuel prices page of the car popup was open, its header could switch back to the car's title and status. It now stays until you go back. Thanks to @ejetzass.
+- **Phone header without the bottom bar (#309):** on a phone dashboard without the bottom navigation bar, the capsule with the bell and Assist covered the title and weather. The header now keeps room for it. The display diagnosis reports where the capsule sits and whether it covers anything. Thanks to @Tokisuve.
+
+## 26.12.3 – 04.12.2026
+
+### Fixed
+- **Day line headline (#303):** a running appointment was sometimes counted as the next one, and the headline counted down into the minus ("in -12 min"), in other languages in German. It now reads as running ("now · until …"). In the minute an appointment ends, the calendar tile, greeting line and screensavers move on to the next one. Thanks to @ejetzass.
+- **Sun before sunrise in the Sky screensaver (#304):** just before sunrise the sun could jump to three quarters of its arc. Day and night now follow the times of the sun, not its state, which Home Assistant changes at a slightly different moment. Thanks to @ejetzass.
+
+### Quality
+- The Studio draws its icons from the same table as the dashboards, which makes the Studio about 277 KB smaller (#297). Thanks to @ejetzass.
+
+## 26.12.2 – 04.12.2026
+
+### Fixed
+- **Doubled device names:** since Home Assistant 2026.11 an entity you named yourself carries its device name in front, so a thermostat named "Underfloor heating Hallway" on the device "Hallway" read "Hallway Underfloor heating Hallway". Tiles, badges, popup titles and rows, the search, confirmations and notifications show your own name again when it already contains the device name; the room list of a heating group shows the short name ("Hallway"). A name that does not contain the device name stays as Home Assistant gives it ("Hallway Thermostat").
+- **Screensaver memory on wall tablets (#302):** the screensaver built new date formats on every redraw, which held memory until the browser freed it late. It now keeps one per language. Thanks to @ejetzass.
+
+### Quality
+- The day wording (Today, Tomorrow, weekday, date) is written in one place (#301). Thanks to @ejetzass.
+
+## 26.12.1 – 04.12.2026
+
+### New
+- **Sort entity lists by dragging (#279):** the entity chips in the Studio, for example "Entities in popup" in a tile's popup settings, can be dragged into a new order. With a mouse, drag a chip; on a phone or tablet, press and hold a chip until it lifts, then drag it; with the keyboard, focus a chip and press Alt with the left or right arrow key. Lists whose order Casora sets itself (for example the energy list) stay as they are.
+- **Timed first for the Agenda tile (#272):** a new switch "Agenda tile: timed events today first" in the Studio settings for calendars. With it on, the Agenda tile shows a running timed appointment first, then a timed appointment later today, and only then a running all-day event. Off by default. Thanks to @ejetzass.
+- **Three decimals for Fuel Prices (#285):** prices from the Fuel Prices integration keep their real third decimal everywhere in Tanken, so two stations at 2.082 and 2.079 no longer both read 2.08. Tankerkönig and other sources stay at two decimals. Thanks to @ejetzass.
+
+### Fixed
+- **Covers without a position (#266, #281):** a garage door or another cover that only knows open and close got the blind popup with a position wheel, and its buttons sent a position that Home Assistant refused. The popup now shows the state with Open and Close (and Stop, if the cover can stop). In a group of blinds and garage doors, the wheel and the percent buttons only move the blinds that have a position.
+- **Lost mouse clicks in popups (#282):** on the desktop, clicks on the mode buttons of a select page (for example Smart Heating Control's Away and Vacation) and on the 24 h / 7 days / 30 days buttons often did nothing, while taps in the app worked. The popup's top section was redrawn on any change in the house; a mouse click that fell on such a redraw was lost. It now only redraws when its own entity changes.
+- **Dropdowns in popups (#279):** the open choice list of a select row in a popup (for example a washing machine's program) was see-through and hard to read. It now has the theme's solid background.
+- **Room in the Studio's popup preview (#279):** the popup preview in the Studio said "Home" above the title for a tile in a room. It now names the room being edited.
+- **Short names start with a capital (#283):** when Casora cuts the room word or a word all names share ("Kitchen cooking" in the Kitchen), the rest kept its lowercase start in English and other languages. It now starts with a capital; names like iPad or eBike stay as they are. Thanks to @ejetzass.
+- **Listed doorbell sensor (#276):** a camera's doorbell sensor that you listed as a trigger now reads "Someone rang" on the camera badge and in the bell feed alike. Thanks to @ejetzass.
+- **Bell's ignore picker and the sidebar (#296):** the "Which device should the bell ignore?" sheet in the Studio sat half under Home Assistant's docked sidebar. It now starts right of it. Thanks to @ejetzass.
+- **Escaping on slow devices (#292):** two fallbacks that only run when Casora's core loads late now show names with <, & or quotes as text. Thanks to @ejetzass.
+
+### Quality
+- The Hero settles in a few runs after a tab change instead of about 40 (#284), camera alerts, the map loader and the hold menu's lamp rule each live in one place (#275, #280, #286), unused code and files are gone, including the one-time cleanup of the former self-updater (#290, #295), and several tools and tests for contributors (#277, #278, #291, #298, #299, #300). Thanks to @ejetzass.
+
+## 26.11.39 – 30.11.2026
+
+### Improved
+- **Dutch texts (#273):** many Dutch texts that read like word-for-word German are reworded, for example "Zonnestroomtip" instead of "Zonnetip", "Kiepstand" for a tilted window and "Automatische rolluiken". Thanks to @ejetzass.
+
+## 26.11.38 – 30.11.2026
+
+### Fixed
+- **Power for media players (#239):** a media player that can be switched on and off (for example an AV receiver) now has the on/off switch in its popup header, on desktop and phone, so it can be switched off while it plays. Which players get it now follows what the player supports, not its device class. A player that is on but idle no longer shows its tile switch as off. Thanks to @carsten862.
+
+## 26.11.37 – 29.11.2026
+
+### Improved
+- **Search on the phone:** the search field glides up from its place under the title, the results hang right under it and reach down to the keyboard, and the page behind is dimmed like the phone's menus. Rows show the tile's own symbol and colour, a second line shows why a match fits (for example another name of the device), and with one or two letters only matches at the start of a word count.
+
+## 26.11.36 – 29.11.2026
+
+### New
+- **Fuel prices outside Germany (#262):** Tanken can read its prices from the Fuel Prices integration (ha-fuelprices, HACS), for example in the Netherlands. Casora uses it when neither the Tankerkönig integration nor a Tankerkönig key is set up; the tip for the time of day only counts recent prices. Thanks to @ejetzass.
+- **Calendar filter (#198):** in the Studio you can enter words; events whose title contains them no longer show on the Agenda tile, in the greeting and on the screensavers. The calendar popup keeps every event. Thanks to @ejetzass.
+- **Screensaver choices in rotation (#258):** cameras, calendars and photos of the screensavers can be chosen in rotation too, each behind a row that shows the current choice. Thanks to @ejetzass.
+
+### Fixed
+- **Room bar beside Now Playing (#268):** with a mouse the room bar ran slightly under the round Now Playing button while something played. It now ends with a gap before it. Thanks to @srsly88.
+
+### Changed
+- **Badge symbols (#267):** in the Casora design the symbol in a badge's coloured circle is always white, so a header row no longer mixes white and dark symbols. Thanks to @srsly88.
+- **Fewer merge conflicts (#263, #265):** the built templates and Studio texts are written with one entry per line instead of one long line, so branches that change different entries merge cleanly. Thanks to @ejetzass.
+
 ## 26.11.35 – 29.11.2026
 
 ### Fixed

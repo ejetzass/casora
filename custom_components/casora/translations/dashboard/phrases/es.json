@@ -128,6 +128,7 @@
     "gestern": "ayer",
     "morgen": "mañana",
     "jetzt": "ahora",
+    "beginnt jetzt": "empieza ahora",
     "gerade eben": "justo ahora",
     "Gerade eben": "Justo ahora",
     "ganztägig": "todo el día",
@@ -148,6 +149,9 @@
     "Aktivität": "Actividad",
     "Akku": "Batería",
     "Akku schwach": "Batería baja",
+    "Tablet-Akku schwach": "Batería de la tableta baja",
+    "Tablet-Akku fast leer": "Batería de la tableta casi vacía",
+    "Dieses Wandtablet laden": "Carga esta tableta de pared",
     "Akku verbraucht": "Batería agotada",
     "Akku & Strom": "Batería y electricidad",
     "Akku Lecksensor": "Batería del sensor de fugas",
@@ -1523,6 +1527,7 @@
     "Niederlage": "Derrota",
     "1 Raum": "1 habitación",
     "1 Licht an": "1 luz encendida",
+    "Weitere Räume": "Otras habitaciones",
     "Keine Räume": "Sin habitaciones",
     "Lampen-Modi": "Modos de la lámpara",
     "Lampen-Profil": "Perfil de la lámpara",
@@ -1572,9 +1577,11 @@
     "Casora fragt alle 10 Minuten, die ersten Preise kommen gleich.": "Casora consulta cada 10 minutos; los primeros precios llegan enseguida.",
     "Gerade keine offen": "Ahora ninguna abierta",
     "Daten: Tankerkönig, CC BY 4.0": "Datos: Tankerkönig, CC BY 4.0",
+    "Daten: Fuel Prices": "Datos: Fuel Prices",
     "Umkreis": "Radio",
     "bis": "hasta",
     "Ø pro Tag": "Ø por día",
+    "Stand": "a las",
     "Heute bis": "Hoy hasta",
     "letzte 2 Stunden": "últimas 2 horas",
     "letzte 4 Stunden": "últimas 4 horas",
@@ -2694,6 +2701,9 @@
     "Keine Werte": "Sin valores",
     "Solaranteil am Verbrauch": "Parte solar del consumo",
     "Preise werden gesammelt": "Recopilando precios",
+    "Keine Empfehlung möglich": "No hay recomendación posible",
+    "Die Preise hier ändern sich zu selten für eine Empfehlung zur Tageszeit.": "Los precios aquí cambian con muy poca frecuencia para recomendar una hora del día.",
+    "Preise zu selten": "Precios cambian muy poco",
     "Warten lohnt sich nicht.": "No merece la pena esperar.",
     "Claude sucht ein Rezept …": "Claude busca una receta …",
     "kaum Unterschied": "apenas diferencia",
@@ -2960,7 +2970,7 @@
     "Lamellenstellung": "Lamas",
     "Breaking": "Cambio importante",
     "● KI-Fehler": "● Error de IA",
-    "Tippen für das Livebild": "Toca para ver la imagen en directo",
+    "Dashboard": "Panel",
     "Bildschirmschoner starten": "Iniciar salvapantallas",
     "Zusammen abspielen": "Reproducir juntos",
     "Person erkannt": "Persona detectada",
@@ -3038,7 +3048,30 @@
     "Werktag": "Día laborable",
     "Homeoffice": "Teletrabajo",
     "Noch keine Geräte": "Aún no hay dispositivos",
-    "Für alle ausblenden": "Ocultar para todos"
+    "Für alle ausblenden": "Ocultar para todos",
+    "Kein Kraftstoff gewählt": "Ningún combustible elegido",
+    "Keine Preisquelle": "Sin fuente de precios",
+    "Einstellen im Studio → Tanken": "Configurar en Studio → Repostar",
+    "Tankpreise": "Precios de combustible",
+    "Akkus": "Baterías",
+    "Solaranlagen": "Instalaciones solares",
+    "Fernbedienung": "Mando a distancia",
+    "Fernbedienung fehlt": "Falta el mando",
+    "Firemote": "Firemote",
+    "Firemote braucht ADB": "Firemote necesita ADB",
+    "Für die volle Fernbedienung die Integration Android Debug Bridge für dieses Gerät einrichten.": "Para el mando completo, configura la integración Android Debug Bridge para este dispositivo.",
+    "Volle Fernbedienung mit Firemote": "Mando completo con Firemote",
+    "Die Karte Firemote aus HACS installieren, dann steht sie hier.": "Instala la tarjeta Firemote desde HACS y aparecerá aquí.",
+    "Nach oben": "Arriba",
+    "Nach unten": "Abajo",
+    "Nach links": "Izquierda",
+    "Nach rechts": "Derecha",
+    "Startseite": "Inicio",
+    "Wiedergabe/Pause": "Reproducir/Pausa",
+    "Stummschalten": "Silenciar",
+    "Apps": "Aplicaciones",
+    "Zurück zu den Kameras": "Volver a las cámaras",
+    "Kamera antippen für das Livebild, woanders für das Dashboard": "Toca una cámara para la imagen en directo, en otro sitio para el panel"
   },
   "patterns": [
     [
@@ -3930,6 +3963,22 @@
       "quedan {1} s"
     ],
     [
+      "^noch (\\d+)[  ]Std\\.$",
+      "quedan {1} h"
+    ],
+    [
+      "^noch (\\d+)[  ]Std\\. (\\d+)[  ]Min\\.$",
+      "quedan {1} h {2} min"
+    ],
+    [
+      "^endet in (\\d+)[  ]Min\\.$",
+      "termina en {1} min"
+    ],
+    [
+      "^um (\\d{1,2}:\\d{2}.*)$",
+      "a las {1}"
+    ],
+    [
       "^noch (\\d+)[  ]Min\\.$",
       "quedan {1} min"
     ],
@@ -4784,6 +4833,10 @@
     [
       "^(Super E5|Super E10|Diesel) · Preise werden gesammelt$",
       "{1} · reuniendo precios"
+    ],
+    [
+      "^(Super E5|Super E10|Diesel) · Preise zu selten$",
+      "{1} · precios cambian muy poco"
     ],
     [
       "^Die Empfehlung kommt, sobald genug Preise gesammelt sind, in etwa (\\d+) Tagen\\.$",

@@ -32,13 +32,15 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.storage import Store
 
 from .assets import settings_file_stamp
+from .bin_types import BIN_TYPES_MAX, BIN_WORDS_MAX, bin_type_records  # noqa: F401 – limits for the tests
 from .const import DOMAIN
 
 STORAGE_KEY = f"{DOMAIN}.settings"
 STORAGE_VERSION = 1
 # Only these sections are known to Casora; anything else is not stored. security: covers in security (#76).
 # climate: room types and changed recommended values of the room climate (#202).
-SECTIONS = ("waste", "calendars", "notify", "scenes", "contacts", "security", "media", "night_entity", "ebike", "umzug", "basis", "welcome", "community", "climate", "cameras")
+# bin_types: own waste bin types, checked before the built-in table.
+SECTIONS = ("waste", "calendars", "notify", "scenes", "contacts", "security", "media", "night_entity", "ebike", "umzug", "basis", "welcome", "community", "climate", "cameras", "calendar_filter", "calendar_filter_screensaver", "calendar_options", "bin_types")
 
 
 def ai_text_language(hass: HomeAssistant) -> str:
@@ -184,6 +186,8 @@ async def ws_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection
     settings = dict(msg["settings"])
     if "cameras" in settings:
         settings["cameras"] = camera_records(settings["cameras"])
+    if "bin_types" in settings:
+        settings["bin_types"] = bin_type_records(settings["bin_types"])
     clean = {k: v for k, v in settings.items() if k in SECTIONS and v not in (None, "", [], {})}
     # Sections this version does not know (written by a newer Casora) stay as stored: going back to an older
     # version and saving one setting must not drop them for good (Prüfrunde w01-02).

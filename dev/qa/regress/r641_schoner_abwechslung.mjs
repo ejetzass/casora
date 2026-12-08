@@ -2,7 +2,7 @@
 // @parallel: ui
 // @deckt: custom_components/casora/panel/casora-panel-settings.js#_csSaverPreview custom_components/casora/scripts/local/46-screensaver.js#canStart,start,pool dashboards/casora/button_card_templates.json#casora_settings_button
 // Screensaver, Hemma comparison 13.11.2026:
-//   - Studio: under „One after the other“ a list of the twelve kinds without ticks (picked row filled), all picked
+//   - Studio: under „One after the other“ a list of the thirteen kinds (the Clock came in 26.12.7) without ticks (picked row filled), all picked
 //     by default; a tap leaves one out (casora_screensaver_mix in the draft, every room); the last one back = all again.
 //   - Studio: „Cover colour“ is a switch, off by default; no light switch (removed again, owner 13.11.2026).
 //   - Dashboard: the ⋯ menu offers „Start screensaver“ on a tablet (here ?casora_saver=1), also without a start
@@ -28,15 +28,19 @@ const wait = (ms) => page.waitForTimeout(ms);
 await P(`for (const r of p._state.compact.rooms) { r.variables.casora_screensaver = '5'; delete r.variables.casora_screensaver_kind; delete r.variables.casora_screensaver_mix; }`);
 await P(`p._csShow('n-saver')`);
 await wait(2000);
-const list = () => P(`const r = p.shadowRoot; return { rows: [...r.querySelectorAll('.cs-saver-list[data-key="casora_screensaver_mix"] .cs-saver-row')].map((x) => [x.dataset.id, x.getAttribute('aria-pressed')]),
+const list = () => P(`const r = p.shadowRoot; return { rows: [...r.querySelectorAll('.cs-saver-list[data-key="casora_screensaver_mix"] .cs-saver-row')].filter((x) => x.closest('.cs-saver-list').dataset.key === 'casora_screensaver_mix').map((x) => [x.dataset.id, x.getAttribute('aria-pressed')]),
   ticks: r.querySelectorAll('.cs-saver-list .rcheck').length,
   vars: [...new Set(p._state.compact.rooms.map((x) => JSON.stringify(x.variables.casora_screensaver_mix ?? null)))] };`);
 let l = await list();
-await check('zwölf Arten in der Liste, alle gewählt, keine Haken', l.rows.length === 12 && l.rows.every((x) => x[1] === 'true') && l.ticks === 0, JSON.stringify(l).slice(0, 300));
+await check('dreizehn Arten in der Liste (mit Uhr), alle gewählt, keine Haken', l.rows.length === 13 && l.rows.some((x) => x[0] === 'uhr') && l.rows.every((x) => x[1] === 'true') && l.ticks === 0, JSON.stringify(l).slice(0, 300));
+// The camera, calendar and photo pickers each sit in the shared row (.adv > .advsum): closed, with one grey line.
+const rows = await P(`return [...p.shadowRoot.querySelectorAll('.cs-saver .adv')].map((x) => [x.classList.contains('open'), (x.querySelector(':scope > .advsum .uxsum') || {}).textContent || '']);`);
+await check('Kameras, Agenda und Fotos: je eine Zeile, zu, mit grauer Zeile; kein Extra-Knopf', rows.length >= 1 && rows.every((x) => !x[0] && x[1])
+  && await P(`return !p.shadowRoot.querySelector('.cs-saver-camera-choose')`), JSON.stringify(rows));
 await P(`p.shadowRoot.querySelector('.cs-saver-list .cs-saver-row[data-id="musik"]').click();`);
 await wait(500);
 l = await list();
-await check('Tipp lässt eine weg (Entwurf, jeder Raum)', l.rows.find((x) => x[0] === 'musik')[1] === 'false' && l.vars.length === 1 && JSON.parse(l.vars[0]).length === 11 && !JSON.parse(l.vars[0]).includes('musik'), JSON.stringify(l.vars));
+await check('Tipp lässt eine weg (Entwurf, jeder Raum)', l.rows.find((x) => x[0] === 'musik')[1] === 'false' && l.vars.length === 1 && JSON.parse(l.vars[0]).length === l.rows.length - 1 && !JSON.parse(l.vars[0]).includes('musik'), JSON.stringify(l.vars));
 await P(`p.shadowRoot.querySelector('.cs-saver-list .cs-saver-row[data-id="musik"]').click();`);
 await wait(500);
 l = await list();
@@ -77,8 +81,9 @@ for (const v of noTime.views || []) { const h = (v.cards || [])[0]; if (h && h.v
 await c.cmd({ type: 'lovelace/config/save', url_path: dash, config: noTime });
 await dashboard(page, dash + '?casora_saver=1');
 const items = await menu();
-await check('ohne Startzeit: „Bildschirmschoner starten“ im ⋯-Menü', items.some((t) => /Bildschirmschoner starten|Start screensaver/.test(t)), items.join(' | '));
-await page.evaluate(() => { const b = [...document.querySelectorAll('.casora-settings-menu button')].find((x) => /Bildschirmschoner|Screensaver/.test(x.textContent)); b && b.click(); });
+const startLabel = await page.evaluate(() => window.casoraTr ? window.casoraTr('Bildschirmschoner starten') : 'Bildschirmschoner starten');
+await check('ohne Startzeit: „Bildschirmschoner starten“ im ⋯-Menü', items.includes(startLabel), items.join(' | '));
+await page.evaluate((label) => { const b = [...document.querySelectorAll('.casora-settings-menu button')].find((x) => x.textContent.trim() === label); b && b.click(); }, startLabel);
 await wait(2000);
 const on = await page.evaluate(() => ({ shown: window._casoraSaver.shown(), kind: (document.querySelector('.cs-sv-layer .cs-sv') || {}).dataset?.kind || '' }));
 await check('Eintrag startet den Bildschirmschoner (Kalender)', on.shown && on.kind === 'kalender', JSON.stringify(on));

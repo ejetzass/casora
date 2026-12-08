@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import { loadCalendars } from './lib/calendars_block.mjs';
 import assert from 'node:assert/strict';
+import { loadBasis } from './lib/local_env.mjs';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 const de = JSON.parse(read('custom_components/casora/translations/panel/de.json')).exact;
@@ -69,13 +70,35 @@ await new Promise((r) => setTimeout(r));
 assert.equal(one._casoraSettingsLink({ settingsLink: 'calendars' }).textContent, '1 Kalender ›');
 assert.equal(studio._casoraSettingsLink({ settingsLink: 'unknown' }), null, 'unknown group: no row');
 
+// The summary says when a filter is set; entries that hold no word do not count.
+{
+  const link = async (settings) => {
+    stored.calendars = settings.calendars; stored.calendar_filter = settings.calendar_filter;
+    const st = Object.assign(Object.create(P), { _hass: studio._hass });
+    const btn = st._casoraSettingsLink({ settingsLink: 'calendars' });
+    await st._casoraSettingsRead;
+    await new Promise((r) => setTimeout(r));
+    return btn.textContent;
+  };
+  const cals = [{ entity: 'calendar.example_a' }, { entity: 'calendar.example_b' }];
+  assert.equal(await link({ calendars: cals, calendar_filter: 'alpha beta' }), '2 Kalender, Filter an ›');
+  assert.equal(await link({ calendars: cals.slice(0, 1), calendar_filter: 'alpha' }), '1 Kalender, Filter an ›');
+  assert.equal(await link({ calendars: [], calendar_filter: 'alpha, beta' }), 'Alle Kalender, Filter an ›');
+  assert.equal(await link({ calendars: cals, calendar_filter: ' , ,' }), '2 Kalender ›', 'only separators: no filter');
+  assert.equal(await link({ calendars: cals, calendar_filter: '' }), '2 Kalender ›', 'empty filter: no mention');
+  assert.equal(await link({ calendars: cals, calendar_filter: 'alpha', calendar_options: { timed_first: true } }), '2 Kalender, Filter an ›', 'text filter with Timed first');
+  assert.equal(await link({ calendars: cals, calendar_filter: '', calendar_options: { timed_first: true } }), '2 Kalender ›', 'Timed first alone is no filter');
+  delete stored.calendar_filter;
+}
+
 // ── Without an entity of its own ─────────────────────────────────────────────────────
 // Studio preview: the next event instead of "Not set".
 const twAt = panel.indexOf('\nconst tileStateWord = ');
 const twSrc = panel.slice(twAt, panel.indexOf('\n};\n', twAt) + 4);
 assert.ok(/if \(kind === "casora_calendar" && !ent\)/.test(twSrc), 'preview handles the calendar without entity');
 // Popup: anchors on the first calendar that exists (from Settings).
-const cw = { casoraSettings: () => ({ calendars: [{ entity: 'calendar.gone' }, { entity: 'calendar.example_family', name: 'Family' }] }), addEventListener() {}, setTimeout: () => 0, setInterval: () => 0 };
+loadBasis(); // last: its bare window stubs the timers the awaits above need
+const cw = { _casoraColGap: globalThis._casoraColGap, _casoraColumn: globalThis._casoraColumn, casoraSettings: () => ({ calendars: [{ entity: 'calendar.gone' }, { entity: 'calendar.example_family', name: 'Family' }] }), addEventListener() {}, setTimeout: () => 0, setInterval: () => 0 };
 const cdoc = { querySelector: () => null, addEventListener() {} };
 // Its timers (midnight redraw) stay stubs, or the test would not end.
 const noTimer = () => 0;
