@@ -10,7 +10,9 @@
 // alternation („mix“, the kinds picked in casora_screensaver_mix) it is skipped instead. The same drawing serves the Studio's preview (mount into any box): all sizes are
 // container units, so it looks the same small and full screen. On the tablet the content wanders a few pixels three
 // times a minute, never together with the clock's digits, so nothing burns in (casora_screensaver_wander, false = off).
-//   window._casoraSaver.KINDS                  → [{ id, label, needs }]
+//   window._casoraSaver.KINDS                  → [{ id, label, needs, draw?, has?, sample?, onlyIf? }] (a kind outside the built-in set: draw(ctx) its own drawing, has(c) whether it has something to show, sample(ctx) its example for the Studio's preview, onlyIf(hass) whether the Studio offers it)
+//   window._casoraSaver.head(ctx, title, sub, accent) → the standard frame (title top left, clock top right) for a kind's own drawing
+//   window._casoraSaver.offered(hass)         → the KINDS this house offers (onlyIf(hass) met); the Studio's chips and select both list these
 //   window._casoraSaver.words(lang, h, m)      → the time as people say it: [{ t, acc }] lines (nine languages)
 //   window._casoraSaver.dayShare(now, rise, set) → 0…1 share of the daylight that has passed, null at night
 //   window._casoraSaver.sky(share)             → the sky's colours for that share (null = night)
@@ -18,6 +20,7 @@
 //   window._casoraSaver.landSvg(scene, w, h)   → one drawn landscape (window._casoraSaver.SCENES)
 //   window._casoraSaver.html(kind, ctx)        → the screensaver's markup
 //   window._casoraSaver.mount(host, kind, o)   → draws into host and keeps it current; returns { update, destroy, kind }
+//   window._casoraSaver.isNight(ctx)          → night by the sun (by the clock without sun.sun): the one rule, kinds use it instead of a copy
 //   window._casoraSaver.pool(vars, has)        → the kinds that take turns in „mix“ (picked, with something to show)
 //   window._casoraSaver.kindAt(kind, now, pool) → the kind on show
 //   window._casoraSaver.canStart() / start()   → start by hand (the dashboard's ⋯ menu), only where one may start
@@ -390,6 +393,13 @@
   var held = null;
   S.hold = function (id, now) { held = id ? { id: String(id), at: +(now || Date.now()) } : null; };
   S.held = function (now) { return held && +(now || Date.now()) - held.at < S.HOLD_MS ? held.id : ''; };
+  // The Live picture of a camera is open (true), was closed (false, at) or no screensaver shows (null): in mix mode the
+  // Cameras screensaver stays on show meanwhile and CAM_HOLD_MS after the close, so "back to the cameras" holds.
+  // Its own slot: the music hold above is one player id and must stay as it is.
+  S.CAM_HOLD_MS = 60000;
+  var camState = null;
+  S.camHold = function (open, now) { camState = open == null ? null : { open: !!open, at: +(now || Date.now()) }; };
+  S.camHeld = function (now) { return !!camState && (camState.open || +(now || Date.now()) - camState.at < S.CAM_HOLD_MS); };
   // What plays right now: the media player that is playing and has a title (the one changed last); the held one first.
   // id and feat (supported_features), vol (0…1 or null), paused: for the buttons.
   S.playing = function (hass, now) {
@@ -598,15 +608,21 @@
   // ── What alternates ──────────────────────────────────────────────────────
   var truthy = function (v) { return v === true || v === 'true' || v === 1 || v === '1'; };
   S.on = truthy;
+  // The kinds the Studio offers in this house: a kind may say onlyIf(hass), like a tile type (Flights: a FlightRadar24 source).
+  S.offered = function (hass) { return S.KINDS.filter(function (k) { return !k.onlyIf || k.onlyIf(hass); }); };
   // The kinds picked in the Studio for „mix“ (casora_screensaver_mix); none picked = all (as before).
   S.selected = function (vars) {
     var ids = S.KINDS.map(function (k) { return k.id; }), pick = vars && vars.casora_screensaver_mix;
     var mine = Array.isArray(pick) ? ids.filter(function (id) { return pick.indexOf(id) > -1; }) : [];
     return mine.length ? mine : ids;
   };
-  // Whether the house has something for this kind right now (c: { hass, vars, rooms }).
+  // A kind listed in S.KINDS outside the built-in set may bring its own draw(ctx) and has(c); built-in kinds keep theirs.
+  var listed = function (id) { return DRAW[id] ? null : S.KINDS.filter(function (x) { return x.id === id; })[0]; };
+  // Whether the house has something for this kind right now (c: { hass, vars, rooms, now }).
   S.has = function (id, c) {
     c = c || {};
+    var own = listed(id);
+    if (own && own.has) return !!own.has(c);
     var hass = c.hass, vars = c.vars || {};
     if (id === 'wetter') return !!S.weather(hass, vars.weather_entity);
     if (id === 'musik') return !!S.playing(hass);
@@ -756,7 +772,7 @@
     + '.cs-sv .sv-head .cs-time{font-size:' + u(92) + ';}.cs-sv .sv-head .cs-date{font-size:' + u(25) + ';margin-top:' + u(12) + ';}'
     + '.cs-sv .sv-head .cs-clock{flex:none;}.cs-sv .sv-head .cs-clock:last-child{text-align:right;}'
     + '.cs-sv .cs-sum{min-width:0;font-size:' + u(32) + ';font-weight:600;color:var(--ink2);letter-spacing:-.01em;line-height:1.2;}'
-    + '.cs-sv .cs-sum b{display:block;font-size:' + u(84) + ';font-weight:700;color:var(--ink);letter-spacing:-.045em;line-height:1;margin:-' + u(4) + ' 0 ' + u(12) + ' -' + u(4) + ';overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;padding-bottom:.08em;}'
+    + '.cs-sv .cs-sum b{display:block;font-size:' + u(84) + ';font-weight:700;color:var(--ink);letter-spacing:-.045em;line-height:1.15;margin:-' + u(4) + ' 0 ' + u(12) + ' -' + u(4) + ';margin-bottom:calc(' + u(12) + ' - .15em);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}'
     + '.cs-sv .cs-sum.cs-accent{color:var(--acc);}'
     + '.cs-sv .cs-cap{font-size:' + u(21) + ';font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink2);}'
     + '.cs-sv .cs-body{position:absolute;left:' + u(M) + ';right:' + u(M) + ';top:' + u(236) + ';bottom:' + u(60) + ';}'
@@ -780,12 +796,11 @@
     // Day line (#233): the line with its hours near the foot of the box, the appointments as plates standing on it.
     // --cs-ly: the line's height over the body's foot, --cs-td: how far the hour numbers move down; both per layout
     // (S.dayPlates makes room under the line for the plates that hang there).
-    + '.cs-sv.cs-linie{background:linear-gradient(160deg, #173335 0%, #0F2224 100%);--acc:#7FD0C4;--cs-pl:#21403F;--cs-pe:rgba(255,255,255,.17);--cs-gr:#132A2C;--cs-sh:none;}'
-    + '.cs-sv.cs-linie.cs-light{background:linear-gradient(160deg, #E4EEEA 0%, #D2E3DD 100%);--acc:#2F7F76;--cs-pl:#F7FBF9;--cs-pe:rgba(42,37,32,.24);--cs-gr:#DBE8E3;--cs-sh:0 ' + u(3) + ' ' + u(14) + ' rgba(28,44,40,.1);}'
+    + '.cs-sv.cs-linie{background:linear-gradient(160deg, #173335 0%, #0F2224 100%);--acc:#7FD0C4;--cs-pl:#21403F;--cs-pe:rgba(255,255,255,.17);--cs-gr:#132A2C;--cs-ln:#2C4547;--cs-sh:none;}'
+    + '.cs-sv.cs-linie.cs-light{background:linear-gradient(160deg, #E4EEEA 0%, #D2E3DD 100%);--acc:#2F7F76;--cs-pl:#F7FBF9;--cs-pe:rgba(42,37,32,.24);--cs-gr:#DBE8E3;--cs-ln:#FFFFFF;--cs-sh:0 ' + u(3) + ' ' + u(14) + ' rgba(28,44,40,.1);}'
     + '.cs-sv.cs-linie .cs-body{top:calc(' + u(250) + ' + var(--cs-bh, 0cqmin));bottom:' + u(50) + ';--cs-ly:var(--cs-lyw);--cs-td:var(--cs-tdw);}'
-    // What is over is the quiet part and fades out at the left; what comes carries the accent.
-    + '.cs-sv .cs-line{position:absolute;left:0;right:0;bottom:calc(var(--cs-ly) - ' + u(5) + ');height:' + u(10) + ';border-radius:99px;background:linear-gradient(90deg, transparent 0%, var(--line) 9%);}'
-    + '.cs-sv .cs-line u{position:absolute;right:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg, var(--acc) 0%, var(--acc) 62%, color-mix(in srgb, var(--acc) 38%, transparent) 100%);}'
+    // One neutral line, faded out at the left, so every calendar tone reads against it.
+    + '.cs-sv .cs-line{position:absolute;left:0;right:0;bottom:calc(var(--cs-ly) - ' + u(5) + ');height:' + u(10) + ';border-radius:99px;background:linear-gradient(90deg, transparent 0%, var(--cs-ln) 9%);}'
     + '.cs-sv .cs-tick{position:absolute;top:calc(100% - var(--cs-ly) + ' + u(26) + ' + var(--cs-td, 0cqmin));width:' + u(80) + ';margin-left:-' + u(40) + ';text-align:center;font-size:' + u(22) + ';font-weight:600;color:var(--ink3);font-variant-numeric:tabular-nums;}'
     // Midnight: the coming day's name, and a notch through the line.
     + '.cs-sv .cs-tick.cs-day{color:var(--ink2);font-weight:700;letter-spacing:.07em;text-transform:uppercase;}'
@@ -842,7 +857,7 @@
     + '.cs-sv .cs-cover svg{width:38%;height:38%;color:rgba(255,255,255,.9);}'
     + '.cs-sv .cs-meta{position:absolute;left:' + u(M + 8 + 480 + 64) + ';right:' + u(M) + ';top:50%;transform:translateY(-44%);min-width:0;}'
     + '.cs-sv .cs-meta .cs-cap{color:rgba(255,255,255,.7);}'
-    + '.cs-sv .cs-meta h2{font-size:' + u(78) + ';font-weight:700;letter-spacing:-.04em;line-height:1.02;margin-top:' + u(14) + ';overflow-wrap:anywhere;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;padding-bottom:.08em;}.cs-sv .cs-meta h3{font-size:' + u(38) + ';font-weight:600;color:rgba(255,255,255,.74);margin-top:' + u(10) + ';letter-spacing:-.015em;}'
+    + '.cs-sv .cs-meta h2{font-size:' + u(78) + ';font-weight:700;letter-spacing:-.04em;line-height:1.15;margin-top:' + u(14) + ';overflow-wrap:anywhere;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;margin-bottom:-.15em;}.cs-sv .cs-meta h3{font-size:' + u(38) + ';font-weight:600;color:rgba(255,255,255,.74);margin-top:' + u(10) + ';letter-spacing:-.015em;}'
     + '.cs-sv .cs-prog{height:' + u(10) + ';border-radius:99px;background:rgba(255,255,255,.2);margin-top:' + u(54) + ';position:relative;}.cs-sv .cs-prog u{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:#fff;}'
     + '.cs-sv .cs-tt{display:flex;justify-content:space-between;font-size:' + u(23) + ';font-weight:600;color:rgba(255,255,255,.72);margin-top:' + u(12) + ';font-variant-numeric:tabular-nums;}'
     // The buttons: big round ones, read and hit from a step away (the smallest is 64 units, 64 px on a 820 px tablet).
@@ -911,6 +926,12 @@
     + '.cs-sv .cs-shot{position:absolute;inset:0;background-size:cover;background-position:center;}'
     // Until (or where) a camera gives no picture: its symbol, quiet in the middle.
     + '.cs-sv .cs-camic{position:absolute;left:50%;top:50%;transform:translate(-50%, -60%);opacity:.3;--mdc-icon-size:' + u(64) + ';}.cs-sv .cs-camic ha-icon{display:flex;}'
+    // A free grid cell: a quiet dashed plate (house icon, „Dashboard“), clearly not a camera tile. No data-sv-act: a tap ends the screensaver.
+    // Landscape and portrait leave different cells free, so the markup holds the plates for the larger count;
+    // cs-nl is the surplus in landscape, cs-np the surplus in portrait (shown again in the portrait block below).
+    + '.cs-sv .cs-free{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:' + u(12) + ';min-width:0;min-height:0;box-sizing:border-box;padding:' + u(24) + ';'
+    +   'border:' + u(4) + ' dashed var(--line, rgba(255,255,255,.28));border-radius:' + u(24) + ';text-align:center;color:var(--ink2);font-size:' + u(22) + ';font-weight:600;line-height:1.3;--mdc-icon-size:' + u(44) + ';}'
+    + '.cs-sv .cs-free ha-icon{display:flex;}.cs-sv .cs-free.cs-nl{display:none;}'
     + '.cs-sv .cs-cam b{position:absolute;left:0;right:0;bottom:0;padding:' + u(44) + ' ' + u(24) + ' ' + u(18) + ';font-size:' + u(25) + ';font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'
     +   'background:linear-gradient(transparent, rgba(0,0,0,.62));}'
     // Month calendar: paper by day, dark by night. No boxes: a hairline per week, today as a filled circle.
@@ -980,6 +1001,7 @@
     // Cameras: fewer columns. Calendar: dots only, no titles.
     + '.cs-sv.cs-kameras .sv-head{flex-direction:row;}.cs-sv.cs-kameras .sv-head .cs-clock:last-child{text-align:right;}.cs-sv.cs-kameras .cs-body{top:' + u(168) + ';}'
     + '.cs-sv .cs-ends{font-size:' + u(19) + ';}.cs-sv .cs-ends b{display:block;margin:0;font-size:' + u(27) + ';}.cs-sv .cs-ends span:nth-child(2){font-size:' + u(20) + ';text-align:center;}.cs-sv .cs-ends span:last-child{text-align:right;}'
+    + '.cs-sv .cs-free.cs-nl{display:flex;}.cs-sv .cs-free.cs-np{display:none;}'
     + '.cs-sv .cs-cams{grid-template-columns:repeat(var(--cs-pcols), minmax(0, 1fr));grid-template-rows:repeat(var(--cs-prows), minmax(0, 1fr));}'
     + '.cs-sv .cs-kh{flex-direction:column-reverse;gap:' + u(34) + ';}.cs-sv .cs-kc{text-align:left;}.cs-sv .cs-kg{top:' + u(380) + ';}.cs-sv .cs-km, .cs-sv .cs-ky{font-size:' + u(84) + ';}'
     + '.cs-sv .cs-kl{flex-direction:row;flex-wrap:wrap;gap:' + u(6) + ';}.cs-sv .cs-ke em{display:none;}.cs-sv .cs-kmore{padding-left:0;}'
@@ -1155,6 +1177,7 @@
   var head = function (ctx, title, sub, accent) {
     return '<div class="sv-head">' + (title ? '<div class="cs-sum' + (accent ? ' cs-accent' : '') + '"><b>' + esc(title) + '</b>' + esc(sub || '') + '</div>' : '') + clock(ctx) + '</div>';
   };
+  S.head = head; // for a listed kind: the same frame
   var clockOf = function (ts) { return hm(ts); };
   // Now, the coming 24 hours as a curve with the rain under it, and the coming days.
   DRAW.wetter = function (ctx) {
@@ -1532,7 +1555,7 @@
     if (bands.more) bandHtml += '<em class="cs-bmore">+' + Number(bands.more) + '</em>';
     var wide = drawPart('wide'), tall = drawPart('tall');
     return '<div class="cs-in">' + head(ctx, title, sub, true)
-      + '<div class="cs-body" style="--cs-bh:' + esc(u(bands.h)) + ';--cs-lyw:' + esc(u(wide.ly)) + ';--cs-lyt:' + esc(u(tall.ly)) + ';--cs-tdw:' + esc(u(wide.td)) + ';--cs-tdt:' + esc(u(tall.td)) + '"><div class="cs-line"><u style="left:' + pct(m.now) + '%"></u></div>'
+      + '<div class="cs-body" style="--cs-bh:' + esc(u(bands.h)) + ';--cs-lyw:' + esc(u(wide.ly)) + ';--cs-lyt:' + esc(u(tall.ly)) + ';--cs-tdw:' + esc(u(wide.td)) + ';--cs-tdt:' + esc(u(tall.td)) + '"><div class="cs-line"></div>'
       + (bandHtml ? '<div class="cs-bands" style="height:' + esc(u(bands.h - B.below)) + '">' + bandHtml + '</div>' : '') + ticks + wide.html + tall.html + '<div class="cs-now" style="left:' + pct(m.now) + '%"></div></div></div>';
   };
   // Seven days side by side: weather, appointments, waste. Today stands out.
@@ -1659,12 +1682,22 @@
     if (!n) return DRAW.himmel(ctx);
     var cols = n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : 4, pcols = n <= 2 ? 1 : n <= 8 ? 2 : 3;
     var grid = '--cs-cols:' + cols + ';--cs-rows:' + Math.ceil(n / cols) + ';--cs-pcols:' + pcols + ';--cs-prows:' + Math.ceil(n / pcols);
-    return '<div class="cs-in">' + head(ctx, T('Kameras'), T('Tippen für das Livebild')) + '<div class="cs-body"><div class="cs-cams" style="' + esc(grid) + '">'
+    return '<div class="cs-in">' + head(ctx, T('Kameras'), T('Kamera antippen für das Livebild, woanders für das Dashboard')) + '<div class="cs-body"><div class="cs-cams" style="' + esc(grid) + '">'
       + cams.map(function (c) {
         var pic = c.shot || c.url;
         return '<button type="button" class="cs-cam" data-sv-act="cam" data-cam="' + esc(c.id) + '"><i class="cs-camic"><ha-icon icon="mdi:cctv"></ha-icon></i><span class="cs-shot"' + (pic ? ' style="background-image:url(&quot;' + esc(cssUrl(pic)) + '&quot;)"' : '') + '></span>'
           + '<b data-no-i18n>' + esc(c.name) + '</b></button>';
-      }).join('') + '</div></div></div>';
+      }).join('') + freeCellsHtml(n, cols, pcols) + '</div></div></div>';
+  };
+  // One plate per free grid cell, for the larger of the two free counts (landscape cols, portrait pcols); the surplus
+  // of each orientation carries a class that the CSS hides there (cs-nl: from the landscape count on, cs-np: portrait).
+  var freeCellsHtml = function (n, cols, pcols) {
+    var free = function (c) { return Math.ceil(n / c) * c - n; };
+    var fl = free(cols), fp = free(pcols), out = '';
+    for (var i = 0; i < Math.max(fl, fp); i++) {
+      out += '<div class="cs-free' + (i >= fl ? ' cs-nl' : '') + (i >= fp ? ' cs-np' : '') + '"><ha-icon icon="mdi:home-outline"></ha-icon>' + esc(T('Dashboard')) + '</div>';
+    }
+    return out;
   };
   // The month like a calendar on the wall: today marked, the appointments of the picked calendars in their colour.
   var WEEKDAY = { monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6, sunday: 7 };
@@ -1771,6 +1804,8 @@
     if (!ctx.cams || !ctx.cams.length) ctx.cams = ['Eingang', 'Garten', 'Garage', 'Terrasse'].map(function (n, i) { return { id: 'camera.sample_' + i, name: T(n), url: '', stream: false }; });
     // The cover colour switched on: the example's colour, as long as the real cover has given none.
     if (!ctx.tint && S.on((ctx.vars || {}).casora_screensaver_tint)) ctx.tint = 'rgb(176,104,72)';
+    S.KINDS.forEach(function (k) { if (typeof k.sample === 'function') k.sample(ctx); }); // a listed kind's example
+    ctx.sample = true; // the preview: html does not ask the house's has() for a kind with its example
     return ctx;
   };
   S.context = function (o) {
@@ -1813,20 +1848,24 @@
   var LIGHT_KINDS = ['wort', 'uhr', 'linie', 'woche', 'energie', 'ruhe', 'kalender'], NIGHT_KINDS = LIGHT_KINDS.concat(['wetter']);
   // Night by the sun (by the clock without sun.sun).
   var isNight = function (ctx) { if (ctx.sun) return S.dayShare(ctx.now, ctx.sun.rise, ctx.sun.set) == null; var h = zoneHM(ctx.now, ctx.hass)[0]; return h < 7 || h >= 20; };
+  S.isNight = isNight;
   S.html = function (kind, ctx, pool) {
     var k = S.kindAt(kind, ctx.now, pool);
     h12 = use12(ctx.hass, ctx.vars);
     zoneHass = ctx.hass;
     // Nothing to show (no weather entity, nothing playing, energy not set up, no camera): the sky, with its own look.
-    if ((k === 'wetter' && !ctx.wx) || (k === 'musik' && !ctx.media) || (k === 'energie' && !ctx.energy) || (k === 'kameras' && !(ctx.cams && ctx.cams.length))) k = 'himmel';
+    if ((listed(k) && !ctx.sample && !S.has(k,{ hass: ctx.hass, vars: ctx.vars, rooms: ctx.rooms, now: +ctx.now })) || (k === 'wetter' && !ctx.wx) || (k === 'musik' && !ctx.media) || (k === 'energie' && !ctx.energy) || (k === 'kameras' && !(ctx.cams && ctx.cams.length))) k = 'himmel';
     // The screensavers with a ground of their own are light by day and deep by night (and with a dark theme).
-    var dark = ctx.dark || (NIGHT_KINDS.indexOf(k) > -1 && isNight(ctx));
+    var dark = ctx.dark || (NIGHT_KINDS.indexOf(k) > -1 && S.isNight(ctx));
     var cls = (dark ? ' cs-dark' : '') + (!dark && LIGHT_KINDS.indexOf(k) > -1 ? ' cs-light' : '');
     // Weather under clouds: a greyer sky. The house at rest: in the middle while nothing asks for anyone.
     if (k === 'wetter' && !dark && /rain|thunder|snow|fog|mixed|cloudy-fill|lightning/.test(String((ctx.wx || {}).icon || ''))) cls += ' cs-grey';
     if (k === 'ruhe') cls += !(ctx.bell || []).length ? ' cs-calm' : (ctx.bell || []).some(function (r) { return r.tone !== 'info'; }) ? ' cs-busy' : '';
     var tintHtml = ctx.tint && ctx.media && TINT_KINDS.indexOf(k) > -1 ? '<div class="cs-tint" style="--cs-t:' + esc(ctx.tint) + '"></div>' : '';
-    return '<div class="cs-sv cs-' + k + cls + '" data-kind="' + k + '"' + (tintHtml ? ' data-tint="1"' : '') + '>' + tintHtml + DRAW[k](ctx) + '</div>';
+    // A listed kind without a built-in drawing and without an own draw shows the sky.
+    var own = listed(k);
+    var draw = DRAW[k] || (own && own.draw) || DRAW.himmel;
+    return '<div class="cs-sv cs-' + esc(k) + cls + '" data-kind="' + esc(k) + '"' + (tintHtml ? ' data-tint="1"' : '') + '>' + tintHtml + draw(ctx) + '</div>';
   };
   // The wander against burn-in (#230). A step every twenty seconds, at :10, :30 and :50 of the minute: the glide of
   // four seconds is over before the minute ends, so the layout never moves while the clock's digits change.
@@ -1836,9 +1875,34 @@
   S.driftAt = function (n) { return [(Math.sin(n / 3) * 10).toFixed(1) + 'px', (Math.cos(n / 4) * 8).toFixed(1) + 'px']; };
   // The switch in the Studio: on unless it was turned off (stored only as false).
   S.wanders = function (vars) { var v = vars && vars.casora_screensaver_wander; return !(v === false || v === 'false' || v === 0 || v === '0'); };
+  // A kept node (#781): a kind marks a live node (a map) with data-keep="<key>". An update leaves it in place: same
+  // object, never detached; it only takes the new values of its placeholder's attributes. Around it the ancestors take
+  // the new attributes and every sibling along the path is replaced. The new markup must hold the key under the same tags, else nothing is touched and it throws (a bug of
+  // the kind). A key that is gone from the new markup goes with the old markup.
+  var KEEP = '[data-keep]';
+  var pathOf = function (el, top) { var p = []; for (; el !== top; el = el.parentNode) p.unshift(el); return p; };
+  S.paint = function (host, html) {
+    if (html.indexOf('data-keep=') < 0) { host.innerHTML = html; return; }
+    var t = document.createElement('template');
+    t.innerHTML = html;
+    var was = host.querySelector(KEEP), now = t.content.querySelector(KEEP);
+    if (!was || !now || was.getAttribute('data-keep') !== now.getAttribute('data-keep')) { host.innerHTML = html; return; }
+    var a = pathOf(was, host), b = pathOf(now, t.content);
+    if (a.length !== b.length || a.some(function (el, i) { return el.tagName !== b[i].tagName; })) throw new Error('kept node ' + now.getAttribute('data-keep') + ': markup has another structure around it');
+    var up = host, nu = t.content;
+    a.forEach(function (el, i) {
+      var mid = b[i], kids = [].slice.call(nu.childNodes), at = kids.indexOf(mid);
+      [].slice.call(up.childNodes).forEach(function (c) { if (c !== el) up.removeChild(c); });
+      kids.forEach(function (c, n) { if (n !== at) up.insertBefore(c, n < at ? el : null); });
+      // Ancestors take exactly the new attributes; the kept node only takes new values (its own, like data-state, stay).
+      if (i < a.length - 1) [].slice.call(el.attributes).forEach(function (x) { if (mid.getAttribute(x.name) == null) el.removeAttribute(x.name); });
+      [].slice.call(mid.attributes).forEach(function (x) { if (el.getAttribute(x.name) !== x.value) el.setAttribute(x.name, x.value); });
+      up = el; nu = mid;
+    });
+  };
   S.mount = function (host, kind, o) {
     o = o || {};
-    var last = '', timer = 0, step = null, minute = null, moved = false;
+    var last = '', paintWarned = false, timer = 0, step = null, minute = null, moved = false;
     if (!document.getElementById('cs-sv-css')) {
       var st = document.createElement('style');
       st.id = 'cs-sv-css';
@@ -1871,17 +1935,22 @@
         var rooms = null;
         pool = S.pool(vars, o.sample ? null : function (id) {
           if (id === 'fotos' && !rooms) rooms = S.rooms(base.config, hass, !!(hass && hass.themes && hass.themes.darkMode), { url: base.photoUrl, only: vars.casora_screensaver_photos });
-          return S.has(id, { hass: hass, vars: vars, rooms: rooms });
+          return S.has(id, { hass: hass, vars: vars, rooms: rooms, now: +now });
         });
       }
       var k = S.kindAt(want, now, pool);
       // Someone is using the Music screensaver's buttons: the alternation stays on the music meanwhile.
       if (pool && !o.sample && S.held(now) && pool.indexOf('musik') > -1) k = 'musik';
+      // A Live picture is open or was just closed: the alternation stays on the cameras.
+      if (pool && !o.sample && S.camHeld(now) && pool.indexOf('kameras') > -1) k = 'kameras';
       var ctx = S.context(Object.assign({}, base, { kind: k }));
       if (o.sample) ctx = S.sample(ctx);
       var html = S.html(k, ctx);
       api.kind = k;
-      if (html !== last) { last = html; host.innerHTML = html; S.syncHands(host, ctx.now, ctx.hass); }
+      // `last` is set after a good paint: a failed one is tried again. The error shows once in the console, the page stays.
+      if (html !== last) {
+        try { S.paint(host, html); S.syncHands(host, ctx.now, ctx.hass); last = html; } catch (e) { if (!paintWarned) { paintWarned = true; console.error(e); } }
+      }
       // Wander a few pixels so nothing burns in (not in a preview). o.drift: true, or a function asked every time
       // (the Studio switch). A call that sees a new minute (the one that changes the digits) keeps the step it had,
       // also when a throttled timer skipped the step's own moment: the step then follows with the next call.
@@ -1900,6 +1969,8 @@
     timer = setInterval(update, o.every || 20000);
     // Data that arrives later (forecast, calendar) repaints at once.
     listeners.push(update);
+    // A live map that went plain, or got its place, says so on its host (12a-live-map.js): draw again at once.
+    if (host.addEventListener) host.addEventListener('casora-live-map', update);
     api.update = update;
     // Once only: a second call must not take another mount's listener (indexOf -1 would splice the last one).
     api.destroy = function () {
@@ -1908,6 +1979,7 @@
       clearInterval(timer);
       var i = listeners.indexOf(update);
       if (i > -1) listeners.splice(i, 1);
+      if (host.removeEventListener) host.removeEventListener('casora-live-map', update);
       host.innerHTML = '';
     };
     return api;
@@ -2017,6 +2089,7 @@
     if (layer._offTap) layer._offTap();
     // The player held by the buttons is let go: the next screensaver starts from what plays then.
     S.hold(null);
+    S.camHold(null);
     if (live) { live.destroy(); live = null; }
     layer.remove();
     layer = null;
@@ -2037,7 +2110,11 @@
     + '.cs-sv-over *{box-sizing:border-box;}'
     + '.cs-sv-cam{background:#000;display:grid;place-items:center;cursor:pointer;}'
     + '.cs-sv-cam > *{width:100%;height:100%;object-fit:contain;display:block;}.cs-sv-cam ha-camera-stream{--video-max-height:100vh;}'
-    + '.cs-sv-cam .cs-sv-cn{position:absolute;left:24px;top:20px;width:auto;height:auto;font-size:17px;font-weight:700;padding:8px 16px;border-radius:999px;background:rgba(0,0,0,.45);}';
+    // The camera's name (top left) and the way back (bottom centre): one pill look.
+    + '.cs-sv-cam .cs-sv-cn, .cs-sv-cam .cs-sv-back{position:absolute;width:auto;height:auto;font-size:17px;font-weight:700;padding:8px 16px;border-radius:999px;background:rgba(0,0,0,.45);}'
+    + '.cs-sv-cam .cs-sv-cn{left:24px;top:20px;}'
+    + '.cs-sv-cam .cs-sv-back{left:50%;bottom:24px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding-left:12px;white-space:nowrap;pointer-events:none;}'
+    + '.cs-sv-back ha-icon{--mdc-icon-size:22px;display:flex;}';
   var openCam = function (id) {
     var hass = hassOf(), st = hass && hass.states && hass.states[id];
     if (!st || !layer) return;
@@ -2065,7 +2142,13 @@
     cn.setAttribute('data-no-i18n', '');
     cn.textContent = String((window.casoraEntityName ? window.casoraEntityName.of(null, id, (st.attributes || {}).friendly_name) : (st.attributes || {}).friendly_name) || id);
     box.appendChild(cn);
-    box._close = function () { clearInterval(timer); box.remove(); if (layer && layer._close === box._close) layer._close = null; };
+    // Only a label: the tap on the whole box closes. The window layer translates the text (no data-no-i18n).
+    var back = document.createElement('div');
+    back.className = 'cs-sv-back';
+    back.innerHTML = '<ha-icon icon="mdi:chevron-left"></ha-icon><span>Zurück zu den Kameras</span>';
+    box.appendChild(back);
+    S.camHold(true);
+    box._close = function () { S.camHold(false); clearInterval(timer); box.remove(); if (layer && layer._close === box._close) layer._close = null; };
     box.addEventListener('click', function () { haptic('light'); box._close(); });
     layer._close = box._close;
     layer.appendChild(box);
@@ -2082,6 +2165,7 @@
     [400, 1200, 3000].forEach(function (ms) { setTimeout(function () { if (live && live.update) live.update(); }, ms); });
   };
   S._mediaTap = mediaTap;
+  S._openCam = openCam;
   // night: the calm night clock instead of the screensaver (a wake at night, S.wakeNow).
   var show = function (cfg, night) {
     // A screensaver still fading out after a wake makes room for the new one at once.

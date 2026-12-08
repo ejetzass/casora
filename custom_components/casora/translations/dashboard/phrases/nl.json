@@ -2700,6 +2700,9 @@
     "Keine Werte": "Geen waarden",
     "Solaranteil am Verbrauch": "Aandeel zonnestroom in verbruik",
     "Preise werden gesammelt": "Prijzen worden verzameld",
+    "Keine Empfehlung möglich": "Geen aanbeveling mogelijk",
+    "Die Preise hier ändern sich zu selten für eine Empfehlung zur Tageszeit.": "De prijzen hier veranderen te zelden voor een aanbeveling over het tijdstip van de dag.",
+    "Preise zu selten": "Prijzen veranderen te zelden",
     "Warten lohnt sich nicht.": "Wachten loont niet.",
     "Claude sucht ein Rezept …": "Claude zoekt een recept …",
     "kaum Unterschied": "nauwelijks verschil",
@@ -2966,7 +2969,7 @@
     "Lamellenstellung": "Lamellen",
     "Breaking": "Breaking change",
     "● KI-Fehler": "● AI-fout",
-    "Tippen für das Livebild": "Tik voor het livebeeld",
+    "Dashboard": "Dashboard",
     "Bildschirmschoner starten": "Schermbeveiliging starten",
     "Zusammen abspielen": "Samen afspelen",
     "Person erkannt": "Persoon gedetecteerd",
@@ -3065,7 +3068,9 @@
     "Startseite": "Startscherm",
     "Wiedergabe/Pause": "Afspelen/Pauze",
     "Stummschalten": "Dempen",
-    "Apps": "Apps"
+    "Apps": "Apps",
+    "Zurück zu den Kameras": "Terug naar de camera's",
+    "Kamera antippen für das Livebild, woanders für das Dashboard": "Tik op een camera voor het livebeeld, ergens anders voor het dashboard"
   },
   "patterns": [
     [
@@ -4827,6 +4832,10 @@
     [
       "^(Super E5|Super E10|Diesel) · Preise werden gesammelt$",
       "{1} · prijzen worden verzameld"
+    ],
+    [
+      "^(Super E5|Super E10|Diesel) · Preise zu selten$",
+      "{1} · prijzen veranderen te zelden"
     ],
     [
       "^Die Empfehlung kommt, sobald genug Preise gesammelt sind, in etwa (\\d+) Tagen\\.$",

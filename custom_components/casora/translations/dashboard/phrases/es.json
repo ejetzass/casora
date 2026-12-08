@@ -2700,6 +2700,9 @@
     "Keine Werte": "Sin valores",
     "Solaranteil am Verbrauch": "Parte solar del consumo",
     "Preise werden gesammelt": "Recopilando precios",
+    "Keine Empfehlung möglich": "No hay recomendación posible",
+    "Die Preise hier ändern sich zu selten für eine Empfehlung zur Tageszeit.": "Los precios aquí cambian con muy poca frecuencia para recomendar una hora del día.",
+    "Preise zu selten": "Precios cambian muy poco",
     "Warten lohnt sich nicht.": "No merece la pena esperar.",
     "Claude sucht ein Rezept …": "Claude busca una receta …",
     "kaum Unterschied": "apenas diferencia",
@@ -2966,7 +2969,7 @@
     "Lamellenstellung": "Lamas",
     "Breaking": "Cambio importante",
     "● KI-Fehler": "● Error de IA",
-    "Tippen für das Livebild": "Toca para ver la imagen en directo",
+    "Dashboard": "Panel",
     "Bildschirmschoner starten": "Iniciar salvapantallas",
     "Zusammen abspielen": "Reproducir juntos",
     "Person erkannt": "Persona detectada",
@@ -3065,7 +3068,9 @@
     "Startseite": "Inicio",
     "Wiedergabe/Pause": "Reproducir/Pausa",
     "Stummschalten": "Silenciar",
-    "Apps": "Aplicaciones"
+    "Apps": "Aplicaciones",
+    "Zurück zu den Kameras": "Volver a las cámaras",
+    "Kamera antippen für das Livebild, woanders für das Dashboard": "Toca una cámara para la imagen en directo, en otro sitio para el panel"
   },
   "patterns": [
     [
@@ -4827,6 +4832,10 @@
     [
       "^(Super E5|Super E10|Diesel) · Preise werden gesammelt$",
       "{1} · reuniendo precios"
+    ],
+    [
+      "^(Super E5|Super E10|Diesel) · Preise zu selten$",
+      "{1} · precios cambian muy poco"
     ],
     [
       "^Die Empfehlung kommt, sobald genug Preise gesammelt sind, in etwa (\\d+) Tagen\\.$",

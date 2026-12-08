@@ -2685,6 +2685,9 @@
     "Keine Werte": "Ingen verdier",
     "Solaranteil am Verbrauch": "Solandel av forbruket",
     "Preise werden gesammelt": "Samler inn priser",
+    "Keine Empfehlung möglich": "Ingen anbefaling mulig",
+    "Die Preise hier ändern sich zu selten für eine Empfehlung zur Tageszeit.": "Prisene her endres for sjelden til en anbefaling om tidspunkt på dagen.",
+    "Preise zu selten": "Prisene endres for sjelden",
     "Warten lohnt sich nicht.": "Det lønner seg ikke å vente.",
     "Claude sucht ein Rezept …": "Claude leter etter en oppskrift …",
     "kaum Unterschied": "knapt noen forskjell",
@@ -2959,7 +2962,7 @@
     "Lamellenstellung": "Lameller",
     "Breaking": "Brytende endring",
     "● KI-Fehler": "● KI-feil",
-    "Tippen für das Livebild": "Trykk for livebilde",
+    "Dashboard": "Dashbord",
     "Bildschirmschoner starten": "Start skjermsparer",
     "Zusammen abspielen": "Spill sammen",
     "Person erkannt": "Person oppdaget",
@@ -3058,7 +3061,9 @@
     "Startseite": "Startside",
     "Wiedergabe/Pause": "Spill av/Pause",
     "Stummschalten": "Demp",
-    "Apps": "Apper"
+    "Apps": "Apper",
+    "Zurück zu den Kameras": "Tilbake til kameraene",
+    "Kamera antippen für das Livebild, woanders für das Dashboard": "Trykk på et kamera for livebilde, andre steder for dashbordet"
   },
   "patterns": [
     [
@@ -4820,6 +4825,10 @@
     [
       "^(Super E5|Super E10|Diesel) · Preise werden gesammelt$",
       "{1} · samler inn priser"
+    ],
+    [
+      "^(Super E5|Super E10|Diesel) · Preise zu selten$",
+      "{1} · prisene endres for sjelden"
     ],
     [
       "^Die Empfehlung kommt, sobald genug Preise gesammelt sind, in etwa (\\d+) Tagen\\.$",

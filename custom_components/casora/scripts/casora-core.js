@@ -1241,25 +1241,30 @@ window.casoraTap = window.casoraTap || function (root, match, fn, opts) {
   // Gruppen-Helfer über ihre Mitglieder, Kontakt + Kippsensor als eine Öffnung (casoraOpenings).
   // Ausgeblendete Räume, „Wer sieht das?“ und eine abgeschaltete Sicherheit-Badge zählen nicht.
   // Die Rückfrage hängt am Dienstaufruf selbst (hass.connection), damit Kachel, Popup, Badge und
-  // Mehr-Infos gleich fragen. Unscharf schalten fragt nie. dev/unit/alarm_rueckfrage.mjs
+  // Mehr-Infos gleich fragen. dev/unit/alarm_rueckfrage.mjs
+  // This guard catches only alarm_arm_* calls (ARM_SVC); disarming asks in the popup and the quick menu themselves.
+  // Beside the rooms the question reads the house's doors and windows like the badge (casoraArmContacts, dev/unit/alarm_rueckfrage_haus.mjs).
   var ARM_SVC = /^alarm_arm_/;
   var str = function (x) { return typeof x === 'string' && x.indexOf('.') > 0 && x.indexOf('[[[') < 0; };
-  // Raumvariablen mit Sicherheits-Geräten aus dem Dashboard (Desktop: casora_room, Handy: Filter-Badges).
-  var armRooms = function (cfg) {
+  // Variables in the dashboard that keep() accepts (desktop: casora_room, phone: filter badges).
+  var varsOf = function (cfg, keep) {
     var out = [];
     (function walk(o, d) {
       if (!o || typeof o !== 'object' || d > 14) return;
       if (Array.isArray(o)) { o.forEach(function (x) { walk(x, d + 1); }); return; }
       var v = o.variables;
-      if (v && typeof v === 'object' && !Array.isArray(v)
-        && (v.security_locks || v.security_lock_entity || v.security_entity_1)) out.push(v);
+      if (v && typeof v === 'object' && !Array.isArray(v) && keep(v)) out.push(v);
       Object.keys(o).forEach(function (k) { if (k !== 'button_card_templates' && k !== 'variables') walk(o[k], d + 1); });
     })(cfg, 0);
     return out;
   };
-  window.casoraArmIds = function (cfg, user) {
-    var ids = [];
-    armRooms(cfg).forEach(function (v) {
+  var armRooms = function (cfg) {
+    return varsOf(cfg, function (v) { return v.security_locks || v.security_lock_entity || v.security_entity_1; });
+  };
+  // hass and svc (the arm service): also the house's doors and windows, as casoraArmContacts.
+  window.casoraArmIds = function (cfg, user, hass, svc) {
+    var ids = [], rooms = armRooms(cfg);
+    rooms.forEach(function (v) {
       if (v.casora_hidden === true || v.show_security === false) return;
       if (Array.isArray(v.casora_users) && v.casora_users.length && window.casoraSeesRoute
         && !window.casoraSeesRoute({ users: v.casora_users })) return;
@@ -1272,6 +1277,15 @@ window.casoraTap = window.casoraTap || function (root, match, fn, opts) {
         ids.push(id);
       });
     });
+    if (hass && window.casoraArmContacts) {
+      // "Who sees this?" from the dashboard (the Studio writes it into every room); without one, from the cards.
+      var maps = varsOf(cfg, function (v) { return v.casora_entity_users && typeof v.casora_entity_users === 'object'; });
+      var sees = function (id) {
+        if (!maps.length) return window.casoraSeesEntity(id, user, null);
+        return maps.every(function (m) { return window.casoraSeesEntity(id, user, m); });
+      };
+      window.casoraArmContacts(hass, svc, sees).forEach(function (id) { if (ids.indexOf(id) < 0) ids.push(id); });
+    }
     return ids;
   };
   // Was beim Scharfschalten offen ist, als deutsche Teile („2 Fenster offen“, „Haustür entriegelt“).
@@ -1288,6 +1302,11 @@ window.casoraTap = window.casoraTap || function (root, match, fn, opts) {
     // Namen der Öffnungen je Art (bis drei Öffnungen nennt die Rückfrage sie beim Namen, 07.10.2026).
     var nm = { d: [], g: [], w: [], wt: [], dt: [] };
     var nameOf = function (id) { return String((window.casoraEntityName ? window.casoraEntityName.of(hass, id, ((S[id] || {}).attributes || {}).friendly_name) : ((S[id] || {}).attributes || {}).friendly_name) || id).trim(); };
+    // Doors and windows read like the badge's rows (own name first); locks and gates keep their naming.
+    var contactName = function (id) {
+      var r = window.casoraContactRowName ? window.casoraContactRowName(hass, id) : null;
+      return (r && r.label ? String(r.label).trim() : '') || nameOf(id);
+    };
     flat.forEach(function (id) {
       var e = S[id] || {}, s = String(e.state || '').toLowerCase(), a = e.attributes || {};
       var dom = id.split('.')[0];
@@ -1302,8 +1321,8 @@ window.casoraTap = window.casoraTap || function (root, match, fn, opts) {
     var units = window.casoraOpenings ? window.casoraOpenings(hass, bs) : [];
     units.forEach(function (u) {
       var win = u.kind === 'window';
-      if (u.state === 'open') { if (win) windows++; else doors++; nm[win ? 'w' : 'd'].push(nameOf(u.main)); }
-      else if (u.state === 'tilted') { if (win) windowsT++; else doorsT++; nm[win ? 'wt' : 'dt'].push(nameOf(u.main)); }
+      if (u.state === 'open') { if (win) windows++; else doors++; nm[win ? 'w' : 'd'].push(contactName(u.main)); }
+      else if (u.state === 'tilted') { if (win) windowsT++; else doorsT++; nm[win ? 'wt' : 'dt'].push(contactName(u.main)); }
     });
     var n = function (c, one, many) { return c + ' ' + (c === 1 ? one : many); };
     var out = [];
@@ -1326,8 +1345,8 @@ window.casoraTap = window.casoraTap || function (root, match, fn, opts) {
     return out;
   };
   // Promise<true>, wenn scharf geschaltet werden darf (nichts offen oder „Trotzdem scharf schalten“).
-  window.casoraConfirmArm = function (hass, cfg) {
-    var parts = window.casoraArmWarnings(hass, window.casoraArmIds(cfg, hass && hass.user));
+  window.casoraConfirmArm = function (hass, cfg, svc) {
+    var parts = window.casoraArmWarnings(hass, window.casoraArmIds(cfg, hass && hass.user, hass, svc));
     if (!parts.length) return Promise.resolve(true);
     return ask({ title: T('Achtung') + ': ' + parts.map(T).join(', '), text: T('Trotzdem scharf schalten?'),
       yes: T('Trotzdem scharf schalten'), stack: true });
@@ -1348,7 +1367,7 @@ window.casoraTap = window.casoraTap || function (root, match, fn, opts) {
       var ha = document.querySelector('home-assistant');
       // Nur auf einem Casora-Dashboard (Räume mit Sicherheits-Geräten); sonst wie bisher.
       if (!cfg || !ha || !ha.hass) return orig.apply(self, args);
-      return window.casoraConfirmArm(ha.hass, cfg).then(function (ok) {
+      return window.casoraConfirmArm(ha.hass, cfg, msg.service).then(function (ok) {
         // Abbrechen: kein Fehler (sonst zeigte HA „Aktion fehlgeschlagen“ bzw. das Code-Feld „Code falsch“).
         return ok ? orig.apply(self, args) : { context: null, casora_cancelled: true };
       });
@@ -2608,9 +2627,13 @@ window.casoraMenuGlass = {
 // Tretleistung, Haus-/Raum-Summen oder Gruppen; je Gerät eine Messung (Geräte-Gesamtsensor, sonst
 // der Last-Kanal mit dem höchsten Wert, Eigenverbrauch von powercalc nur ohne anderen Kanal; nie
 // Mittel/Max). Nur gültige Werte über 0 W, kW → W, sortiert nach Leistung.
-// o: { exclude: [ids], area: Bereich oder null, max: 5, visible: fn(ids) → ids, zero: true }.
+// o: { exclude: [ids], sources: [ids], area: Bereich oder null, max: 5, visible: fn(ids) → ids, zero: true }.
 // #79: zero keeps devices at 0 W (a room lists all of its consumers, whatever they draw; the house list stays
 // the largest ones). A powercalc sensor without an area of its own belongs to the area of its source_entity.
+// #331: the house's sources are no consumers, and neither is anything else their device measures (an inverter's
+// output per phase, a battery's charge rate, whatever they are called): o.sources (the popup's solar and battery
+// sensors) and the solar and battery sources of HA's energy settings (power sensor and meters) with their devices,
+// the settings' grid power sensor itself.
 // Rückgabe: { top: [{ id, w }], ids: alle Kandidaten (zum Beobachten) }.
 (function () {
   if (window._casoraAutoConsumers) return;
@@ -2624,6 +2647,20 @@ window.casoraMenuGlass = {
     o = o || {}; states = states || {};
     var R = (hass && hass.entities) || {}, D = (hass && hass.devices) || {};
     var ex = (o.exclude || []).filter(Boolean);
+    var srcIds = {}, srcDevs = {};
+    var source = function (id, device) {
+      if (typeof id !== 'string' || !id) return;
+      srcIds[id] = 1;
+      if (device && R[id] && R[id].device_id) srcDevs[R[id].device_id] = 1;
+    };
+    (o.sources || []).forEach(function (id) { source(id, true); });
+    var prefs = window.casoraEnergyPrefs ? window.casoraEnergyPrefs(hass) : null;
+    ((prefs && prefs.energy_sources) || []).forEach(function (x) {
+      if (!x || ['grid', 'solar', 'battery'].indexOf(x.type) < 0) return;
+      var device = x.type !== 'grid';
+      [x.stat_rate, x.power_config && x.power_config.stat_rate].concat((Array.isArray(x.power) ? x.power : []).map(function (y) { return y && y.stat_rate; }),
+        device ? [x.stat_energy_from, x.stat_energy_to] : []).forEach(function (id) { source(id, device); });
+    });
     var areaOf = function (e, a) {
       var own = e.area_id || (e.device_id && D[e.device_id] && D[e.device_id].area_id) || null;
       if (own || e.platform !== 'powercalc' || !a || !a.source_entity || !R[a.source_entity]) return own;
@@ -2647,6 +2684,7 @@ window.casoraMenuGlass = {
       if (a.device_class && a.device_class !== 'power') return;
       var e = R[id];
       if (!e || e.hidden || e.entity_category) return;
+      if (srcIds[id] || (e.device_id && srcDevs[e.device_id])) return;
       if (Array.isArray(a.entity_id) || e.platform === 'group' || e.platform === 'min_max') return;
       var dv = (e.device_id && D[e.device_id]) || {};
       var own = id + ' ' + (a.friendly_name || '');
@@ -8515,17 +8553,17 @@ window.casoraMenuGlass = {
     return { hue: hue, base: base, html: glyph, off: forcedOff != null ? forcedOff : (idle || ringOff(src)) };
   }
   // ── 1.3 Kopfzeile A ──────────────────────────────────────────────────────
-  // Symbol colour on a device colour (decision 01.11.2026, design-regeln §0, review 2 DD-19/DH-19): white where it keeps
-  // 3 : 1 on the fill (blue, teal, red), else the dark glyph (yellow, orange, light green) – white on yellow was 1,96 : 1.
+  // Ink by contrast on a fill: white where it keeps `min` : 1 (3 when not given), else the dark glyph (yellow, orange,
+  // light green) – white on yellow was 1,96 : 1. Since 06.12.2026 this is the rule for text on a fill only (inkOn with
+  // a min) and what the bell asks to decide when to deepen a circle; symbols are always white (inkOn below).
   // The fill is resolved to its colour where the popup's tokens live; the popup's own accent uses the ink the frame
-  // worked out for it (--casora-popup-accent-ink).
-  // min: the contrast white must reach (3 for a symbol, 4,5 for text on the fill).
-  function inkOn(fill, min) {
+  // worked out for it (--casora-popup-accent-text).
+  function inkContrast(fill, min) {
     if (!fill) return null;
     var white = 'var(--casora-soft-glyph, #fff)', dark = 'var(--casora-soft-glyph-dark, rgba(46,34,20,.88))';
     var f = String(fill), need = Number(min) || 3, key = f + '|' + need;
-    if (/--casora-popup-accent\b/.test(f) && !/--casora-popup-accent-ink/.test(f)) return 'var(--casora-popup-accent-ink, ' + white + ')';
-    var C = inkOn.c || (inkOn.c = { at: 0, m: {} });
+    if (/--casora-popup-accent\b/.test(f) && !/--casora-popup-accent-(ink|text)/.test(f)) return 'var(--casora-popup-accent-text, ' + white + ')';
+    var C = inkContrast.c || (inkContrast.c = { at: 0, m: {} });
     if (Date.now() - C.at > 2000) { C.m = {}; C.at = Date.now(); }
     if (C.m[key]) return C.m[key];
     var see = true, rgbSeen = null;
@@ -8576,20 +8614,33 @@ window.casoraMenuGlass = {
     C.m[key] = out;
     return out;
   }
+  // Symbol colour on a coloured circle (owner, 06.12.2026, replaces the contrast rule of 01.11./26.11.2026): always
+  // white – bell, tiles, badges and popups alike. Only a see-through fill (a sand tint) keeps the theme's off glyph.
+  // min given (4,5): text on the fill, still by contrast (inkContrast).
+  function inkOn(fill, min) {
+    if (!fill) return null;
+    if (Number(min)) return inkContrast(fill, min);
+    var white = 'var(--casora-soft-glyph, #fff)', f = String(fill);
+    if (/--casora-popup-accent\b/.test(f) && !/--casora-popup-accent-(ink|text)/.test(f)) return 'var(--casora-popup-accent-ink, ' + white + ')';
+    var c = String(inkContrast(fill) || '');
+    return /glyph-off/.test(c) ? c : white;
+  }
   window._casoraInkOn = inkOn;
-  // Notification list (owner, 01.11.2026, „B: alle weiß“, then „deutlich dunkler“ like his picture B): white symbols on
-  // a coloured circle, like iOS. A green tone where white stays under 3 : 1 is filled clearly darker – the Casora theme's
-  // own deep shade (--casora-color-green-deep), else the tone mixed 75 % with black. Orange and yellow keep their colour
-  // and the dark symbol like the tiles, badges and popups (decision 26.11.2026, test round d01-01: the same door showed
-  // white on deep orange in the bell and dark on orange in the security popup). ink(fill) answers like inkOn.
+  // Notification list (owner, 01.11.2026, „B: alle weiß“, then „deutlich dunkler“ like his picture B; 06.12.2026: orange
+  // and yellow too, the dark symbol of 26.11.2026 is gone): white symbols on a coloured circle, like iOS. A tone where
+  // white stays under 3 : 1 (green, orange, yellow) is filled clearly darker – the Casora theme's own deep shade
+  // (--casora-color-<green|orange|yellow>-deep), else the tone mixed with black (75 %, 60 % where that is still too
+  // light). ink(fill) answers like inkContrast.
   function notifyTone(tone, ink) {
     if (!tone) return tone;
-    ink = ink || inkOn;
+    ink = ink || inkContrast;
     var isWhite = function (f) { return !/glyph-dark|glyph-off/.test(String(ink(f) || '')); };
-    if (isWhite(tone) || /yellow|orange|tone-heat\b|sec-warn\b|tone-light\b/.test(tone)) return tone;
+    // White already keeps 3 : 1, or the tone is see-through (shows the plate, keeps its off glyph).
+    if (isWhite(tone) || /glyph-off/.test(String(ink(tone) || ''))) return tone;
     var mix = 'color-mix(in srgb, ' + tone + ' 75%, black)';
-    if (!isWhite(mix)) return tone;
-    var deep = /tone-energy\b|color-green\b/.test(tone) ? 'green' : '';
+    if (!isWhite(mix)) mix = 'color-mix(in srgb, ' + tone + ' 60%, black)';
+    var deep = /tone-energy\b|color-green\b/.test(tone) ? 'green' : /tone-heat\b|color-orange\b|sec-warn\b/.test(tone) ? 'orange'
+      : /tone-light\b|color-yellow\b/.test(tone) ? 'yellow' : '';
     return deep ? 'var(--casora-color-' + deep + '-deep, ' + mix + ')' : mix;
   }
   window._casoraNotifyTone = notifyTone;
@@ -9634,18 +9685,29 @@ window.casoraMenuGlass = {
       this._ringOffNow = !!(ring && ring.off);
       this._ringStOff = !!(ring && this._ringSrc && ringOff(this._ringSrc));
       if (!own) this._headerRing.toggleAttribute('off', this._ringOffNow);
-      // Kopfzeile A: Gerätefarbe als Akzent des ganzen Popups (Schalter, Kachel), Symbolfarbe nach Kontrast.
+      // Kopfzeile A: Gerätefarbe als Akzent des ganzen Popups (Schalter, Kachel), Symbol immer Weiß (06.12.2026).
       // An error shows in the head ring and the stage only: switches that are on stay in the device colour, not in the
       // alarm red (user test 07.11.2026: a failed print drew camera and power „on“ in red).
       if (sf && ring) {
         var acc = ring.base && ring.base !== ring.hue && /--casora-color-red\b/.test(String(ring.hue)) ? ring.base : ring.hue;
         this.style.setProperty('--casora-popup-accent', acc);
-        var ink = inkOn(acc), rink = acc === ring.hue ? ink : inkOn(ring.hue);
+        var ink = inkOn(acc), rink = acc === ring.hue ? ink : inkOn(ring.hue), tink = inkContrast(acc);
         if (ink) this.style.setProperty('--casora-popup-accent-ink', ink); else this.style.removeProperty('--casora-popup-accent-ink');
+        // Text on the accent (a duty month, today's plaque) keeps the ink by contrast.
+        if (tink) this.style.setProperty('--casora-popup-accent-text', tink); else this.style.removeProperty('--casora-popup-accent-text');
+        // The stage's main button (lock „Verriegeln“, alarm, dial actions) writes white (06.12.2026): the accent deepens
+        // until white text keeps 4.5 : 1, like the bell deepens its circles.
+        var white45 = function (f) { return !/glyph-dark|glyph-off/.test(String(inkContrast(f, 4.5) || '')); };
+        var deep = acc;
+        if (!white45(deep)) deep = 'color-mix(in srgb, ' + acc + ' 75%, black)';
+        if (!white45(deep)) deep = 'color-mix(in srgb, ' + acc + ' 60%, black)';
+        this.style.setProperty('--casora-popup-accent-deep', deep);
         if (!own) { if (rink) this._headerRing.style.setProperty('--ring-ink', rink); else this._headerRing.style.removeProperty('--ring-ink'); }
       } else {
         this.style.removeProperty('--casora-popup-accent');
         this.style.removeProperty('--casora-popup-accent-ink');
+        this.style.removeProperty('--casora-popup-accent-text');
+        this.style.removeProperty('--casora-popup-accent-deep');
         if (!own) this._headerRing.style.removeProperty('--ring-ink');
       }
       var room = !sf ? '' : this._ringSrc ? roomLabelOf(this._ringSrc) : (this._srcRoom || '');
@@ -11676,7 +11738,7 @@ window.casoraMenuGlass = {
   function softIcon(name, fill, off) {
     var sz = 'var(--casora-soft-icon-size, 38px)';
     var bg = off ? S.iconOff : softHue(fill);
-    // DP-17: Weiß nur, wo es auf der Gerätefarbe mindestens 3 : 1 hat (sonst dunkle Tinte auf Gelb/Orange/Grün).
+    // Symbol always white (owner, 06.12.2026; inkOn); only a see-through fill keeps the off glyph.
     var ink = off ? S.glyphOff : ((window._casoraInkOn && window._casoraInkOn(bg)) || S.glyph);
     // 1.3: im Popup Symbol-Kachel (abgerundetes Quadrat, --casora-soft-icon-radius), sonst Kreis.
     var tile = 'width:' + sz + ';height:' + sz + ';border-radius:var(--casora-soft-icon-radius, 50%);background:' + bg + ';flex:none;'
@@ -14410,7 +14472,7 @@ window.casoraMenuGlass = {
     // The popup's own ha-icon rule (margin auto) pushed the pill's symbol to the middle and the word to the edge.
     + '.hui-st-act ha-icon{margin:0 !important;flex:none;}'
     + '.hui-st-act small{font-size:var(--casora-fs-sub, 13px);font-weight:600;opacity:.8;}'
-    + '.hui-st-act.pri{background:var(--casora-popup-accent, var(--casora-soft-primary, #94603B));color:color-mix(in srgb, var(--casora-popup-action-ink, rgba(46,34,20,.9)) 45%, black);}'
+    + '.hui-st-act.pri{background:var(--casora-popup-accent-deep, var(--casora-popup-accent, var(--casora-soft-primary, #94603B)));color:var(--casora-soft-glyph, #fff);}'
     + '.hui-st-act.dng{background:transparent;box-shadow:var(--casora-v3-pill-edge, inset 0 0 0 1.5px ' + S.ctl + ');color:var(--casora-color-red-text, var(--casora-color-red));}'
     + '.hui-st-act:active{transform:scale(var(--casora-press-scale, .97));}'
     // S6: value + trend, chart, range segment.
@@ -15401,7 +15463,7 @@ window.casoraMenuGlass = {
     } else if (code === 'S7') {
       var facts = (o.facts || []).filter(Boolean).slice(0, 3);
       var url7 = o.icon && String(o.icon).indexOf(':') < 0 ? (typeof window.casoraIconUrl === 'function' ? window.casoraIconUrl(o.icon) : '/casora_assets/icons/' + o.icon + '.svg') : null;
-      // The symbol's ink by contrast (white on red, dark on green/orange – design-regeln §0).
+      // The symbol is always white (owner, 06.12.2026; inkOn, design-regeln §0).
       var ink7 = o.tone === 'off' ? S.sub : ((window._casoraInkOn && window._casoraInkOn(TONE[o.tone] || TONE.good)) || '#fff');
       body = '<div class="hui-st-stat"><div class="hui-st-sym" style="--st-tone:' + esc((TONE[o.tone] || TONE.good) + ';color:' + ink7) + '">'
         + (url7 ? '<div class="g" style="--g:url(\'' + esc(url7) + '\')"></div>'

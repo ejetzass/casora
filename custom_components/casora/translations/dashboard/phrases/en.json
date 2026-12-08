@@ -2682,6 +2682,9 @@
     "Keine Werte": "No values",
     "Solaranteil am Verbrauch": "Solar share of consumption",
     "Preise werden gesammelt": "Collecting prices",
+    "Keine Empfehlung möglich": "No recommendation possible",
+    "Die Preise hier ändern sich zu selten für eine Empfehlung zur Tageszeit.": "Prices here change too rarely for a time-of-day recommendation.",
+    "Preise zu selten": "Prices change too rarely",
     "Warten lohnt sich nicht.": "Waiting is not worth it.",
     "Claude sucht ein Rezept …": "Claude is looking for a recipe …",
     "kaum Unterschied": "hardly any difference",
@@ -2948,7 +2951,7 @@
     "Lamellenstellung": "Slats",
     "Breaking": "Breaking change",
     "● KI-Fehler": "● AI error",
-    "Tippen für das Livebild": "Tap for the live picture",
+    "Dashboard": "Dashboard",
     "Bildschirmschoner starten": "Start screensaver",
     "Zusammen abspielen": "Play together",
     "Person erkannt": "Person detected",
@@ -3047,7 +3050,9 @@
     "Startseite": "Home",
     "Wiedergabe/Pause": "Play/Pause",
     "Stummschalten": "Mute",
-    "Apps": "Apps"
+    "Apps": "Apps",
+    "Zurück zu den Kameras": "Back to the cameras",
+    "Kamera antippen für das Livebild, woanders für das Dashboard": "Tap a camera for the live picture, anywhere else for the dashboard"
   },
   "patterns": [
     [
@@ -4809,6 +4814,10 @@
     [
       "^(Super E5|Super E10|Diesel) · Preise werden gesammelt$",
       "{1} · collecting prices"
+    ],
+    [
+      "^(Super E5|Super E10|Diesel) · Preise zu selten$",
+      "{1} · prices change too rarely"
     ],
     [
       "^Die Empfehlung kommt, sobald genug Preise gesammelt sind, in etwa (\\d+) Tagen\\.$",

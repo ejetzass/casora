@@ -1019,6 +1019,29 @@ window._casoraColGap = window._casoraColGap || function (keys) {
   }
   return css;
 };
+// Popup column: one button-card stacking fields. o = { entity, watch, field(k), style(k), gap?: px, extra?: css }.
+window._casoraColumn = window._casoraColumn || function (keys, o) {
+  var cf = {}, cs = {}, gap = window._casoraColGap(keys);
+  keys.forEach(function (k) { cf[k] = o.field(k); cs[k] = o.style(k); });
+  if (o.gap) gap = gap.replace('margin-top: 18px', 'margin-top: ' + o.gap + 'px');
+  return {
+    type: 'custom:button-card', entity: o.entity, triggers_update: o.watch, tap_action: { action: 'none' },
+    show_icon: false, show_name: false, show_label: false, show_state: false,
+    card_mod: { style: ':host { display: block; } ha-card { background: transparent !important; border: none !important;'
+      + ' border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important;'
+      + ' -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; }'
+      + ' ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; }'
+      + ' #container { background: transparent !important; }' },
+    extra_styles: gap + (o.extra || ''),
+    styles: {
+      card: [{ background: 'transparent' }, { border: 'none' }, { 'box-shadow': 'none' }, { padding: '0' }],
+      grid: [{ 'grid-template-areas': keys.map(function (k) { return '"' + k + '"'; }).join(' ') }, { 'grid-template-columns': 'minmax(0, 1fr)' },
+             { 'row-gap': '0' }, { 'align-content': 'start' }],
+      custom_fields: cs,
+    },
+    custom_fields: cf,
+  };
+};
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Casora – lokale Erweiterung des Benachrichtigungscenters
@@ -1783,7 +1806,7 @@ window._casoraColGap = window._casoraColGap || function (keys) {
             var send = 'window._casoraAssist.send(this.dataset.q)';
             return '<div class="has-chip" role="button" tabindex="0" data-q="' + esc(q) + '"' + tap(send)
               + ' onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();event.stopPropagation();' + send + '}">'
-              // DP-17: Symbolfarbe nach Kontrast (Weiß auf Gelb/Orange lag unter 3 : 1).
+              // Symbol always white (owner, 06.12.2026; inkOn).
               + '<span class="has-chip-i" style="--t:' + (TONE[it.tone] || TONE.general) + ';color:' + ((window._casoraInkOn && window._casoraInkOn(TONE[it.tone] || TONE.general)) || '#fff') + ';"><ha-icon icon="' + esc(it.icon) + '" style="--mdc-icon-size:18px;width:18px;height:18px;display:flex;"></ha-icon></span>'
               + '<span>' + esc(q) + '</span></div>';
           }).join('') + '</div>'
@@ -2467,7 +2490,7 @@ window._casoraColGap = window._casoraColGap || function (keys) {
   if (document.getElementById('casora-desktop-navpill')) return;
   var st = document.createElement('style');
   st.id = 'casora-desktop-navpill';
-  st.textContent = '@media (hover: hover) and (pointer: fine) { html {'
+  st.textContent = '@media (hover: hover) and (pointer: fine), (min-width: 1601px) { html {'
     + ' --casora-chrome-row-top-tablet: 33px;'        /* mittig zu den runden Knöpfen oben rechts */
     + ' --casora-chrome-side-reserve-tablet: 265px;'  /* Platz für HA-Seitenleiste bzw. Knöpfe */
     + ' } }'
@@ -2488,7 +2511,8 @@ window._casoraColGap = window._casoraColGap || function (keys) {
   window._casoraPillPlace = true;
   /* From 768 px, where the phone redirect ends (max-width 767px, casora-redirect.js); 769 left 768 without a bar
      (Prüfrunde d05-01). */
-  var fine = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 768px)');
+  /* Wider than the tablet range (1600px) is desktop whatever the pointer reports (#338, casora_room). */
+  var fine = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 768px), (min-width: 1601px)');
   var RESERVE = 275;   // runde Knöpfe rechts (und gleich viel links, damit die Pille mittig bleibt)
   function walk(root, sel, out, d) {
     if (!root || d > 10 || !root.querySelectorAll) return;
@@ -2604,7 +2628,7 @@ window._casoraColGap = window._casoraColGap || function (keys) {
 (function () {
   if (window._casoraTimeGuard) return;
   window._casoraTimeGuard = true;
-  var fine = window.matchMedia('(hover: hover) and (pointer: fine)');
+  var fine = window.matchMedia('(hover: hover) and (pointer: fine), (min-width: 1601px)');
   var els = { bar: null, times: [], at: 0 };
   // One walk for both: the bar and the clocks (was a whole-page walk each, every 30 s).
   function walk(root, bars, times, d) {

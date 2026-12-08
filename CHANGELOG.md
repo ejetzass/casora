@@ -4,6 +4,62 @@ Casora grew out of [Hemma](https://github.com/willsanderson/Hemma) 2.1.2 (MIT) a
 developed independently since 26.09.2026. Hemma's earlier entries are in the Git history.
 The German version is in [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## 26.12.13 – 07.12.2026
+
+### Improved
+- **Fan and air purifier popups on a wide screen (#350):** with a short Status list (up to two rows) the popup is one column, 552 wide: dial, history, status, as on the phone. With three or more Status rows it stays two columns. A device with PM2.5 alone no longer gets an empty Status block. Thanks to @ejetzass.
+
+### Fixed
+- **Fans and air purifiers without speed (#349):** a device with presets but no speed showed "Off" in its popup while it was on, and offered levels and a slider that Home Assistant refuses. Its popup now shows a status dial with the preset ("Sleep") and the presets beside it. A filter counted in hours reads "718 h" instead of "718 %". Thanks to @ejetzass.
+
+## 26.12.12 – 07.12.2026
+
+### Improved
+- **Fuel prices tip (#347):** with a slow price source (the Fuel Prices integration at its 24 h default), the time-of-day tip no longer counts down its learning days and then vanishes without a word: the tile says the prices come in too rarely for a tip. Tankerkönig keeps its tip as before. Thanks to @ejetzass.
+- **Popups open faster (#348):** opening a popup no longer searches the whole page about ten times; it only looks inside the popup. Thanks to @ejetzass.
+- **Popup columns (#345):** all popup columns are built in one place; nothing changes on screen. Thanks to @ejetzass.
+- **Solar and battery in the Studio (#308):** the energy tile's fields say what they do: usually leave them empty, because Home Assistant's energy settings are added up, and a sensor here replaces them. "Battery today" is now "Battery discharged today". For a storage with only separate charge and discharge sensors the hint points to "Two sensors" in Home Assistant's battery settings.
+
+### Fixed
+- **Energy pages with several sources (#308):** with the second solar system or battery picked in the chart, reading the chart now shows that source's value; before, the big number stayed on the current total.
+
+## 26.12.11 – 06.12.2026
+
+### Improved
+- **Day line headline (#333):** the screensaver's day line says when in plain words: "starts now", "55 min left", "ends in 5 min", "at 18:00", "Tomorrow at 09:00". Appointments that overlap get their own lanes instead of lying on top of each other. Thanks to @ejetzass.
+- **Cameras screensaver (#344, #346):** the head says that a tap on a camera opens the live picture and a tap anywhere else opens the dashboard, and the live picture shows "‹ Back to the cameras". Free cells of a grid that is not full show a house and "Dashboard". In the alternating screensaver, a live picture no longer closes onto another kind. Thanks to @ejetzass.
+- **Screensaver page in the Studio (#341):** the chips above the preview are now the one control for the kind of screensaver; the second "Screensaver" select is gone. The chips keep the keyboard focus. Thanks to @ejetzass.
+- **Waste tile (#340):** auto-setup, the Studio and the tile now use one rule for what counts as a waste source, so auto-setup no longer adds a waste tile that stays empty. A waste calendar hidden in Home Assistant is no longer picked up on its own: name it under Settings › Waste collection and it always counts. Thanks to @ejetzass.
+- **Cameras tile on the phone (#339):** when the cameras of the Home security badge are in several rooms, the Cameras tile now sits on Home instead of in the room of the first camera.
+- **Fuel prices (#336, #343):** the Studio tile list shows the Fuel prices tile's prices instead of "Not set", and Dutch stations (TinQ, BP, Tango, OK, Argos, Pin & Drive) show their logo. Thanks to @ejetzass.
+- **Weather effects:** fog no longer lays a grey veil over the house photo; rain, snow and wind stay.
+
+### Fixed
+- **Desktop without hover (#338):** on a wide screen that reports no hover (for example a Windows PC with touch or pen), the dashboard showed no room bar, the clock halfway down the left and the Now Playing card under the sidebar. From 1601 px the desktop layout now always applies.
+- **Clamped screensaver headlines (#335):** a headline cut to two lines no longer shows the top of its next line, and letters like g, p and y are no longer cut off. Thanks to @ejetzass.
+- **Tap target test (#334):** the test now checks every script, not only the local ones. Thanks to @ejetzass.
+
+## 26.12.10 – 06.12.2026
+
+### Improved
+- **Lamps offline in popups (#318):** the light popups and the Studio preview now count lamps the same way as the light badge and tile, and say when lamps are offline, for example "4 of 7 on · 1 offline". Thanks to @ejetzass.
+
+### Fixed
+- **Arm warning (#321):** arming the alarm now asks about every open door and window the security badge counts, not only the security devices of the rooms. Doors and windows hidden or excluded in the Studio stay out. Thanks to @ejetzass.
+- **Camera history strip (#332):** the strip no longer builds a new time format every minute, which slowly used up memory on wall tablets. A new test checks every timer for this. Thanks to @ejetzass.
+- **Tile row on tablets:** right after loading, a row whose tiles all fit could keep two page dots and a faded right edge. The row now measures again once the tiles have slid in.
+
+## 26.12.9 – 06.12.2026
+
+### Improved
+- **More readable designs:** all seven designs were measured for contrast, light and dark, on desktop and phone. Secondary text, state text on lit tiles and warning text in popups are darker by day and lighter by night where they were hard to read; Casora Glas got its own secondary text over the photo. In Casora Farbe the tiles keep their bright colours and the text on them turns dark on light colours such as yellow, orange and teal.
+- **Symbols always white:** symbols on a coloured circle are white everywhere, in the bell, on tiles, badges and in popups. Where white would be hard to read, the bell uses a deeper shade of the colour. The main button of a popup, such as "Lock" in the lock popup, is white on a deeper accent too.
+
+### Fixed
+- **Energy popup consumers (#331):** sensors of an inverter or a battery from the Energy dashboard no longer show up as household consumers, and a consumer list you chose in the Studio is no longer replaced by the automatic search.
+- **Agenda tile in the English Studio:** the Studio preview showed the Agenda tile's next appointment in German ("Morgen 11:00").
+- **Calendar:** the days of the neighbouring months in the month view were too faint.
+
 ## 26.12.8 – 06.12.2026
 
 ### New
