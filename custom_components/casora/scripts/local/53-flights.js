@@ -151,7 +151,7 @@
     if (f === '24') return false;
     const lang = (hass && hass.locale && hass.locale.language) || (hass && hass.language) || (window.casoraLocale ? window.casoraLocale() : undefined);
     const k = String(lang);
-    if (!(k in hour12)) { try { hour12[k] = !!new Intl.DateTimeFormat(lang, { hour: 'numeric' }).resolvedOptions().hour12; } catch (e) { hour12[k] = false; } }
+    if (!(k in hour12)) { try { hour12[k] = !!new Intl.DateTimeFormat(lang, { hour: 'numeric', timeZone: window.casoraTimeZone(hass) }).resolvedOptions().hour12; } catch (e) { hour12[k] = false; } }
     return hour12[k];
   };
   // The clock of the core formatter, passed the 12/24-hour choice per call.
