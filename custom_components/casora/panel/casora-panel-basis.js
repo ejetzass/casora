@@ -25,9 +25,26 @@
     favorites: true,
   };
   async function rules(hass) {
+    // Pulse and football are decided by the shared rules of the finder: load it first, also when the settings call fails.
+    // Without it those rows stay out.
+    if (!window.casoraPulseInstalled) {
+      try { await (window.casoraImportScript || ((p) => import("/casora_scripts/" + p)))("local/00-finder.js"); } catch (e) { /* no rules: no Pulse or football tile */ }
+    }
     try {
-      const b = ((await hass.callWS({ type: "casora/settings/get" })).settings || {}).basis || {};
-      return Object.assign({}, DEFAULTS, b, { order: Array.isArray(b.order) && b.order.length ? b.order : DEFAULTS.order });
+      const all = (await hass.callWS({ type: "casora/settings/get" })).settings || {};
+      const b = all.basis || {};
+      if (!window.casoraCalendars) {
+        try { await (window.casoraImportScript || ((p) => import("/casora_scripts/" + p)))("local/00-finder.js"); } catch (e) { /* no rule: no calendars */ }
+      }
+      // The shared rule reads window.CASORA_SETTINGS (set by a Studio save): lend it the settings just read, then restore.
+      const before = window.CASORA_SETTINGS;
+      let calendars = [];
+      try {
+        window.CASORA_SETTINGS = all;
+        calendars = window.casoraCalendars(hass, {}).filter((c) => hass.states && hass.states[c.entity]);
+      } catch (e) { calendars = []; } finally { window.CASORA_SETTINGS = before; }
+      // waste: the settings' waste section, for hasWaste (same call, no second one).
+      return Object.assign({}, DEFAULTS, b, { order: Array.isArray(b.order) && b.order.length ? b.order : DEFAULTS.order, waste: all.waste || {}, calendars });
     } catch (e) { return Object.assign({}, DEFAULTS); }
   }
 
@@ -154,17 +171,11 @@
     return [...new Set(ids)].filter((id) => !inner.has(id));
   }
 
-  // Waste data the waste tile reads (as casoraDevice.waste in scripts/local/00-finder.js): WCS bins or calendar,
-  // a sensor with daysTo, or a calendar named like waste.
-  function hasWaste(hass) {
-    const S = hass.states || {}, R = hass.entities || {};
-    return Object.keys(S).some((id) => {
-      const e = R[id];
-      if (e && (e.hidden || e.disabled_by)) return false;
-      if (e && e.platform === "waste_collection_schedule" && /^(sensor|calendar)\./.test(id)) return true;
-      if (id.startsWith("sensor.") && (S[id].attributes || {}).daysTo !== undefined) return true;
-      return id.startsWith("calendar.") && /abfall|m(ü|ue)ll|waste|trash|garbage/i.test(id + " " + ((S[id].attributes || {}).friendly_name || ""));
-    });
+  // Auto-setup's waste check: any waste source Studio may offer (casoraWasteSource in scripts/local/00-finder.js, loaded
+  // before plan runs; cfg: Casora's waste settings). No finder (its load failed): no waste tile, but plan still runs.
+  function hasWaste(hass, cfg) {
+    const rule = window.casoraWasteSource;
+    return !!rule && Object.keys(hass.states || {}).some((id) => rule(hass, id, cfg));
   }
   function typeById(id) { return (I().TILE_TYPES || []).find((t) => t.id === id) || null; }
   // casoraNoEval (casora-core.js) when loaded, else the same guard: a text starting with "[[[" gets a zero-width space.
@@ -295,9 +306,14 @@
     }
     // E04 (test 2): a waste schedule (Waste Collection Schedule or a waste calendar) gets its waste tile on Home –
     // it finds bins and calendar itself, so the tile needs no entity.
-    if (types.some((t) => t.id === "casora_trash") && hasWaste(hass)) {
+    if (types.some((t) => t.id === "casora_trash") && hasWaste(hass, r.waste)) {
       const w = tile("casora_trash", "", tr2("Waste collection"));
       out[0].items.push({ key: "home:waste", type: "casora_trash", name: w.name, tile: w, label: w.name, on: true });
+    }
+    // An appointment calendar (decided by rules(), from the shared calendar rule) gets the Agenda tile; it needs no entity.
+    if (types.some((t) => t.id === "casora_calendar") && Array.isArray(r.calendars) && r.calendars.length) {
+      const c = tile("casora_calendar", "", tr2("Calendar"));
+      out[0].items.push({ key: "home:calendar", type: "casora_calendar", name: c.name, tile: c, label: c.name, on: true });
     }
     // Tür- und Fensterkontakte je Raum (für das Sicherheits-Badge), Klima ohne Raum für Home.
     // Fenster und Tore immer; Türkontakte nur, wenn sie nach Tür klingen (manche Sensoren

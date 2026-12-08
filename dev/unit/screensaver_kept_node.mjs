@@ -63,6 +63,10 @@ const box = {
   setInterval: () => 1, clearInterval() {}, location: { search: '?casora_saver=0', pathname: '/' },
 };
 vm.createContext(box);
+// The Display zone helpers (casora-time.js): the dashboard core loads them before any local module. Skipped on a
+// Stable that has no casora-time.js yet.
+const TIME = new URL('../../custom_components/casora/scripts/casora-time.js', import.meta.url);
+if (fs.existsSync(TIME)) new Function('window', 'document', fs.readFileSync(TIME, 'utf8'))(win, { querySelector: () => null });
 vm.runInContext(read('custom_components/casora/scripts/local/46-screensaver.js'), box);
 const S = win._casoraSaver;
 

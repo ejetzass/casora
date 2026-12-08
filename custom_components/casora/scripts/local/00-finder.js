@@ -73,8 +73,14 @@ window.casoraPriceKwh = function (v) {
 //                                   sensor: energy = the consumption entity when it is a Wh/kWh sensor, kwh its value,
 //                                   daily when it is today's value. The sources' own sensors never appear.
 //   casoraEnergyBatterySoc(hass, id) – charge level sensor (%) for a battery power sensor (default: the settings' first
-//                                   battery): on its device, else one whose id shares its stem (also without a
-//                                   charging/discharging word). null without one.
+//                                   battery): the settings' own (stat_soc of that battery, #308), else on its device,
+//                                   else one whose id shares its stem (also without a charging/discharging word).
+//                                   null without one.
+//   casoraEnergyUnits(hass, role, p) – #308: every 'solar' or 'battery' source of the settings whose power sensor
+//                                   exists, in their order: [{ power, name }], batteries also { soc, capacity }
+//                                   (capacity: HA's usable kWh or null). Same sensors as casoraEnergyPowers.
+//   casoraEnergySocMix(list)       – #308: one charge level (%) for several batteries [{ soc, capacity }] (soc a number
+//                                   or null), or null when none has one.
 (function () {
   if (window.casoraEnergyPrefs) return;
   var AGE = 5 * 60 * 1000;
@@ -189,6 +195,8 @@ window.casoraPriceKwh = function (v) {
     return y || x;
   };
   var friendly = function (S, id) { return String(((id && S[id] && S[id].attributes) || {}).friendly_name || '').trim(); };
+  // The name as shown: without the device's name HA puts in front of a name that already holds it (casoraEntityName).
+  var shown = function (hass, S, id) { var n = friendly(S, id); return window.casoraEntityName ? String(window.casoraEntityName.of(hass, id, n)).trim() : n; };
   var ownSensors = function (hass, p) {
     var pw = window.casoraEnergyPowers(hass, p), own = pw.grid.concat(pw.solar, pw.battery);
     // The sources' meters too (also the legacy grid format with flow_from/flow_to lists).
@@ -238,7 +246,7 @@ window.casoraPriceKwh = function (v) {
       // A disabled entity has no state at all (and is missing from hass.entities): no meter and no power → skip.
       if (!S[id] && !power) return;
       var energy = !power && S[id] && KWH_FACTOR[String((S[id].attributes || {}).unit_of_measurement || '')] ? id : null;
-      var name = String(d.name || '').trim() || friendly(S, id) || friendly(S, power);
+      var name = String(d.name || '').trim() || shown(hass, S, id) || shown(hass, S, power);
       name = name ? (name.replace(NAME_TAIL, '').trim() || name) : stem(id).replace(/_/g, ' ');
       list.push({ id: id, name: name, power: power, w: wattOf(S, power), energy: energy, kwh: kwhOf(S, energy),
         daily: !!energy && DAILY.test(id + ' ' + friendly(S, id)) });
@@ -259,10 +267,19 @@ window.casoraPriceKwh = function (v) {
   var SOC_WORD = /\bsoc\b|_soc(_|$)|state.?of.?charge|ladestand|ladezustand|f(ü|ue)llstand|akku|batter|speicher|storage/i;
   var DIRECTION = /_(charging|discharging|charge|discharge|aufladung|ladung|entladung|laden|entladen|in|out|input|output)$/i;
   var socCache = { R: null, map: {} };
-  window.casoraEnergyBatterySoc = function (hass, powerId) {
+  // #308: HA's newer battery settings name the charge level sensor themselves (stat_soc, "Batterieladezustand-Sensor").
+  var prefSoc = function (S, p, powerId) {
+    var src = sources(p).filter(function (s) { return s.type === 'battery' && ratesOf(s).indexOf(powerId) > -1; })[0];
+    var id = src && typeof src.stat_soc === 'string' ? src.stat_soc : null;
+    return id && S[id] ? id : null;
+  };
+  window.casoraEnergyBatterySoc = function (hass, powerId, prefs) {
     var S = (hass && hass.states) || {}, R = reg(hass);
-    if (!powerId) powerId = window.casoraEnergyPowers(hass).battery[0] || null;
+    var p = prefs !== undefined ? prefs : window.casoraEnergyPrefs(hass);
+    if (!powerId) powerId = window.casoraEnergyPowers(hass, p).battery[0] || null;
     if (!powerId) return null;
+    var own = prefSoc(S, p, powerId);
+    if (own) return own;
     if (socCache.R !== R) socCache = { R: R, map: {} };
     if (powerId in socCache.map && (!socCache.map[powerId] || S[socCache.map[powerId]])) return socCache.map[powerId];
     var pct = function (id) {
@@ -295,6 +312,44 @@ window.casoraPriceKwh = function (v) {
     cands.sort(function (a, b) { return score(a) - score(b) || (a < b ? -1 : 1); });
     socCache.map[powerId] = cands[0] || null;
     return socCache.map[powerId];
+  };
+
+  // #308: the sources one by one, for the popups that list them when there is more than one. Name: the one set in HA's
+  // energy settings, else the power sensor's device (two storages of the same model differ there), else the sensor's.
+  var unitName = function (hass, s, id) {
+    if (typeof s.name === 'string' && s.name.trim()) return s.name.trim();
+    var S = (hass && hass.states) || {}, e = reg(hass)[id], d = e && e.device_id && hass.devices && hass.devices[e.device_id];
+    var dn = d && String(d.name_by_user || d.name || '').trim();
+    return dn || friendly(S, id) || id;
+  };
+  window.casoraEnergyUnits = function (hass, role, prefs) {
+    var p = prefs !== undefined ? prefs : window.casoraEnergyPrefs(hass);
+    var S = (hass && hass.states) || {}, out = [];
+    if (role !== 'solar' && role !== 'battery') return out;
+    sources(p).forEach(function (s) {
+      if (s.type !== role) return;
+      var id = ratesOf(s).filter(function (x) { return exists(S, x); })[0];
+      if (!id || out.some(function (u) { return u.power === id; })) return;
+      var u = { power: id, name: unitName(hass, s, id) };
+      if (role === 'battery') {
+        u.soc = window.casoraEnergyBatterySoc(hass, id, p);
+        u.capacity = typeof s.capacity === 'number' && isFinite(s.capacity) && s.capacity > 0 ? s.capacity : null;
+      }
+      out.push(u);
+    });
+    return out;
+  };
+  // Weighted by usable capacity (HA's optional capacity, kWh) when every battery with a level has one: then the result
+  // is the stored energy over the whole storage, as HA itself weights its combined level. Otherwise the plain mean:
+  // weighting the known ones and guessing the rest would tilt the level towards them, and the common case – the same
+  // model twice, as in #308 – comes out the same either way. A battery without a level (unavailable) is left out.
+  window.casoraEnergySocMix = function (list) {
+    var have = (list || []).filter(function (u) { return u && typeof u.soc === 'number' && isFinite(u.soc); });
+    if (!have.length) return null;
+    var byCap = have.every(function (u) { return typeof u.capacity === 'number' && u.capacity > 0; });
+    var w = function (u) { return byCap ? u.capacity : 1; };
+    var tw = have.reduce(function (a, u) { return a + w(u); }, 0);
+    return have.reduce(function (a, u) { return a + u.soc * w(u); }, 0) / tw;
   };
 })();
 
@@ -515,13 +570,6 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
   ];
   // Pickup date as attribute key or value (WCS: {'2026-11-12': 'Bio'}), as in wasteDates.
   var WASTE_DAY = /^\d{4}-\d{2}-\d{2}$/;
-  function isWasteSensor(hass, eid) {
-    if (eid.indexOf('sensor.') !== 0) return false;
-    var e = reg(hass)[eid], st = hass.states[eid];
-    if (!st || (e && e.hidden)) return false;
-    if (e && e.platform === 'waste_collection_schedule') return true;
-    return st.attributes && st.attributes.daysTo !== undefined;
-  }
   // Bin name without the place (issue #27): since HA 2026.4 the friendly name is device name plus
   // entity name; WCS names its device after the integration, users often rename it to the place.
   // Up to HA 2026.10 a name the user gave the entity had no device in front, since 2026.11 it has; so the
@@ -560,7 +608,7 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
     var S = (hass && hass.states) || {};
     var named = V.trash_sensors || cfg.sensors || null;   // {entity_id: label} or [entity_id]
     var ids = named ? (Array.isArray(named) ? named : Object.keys(named))
-      : Object.keys(S).filter(function (eid) { return isWasteSensor(hass, eid); }).sort();
+      : Object.keys(S).filter(function (eid) { return eid.indexOf('sensor.') === 0 && wasteSource(hass, eid, cfg); }).sort();
     var weich = !!(window._casoraSoft && window._casoraSoft());
     // A configured calendar that is gone (renamed, removed) falls back to the detected one; it only
     // stays when nothing else is found, so the tile can still say the source is unreachable.
@@ -584,9 +632,30 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
       });
       ids = Object.keys(fromCal).sort();
     }
+    // Own bin types (Studio): rows like WASTE_KINDS plus [icon], checked first. A CSS colour (accent ids are CSS values).
+    var escRe = function (x) { return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+    var ownList = settings('bin_types').list;
+    // Stored colour and icon go into style attributes and icon names: only a plain CSS colour (hex, a name, or
+    // rgb/hsl/var/color-mix … of those, no url(), escape or !important) and a set:name icon are taken.
+    var COLOR_FN = /^(var|rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)$/i;
+    var ownColor = function (c) {
+      if (typeof c !== 'string') return null;
+      c = c.trim();
+      if (!c || c.length > 200 || !/^[#a-z0-9(),.%\s\/-]+$/i.test(c)) return null;
+      var fns = c.match(/[a-z-]+(?=\s*\()/gi) || [];
+      if ((c.match(/\(/g) || []).length !== fns.length || fns.some(function (f) { return !COLOR_FN.test(f); })) return null;
+      return c;
+    };
+    var ownIcon = function (i) { return typeof i === 'string' && /^[a-z0-9_-]+:[a-z0-9_-]+$/i.test(i.trim()) ? i.trim() : null; };
+    var ownRows = (Array.isArray(ownList) ? ownList : []).map(function (e) {
+      var words = e && e.words;
+      var w = (Array.isArray(words) ? words : []).map(function (x) { return String(x).trim(); }).filter(Boolean);
+      var c = ownColor(e && e.color);
+      return w.length ? [new RegExp(w.map(escRe).join('|'), 'i'), c, 'own', c || '#DE8A4E', ownIcon(e.icon)] : null;
+    }).filter(Boolean);
     var bins = ids.filter(function (id) { return S[id] || fromCal[id]; }).map(function (id) {
       var label = (named && !Array.isArray(named) && named[id]) || (fromCal[id] ? fromCal[id].label : wasteLabel(hass, id));
-      var kind = WASTE_KINDS.filter(function (k) { return k[0].test(label) || k[0].test(id); })[0];
+      var kind = ownRows.concat(WASTE_KINDS).filter(function (k) { return k[0].test(label) || k[0].test(id); })[0];
       // No known kind: a colour word in the name (green, blue …) gives the colour (issue #27).
       var word = !kind && WASTE_WORDS.filter(function (w) { return w[0].test(label); })[0];
       var color = kind && kind[1] ? kind[1] : word ? word[1] : '#FF9F0A';
@@ -614,7 +683,7 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
       if (isNaN(days) && stDays == null) days = wasteCountdown(st.state);
       if (isNaN(days)) days = wasteCountdown(st.attributes && st.attributes.daysTo);
       var r = parseInt(color.slice(1, 3), 16), g = parseInt(color.slice(3, 5), 16), b = parseInt(color.slice(5, 7), 16);
-      var tint = 'rgba(' + r + ',' + g + ',' + b + ',0.25)';
+      var tint = !/^#[0-9a-f]{6}$/i.test(color) ? 'color-mix(in srgb, ' + color + ' 25%, transparent)' : 'rgba(' + r + ',' + g + ',' + b + ',0.25)';
       if (weich && !word) {
         color = 'var(--casora-waste-' + (kind ? kind[2] : 'other') + ', ' + (kind ? kind[3] : '#DE8A4E') + ')';
         // Tile on pickup day: full bin circle with a light glyph like the Soft glyphs
@@ -622,10 +691,10 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
         tint = color;
       }
       return {
-        id: id, label: label, color: color, tint: tint,
+        id: id, label: label, color: color, tint: tint, icon: (kind && kind[4]) || null,
         // Calendar bins match their own title exactly, so a green bin and green cuttings stay apart.
-        re: fromCal[id] ? new RegExp('^' + label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i')
-          : kind && kind[1] ? kind[0] : new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'),
+        re: fromCal[id] ? new RegExp('^' + escRe(label) + '$', 'i')
+          : kind && kind[1] ? kind[0] : new RegExp(escRe(label), 'i'),
         days: isNaN(days) ? null : days, cal: !!fromCal[id],
       };
     });
@@ -661,9 +730,11 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
       months: months, duty: duty, days: days, calendarPopup: calPopup !== false,
       // The duty comes from the „your turn“ sensor, not from the months (Prüfrunde u08-05: the popup's month bar).
       dutyBySensor: !!(dutyEnt && S[dutyEnt]),
-      next: nextBins.length ? { label: nextBins.map(function (b) { return b.label; }).join(' + '),
+      // icon only when the own bin type sets one (templates test it as "own icon").
+      next: nextBins.length ? Object.assign({ label: nextBins.map(function (b) { return b.label; }).join(' + '),
                                 first: nextBins[0].label, count: nextBins.length,
-                                tint: nextBins[0].tint, color: nextBins[0].color } : null,
+                                tint: nextBins[0].tint, color: nextBins[0].color },
+                                nextBins[0].icon ? { icon: nextBins[0].icon } : null) : null,
     };
   }
 
@@ -1262,6 +1333,22 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
     });
     return out;
   };
+  // House doors and windows for the Arm warning, as the badge sees them: a merged contact as its combined sensor, with
+  // its tilt sensor. Away and Vacation also take contacts that count only when nobody is home (#141). sees(x): "Who sees this?".
+  window.casoraArmContacts = function (hass, svc, sees) {
+    var cc = contactsShared(hass), only = awayOnly(window.CASORA_SETTINGS), out = [];
+    var away = /(^|\.)alarm_arm_(away|vacation)$/.test(String(svc));
+    var add = function (id) { if (id && out.indexOf(id) < 0) out.push(id); };
+    var take = function (x) {
+      var id = cc.sub[x] || x;
+      if (cc.excl.indexOf(x) >= 0 || !sees(x) || (!away && (only.indexOf(x) >= 0 || only.indexOf(cc.sub[x]) >= 0))) return;
+      add(id);
+      add(cc.tilt[id]);
+    };
+    cc.groups.forEach(function (g) { (g.members || []).forEach(take); });
+    if (away) cc.quiet.forEach(take);
+    return out;
+  };
   // Security row on Home (#39): the house's doors (kind 'door', every contact but windows) or windows
   // ('window') as a sub-badge of their own, with merged sensors as their combined sensor. Empty in a room,
   // for contacts hidden by „Wer sieht das?“, and when the badge lists that kind itself (no twins).
@@ -1605,12 +1692,25 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
   var CAL_PALETTE = ['#0A84FF', '#FF453A', '#30D158', '#BF5AF2', '#FF9F0A', '#64D2FF', '#FFD60A', '#FF375F'];
   var calNormMemo = typeof WeakMap === 'function' ? new WeakMap() : null;
   var calAutoMemo = { S: null, E: null, cfg: null, draftWaste: null, out: [] };
-  // Waste Collection Schedule's calendars (or the waste calendar Casora uses) are pickups, not appointments.
-  function isWasteCalendar(hass, id, wasteCal) {
-    var e = ((hass && hass.entities) || {})[id], st = ((hass && hass.states) || {})[id];
-    return id === wasteCal || !!(e && e.platform === 'waste_collection_schedule')
-      || /^waste collection schedule/i.test(((st && st.attributes) || {}).friendly_name || '');
+  // The one rule for "is this entity a waste source?": the waste tile, the greeting, auto-setup, the "Add tile" suggestion and
+  // the Studio picker all ask it. Yes/no only. Yes for an entity HA has that the waste settings name (calendar, sensors as
+  // map or list; always, even hidden), or that is found by itself: visible as Upstream's finders see it (no hidden,
+  // hidden_by, disabled_by, entity_category) and from Waste Collection Schedule (registry platform, or its default name) or
+  // a sensor with daysTo. No name words: they belong to one language each.
+  // cfg: the waste settings; left out, they are read here (as the waste tile does).
+  function wasteSource(hass, id, cfg) {
+    var st = ((hass && hass.states) || {})[id];
+    if (!st) return false;
+    var c = cfg || settings('waste'), e = ((hass && hass.entities) || {})[id], a = st.attributes || {};
+    if ([].concat(c.calendar || [], Array.isArray(c.sensors) ? c.sensors : Object.keys(c.sensors || {})).indexOf(id) >= 0) return true;
+    if (e && (e.hidden || e.hidden_by || e.disabled_by || e.entity_category)) return false;
+    var dom = id.split('.')[0];
+    return ((dom === 'sensor' || dom === 'calendar') && ((e && e.platform === 'waste_collection_schedule')
+      || /^waste collection schedule/i.test(a.friendly_name || ''))) || (dom === 'sensor' && a.daysTo !== undefined);
   }
+  window.casoraWasteSource = wasteSource;
+  // The waste calendar a caller already knows (wasteCal) counts too.
+  function isWasteCalendar(hass, id, wasteCal) { return id === wasteCal || !!wasteSource(hass, id, { calendar: wasteCal }); }
   function calNorm(list) {
     var hit = calNormMemo && calNormMemo.get(list);
     if (hit) return hit;
@@ -1645,12 +1745,36 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
       if (e && (e.hidden || e.hidden_by || e.disabled_by || e.platform === 'workday' || e.platform === 'holiday')) return false;
       return !isWasteCalendar(hass, id, wasteCal);
     }).sort().map(function (id, n) {
-      return { entity: id, name: (S[id].attributes || {}).friendly_name || id, color: CAL_PALETTE[n % CAL_PALETTE.length] };
+      return { entity: id, name: (window.casoraEntityName ? window.casoraEntityName.of(hass, id, (S[id].attributes || {}).friendly_name) : (S[id].attributes || {}).friendly_name) || id, color: CAL_PALETTE[n % CAL_PALETTE.length] };
     });
     calAutoMemo = { S: S, E: E, cfg: cfg, draftWaste: draftWaste, out: out };
     return out;
   };
   // casora-calendars:end
+  // casora-day-word:start
+  /* The day wording, written once: "Heute" / "Morgen" / weekday / date. day: a Date, or the day count (0 = today).
+     o.now: the clock (Date); o.tr: translator for the two words; o.weekday(d): text for the days 2..6 ahead
+     and, with o.back, up to o.back-1 days behind today; o.date(d): the rest (default "d.m.");
+     o.past 'today': a day before today says "Heute". A day count gives the two words, else ''.
+     Anything else (undefined, a string, an invalid Date) gives ''. */
+  window.casoraDayWord = function (day, o) {
+    o = o || {};
+    var n = day, d = null;
+    if (typeof day !== 'number') {
+      if (Object.prototype.toString.call(day) !== '[object Date]' || isNaN(day.getTime())) return '';
+      var t = o.now ? new Date(o.now) : new Date();
+      d = new Date(day);
+      n = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 86400000);
+    }
+    var tr = o.tr || function (x) { return x; };
+    if (n === 0 || (n < 0 && o.past === 'today')) return tr('Heute');
+    if (n === 1) return tr('Morgen');
+    if (!d) return '';
+    var back = o.back || 0;
+    if (o.weekday && ((n > 1 && n < 7) || (n < 0 && n > -back))) return o.weekday(d);
+    return o.date ? o.date(d) : d.getDate() + '.' + (d.getMonth() + 1) + '.';
+  };
+  // casora-day-word:end
   // casora-home-next:start
   // The line under the Home greeting (#157, variables.casora_greeting_next): next calendar event and next waste pickup.
   window.casoraHomeNext = function (hass, vars, now) {
@@ -1658,11 +1782,9 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
     var S = hass.states || {}, tr = function (x) { return window.casoraTr ? window.casoraTr(x) : x; };
     var t = now || new Date(), day0 = new Date(t); day0.setHours(0, 0, 0, 0);
     var word = function (d) {
-      var n = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - day0) / 86400000);
-      if (n <= 0) return tr('Heute');
-      if (n === 1) return tr('Morgen');
-      var lang = (hass.locale && hass.locale.language) || hass.language || 'de';
-      return n < 7 ? d.toLocaleDateString(lang, { weekday: 'long' }) : d.getDate() + '.' + (d.getMonth() + 1) + '.';
+      return window.casoraDayWord(d, { now: t, tr: tr, past: 'today', weekday: function (x) {
+        return x.toLocaleDateString((hass.locale && hass.locale.language) || hass.language || 'de', { weekday: 'long' });
+      } });
     };
     var W = null;
     try { W = window.casoraDevice && window.casoraDevice.waste ? window.casoraDevice.waste(hass, {}) : null; } catch (e) { W = null; }
@@ -3975,7 +4097,7 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
         .sort(function (a, b) { return num(a.state) - num(b.state); })
         .map(function (e) {
           var n = num(e.state);
-          return { id: e.entity_id, name: String((e.attributes || {}).friendly_name || e.entity_id), sub: n != null ? Math.round(n) + ' %' : null };
+          return { id: e.entity_id, name: String((window.casoraEntityName ? window.casoraEntityName.of(hass, e.entity_id, (e.attributes || {}).friendly_name) : (e.attributes || {}).friendly_name) || e.entity_id), sub: n != null ? Math.round(n) + ' %' : null };
         });
     },
   });
@@ -4523,4 +4645,71 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
   window.casoraShcFind = { SOURCE: SOURCE, rooms: rooms,
     present: function (hass) { return rooms(hass).length > 0; },
     isRoom: function (hass, id) { return !!id && rooms(hass).indexOf(id) >= 0; } };
+})();
+
+// ── TV remote: Android TV Remote with the Firemote card (community card, issue #269) ─────────────────────────
+// HA's Android TV Remote integration (androidtv_remote) gives each Android/Google TV a remote entity: on/off,
+// activity_list (the apps the user set up in the integration's options), current_activity (that app's name, else the
+// running package) and the ACTIVITY feature (remote.turn_on with activity launches an app). Casora finds it ONLY by the
+// platform androidtv_remote in the entity registry. The third-party card Firemote (HACS, PRProd/HA-Firemote) drives
+// Android devices through the Android Debug Bridge integration (androidtv): its card's entity is that media player, the
+// Android TV Remote entity is only its faster helper (android_tv_remote_entity). Both integrations register the same
+// device (same MAC), so the ADB player is found on the remote's device.
+//   casoraTvRemoteFind.SOURCE            – the one table: platforms, domains
+//   casoraTvRemoteFind.remotes(hass)     – the Android TV Remote remote entities (sorted)
+//   casoraTvRemoteFind.present(hass)     – the integration is installed (a remote with platform androidtv_remote)
+//   casoraTvRemoteFind.isRemote(hass,id) – id is one of them
+//   casoraTvRemoteFind.adb(hass, id)     – the ADB media player on the same device, else null
+(function () {
+  if (window.casoraTvRemoteFind) return;
+  var SOURCE = { id: 'androidtv_remote', platforms: ['androidtv_remote'], domain: 'remote', adbPlatforms: ['androidtv'] };
+  var memo = { R: null, list: [] };
+  var remotes = function (hass) {
+    var R = (hass && hass.entities) || {};
+    if (memo.R === R) return memo.list;
+    var out = Object.keys(R).filter(function (eid) {
+      var e = R[eid];
+      return !!e && !e.disabled_by && eid.indexOf(SOURCE.domain + '.') === 0 && SOURCE.platforms.indexOf(e.platform) >= 0;
+    }).sort();
+    memo = { R: R, list: out };
+    return out;
+  };
+  var adb = function (hass, id) {
+    var R = (hass && hass.entities) || {}, S = (hass && hass.states) || {};
+    var dev = (R[id] || {}).device_id;
+    if (!dev) return null;
+    var ids = window.casoraDeviceEntities ? window.casoraDeviceEntities(R, dev) : Object.keys(R).filter(function (x) { return (R[x] || {}).device_id === dev; });
+    return ids.filter(function (x) {
+      var e = R[x] || {};
+      return x.indexOf('media_player.') === 0 && !e.disabled_by && SOURCE.adbPlatforms.indexOf(e.platform) >= 0 && !!S[x];
+    }).sort()[0] || null;
+  };
+  window.casoraTvRemoteFind = { SOURCE: SOURCE, remotes: remotes, adb: adb,
+    present: function (hass) { return remotes(hass).length > 0; },
+    isRemote: function (hass, id) { return !!id && remotes(hass).indexOf(id) >= 0; } };
+})();
+
+// Rules the tile and Studio's auto-setup share (one answer for the card, the tile type's onlyIf and casoraAssist.suggest).
+//   casoraPulseInstalled(hass)   – Pulse counts as installed (14-pulse.js, casora_pulse): its "problems" or "monitored"
+//                                  sensor exists, or a device has its status, problem or last_report entity.
+//   casoraTeamTracker(reg, st)   – a Team Tracker sensor (11-fussball.js, casora_football): the registry entry's
+//                                  integration, else the attributes of the state. reg may be null.
+(function () {
+  if (window.casoraPulseInstalled) return;
+  var memo = { R: null, on: false };
+  window.casoraPulseInstalled = function (hass) {
+    var R = (hass && hass.entities) || {};
+    if (memo.R !== R) {
+      memo = { R: R, on: Object.keys(R).some(function (id) {
+        var e = R[id];
+        return !!e && e.platform === 'pulse' && (e.translation_key === 'problems' || e.translation_key === 'monitored'
+          || (!!e.device_id && (e.translation_key === 'status' || e.translation_key === 'problem' || e.translation_key === 'last_report')));
+      }) };
+    }
+    return memo.on;
+  };
+  window.casoraTeamTracker = function (reg, st) {
+    var a = (st && st.attributes) || {};
+    return (!!reg && reg.platform === 'teamtracker') || (a.sport_path != null && 'team_abbr' in a && 'opponent_abbr' in a);
+  };
 })();

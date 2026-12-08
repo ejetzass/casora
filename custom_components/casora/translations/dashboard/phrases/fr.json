@@ -131,6 +131,7 @@
     "gestern": "hier",
     "morgen": "demain",
     "jetzt": "maintenant",
+    "beginnt jetzt": "commence maintenant",
     "gerade eben": "à l'instant",
     "Gerade eben": "À l'instant",
     "ganztägig": "toute la journée",
@@ -151,6 +152,9 @@
     "Aktivität": "Activité",
     "Akku": "Batterie",
     "Akku schwach": "Batterie faible",
+    "Tablet-Akku schwach": "Batterie de la tablette faible",
+    "Tablet-Akku fast leer": "Batterie de la tablette presque vide",
+    "Dieses Wandtablet laden": "Recharge cette tablette murale",
     "Akku verbraucht": "Batterie épuisée",
     "Akku & Strom": "Batterie et courant",
     "Akku Lecksensor": "Batterie du capteur de fuite",
@@ -1518,6 +1522,7 @@
     "Niederlage": "Défaite",
     "1 Raum": "1 pièce",
     "1 Licht an": "1 lumière allumée",
+    "Weitere Räume": "Autres pièces",
     "Keine Räume": "Aucune pièce",
     "Lampen-Modi": "Modes de la lampe",
     "Lampen-Profil": "Profil de la lampe",
@@ -1571,6 +1576,7 @@
     "Umkreis": "Rayon",
     "bis": "à",
     "Ø pro Tag": "Ø par jour",
+    "Stand": "à",
     "Heute bis": "Aujourd'hui jusqu'à",
     "letzte 2 Stunden": "2 dernières heures",
     "letzte 4 Stunden": "4 dernières heures",
@@ -2698,6 +2704,9 @@
     "Keine Werte": "Aucune valeur",
     "Solaranteil am Verbrauch": "Part solaire de la consommation",
     "Preise werden gesammelt": "Collecte des prix",
+    "Keine Empfehlung möglich": "Pas de recommandation possible",
+    "Die Preise hier ändern sich zu selten für eine Empfehlung zur Tageszeit.": "Les prix changent ici trop rarement pour une recommandation selon l'heure de la journée.",
+    "Preise zu selten": "Prix trop rarement actualisés",
     "Warten lohnt sich nicht.": "Attendre ne vaut pas la peine.",
     "Claude sucht ein Rezept …": "Claude cherche une recette …",
     "kaum Unterschied": "presque aucune différence",
@@ -2964,7 +2973,7 @@
     "Lamellenstellung": "Lames",
     "Breaking": "Changement majeur",
     "● KI-Fehler": "● Erreur IA",
-    "Tippen für das Livebild": "Touche pour l’image en direct",
+    "Dashboard": "Tableau de bord",
     "Bildschirmschoner starten": "Lancer l’économiseur d’écran",
     "Zusammen abspielen": "Lire ensemble",
     "Person erkannt": "Personne détectée",
@@ -3043,6 +3052,29 @@
     "Homeoffice": "Télétravail",
     "Noch keine Geräte": "Pas encore d'appareils",
     "Für alle ausblenden": "Masquer pour tout le monde",
+    "Kein Kraftstoff gewählt": "Aucun carburant choisi",
+    "Keine Preisquelle": "Aucune source de prix",
+    "Einstellen im Studio → Tanken": "Régler dans Studio → Carburant",
+    "Tankpreise": "Prix du carburant",
+    "Akkus": "Batteries",
+    "Solaranlagen": "Installations solaires",
+    "Fernbedienung": "Télécommande",
+    "Fernbedienung fehlt": "Télécommande absente",
+    "Firemote": "Firemote",
+    "Firemote braucht ADB": "Firemote a besoin d'ADB",
+    "Für die volle Fernbedienung die Integration Android Debug Bridge für dieses Gerät einrichten.": "Pour la télécommande complète, configurez l'intégration Android Debug Bridge pour cet appareil.",
+    "Volle Fernbedienung mit Firemote": "Télécommande complète avec Firemote",
+    "Die Karte Firemote aus HACS installieren, dann steht sie hier.": "Installe la carte Firemote depuis HACS et elle s'affichera ici.",
+    "Nach oben": "Haut",
+    "Nach unten": "Bas",
+    "Nach links": "Gauche",
+    "Nach rechts": "Droite",
+    "Startseite": "Accueil",
+    "Wiedergabe/Pause": "Lecture/Pause",
+    "Stummschalten": "Couper le son",
+    "Apps": "Applications",
+    "Zurück zu den Kameras": "Retour aux caméras",
+    "Kamera antippen für das Livebild, woanders für das Dashboard": "Touche une caméra pour le direct, ailleurs pour le tableau de bord",
     "Abflug": "Départ",
     "Ankunft": "Arrivée",
     "abgeflogen": "parti",
@@ -3958,6 +3990,22 @@
       "encore {1} s"
     ],
     [
+      "^noch (\\d+)[  ]Std\\.$",
+      "encore {1} h"
+    ],
+    [
+      "^noch (\\d+)[  ]Std\\. (\\d+)[  ]Min\\.$",
+      "encore {1} h {2} min"
+    ],
+    [
+      "^endet in (\\d+)[  ]Min\\.$",
+      "se termine dans {1} min"
+    ],
+    [
+      "^um (\\d{1,2}:\\d{2}.*)$",
+      "à {1}"
+    ],
+    [
       "^noch (\\d+)[  ]Min\\.$",
       "encore {1} min"
     ],
@@ -4812,6 +4860,10 @@
     [
       "^(Super E5|Super E10|Diesel) · Preise werden gesammelt$",
       "{1} · collecte des prix"
+    ],
+    [
+      "^(Super E5|Super E10|Diesel) · Preise zu selten$",
+      "{1} · prix trop rarement actualisés"
     ],
     [
       "^Die Empfehlung kommt, sobald genug Preise gesammelt sind, in etwa (\\d+) Tagen\\.$",

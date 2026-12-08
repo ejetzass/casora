@@ -4,6 +4,200 @@ Casora ist aus [Hemma](https://github.com/willsanderson/Hemma) 2.1.2 (MIT) entst
 dem 26.09.2026 eigenständig weiterentwickelt. Hemmas frühere Einträge stehen in der Git-Historie.
 Die englische Fassung steht in [CHANGELOG.md](CHANGELOG.md).
 
+## 26.12.17 – 07.12.2026
+
+### Neu
+- **Eigene Tonnenarten für die Abfall-Kachel (#366):** Eigene Einträge (Stichwörter, Farbe, Symbol) werden vor der eingebauten Tonnenliste geprüft, so bekommt etwa eine „Textilsammlung“ ihre eigene Farbe und ihr eigenes Symbol auf der Kachel und im Popup. Sie werden beim Speichern bereinigt und gehen beim Teilen eines Dashboards mit. Das Bearbeiten im Studio folgt. Danke an @ejetzass.
+
+### Verbessert
+- **Lesbare blasse Schrift (#367):** Die blasse Untertitelfarbe von Dämmerung (dunkel) und Salbei (dunkel und hell) erreicht jetzt 4,5:1 Kontrast. Danke an @ejetzass.
+
+## 26.12.16 – 07.12.2026
+
+### Behoben
+- **Licht-Popup (#363):** Eine Lampe, die nicht erreichbar ist, wird im Popup nicht mehr geschaltet oder gedimmt. Ihre Seite zeigt „Nicht verfügbar“ mit gesperrtem Regler, und der Raumregler steuert nur die Lampen, die funktionieren. Danke an @ejetzass.
+
+### Qualität
+- **Prüfung der Anzeige-Zeitzone (#365):** Ein Test schlägt jetzt an, wenn neuer Code Datum oder Uhrzeit in der Zeitzone des Browsers statt der Anzeige-Zeitzone liest. Danke an @ejetzass.
+
+## 26.12.15 – 07.12.2026
+
+### Verbessert
+- **Licht-Kacheln mit mehreren Lampen (#361):** Eine Kachel ist erst offline, wenn alle Lampen ihrer Liste es sind, und sagt dann „Alle offline“; fällt eine aus, zeigt sie die Zählung, zum Beispiel „3 an · 1 offline“. Ein Tipp auf ihr Symbol oder ihren Schalter schaltet jetzt die ganze Liste wie das Licht-Badge: Ist eine Lampe an, gehen alle aus, sonst gehen alle an. Danke an @ejetzass.
+
+### Behoben
+- **Personen-Popup am Handy (#358):** Stand mindestens eine Person im Personen-Badge, ließ das Popup alle Geräte-Tracker weg, auch die, die für andere Leute stehen. Jetzt fallen nur noch die Tracker weg, die einer gelisteten Person gehören.
+- **Sicherheit:** Die Handy-Erkennung am User-Agent wird durch einen präparierten Header nicht mehr langsam, und das Studio öffnet nur noch Dashboards auf demselben Host.
+
+## 26.12.14 – 07.12.2026
+
+### Verbessert
+- **Anzeigezone überall (#355):** Die „Seit“-Texte (Alarm, Person, Haustier, Schloss, Smart Meter, Ziele, Heizung, Medien, Schalter, Kontakte), die Besuchs- und die Schloss-Ereignisliste, der Heizplan und die Uhr in der Studio-Vorschau folgen jetzt der Anzeigezone wie Kachel und Bildschirmschoner. Mit dem Profil „server“ und einem Tablet in einer anderen Zone ist „heute“ im Heizplan der Tag von Home Assistant. Sind beide Zonen gleich, ändert sich nichts. Danke an @ejetzass.
+- **Sicherheits-Jalousien (#357):** Sicherheits-Jalousien und Jalousie-Kachel entscheiden „offen“ jetzt nach einer Regel. Eine Jalousie, die ohne Positionsangabe schließt, gilt in beiden als geschlossen, und „X von Y geöffnet“ zählt nur erreichbare Jalousien; sind alle nicht erreichbar, steht „Nicht verfügbar“ da. Danke an @ejetzass.
+- **Energie-Popup:** Tag, Woche und Monat lesen jetzt dieselben Stunden der Statistik, und auch Woche und Monat sagen, bis zu welcher Stunde („Diese Woche · Stand 13:00 Uhr“).
+- **Popup-Spalten (#352):** Die Spalten von Kalender, Fußball und Medien entstehen an derselben Stelle wie alle anderen Popup-Spalten; am Aussehen ändert sich nichts. Danke an @ejetzass.
+
+### Behoben
+- **Tippen auf dem Android-Tablet (#353):** Im Querformat machte die Bildschirmtastatur das Fenster so niedrig, dass das Dashboard aufs Handy-Layout umschaltete und das Popup schloss. Solange ein Textfeld den Fokus hat, passiert das nicht mehr; Drehen schaltet weiter um. Danke an @ejetzass.
+- **Klingel auf der Kamera-Kachel (#354):** Eine einfache Kamera-Kachel verpasste ein Klingeln in den ersten Sekunden nach dem Laden. Sie zeichnet sich jetzt einmal neu, sobald ihre Daten da sind. Danke an @ejetzass.
+- **Energie-Popup, Tag größer als die Woche:** Eine kurz vor der vollen Stunde geladene Woche und ein kurz danach geladener Tag konnten einen Tag zeigen, der größer war als seine Woche.
+
+## 26.12.13 – 07.12.2026
+
+### Verbessert
+- **Ventilator- und Luftreiniger-Popups am breiten Bildschirm (#350):** Bei kurzer Zustandsliste (bis zwei Zeilen) ist das Popup einspaltig und 552 breit: Rad, Verlauf, Zustand, wie am Handy. Ab drei Zustandszeilen bleibt es zweispaltig. Ein Gerät nur mit PM2,5 bekommt keinen leeren Zustand-Block mehr. Danke an @ejetzass.
+
+### Behoben
+- **Ventilatoren und Luftreiniger ohne Drehzahl (#349):** Ein Gerät mit Voreinstellungen, aber ohne Drehzahl zeigte im Popup „Aus“, obwohl es an war, und bot Stufen und einen Regler an, die Home Assistant ablehnt. Das Popup zeigt jetzt ein Zustandsrad mit der Voreinstellung („Schlafen“) und die Voreinstellungen daneben. Ein Filter, der in Stunden zählt, steht als „718 h“ statt „718 %“ da. Danke an @ejetzass.
+
+## 26.12.12 – 07.12.2026
+
+### Verbessert
+- **Tankempfehlung (#347):** Bei einer langsamen Preisquelle (Integration Fuel Prices mit ihren 24 Stunden) zählt die Empfehlung zur Tageszeit nicht mehr ihre Lerntage herunter, um dann wortlos zu verschwinden: Die Kachel sagt, dass die Preise für eine Empfehlung zu selten kommen. Tankerkönig behält seine Empfehlung wie bisher. Danke an @ejetzass.
+- **Popups öffnen schneller (#348):** Beim Öffnen eines Popups wird nicht mehr etwa zehnmal die ganze Seite durchsucht, sondern nur das Popup. Danke an @ejetzass.
+- **Popup-Spalten (#345):** Alle Popup-Spalten entstehen an einer Stelle; am Aussehen ändert sich nichts. Danke an @ejetzass.
+- **Solar und Akku im Studio (#308):** Die Felder der Energie-Kachel sagen, was sie tun: meist leer lassen, denn die Energie-Einstellungen von Home Assistant werden zusammengezählt, und ein Sensor hier ersetzt sie. „Akku heute“ heißt jetzt „Akku heute entladen“. Für einen Speicher mit nur getrennten Sensoren für Laden und Entladen verweist der Hinweis auf „Zwei Sensoren“ in den Akku-Einstellungen von Home Assistant.
+
+### Behoben
+- **Energie-Seiten mit mehreren Quellen (#308):** Ist im Diagramm die zweite Solaranlage oder der zweite Akku gewählt, zeigt das Ablesen jetzt den Wert dieser Quelle; vorher blieb die große Zahl auf dem aktuellen Gesamtwert.
+
+## 26.12.11 – 06.12.2026
+
+### Verbessert
+- **Tageslinie (#333):** Die Tageslinie im Bildschirmschoner sagt in einfachen Worten, wann: „beginnt jetzt“, „noch 55 Min.“, „endet in 5 Min.“, „um 18:00“, „Morgen um 09:00“. Termine, die sich überschneiden, bekommen eigene Spuren, statt übereinander zu liegen. Danke an @ejetzass.
+- **Kamera-Bildschirmschoner (#344, #346):** Der Kopf sagt, dass ein Tipp auf eine Kamera das Livebild öffnet und ein Tipp woanders das Dashboard, und das Livebild zeigt „‹ Zurück zu den Kameras“. Freie Felder eines nicht vollen Rasters zeigen ein Haus und „Dashboard“. Im abwechselnden Bildschirmschoner schließt ein Livebild nicht mehr auf eine andere Art. Danke an @ejetzass.
+- **Bildschirmschoner im Studio (#341):** Die Chips über der Vorschau sind jetzt die einzige Auswahl für die Art des Bildschirmschoners; die zweite Auswahl „Bildschirmschoner“ ist weg. Die Chips behalten den Tastaturfokus. Danke an @ejetzass.
+- **Müll-Kachel (#340):** Einrichtung, Studio und Kachel entscheiden mit einer Regel, was als Müllquelle zählt; die Einrichtung legt keine Müll-Kachel mehr an, die leer bleibt. Ein in Home Assistant versteckter Müllkalender wird nicht mehr von selbst gefunden: Unter Einstellungen › Müllabfuhr eingetragen zählt er immer. Danke an @ejetzass.
+- **Kamera-Kachel am Handy (#339):** Liegen die Kameras des Sicherheits-Badges von Zuhause in mehreren Räumen, steht die Kamera-Kachel jetzt auf Zuhause statt im Raum der ersten Kamera.
+- **Tankpreise (#336, #343):** Die Kachelliste im Studio zeigt bei der Tankpreise-Kachel die Preise statt „Nicht festgelegt“, und niederländische Tankstellen (TinQ, BP, Tango, OK, Argos, Pin & Drive) zeigen ihr Logo. Danke an @ejetzass.
+- **Wettereffekte:** Nebel legt keinen grauen Schleier mehr über das Hausfoto; Regen, Schnee und Wind bleiben.
+
+### Behoben
+- **Desktop ohne Hover (#338):** Auf einem breiten Bildschirm, der kein Hover meldet (etwa ein Windows-PC mit Touch oder Stift), fehlte die Raumleiste, die Uhr stand links auf halber Höhe und die Wiedergabe-Karte lag unter der Seitenleiste. Ab 1601 px gilt jetzt immer das Desktop-Layout.
+- **Abgeschnittene Überschriften im Bildschirmschoner (#335):** Eine auf zwei Zeilen gekürzte Überschrift zeigt nicht mehr den Anfang der nächsten Zeile, und Buchstaben wie g, p und y werden nicht mehr abgeschnitten. Danke an @ejetzass.
+- **Tippflächen-Test (#334):** Der Test prüft jetzt alle Skripte, nicht nur die lokalen. Danke an @ejetzass.
+
+## 26.12.10 – 06.12.2026
+
+### Verbessert
+- **Lampen offline in Popups (#318):** Die Licht-Popups und die Studio-Vorschau zählen Lampen jetzt wie Licht-Badge und Kachel und sagen, wenn Lampen offline sind, etwa „4 von 7 an · 1 offline“. Danke an @ejetzass.
+
+### Behoben
+- **Warnung beim Scharfschalten (#321):** Beim Scharfschalten der Alarmanlage fragt Casora jetzt nach allen offenen Türen und Fenstern, die das Sicherheits-Badge zählt, nicht nur nach den Sicherheitsgeräten der Räume. Im Studio ausgeblendete oder ausgeschlossene Türen und Fenster bleiben außen vor. Danke an @ejetzass.
+- **Kamera-Verlaufsleiste (#332):** Die Leiste baut nicht mehr jede Minute ein neues Zeitformat, das auf Wandtablets nach und nach Speicher belegte. Ein neuer Test prüft alle Timer darauf. Danke an @ejetzass.
+- **Kachelreihe auf Tablets:** Direkt nach dem Laden konnte eine Reihe, deren Kacheln alle passen, zwei Seitenpunkte und einen ausgeblendeten rechten Rand behalten. Die Reihe misst jetzt noch einmal, wenn die Kacheln eingeschoben sind.
+
+## 26.12.9 – 06.12.2026
+
+### Verbessert
+- **Besser lesbare Designs:** Alle sieben Designs wurden auf Kontrast gemessen, hell und dunkel, am Desktop und am Handy. Zweitschrift, Zustandstext auf leuchtenden Kacheln und Warntexte in Popups sind tagsüber dunkler und nachts heller, wo sie schwer zu lesen waren; Casora Glas hat eine eigene Zweitschrift über dem Foto. In Casora Farbe behalten die Kacheln ihre kräftigen Farben, und die Schrift darauf wird auf hellen Farben wie Gelb, Orange und Türkis dunkel.
+- **Symbole immer weiß:** Symbole auf einem farbigen Kreis sind überall weiß, in der Glocke, auf Kacheln, Badges und in Popups. Wo Weiß schwer lesbar wäre, nimmt die Glocke einen tieferen Ton der Farbe. Auch der Hauptknopf eines Popups, etwa „Verriegeln“ im Schloss-Popup, ist weiß auf tieferem Akzent.
+
+### Behoben
+- **Verbraucher im Energie-Popup (#331):** Sensoren eines Wechselrichters oder einer Batterie aus dem Energie-Dashboard erscheinen nicht mehr als Hausverbraucher, und eine im Studio gewählte Verbraucherliste wird nicht mehr durch die automatische Suche ersetzt.
+- **Agenda-Kachel im englischen Studio:** Die Studio-Vorschau zeigte den nächsten Termin der Agenda-Kachel auf Deutsch („Morgen 11:00“).
+- **Kalender:** Die Tage der Nachbarmonate in der Monatsansicht waren zu blass.
+
+## 26.12.8 – 06.12.2026
+
+### Neu
+- **Tankpreis-Kachel ohne Auto (#274, #328):** Unter Studio › Tanken › In der Nähe schaltest du E5, E10 und Diesel ein, gemessen wird von Zuhause aus. Eine neue Kachel Tankpreise zeigt sie nebeneinander (oder den günstigsten Preis mit Anzahl, wenn sie nicht passen), und ihr Popup öffnet die bekannte Tankpreis-Ansicht mit einer Sortenwahl darüber. Danke an @ejetzass.
+
+### Verbessert
+- **Agenda-Kachel in der automatischen Einrichtung (#322):** Die automatische Einrichtung legt jetzt die Agenda-Kachel an, wenn das Haus einen Kalender mit Terminen hat. Danke an @ejetzass.
+- **Pulse- und Fußball-Kachel in der automatischen Einrichtung (#329):** Automatische Einrichtung, Studio und Kacheln entscheiden jetzt nach derselben Regel, ob es Daten gibt. Ein Haus mit Pulse-Geräten ohne Problem-Sensor bekommt jetzt die Pulse-Kachel, und das Studio bietet die Pulse-Kachel nur an, wenn sie Daten fände. Danke an @ejetzass.
+- **Tankstellen-Logos aus dem Namen (#327):** Liefert die Quelle keine Marke, wie die Integration Fuel Prices, liest Casora sie aus dem Namen der Tankstelle; bekannte Marken zeigen dann ihr Logo statt der Zapfsäule. Danke an @ejetzass.
+- **Ein Suchfenster im Studio (#289, #325):** Kachel hinzufügen, die Suche im Studio und die Ignorierliste der Glocke nutzen jetzt ein gemeinsames Suchfenster, mit denselben Tasten und demselben Verhalten. Danke an @ejetzass.
+
+### Behoben
+- **Tankstellen-Logos in der Liste (#330):** In der Liste der Tankstellen saßen die Logos ein paar Pixel versetzt und wurden abgeschnitten. Jetzt passen sie in ihren Platz. Danke an @ejetzass.
+
+## 26.12.7 – 06.12.2026
+
+### Neu
+- **Community-Karte TV-Fernbedienung (#269):** Eine Kachel für Fernseher und Boxen der Home-Assistant-Integration Android TV Remote zeigt An/Aus und die laufende App. Im Popup sitzt die Firemote-Karte, wenn sie installiert ist; sonst bringt Casora eine eigene Fernbedienung mit Steuerkreuz, Zurück, Home, Wiedergabe, Lautstärke und den Apps mit. Hinzufügen im Studio unter Community.
+- **Bildschirmschoner Uhr:** Ein neuer Bildschirmschoner zeigt die Zeit als Zifferblatt mit gleitendem Sekundenzeiger oder in großen Ziffern, mit 12 oder 24 Stunden wie in Home Assistant eingestellt.
+- **Akku des Wandtablets:** Unter Studio › Einstellungen › Bedienen › Wandtablet zeigt ein kleiner Akku unter der Kapsel oben rechts den Ladestand des Wandtablets, aus einem Akku-Sensor, Fully Kiosk Browser oder der Fully-Kiosk-Integration. Wird er knapp und lädt nicht, meldet es die Glocke. Standardmäßig aus.
+
+### Verbessert
+- **Raumliste auf Tablet und Display (#224):** Ein Tipp auf Home, während Home schon offen ist, öffnet jetzt die Raumliste wie der Räume-Knopf am Handy. Auf allen Geräten ist die Raumliste nach den Etagen aus Home Assistant gruppiert, wenn Räume auf mehr als einer Etage liegen.
+- **Knöpfe im Musik-Bildschirmschoner:** Wiedergabe/Pause, weiter, zurück und Lautstärke gehen direkt im Bildschirmschoner, ohne dass das Dashboard aufwacht. Ein dort pausierter Player bleibt 10 Minuten zu sehen, damit du ihn wieder starten kannst.
+
+### Behoben
+- **Mehrere Akkus oder Solaranlagen (#308):** Bei mehr als einem Akku oder einer Solarquelle öffnen ihre Kreise im Energiefluss jetzt die Akku- bzw. Solarseite statt des ersten Sensors, und der Kopf der Akkuseite zeigt die Leistung der Akkus statt der des Hauses. Danke an @carsten862.
+
+## 26.12.6 – 05.12.2026
+
+### Neu
+- **Kalenderfilter nur für die Bildschirmschoner (#310, #315):** Unter Studio › Einstellungen › Kalender blendet ein zweiter Titelfilter Termine nur auf den Bildschirmschonern aus; Agenda-Kachel, Begrüßung und Kalender-Popup zeigen sie weiter. Danke an @ejetzass.
+
+### Verbessert
+- **Tipp auf den Ring eines Drehreglers (#316):** Auf Touch-Geräten setzt ein Tipp auf den Ring, abseits des Knopfes, jetzt den Wert an dieser Stelle, wie ein Mausklick. Ein Berühren am Knopf greift ihn weiter, und ein Tipp direkt nach dem Scrollen ändert nichts. Danke an @ejetzass.
+- **Bildschirmschoner und „seit“-Zeiten in der Zeitzone deines Profils (#320):** Nutzt dein Home-Assistant-Profil die Zeitzone des Servers, folgen ihr jetzt auch Uhr, Datum und Termine des Bildschirmschoners und die „seit“-Zeile einer Kachel, wie die Uhr in der oberen Leiste. Danke an @ejetzass.
+
+### Behoben
+- **Jalousie-Popup (#317):** Die Worte unter dem Drehregler („3 von 5 geöffnet“) folgen jetzt den Rollläden wie die Überschrift, statt die Zahl vom Öffnen des Popups zu behalten. Danke an @ejetzass.
+- **Anleitung und README (#319):** Sie sagen jetzt genau, wann der Alarm vor dem Scharfschalten und Ausschalten nachfragt. Danke an @ejetzass.
+
+## 26.12.5 – 05.12.2026
+
+### Behoben
+- **Versionshinweise im Update-Popup:** Seit Home Assistant 2026.12 zeigte das Update-Popup bei jedem Update „Keine Versionshinweise“, weil Home Assistant die Hinweise jetzt in einem anderen Format liefert. Casora liest wieder beide Formate.
+- **Gleichnamige Geräte in der automatischen Einrichtung (#313):** Hatten zwei Geräte in einem Bereich denselben Namen, etwa Lautsprecher und Fernseher nach dem Raum benannt, schlug die automatische Einrichtung nur eins davon vor. Jetzt kommen beide; ein Gerät, das über zwei Integrationen kommt (Hersteller-Integration und WashData), erscheint weiter nur einmal. Danke an @ejetzass.
+- **Abfall-Kachel in der automatischen Einrichtung (#314):** Beim Anlegen eines weiteren Dashboards fehlte die Abfall-Kachel, wenn die im Studio eingerichteten Abfalldaten nicht zur automatischen Erkennung passten. Kalender und Sensoren aus Casoras Abfall-Einstellungen zählen jetzt mit. Danke an @ejetzass.
+
+## 26.12.4 – 05.12.2026
+
+### Neu
+- **Mondphase im Bildschirmschoner „Himmel“ (#305):** Nachts zeigt der Mond seine echte Phase statt einer vollen Scheibe, zunehmend rechts beleuchtet (südlich des Äquators gespiegelt). Danke an @ejetzass.
+- **Mehrere Akkus und Solaranlagen (#308):** Jeder Akku und jede Solarquelle aus den Energie-Einstellungen von Home Assistant zählt jetzt. Energiefluss und Akku-Kachel zeigen einen gemeinsamen Ladestand (nach Kapazität gewichtet, wenn Home Assistant sie kennt), die Seiten „Akku“ und „Solar“ listen jeden einzeln mit Leistung und Ladestand. Der Ladestand-Sensor aus den Energie-Einstellungen hat Vorrang.
+
+### Verbessert
+- **Seite „Tanken“ (#311):** Die Karte ist jetzt das quadratische Herzstück der Seite mit dem Umkreis in der Mitte, Tankstellen ohne Logo zeigen ein Zapfsäulen-Symbol statt Initialen, die günstigsten behalten ihren vollen Namen, und lange Listen öffnen sich mit „Alle anzeigen“. Danke an @ejetzass.
+
+### Behoben
+- **Fingertipps in Popups (#306, #307):** Auf Touch-Geräten reagierten einige Bedienelemente nur auf einen Mausklick: der Schalter „Rausgestellt“ im Abfall-Popup, der Hinzufügen-Knopf der Einkaufsliste, die Aktionen im Personen-Popup, die Zeile „Gerät“ einer Messwert-Seite, das Live-Bild einer Frigate-Kamera und die Zeitleiste der Kamera. Sie reagieren wieder auf den Finger, genau einmal je Tipp. Danke an @ejetzass für Meldung und Analyse.
+- **Kopf der Seite „Tanken“ (#312):** Solange die Tanken-Seite im Auto-Popup offen war, konnte der Kopf auf Titel und Status des Autos zurückspringen. Er bleibt jetzt, bis du zurückgehst. Danke an @ejetzass.
+- **Handy-Kopf ohne untere Leiste (#309):** Auf einem Handy-Dashboard ohne untere Navigationsleiste verdeckte die Kapsel mit Glocke und Assist Titel und Wetter. Der Kopf hält jetzt Platz für sie frei. Die Anzeige-Diagnose meldet, wo die Kapsel sitzt und ob sie etwas verdeckt. Danke an @Tokisuve.
+
+## 26.12.3 – 04.12.2026
+
+### Behoben
+- **Überschrift der Tageslinie (#303):** Ein laufender Termin galt manchmal als nächster, und die Überschrift zählte ins Minus („in -12 Min.“), in anderen Sprachen auf Deutsch. Sie zeigt ihn jetzt als laufend („jetzt · bis …“). In der Minute, in der ein Termin endet, gehen Kalender-Kachel, Begrüßungszeile und Bildschirmschoner zum nächsten über. Danke an @ejetzass.
+- **Sonne vor Sonnenaufgang im Bildschirmschoner „Himmel“ (#304):** Kurz vor Sonnenaufgang konnte die Sonne auf drei Viertel ihres Bogens springen. Tag und Nacht richten sich jetzt nach den Sonnenzeiten statt nach dem Zustand, den Home Assistant einen Moment versetzt umstellt. Danke an @ejetzass.
+
+### Qualität
+- Das Studio nimmt seine Symbole aus derselben Tabelle wie die Dashboards und wird dadurch rund 277 KB kleiner (#297). Danke an @ejetzass.
+
+## 26.12.2 – 04.12.2026
+
+### Behoben
+- **Doppelte Gerätenamen:** Seit Home Assistant 2026.11 steht vor einer selbst benannten Entität der Gerätename, ein Thermostat „Fußbodenheizung Flur“ am Gerät „Flur“ hieß deshalb „Flur Fußbodenheizung Flur“. Kacheln, Badges, Popup-Titel und -Zeilen, die Suche, Rückfragen und Benachrichtigungen zeigen wieder den eigenen Namen, wenn er den Gerätenamen schon enthält; die Raumliste einer Heizungsgruppe zeigt den kurzen Namen („Flur“). Ein Name ohne den Gerätenamen bleibt, wie Home Assistant ihn liefert („Flur Thermostat“).
+- **Speicher des Bildschirmschoners auf Wandtablets (#302):** Der Bildschirmschoner baute bei jedem Neuzeichnen neue Datumsformate, deren Speicher der Browser erst spät freigab. Er behält jetzt eines je Sprache. Danke an @ejetzass.
+
+### Qualität
+- Die Tageswörter (Heute, Morgen, Wochentag, Datum) stehen an einer Stelle (#301). Danke an @ejetzass.
+
+## 26.12.1 – 04.12.2026
+
+### Neu
+- **Entitätslisten per Ziehen sortieren (#279):** Die Entitäts-Chips im Studio, zum Beispiel „Entitäten im Popup“ in den Popup-Einstellungen einer Kachel, lassen sich in eine neue Reihenfolge ziehen. Mit der Maus einen Chip ziehen; am Handy oder Tablet einen Chip gedrückt halten, bis er sich hebt, dann ziehen; mit der Tastatur einen Chip fokussieren und Alt mit Pfeil links oder rechts drücken. Listen, deren Reihenfolge Casora selbst bestimmt (zum Beispiel die Energieliste), bleiben wie sie sind.
+- **Termine mit Uhrzeit zuerst auf der Agenda-Kachel (#272):** Ein neuer Schalter „Agenda-Kachel: Termine mit Uhrzeit heute zuerst“ in den Studio-Einstellungen für Kalender. Ist er an, zeigt die Agenda-Kachel zuerst einen laufenden Termin mit Uhrzeit, dann einen späteren Termin heute und erst danach einen laufenden ganztägigen Termin. Standardmäßig aus. Danke an @ejetzass.
+- **Drei Nachkommastellen bei Fuel Prices (#285):** Preise aus der Fuel-Prices-Integration behalten überall in Tanken ihre echte dritte Nachkommastelle, sodass zwei Tankstellen mit 2,082 und 2,079 nicht mehr beide 2,08 zeigen. Tankerkönig und andere Quellen bleiben bei zwei Stellen. Danke an @ejetzass.
+
+### Behoben
+- **Cover ohne Position (#266, #281):** Ein Garagentor oder ein anderes Cover, das nur Auf und Zu kennt, bekam das Jalousie-Popup mit Positionsrad, und die Tasten schickten eine Position, die Home Assistant ablehnte. Das Popup zeigt jetzt den Zustand mit Auf und Zu (und Stopp, wenn das Cover stoppen kann). In einer Gruppe aus Jalousien und Garagentoren bewegen Rad und Prozent-Tasten nur die Jalousien mit Position.
+- **Verlorene Mausklicks in Popups (#282):** Am Desktop reagierten die Modus-Tasten einer Auswahl-Seite (zum Beispiel Abwesend und Urlaub bei Smart Heating Control) und die Tasten 24 Std / 7 Tage / 30 Tage oft nicht, während Tippen in der App funktionierte. Der obere Bereich des Popups wurde bei jeder Änderung im Haus neu gezeichnet; ein Mausklick, der auf so ein Neuzeichnen fiel, ging verloren. Er wird jetzt nur noch neu gezeichnet, wenn sich seine eigene Entität ändert.
+- **Auswahllisten in Popups (#279):** Die aufgeklappte Liste einer Auswahl-Zeile im Popup (zum Beispiel das Programm einer Waschmaschine) war durchsichtig und schwer lesbar. Sie hat jetzt den deckenden Hintergrund des Themes.
+- **Raum in der Popup-Vorschau des Studios (#279):** Die Popup-Vorschau im Studio zeigte über dem Titel „Zuhause“ für eine Kachel in einem Raum. Sie nennt jetzt den Raum, der bearbeitet wird.
+- **Gekürzte Namen beginnen groß (#283):** Schneidet Casora das Raumwort oder ein gemeinsames Wort ab („Kitchen cooking“ in der Kitchen), behielt der Rest in Englisch und anderen Sprachen seinen kleinen Anfangsbuchstaben. Er beginnt jetzt groß; Namen wie iPad oder eBike bleiben unverändert. Danke an @ejetzass.
+- **Eingetragener Klingelsensor (#276):** Der Klingelsensor einer Kamera, der als Auslöser eingetragen ist, heißt jetzt am Kamera-Badge und in der Glocke gleich „Hat geklingelt“. Danke an @ejetzass.
+- **Ignorieren-Auswahl der Glocke und die Seitenleiste (#296):** Das Fenster „Welches Gerät soll die Glocke ignorieren?“ im Studio lag halb unter der angedockten Seitenleiste von Home Assistant. Es beginnt jetzt rechts davon. Danke an @ejetzass.
+- **Escaping auf langsamen Geräten (#292):** Zwei Ausweich-Funktionen, die nur laufen, wenn Casoras Kern spät lädt, zeigen Namen mit <, & oder Anführungszeichen jetzt als Text. Danke an @ejetzass.
+
+### Qualität
+- Der Hero steht nach einem Tab-Wechsel nach wenigen Durchläufen statt nach etwa 40 (#284), Kamera-Alarme, der Karten-Lader und die Lampen-Regel des Halte-Menüs liegen je an einer Stelle (#275, #280, #286), ungenutzter Code und Dateien sind entfernt, darunter das einmalige Aufräumen des früheren Selbst-Updaters (#290, #295), dazu mehrere Werkzeuge und Tests für Mitwirkende (#277, #278, #291, #298, #299, #300). Danke an @ejetzass.
+
 ## 26.11.39 – 30.11.2026
 
 ### Verbessert

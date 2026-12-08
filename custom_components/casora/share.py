@@ -50,7 +50,8 @@ KIND = "casora-dashboard"
 EXTENSION = ".casora"
 # Casora settings that describe the home shown on the dashboard. Not: notify (push recipients and
 # place names), umzug/basis/welcome/community (state of this Studio, not of the dashboard).
-SHARE_SECTIONS = ("waste", "calendars", "scenes", "contacts", "security", "media", "night_entity", "ebike")
+# bin_types: own waste bin types, they colour the waste tile like the waste section.
+SHARE_SECTIONS = ("waste", "calendars", "scenes", "contacts", "security", "media", "night_entity", "ebike", "bin_types")
 TEMPLATES = "button_card_templates"
 STAGE_TTL = 30 * 60
 # Limits for a file read on import (a ZIP can unpack to much more than it weighs).
@@ -706,6 +707,11 @@ def read_file(data: bytes, shipped: set[str] | frozenset[str] | None = None) -> 
             if not isinstance(settings, dict):
                 raise ShareError("broken", "settings are not readable")
             settings = {k: v for k, v in settings.items() if k in SHARE_SECTIONS}
+            if "bin_types" in settings:  # the import writes the store directly, not through settings/set
+                from .bin_types import bin_type_records
+                settings["bin_types"] = bin_type_records(settings["bin_types"])
+                if settings["bin_types"] is None:
+                    del settings["bin_types"]
             photos: dict[str, bytes] = {}
             for info in infos:
                 if not info.filename.startswith("photos/") or info.is_dir():

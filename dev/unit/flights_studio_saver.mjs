@@ -67,7 +67,11 @@ const rendered = (entities) => {
   panel._markDirty = () => {};
   panel._mirrorToPair = () => {};
   // The kind field of the Studio's list (only the first choice: the chips take the module's list once it is loaded).
-  panel._fieldFor = () => ({ label: 'Screensaver', options: [''], optionLabels: { '': 'One after the other' } });
+  // The field with its dynOptions (casora-panel.js): the kinds this house offers, from the saver module's offered().
+  const kindField = { label: 'Screensaver', options: [''], optionLabels: { '': 'One after the other' },
+    dynOptions: (hass) => { const on = context._casoraSaver.offered(hass); return { options: [''].concat(on.map((k) => k.id)), labels: Object.fromEntries(on.map((k) => [k.id, k.label])) }; } };
+  panel._fieldFor = () => kindField;
+  panel._selectChoices = (f) => { const d = f.dynOptions(panel._hass); return { options: d.options, labels: { ...f.optionLabels, ...d.labels } }; };
   const root = new Element('div');
   panel._csRender = () => { root.textContent = ''; panel._csSaverPreview(root, new Element('div')); };
   panel._csSaverPreview(root, new Element('div'));

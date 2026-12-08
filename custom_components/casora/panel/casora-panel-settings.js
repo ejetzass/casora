@@ -80,9 +80,9 @@
           // #217: not the hint of the switch again, only what the title does not say.
           plain: "On phone and tablet, in the order of the room menu.",
           kw: "wischen swipe räume wechseln blättern tablet handy nächster raum" },
-        { k: "screen", sec: "General", sub: "chrome", keys: ["casora_idle_home", "casora_idle_close"], title: "Wall tablet",
-          plain: "Go back to Home and close popups after a while without use.",
-          kw: "tablet inaktivität zurück zuhause idle kiosk wand popup popups schließen schliessen sluiten close" },
+        { k: "screen", sec: "General", sub: "chrome", keys: ["casora_idle_home", "casora_idle_close", "casora_tablet_battery", "casora_tablet_battery_entity"], title: "Wall tablet",
+          plain: "Go back to Home and close popups after a while without use, and show the tablet's battery.",
+          kw: "tablet inaktivität zurück zuhause idle kiosk wand popup popups schließen schliessen sluiten close akku batterie battery fully laden" },
         { k: "dialogs", sec: "General", sub: "dialogs", title: "Home Assistant detail windows", adv: true,
           plain: "What the windows of Home Assistant itself show: logbook, history, attributes.",
           kw: "logbuch verlauf attribute brotkrumen lichtaktionen dialog mehr infos kiosk-mode" },
@@ -93,10 +93,10 @@
     { id: "saver", label: "Screensaver", icon: "clock", tone: "set-saver",
       sub: "What a wall tablet shows when nobody touches it.",
       blocks: [
-        { k: "saver", sec: "General", sub: "chrome", keys: ["casora_screensaver", "casora_screensaver_kind", "casora_screensaver_calendar_range", "casora_screensaver_tint", "casora_screensaver_wander", "casora_screensaver_photos",
+        { k: "saver", sec: "General", sub: "chrome", keys: ["casora_screensaver", "casora_screensaver_kind", "casora_screensaver_calendar_range", "casora_screensaver_clock", "casora_screensaver_tint", "casora_screensaver_wander", "casora_screensaver_photos",
           "casora_screensaver_mix", "casora_screensaver_cameras", "casora_screensaver_calendars", "casora_screensaver_wake", "casora_screensaver_wake_screen"], saver: true,
           title: "Screensaver", plain: "Pick a screensaver and after how long it starts. The picture shows what it looks like.",
-          kw: "bildschirmschoner screensaver wandtablet tablet uhr wortuhr himmel landschaft fotos leerlauf idle ruhe kameras kalender abwechslung coverfarbe cameras calendar einbrennen einbrennschutz burn-in wandern lcd oled monat zwei wochen month two weeks aufwecken wecken bewegung präsenz anwesenheit wake motion presence occupancy fully kiosk nacht nachtuhr night" },
+          kw: "bildschirmschoner screensaver wandtablet tablet uhr wortuhr himmel landschaft fotos leerlauf idle ruhe kameras kalender abwechslung coverfarbe cameras calendar einbrennen einbrennschutz burn-in wandern lcd oled monat zwei wochen month two weeks aufwecken wecken bewegung präsenz anwesenheit wake motion presence occupancy fully kiosk nacht nachtuhr night analog digital zifferblatt ziffern clock face digits musik music knöpfe buttons" },
       ] },
     { id: "phone", label: "Phone", icon: "iphone", tone: "set-live",
       sub: "The dashboard on the phone, and progress on the lock screen.",
@@ -174,7 +174,7 @@
           plain: "Outdoor temperature and humidity, and what a kWh costs – for ventilation, heating and energy tips.",
           kw: "außen aussen temperatur feuchte luftfeuchtigkeit strom strompreis kwh preis tibber" },
         { k: "fuel", fuel: true, title: "Fuel prices",
-          plain: "Gas stations nearby in the car window: price, distance, open or closed.",
+          plain: "Gas stations nearby: price, distance, open or closed. In the car popup and on the Fuel prices tile.",
           kw: "tanken benzin diesel e5 e10 tankstelle tankerkönig umkreis auto" },
         { k: "charging", charging: true, title: "Chargers nearby",
           plain: "Public chargers nearby in the car window: distance, power, AC or DC.",
@@ -494,7 +494,7 @@
       cs.tk = r;
       const cars = {};
       (r.cars || []).forEach((c) => { cars[c.device_id] = c.fuel; });
-      cs.F = { radius: r.radius, cars };
+      cs.F = { radius: r.radius, cars, home: r.home_fuels || [] };
       cs.F0 = JSON.stringify(cs.F);
     };
 
@@ -658,7 +658,7 @@
           done.push(t("Saved – Casora applies the new options now"));
         }
         if (tankenDirty(cs)) {
-          const msg = { type: "casora/tanken/set", radius: cs.F.radius, cars: cs.F.cars };
+          const msg = { type: "casora/tanken/set", radius: cs.F.radius, cars: cs.F.cars, home_fuels: cs.F.home };
           if (cs.F.key !== undefined) msg.key = cs.F.key;
           takeTanken(cs, await this._hass.callWS(msg));
           cs.tkTest = null;
@@ -1141,6 +1141,9 @@
 
     // ── Fuel prices (tanken.py) ──────────────────────────────────────────────
     const FUEL_LABELS = { e5: "Super E5", e10: "Super E10", diesel: "Diesel", off: "Off" };
+    // Home fuel types: fixed order, the names are not translated.
+    const HOME_FUELS = ["e5", "e10", "diesel"];
+    const HOME_LABELS = { e5: "E5", e10: "E10", diesel: "Diesel" };
     const tankenTestText = (self, r) => {
       if (r.ok) {
         const best = Object.keys(r.cheapest || {}).map((f) => FUEL_LABELS[f] + " " + Number(r.cheapest[f]).toLocaleString(
@@ -1163,7 +1166,7 @@
         return;
       }
       const tk = cs.tk, F = cs.F;
-      if (!tk.source) host.appendChild(el("div", "cs-note", t("Not set up yet: the car popup shows no fuel row. Use the Tankerkönig or Fuel Prices integration in Home Assistant or a free key below.")));
+      if (!tk.source) host.appendChild(el("div", "cs-note", t("Not set up yet: no fuel prices. Use the Tankerkönig or Fuel Prices integration in Home Assistant or a free key below.")));
       if (tk.source === "integration" || tk.source === "fuel_prices") {
         const isFuelPrices = tk.source === "fuel_prices";
         const g = this._flowGroup(host, { header: t("Data source"),
@@ -1230,7 +1233,8 @@
         r3.row.appendChild(c3);
         // 2 · Radius
         const g2 = this._flowGroup(host, { header: t("2 · Area"),
-          footer: t("Around home, or around the car while it is out and about (if it reports its location). Between 1 and 25 km.") });
+          footer: t("Around home, or around the car while it is out and about (if it reports its location). Between 1 and 25 km.")
+            + " " + t("Nearby always uses this radius around home, with every price source. The Fuel Prices integration only has stations inside its own area.") });
         const rr = this._flowRow(g2, { title: t("Radius"), sub: t("Around home") });
         const wrap = el("div", "cs-num");
         const rin = el("input", "cs-tk-radius");
@@ -1269,6 +1273,23 @@
         row.querySelector(".rtext b").setAttribute("data-no-i18n", "");
         const sp = row.querySelector(".rtext > span");
         if (sp && c.sensor) sp.setAttribute("data-no-i18n", "");
+      });
+      // Nearby: a home fuel type per switch, a draft like the rows above (applied by "Save settings").
+      const gN = this._flowGroup(host, { header: t("Nearby") });
+      HOME_FUELS.forEach((f) => {
+        const sw = el("button", "fswitch");
+        sw.type = "button";
+        sw.setAttribute("role", "switch");
+        sw.setAttribute("aria-label", HOME_LABELS[f]);
+        sw.setAttribute("aria-checked", (F.home || []).includes(f) ? "true" : "false");
+        sw.onclick = () => {
+          const on = sw.getAttribute("aria-checked") !== "true";
+          sw.setAttribute("aria-checked", on ? "true" : "false");
+          F.home = HOME_FUELS.filter((x) => x === f ? on : (F.home || []).includes(x));
+          this._csBar();
+        };
+        const row = ctlRow(this, gN, HOME_LABELS[f], null, [sw]);
+        row.querySelector(".rtext b").setAttribute("data-no-i18n", "");
       });
       if (tk.source !== "fuel_prices") host.appendChild(el("p", "cs-lede", t("Data: Tankerkönig, CC BY 4.0")));
     };
@@ -1587,18 +1608,6 @@
     // the kind picked in the draft right away, nothing is saved by looking. Chips let one look at every kind; where the
     // house has nothing to show right now (nothing playing, no appointments), the preview shows an example.
     let saverLoad = null;
-    // The Studio does not load the dashboard's modules: fetch what the screensavers need (their texts, the energy and
-    // waste helpers, the module itself) once. The preview and the Screensaver select both wait for it.
-    P._csSaverLoad = function () {
-      if (!saverLoad) {
-        const imp = window.casoraImportScript || ((p) => import("/casora_scripts/" + p));
-        const quiet = (p) => imp(p).catch(() => {});
-        saverLoad = Promise.all([window.casoraTr ? null : quiet("casora-i18n.js"), window.casoraEnergyPrefs ? null : quiet("local/00-finder.js"),
-          window.casoraCalendarAllows ? null : quiet("local/06a-kalender-filter.js")])
-          .then(() => imp("local/46-screensaver.js"));
-      }
-      return saverLoad;
-    };
     P._csSaverPreview = function (box, card) {
       const SV = window._casoraSaver;
       const wrap = el("div", "cs-saver");
@@ -1607,17 +1616,79 @@
       stage.style.cssText = "position:relative;width:100%;aspect-ratio:1180 / 820;max-height:52vh;border-radius:22px;overflow:hidden;background:#101010;";
       wrap.appendChild(stage);
       box.insertBefore(wrap, card);
+      const rooms = () => (this._state && this._state.compact && this._state.compact.rooms) || [];
+      // The kind picked in the draft (first room that has one; the same as the module's vars).
+      const picked = () => String(rooms().map((r) => (r.variables || {}).casora_screensaver_kind).find(Boolean) || "");
+      // The chips choose (owner 11.11.2026: they looked like a choice but only changed the picture, and „One after the
+      // other“, the default, had no chip). A tap writes casora_screensaver_kind to the draft;
+      // it is the one control for it (the select is not drawn).
+      // The chips come from the field's list (no second list) and work without the module: only the picture waits for it.
+      const f = this._fieldFor("casora_screensaver_kind") || {};
+      let show = picked() || "mix", last = picked(), live = null, extra = () => {};
+      const chips = el("div", "cs-saver-chips");
+      chips.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;";
+      // The only control for the kind: named like the setting it stands for (no select label above it).
+      chips.setAttribute("role", "group");
+      chips.setAttribute("aria-label", t(f.label || "Screensaver"));
+      const focusChip = (id) => {
+        const c = Array.from(chips.children).find((x) => x.dataset.kind === id);
+        if (c) c.focus({ preventScroll: true });
+      };
+      const paint = () => {
+        chips.textContent = "";
+        // The same choices as the settings select (dynOptions adds the kinds a house offers, e.g. Flights): one list.
+        const ch = this._selectChoices(f, picked());
+        ch.options.map((o) => ({ id: o || "mix", label: (ch.labels[o]) || o || "mix" })).forEach((k) => {
+          const c = btn(t(k.label), () => {
+            if (show === k.id) return;
+            // The tap draws the page again: the keyboard stays on the picked chip, like in the photo grid.
+            const focused = (c.getRootNode() || document).activeElement === c;
+            show = k.id;
+            const v = k.id === "mix" ? undefined : k.id;
+            rooms().forEach((r) => { r.variables = r.variables || {}; if (v) r.variables.casora_screensaver_kind = v; else delete r.variables.casora_screensaver_kind; });
+            if (typeof this._mirrorToPair === "function") this._mirrorToPair("casora_screensaver_kind", v, rooms());
+            if (typeof this._markDirty === "function") this._markDirty();
+            last = picked();
+            // The page is drawn again: "Calendar shows" and "Clock shows" follow the new choice.
+            if (typeof this._csRender === "function") {
+              this._csSaverChipFocus = focused ? k.id : null;
+              this._csRender();
+              this._csSaverChipFocus = null;
+              return;
+            }
+            if (live) live.update();
+            paint(); extra();
+            if (focused) focusChip(k.id);
+          }, show !== k.id);
+          c.classList.add("cs-saver-chip");
+          c.dataset.kind = k.id;
+          c.setAttribute("aria-pressed", show === k.id ? "true" : "false");
+          chips.appendChild(c);
+        });
+      };
+      paint();
+      wrap.appendChild(chips);
+      if (this._csSaverChipFocus) focusChip(this._csSaverChipFocus);
       if (!SV || typeof SV.mount !== "function") {
         stage.appendChild(el("p", "cs-lede", t("The preview appears once the dashboard's scripts have loaded.")));
         stage.firstChild.style.cssText = "position:absolute;inset:0;display:grid;place-items:center;color:#fff;margin:0;padding:16px;text-align:center;";
-        this._csSaverLoad().then(() => {
+        // The Studio does not load the dashboard's modules: fetch what the screensavers need (their texts, the
+        // energy and waste helpers, the Display zone helper (the Studio's shared load), the module itself) once, then draw the preview in place of this note.
+        if (!saverLoad) {
+          const imp = window.casoraImportScript || ((p) => import("/casora_scripts/" + p));
+          const quiet = (p) => imp(p).catch(() => {});
+          saverLoad = Promise.all([window.casoraTr ? null : quiet("casora-i18n.js"), I().casoraTimeReady(), window.casoraEnergyPrefs ? null : quiet("local/00-finder.js"),
+            window.casoraCalendarAllows ? null : quiet("local/06a-kalender-filter.js")])
+            .then(() => imp("local/46-screensaver.js"));
+        }
+        saverLoad.then(() => {
           if (!wrap.isConnected || !window._casoraSaver) return;
           wrap.remove();
           this._csSaverPreview(box, card);
         }, () => { saverLoad = null; });
         return;
       }
-      // The kind picked in the draft (the working copy of the dashboard, not yet saved).
+      // The draft (the working copy of the dashboard, not yet saved) as a dashboard config, or null without rooms.
       // The module reads a dashboard config: the Studio's rooms carry the same hero variables.
       const draft = () => {
         const rooms = this._state && this._state.compact && Array.isArray(this._state.compact.rooms) ? this._state.compact.rooms : null;
@@ -1625,10 +1696,6 @@
         const nameOf = (r) => (typeof this._roomShown === "function" ? this._roomShown(r) : r.name || r.title || "");
         return rooms ? { views: rooms.map((r) => ({ title: nameOf(r), cards: [{ variables: r.variables || {} }] })) } : null;
       };
-      const picked = () => String((typeof SV.vars === "function" ? SV.vars(draft()) : {}).casora_screensaver_kind || "");
-      // The chips choose (owner 11.11.2026: they looked like a choice but only changed the picture, and „One after the
-      // other“, the default, had no chip). A tap writes casora_screensaver_kind to the draft like the select below.
-      let show = picked() || "mix", last = picked();
       // Room photos: the Studio does not run the dashboard's casoraPhotoUrl, so the photos showed none and the preview
       // drew a landscape. The Studio's own photo list gives the address (shipped examples by their public path).
       const photoUrl = (ref) => {
@@ -1640,37 +1707,10 @@
         if (/-demo(-night)?$/.test(name)) return "/casora_assets/rooms/" + encodeURIComponent(name) + ".jpg";
         return typeof window.casoraPhotoUrl === "function" ? window.casoraPhotoUrl(ref, this._hass) : "";
       };
-      const live = SV.mount(stage, null, { kind: () => show, every: 30000, sample: true,
+      live = SV.mount(stage, null, { kind: () => show, every: 30000, sample: true,
         context: () => ({ config: draft(), photoUrl, vars: typeof SV.vars === "function" ? SV.vars(draft()) : {}, settings: this._cs ? this._cs.S : null }) });
       if (typeof this._images === "function") this._images().then(() => { if (stage.isConnected) { live.update(); extra(); } }, () => {});
       this._csSaverLive = live;
-      const chips = el("div", "cs-saver-chips");
-      chips.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;";
-      const kinds = () => SV.offered(this._hass);
-      const paint = () => {
-        chips.textContent = "";
-        [{ id: "mix", label: "One after the other" }].concat(kinds()).forEach((k) => {
-          const c = btn(t(k.label), () => {
-            if (show === k.id) return;
-            show = k.id;
-            const rooms = (this._state && this._state.compact && this._state.compact.rooms) || [];
-            const v = k.id === "mix" ? undefined : k.id;
-            rooms.forEach((r) => { r.variables = r.variables || {}; if (v) r.variables.casora_screensaver_kind = v; else delete r.variables.casora_screensaver_kind; });
-            if (typeof this._mirrorToPair === "function") this._mirrorToPair("casora_screensaver_kind", v, rooms);
-            if (typeof this._markDirty === "function") this._markDirty();
-            last = picked();
-            // The select below shows the new choice: the page is drawn again (the preview follows the draft).
-            if (typeof this._csRender === "function") { this._csRender(); return; }
-            live.update(); paint(); extra();
-          }, show !== k.id);
-          c.classList.add("cs-saver-chip");
-          c.dataset.kind = k.id;
-          c.setAttribute("aria-pressed", show === k.id ? "true" : "false");
-          chips.appendChild(c);
-        });
-      };
-      paint();
-      wrap.appendChild(chips);
       // Camera, calendar and photo pickers sit in the shared row (.adv > .advsum): the word, and while closed one grey
       // line with the choice: nothing picked = all (cameras: Automatic), else the count; "Nothing to choose" when empty.
       const foldPicker = (host, fold, title, body, picked, total) => {
@@ -1841,7 +1881,7 @@
         lists.textContent = "";
         const hass = this._hass;
         if (show === "mix") {
-          pickList("casora_screensaver_mix", kinds().map((k) => ({ id: k.id, label: k.label, icon: k.icon, tone: k.tone, sub: k.needs })), "Take turns",
+          pickList("casora_screensaver_mix", SV.offered(hass).map((k) => ({ id: k.id, label: k.label, icon: k.icon, tone: k.tone, sub: k.needs })), "Take turns",
             "All of them take turns, five minutes each. Tap one to leave it out. One with nothing to show right now is skipped.",
             "Only the ones picked here take turns, five minutes each. One with nothing to show right now is skipped.", "");
           // Cameras in rotation: their row under the list like calendars and photos, on the block's edge (r545).
@@ -1858,7 +1898,7 @@
             "No calendar found. The preview shows an example.", undefined, lists, calendarFold);
         }
       };
-      const extra = () => { drawLists(); photos(); };
+      extra = () => { drawLists(); photos(); };
       extra();
       // The kind of the draft changes: the preview follows it (looked at while the preview is on the page).
       // A setting the picture depends on changes in the draft (the calendar's range, the cover colour): drawn again.

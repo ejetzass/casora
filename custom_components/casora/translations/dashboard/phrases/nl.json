@@ -131,6 +131,7 @@
     "gestern": "gisteren",
     "morgen": "morgen",
     "jetzt": "nu",
+    "beginnt jetzt": "begint nu",
     "gerade eben": "zojuist",
     "Gerade eben": "Zojuist",
     "ganztägig": "hele dag",
@@ -151,6 +152,9 @@
     "Aktivität": "Activiteit",
     "Akku": "Accu",
     "Akku schwach": "Accu laag",
+    "Tablet-Akku schwach": "Tabletaccu laag",
+    "Tablet-Akku fast leer": "Tabletaccu bijna leeg",
+    "Dieses Wandtablet laden": "Laad deze wandtablet op",
     "Akku verbraucht": "Accu leeg",
     "Akku & Strom": "Accu & stroom",
     "Akku Lecksensor": "Batterij leksensor",
@@ -1518,6 +1522,7 @@
     "Niederlage": "Verlies",
     "1 Raum": "1 kamer",
     "1 Licht an": "1 lamp aan",
+    "Weitere Räume": "Overige kamers",
     "Keine Räume": "Geen kamers",
     "Lampen-Modi": "Lampmodi",
     "Lampen-Profil": "Lampprofiel",
@@ -1571,6 +1576,7 @@
     "Umkreis": "Straal",
     "bis": "tot",
     "Ø pro Tag": "Ø per dag",
+    "Stand": "stand",
     "Heute bis": "Vandaag tot",
     "letzte 2 Stunden": "laatste 2 uur",
     "letzte 4 Stunden": "laatste 4 uur",
@@ -2698,6 +2704,9 @@
     "Keine Werte": "Geen waarden",
     "Solaranteil am Verbrauch": "Aandeel zonnestroom in verbruik",
     "Preise werden gesammelt": "Prijzen worden verzameld",
+    "Keine Empfehlung möglich": "Geen aanbeveling mogelijk",
+    "Die Preise hier ändern sich zu selten für eine Empfehlung zur Tageszeit.": "De prijzen hier veranderen te zelden voor een aanbeveling over het tijdstip van de dag.",
+    "Preise zu selten": "Prijzen veranderen te zelden",
     "Warten lohnt sich nicht.": "Wachten loont niet.",
     "Claude sucht ein Rezept …": "Claude zoekt een recept …",
     "kaum Unterschied": "nauwelijks verschil",
@@ -2964,7 +2973,7 @@
     "Lamellenstellung": "Lamellen",
     "Breaking": "Breaking change",
     "● KI-Fehler": "● AI-fout",
-    "Tippen für das Livebild": "Tik voor het livebeeld",
+    "Dashboard": "Dashboard",
     "Bildschirmschoner starten": "Schermbeveiliging starten",
     "Zusammen abspielen": "Samen afspelen",
     "Person erkannt": "Persoon gedetecteerd",
@@ -3043,6 +3052,29 @@
     "Homeoffice": "Thuiswerken",
     "Noch keine Geräte": "Nog geen apparaten",
     "Für alle ausblenden": "Voor iedereen verbergen",
+    "Kein Kraftstoff gewählt": "Geen brandstof gekozen",
+    "Keine Preisquelle": "Geen prijsbron",
+    "Einstellen im Studio → Tanken": "Instellen in Studio → Brandstofprijzen",
+    "Tankpreise": "Tanken",
+    "Akkus": "Accu’s",
+    "Solaranlagen": "Zonne-installaties",
+    "Fernbedienung": "Afstandsbediening",
+    "Fernbedienung fehlt": "Afstandsbediening ontbreekt",
+    "Firemote": "Firemote",
+    "Firemote braucht ADB": "Firemote heeft ADB nodig",
+    "Für die volle Fernbedienung die Integration Android Debug Bridge für dieses Gerät einrichten.": "Stel voor de volledige afstandsbediening de integratie Android Debug Bridge in voor dit apparaat.",
+    "Volle Fernbedienung mit Firemote": "Volledige afstandsbediening met Firemote",
+    "Die Karte Firemote aus HACS installieren, dann steht sie hier.": "Installeer de kaart Firemote via HACS, dan verschijnt hij hier.",
+    "Nach oben": "Omhoog",
+    "Nach unten": "Omlaag",
+    "Nach links": "Links",
+    "Nach rechts": "Rechts",
+    "Startseite": "Startscherm",
+    "Wiedergabe/Pause": "Afspelen/Pauze",
+    "Stummschalten": "Dempen",
+    "Apps": "Apps",
+    "Zurück zu den Kameras": "Terug naar de camera's",
+    "Kamera antippen für das Livebild, woanders für das Dashboard": "Tik op een camera voor het livebeeld, ergens anders voor het dashboard",
     "Abflug": "Vertrek",
     "Ankunft": "Aankomst",
     "abgeflogen": "vertrokken",
@@ -3958,6 +3990,22 @@
       "nog {1} s"
     ],
     [
+      "^noch (\\d+)[  ]Std\\.$",
+      "nog {1} u"
+    ],
+    [
+      "^noch (\\d+)[  ]Std\\. (\\d+)[  ]Min\\.$",
+      "nog {1} u {2} min"
+    ],
+    [
+      "^endet in (\\d+)[  ]Min\\.$",
+      "eindigt over {1} min"
+    ],
+    [
+      "^um (\\d{1,2}:\\d{2}.*)$",
+      "om {1}"
+    ],
+    [
       "^noch (\\d+)[  ]Min\\.$",
       "nog {1} min"
     ],
@@ -4812,6 +4860,10 @@
     [
       "^(Super E5|Super E10|Diesel) · Preise werden gesammelt$",
       "{1} · prijzen worden verzameld"
+    ],
+    [
+      "^(Super E5|Super E10|Diesel) · Preise zu selten$",
+      "{1} · prijzen veranderen te zelden"
     ],
     [
       "^Die Empfehlung kommt, sobald genug Preise gesammelt sind, in etwa (\\d+) Tagen\\.$",

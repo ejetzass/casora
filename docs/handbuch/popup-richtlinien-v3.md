@@ -368,7 +368,10 @@ Popups über `window._hpChartCfg(entity, titel, zeitraum, farbe, höhe)` (`01-ba
   unter der Bühne, rechts nur Listen (Netzwerk: WLANs, Geräte, Internet). Bleibt rechts nichts, wird das Popup einspaltig
   (552). Die Layout-Bausteine machen das selbst (`HH.layout`, `_casoraSoftKit.layout`: Feld `chart` bzw. `metric` oder
   `history: '<feld>'`; `history: false` nur mit Grund). Ausnahme Bild-Bühne S5 (über beide Spalten). Regeltest
-  `dev/unit/popup_v3_history_left.mjs`.
+  `dev/unit/popup_v3_history_left.mjs`. Ventilator und Luftreiniger bauen ihr Raster selbst: Zustand ist ihr einziger
+  Abschnitt. Mit höchstens 2 Zeilen einspaltig 552 (Bühne → Verlauf → Zustand); ab 3 Zeilen bleibt der Zustand rechts
+  neben Bühne und Verlauf, 900 (wie Regel B in §2: einspaltig nur bei kurzer rechter Spalte; Entscheidung 07.12.2026,
+  einspaltig rutschte die Liste bei 900 px Fensterhöhe unter den Rand). Test `fan_popup_one_column.mjs`.
 - **Höchstens ein Diagramm** – entweder auf der Bühne (S6) oder als Abschnitt „Verlauf“, nie beides.
 - **Nie** ein Diagramm über oder neben einer Bühne S1–S5; nie zwei Diagramme nebeneinander.
 - **Mehrere Messgrößen** in einem Diagramm nur mit Legende und höchstens 4 Serien; sonst eine Serie und die Wahl über
@@ -451,6 +454,7 @@ Ein Aufräum-Umbau entfernt so etwas nie still; jede dieser Funktionen hat einen
 | #81 | Jalousien (Raum, einzeln) | Zeile „Beschattungsautomatik“ als letzte Zeile der Jalousien-Liste, sofort aktualisierend; „Automatik heute“ als Unterzeile; Studio-Felder „Shade automation“ / „Automation today“ | Vorlagen `casora_popup_cover`, `casora_cover` |
 | #32 | Velair | Zeile „Zeitplan ›“ → Unterseite mit der Woche (ansehen, bearbeiten, an/aus, Ziel je Block); Zeile „Velair-Modus“ | `31-velair.js`, Teil `rows`, Seite `velair-plan` |
 | #240 | Smart Heating Control | Zeile „Zeitplan ›“ → Unterseite mit den Profilen (Tage, wechseln), der Woche und den Zeitfenstern je Tag (bearbeiten); Zeilen „Manuell“ (mit „Automatik“), „Modus“ des Hauses, „Entscheidung“ | `51-smart-heating.js`, Teil `rows`, Seite `shc-plan` (Test `smart_heating.mjs`) |
+| #269 | TV-Fernbedienung | Bühne S8: die Karte Firemote (HACS), wenn sie installiert ist und ein ADB-Player da ist, sonst Casoras eigene Fernbedienung (Steuerkreuz, OK, Zurück, Startseite, Wiedergabe/Pause, Lautstärke); Abschnitt „Apps“ (App starten); Zeile „Firemote“ mit dem, was für die volle Fernbedienung fehlt | `53-tv-remote.js`, Teile `stage`, `apps`, `hint` (Test `tv_remote.mjs`) |
 | #23 | Türklingel | Zeile „Ton ›“ → Unterseite mit den Lautstärke-Reglern (Klingelton, Sprechen, Lautsprecher) | `24-klingel.js`, Teil `tonrow`, Seite `klingel-ton` |
 | #89 | Fahrzeug | Kilometerstand im Abschnitt „Zustand“ (auch BMW CarData) | `03-popups.js`, Teil `state_s3` |
 | #56 | Wetter | „gefühlt“ in der Mitte des Rads, immer wenn die Quelle einen Wert hat (Attribut `apparent_temperature` oder Sensor, ohne Studio-Schalter); die gefühlte Kurve im Verlauf nach der Studio-Wahl; Zusätzliche Werte aus dem Studio (`weather_extras`: Taupunkt, Windböen, Bewölkung, Niederschlag, Sonneneinstrahlung …) als Zeilen in „Details“ nach Regen, Wind und UV (was Rad und diese drei zeigen, nicht doppelt) | Vorlage `casora_weather` (Popup), `00-finder.js` `weatherSources` |
@@ -486,8 +490,8 @@ Nicht zurück: #35 (Jalousie-Stufen bleiben die Monde Auf · Beschatten · Zu). 
 
 - Trefferflächen mindestens 44 × 44 (Schnellwahl-Kachel und Zeilen ohnehin größer).
 - Text auf Fläche mindestens 4,5 : 1, Symbole 3 : 1 – hell und dunkel (`dev/qa/popup-geo.mjs`).
-- Symbol auf Gerätefarbe (Listen, Bühne, Kopf, Chips): weiß, wenn Weiß dort mindestens 3 : 1 hat (Blau, Türkis, Rot), sonst
-  die dunkle Glyphe `--casora-soft-glyph-dark` (Gelb, Orange, Hellgrün) – `inkOn()` rechnet es, design-regeln.md §0.
+- Symbol auf Gerätefarbe (Listen, Bühne, Kopf, Chips): immer weiß (Entscheidung 06.12.2026) – `inkOn(fill)`,
+  design-regeln.md §0. Text auf der Farbe weiter nach Kontrast (`inkOn(fill, 4.5)`, dunkle Glyphe auf Gelb, Orange, Hellgrün).
 - Offline: Knöpfe, deren Gerät nicht erreichbar ist (Kamera, Sirene), sind ausgegraut (Deckkraft .5) und tun nichts.
 - Regler, Schalter und ± mit Namen für die Sprachausgabe (`aria-label`, `role`, Wert).
 - Auswahl zusätzlich über Form (Hinterlegung, Schatten), nie nur über Farbe.

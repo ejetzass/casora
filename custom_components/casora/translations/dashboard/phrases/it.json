@@ -131,6 +131,7 @@
     "gestern": "ieri",
     "morgen": "domani",
     "jetzt": "ora",
+    "beginnt jetzt": "inizia ora",
     "gerade eben": "proprio ora",
     "Gerade eben": "Proprio ora",
     "ganztägig": "tutto il giorno",
@@ -151,6 +152,9 @@
     "Aktivität": "Attività",
     "Akku": "Batteria",
     "Akku schwach": "Batteria scarica",
+    "Tablet-Akku schwach": "Batteria del tablet scarica",
+    "Tablet-Akku fast leer": "Batteria del tablet quasi vuota",
+    "Dieses Wandtablet laden": "Ricarica questo tablet a parete",
     "Akku verbraucht": "Batteria esaurita",
     "Akku & Strom": "Batteria e corrente",
     "Akku Lecksensor": "Batteria sensore perdite",
@@ -1518,6 +1522,7 @@
     "Niederlage": "Sconfitta",
     "1 Raum": "1 stanza",
     "1 Licht an": "1 luce accesa",
+    "Weitere Räume": "Altre stanze",
     "Keine Räume": "Nessuna stanza",
     "Lampen-Modi": "Modalità della lampada",
     "Lampen-Profil": "Profilo della lampada",
@@ -1571,6 +1576,7 @@
     "Umkreis": "Raggio",
     "bis": "fino a",
     "Ø pro Tag": "Ø al giorno",
+    "Stand": "alle",
     "Heute bis": "Oggi fino a",
     "letzte 2 Stunden": "ultime 2 ore",
     "letzte 4 Stunden": "ultime 4 ore",
@@ -2698,6 +2704,9 @@
     "Keine Werte": "Nessun valore",
     "Solaranteil am Verbrauch": "Quota solare del consumo",
     "Preise werden gesammelt": "Raccolta dei prezzi",
+    "Keine Empfehlung möglich": "Nessun consiglio possibile",
+    "Die Preise hier ändern sich zu selten für eine Empfehlung zur Tageszeit.": "I prezzi qui cambiano troppo di rado per un consiglio sull'orario.",
+    "Preise zu selten": "Prezzi aggiornati troppo di rado",
     "Warten lohnt sich nicht.": "Non conviene aspettare.",
     "Claude sucht ein Rezept …": "Claude cerca una ricetta …",
     "kaum Unterschied": "quasi nessuna differenza",
@@ -2964,7 +2973,7 @@
     "Lamellenstellung": "Lamelle",
     "Breaking": "Cambiamento importante",
     "● KI-Fehler": "● Errore IA",
-    "Tippen für das Livebild": "Tocca per l’immagine dal vivo",
+    "Dashboard": "Dashboard",
     "Bildschirmschoner starten": "Avvia salvaschermo",
     "Zusammen abspielen": "Riproduci insieme",
     "Person erkannt": "Persona rilevata",
@@ -3043,6 +3052,29 @@
     "Homeoffice": "Smart working",
     "Noch keine Geräte": "Ancora nessun dispositivo",
     "Für alle ausblenden": "Nascondi per tutti",
+    "Kein Kraftstoff gewählt": "Nessun carburante scelto",
+    "Keine Preisquelle": "Nessuna fonte di prezzi",
+    "Einstellen im Studio → Tanken": "Impostare in Studio → Rifornimento",
+    "Tankpreise": "Prezzi carburante",
+    "Akkus": "Batterie",
+    "Solaranlagen": "Impianti solari",
+    "Fernbedienung": "Telecomando",
+    "Fernbedienung fehlt": "Telecomando mancante",
+    "Firemote": "Firemote",
+    "Firemote braucht ADB": "Firemote richiede ADB",
+    "Für die volle Fernbedienung die Integration Android Debug Bridge für dieses Gerät einrichten.": "Per il telecomando completo, configura l'integrazione Android Debug Bridge per questo dispositivo.",
+    "Volle Fernbedienung mit Firemote": "Telecomando completo con Firemote",
+    "Die Karte Firemote aus HACS installieren, dann steht sie hier.": "Installa la scheda Firemote da HACS e apparirà qui.",
+    "Nach oben": "Su",
+    "Nach unten": "Giù",
+    "Nach links": "Sinistra",
+    "Nach rechts": "Destra",
+    "Startseite": "Home",
+    "Wiedergabe/Pause": "Riproduci/Pausa",
+    "Stummschalten": "Disattiva audio",
+    "Apps": "App",
+    "Zurück zu den Kameras": "Torna alle telecamere",
+    "Kamera antippen für das Livebild, woanders für das Dashboard": "Tocca una telecamera per l’immagine dal vivo, altrove per la dashboard",
     "Abflug": "Partenza",
     "Ankunft": "Arrivo",
     "abgeflogen": "partito",
@@ -3958,6 +3990,22 @@
       "mancano {1} s"
     ],
     [
+      "^noch (\\d+)[  ]Std\\.$",
+      "mancano {1} h"
+    ],
+    [
+      "^noch (\\d+)[  ]Std\\. (\\d+)[  ]Min\\.$",
+      "mancano {1} h {2} min"
+    ],
+    [
+      "^endet in (\\d+)[  ]Min\\.$",
+      "finisce tra {1} min"
+    ],
+    [
+      "^um (\\d{1,2}:\\d{2}.*)$",
+      "alle {1}"
+    ],
+    [
       "^noch (\\d+)[  ]Min\\.$",
       "mancano {1} min"
     ],
@@ -4812,6 +4860,10 @@
     [
       "^(Super E5|Super E10|Diesel) · Preise werden gesammelt$",
       "{1} · raccolta prezzi in corso"
+    ],
+    [
+      "^(Super E5|Super E10|Diesel) · Preise zu selten$",
+      "{1} · prezzi aggiornati troppo di rado"
     ],
     [
       "^Die Empfehlung kommt, sobald genug Preise gesammelt sind, in etwa (\\d+) Tagen\\.$",

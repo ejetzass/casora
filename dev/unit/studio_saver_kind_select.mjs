@@ -58,22 +58,12 @@ assert.equal(P._selectChoices.call({ _hass: flying }, field, 'fluege').labels.fl
 assert.deepEqual(S.offered(flying).map((k) => k.id), chipIds, 'S.offered: the kinds offered in this house');
 assert.ok(!S.offered(plain).some((k) => k.id === 'fluege'), 'S.offered: no Flights without a FlightRadar24 source');
 
-// Cold Studio: the saver script is not loaded yet. A stored Flights stays named, and the form draws again once it is there.
+// Cold Studio: the saver script is not loaded yet. The static options stand in; the preview's own loader brings the module
+// and draws the preview again, and then a stored Flights takes its name from the list.
 delete globalThis._casoraSaver;
 assert.equal(choices(plain, 'fluege').labels.fluege, undefined, 'cold: no kind name is hardcoded in the Studio');
-let drawn = 0, loads = 0;
-const ctx = { _hass: flying, isConnected: true, _renderForm() { drawn++; },
-  _csSaverLoad() { loads++; return Promise.resolve().then(() => { globalThis._casoraSaver = S; }); } };
-assert.equal(field.dynOptions.call(ctx, flying), null, 'cold: the static options stand in');
-for (let i = 0; i < 5; i++) await Promise.resolve();
-assert.equal(drawn, 1, 'cold: the form draws again once the saver script is loaded');
-assert.deepEqual(field.dynOptions.call(ctx, flying).options, BUILT_IN.concat('fluege'), 'loaded: the shared list');
-assert.equal(loads, 1, 'loaded: nothing is fetched again');
-assert.equal(choices(flying, 'fluege').labels.fluege, 'Flights', 'loaded: a stored kind takes its name from the list');
-// A load that brings nothing does not draw in a loop.
-delete globalThis._casoraSaver; drawn = 0;
-field.dynOptions.call({ ...ctx, _csSaverLoad: () => Promise.resolve() }, flying);
-for (let i = 0; i < 5; i++) await Promise.resolve();
-assert.equal(drawn, 0, 'a failed load draws nothing');
+assert.equal(field.dynOptions.call({ _hass: flying }, flying), null, 'cold: the static options stand in');
 globalThis._casoraSaver = S;
+assert.deepEqual(field.dynOptions.call({ _hass: flying }, flying).options, BUILT_IN.concat('fluege'), 'loaded: the shared list');
+assert.equal(choices(flying, 'fluege').labels.fluege, 'Flights', 'loaded: a stored kind takes its name from the list');
 console.log('studio_saver_kind_select: ok');
