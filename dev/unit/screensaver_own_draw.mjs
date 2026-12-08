@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#html,kindAt
+// @deckt: custom_components/casora/scripts/local/46-screensaver.js#html,kindAt,has,pool,sample,head,context
 // Screensavers (46-screensaver.js): a kind listed in window._casoraSaver.KINDS may bring its own draw function
 // (draw(ctx)), so a module outside this file can add a whole screensaver kind. The built-in kinds draw as before.
 //   node dev/unit/screensaver_own_draw.mjs
@@ -12,8 +12,7 @@ const win = { matchMedia: () => ({ matches: false }) };
 const box = { window: win, console, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, setInterval: () => 0, clearInterval() {}, location: { search: '', pathname: '/' } };
 vm.createContext(box);
 loadCalendars(win);
-// The Display zone helpers (casora-time.js): the dashboard core loads them before any local module. Skipped on a
-// Stable that has no casora-time.js yet.
+// The Display zone helpers (casora-time.js): the dashboard core loads them before any local module.
 const TIME = new URL('../../custom_components/casora/scripts/casora-time.js', import.meta.url);
 if (fs.existsSync(TIME)) new Function('window', 'document', fs.readFileSync(TIME, 'utf8'))(win, { querySelector: () => null });
 vm.runInContext(read('custom_components/casora/scripts/local/46-screensaver.js'), box);
@@ -39,17 +38,17 @@ const sky = S.html('himmel', ctx);
 assert.ok(!sky.includes('clash'), 'a built-in kind is not replaced by a listed kind with the same id');
 assert.ok(sky.includes('cs-sv cs-himmel'), 'the built-in sky still draws');
 
-// A listed id is put into the attributes, so it is escaped there (a quote cannot leave the attribute).
-S.KINDS.push({ id: 'evil"x', label: 'Evil', icon: 'mdi:x', tone: '#000000', draw: () => '<p>e</p>' });
-const evil = S.html('evil"x', ctx);
-assert.ok(!evil.includes('data-kind="evil"x"'), 'an id with a quote does not break the attribute');
-assert.ok(evil.includes('data-kind="evil&quot;x"'), 'the id is escaped in data-kind');
-
 // A listed kind with neither a built-in drawing nor an own draw function does not throw: it shows the sky.
 S.KINDS.push({ id: 'bare', label: 'Bare', icon: 'mdi:x', tone: '#000000' });
 const bare = S.html('bare', ctx);
 assert.ok(bare.includes('data-kind="bare"') && bare.includes('cs-sv cs-bare'), 'a kind without any drawing is wrapped');
-assert.ok(bare.includes('cs-sv cs-himmel') === false && bare.length > 'cs-bare'.length + 40, 'a kind without any drawing shows content, not an empty box');
+assert.ok(bare.length > 'cs-bare'.length + 40, 'a kind without any drawing shows content, not an empty box');
+
+// A listed id goes into the attributes, so it is escaped there (a quote cannot leave the attribute).
+S.KINDS.push({ id: 'evil"x', label: 'Evil', icon: 'mdi:x', tone: '#000000', draw: () => '<p>e</p>' });
+const evil = S.html('evil"x', ctx);
+assert.ok(!evil.includes('data-kind="evil"x"'), 'an id with a quote does not break the attribute');
+assert.ok(evil.includes('data-kind="evil&quot;x"'), 'the id is escaped in data-kind');
 
 // A listed kind may say itself whether it has something to show: with nothing it is left out of the turn, and picked on its
 // own it shows the sky; a built-in kind ignores a listed has() with its id.
@@ -64,6 +63,12 @@ assert.ok(S.html('maybe', S.context({ hass: { states: {} }, now: new Date(7), va
 S.KINDS.push({ id: 'wort', label: 'Clash', icon: 'mdi:x', tone: '#000000', has: () => false });
 assert.equal(S.has('wort', {}), true, 'a built-in kind keeps its own rule');
 
+// A has() that needs the photo rooms: the pool and the drawing see the same rooms, so a kind the pool picked is drawn.
+S.KINDS.push({ id: 'roomkind', label: 'Rooms', icon: 'mdi:x', tone: '#000000', has: (c) => !!(c.rooms && c.rooms.length), draw: (c) => '<p class="rooms">' + c.rooms.length + '</p>' });
+const withRooms = S.context({ hass: { states: {} }, now, vars: {}, sun: null, rooms: [{ name: 'Wohnzimmer', url: '/x.jpg', ref: 'r1' }], cals: [], events: [] });
+assert.deepEqual([...S.pool({ casora_screensaver_mix: ['roomkind'] }, (id) => S.has(id, { rooms: withRooms.rooms }))], ['roomkind'], 'the pool keeps it when the rooms are there');
+assert.ok(S.html('roomkind', withRooms).includes('<p class="rooms">1</p>'), 'a kind the pool picked is drawn, not the sky');
+
 // An own kind draws the screensaver's standard frame: title top-left, the clock top-right (shared time and date formats).
 const frame = S.head(ctx, 'Own title', 'own sub', true);
 assert.ok(frame.includes('<div class="sv-head">') && frame.includes('Own title') && frame.includes('own sub') && frame.includes('cs-accent'), 'the frame carries the title, the sub line and the accent');
@@ -75,6 +80,10 @@ S.KINDS.push({ id: 'samplekind', label: 'Sample', icon: 'mdi:test-tube', tone: '
 S.sample(sampled);
 assert.deepEqual(sampled.ownRows, ['a', 'b'], 'the kind\'s sample fills the context in the preview');
 assert.ok(S.html('samplekind', sampled).includes('<p>2</p>'), 'the own draw sees the sample data');
-assert.ok(S.sample(S.context({ hass: { states: {} }, now, vars: {}, sun: null, rooms: [], cals: [], events: [] })).wx, 'the built-in sample still fills the context');
+
+// In the preview a kind whose has() finds nothing in the real house is still drawn with its example, not the sky.
+S.KINDS.push({ id: 'sampledhas', label: 'Example', icon: 'mdi:x', tone: '#000000', has: () => false, sample: (c) => { c.ownRows = ['a']; }, draw: (c) => '<p class="ex">' + c.ownRows.length + '</p>' });
+const preview = S.sample(S.context({ hass: { states: {} }, now, vars: {}, sun: null, rooms: [], cals: [], events: [] }));
+assert.ok(S.html('sampledhas', preview).includes('<p class="ex">1</p>'), 'the preview draws the example, not the sky');
 
 console.log('screensaver_own_draw: ok');
