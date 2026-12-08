@@ -217,10 +217,11 @@
     for (var i = 0; i < x.length; i++) if (x[i] !== y[i]) return false;
     return true;
   };
-  var brandSweep = function () {
+  // root: where to look for brand images (the open popup); without it the whole HA tree.
+  var brandSweep = function (root) {
     var ha = document.querySelector('home-assistant');
     var hass = ha && ha.hass; if (!hass || !hass.fetchWithAuth) return;
-    deep(ha.shadowRoot, 'img[src*="brands.home-assistant.io/_/"]', []).forEach(function (img) {
+    deep(root || ha.shadowRoot, 'img[src*="brands.home-assistant.io/_/"]', []).forEach(function (img) {
       var m = String(img.getAttribute('src')).match(/brands\.home-assistant\.io\/_\/([^/]+)\/(dark_)?icon/);
       if (!m) return;
       var d = m[1];
@@ -247,6 +248,7 @@
         var b = x[0], ph = x[1];
         if (b && ph && sameBytes(b.buf, ph.buf)) BR[d] = 'missing';
         else BR[d] = b ? URL.createObjectURL(b.blob) : false;
+        // Other callers skip a domain while its fetch runs, so the finished fetch fixes the whole tree.
         brandSweep();
       }).catch(function () { BR[d] = false; brandSweep(); });
     });
@@ -260,7 +262,8 @@
     var o = P.open;
     P.open = function () {
       var r = o.apply(this, arguments);
-      [300, 1000, 2500, 5000].forEach(function (t) { setTimeout(brandSweep, t); });
+      // Searched from the popup; one that closed meanwhile has no brand images left to fix.
+      [300, 1000, 2500, 5000].forEach(function (t) { setTimeout(function () { var s = window.casoraPopup.surface; if (s) brandSweep(s); }, t); });
       return r;
     };
     P._hbWrapped = true;
@@ -289,7 +292,7 @@
       var it = byId[id];
       if (it && String(it.to) !== String(a.latest_version)) it = null;
       var key = !it ? 'none' : it.status === 'running' ? 'running' : it.status === 'error' ? 'error' : (LV[it.level] ? it.level : 'unknown');
-      return { id: id, it: it, key: key, name: h.nameOf ? h.nameOf(id) : (a.friendly_name || id) };
+      return { id: id, it: it, key: key, name: h.nameOf ? h.nameOf(id) : ((window.casoraEntityName ? window.casoraEntityName.of(null, id, a.friendly_name) : a.friendly_name) || id) };
     }).sort(function (x, y) { return (RANK[x.key] - RANK[y.key]) || x.name.localeCompare(y.name); });
 
     window._casoraUpdAiSweep();
@@ -509,6 +512,11 @@
       o.demand = pick(/_pi_heating_demand$/);
     }
     var fn = (states[id] && states[id].attributes.friendly_name) || id;
+    // HA 2026.11+: a user-given entity name carries the device's name in front („Flur Fußbodenheizung Flur“). When the
+    // friendly name is exactly „<device> <own name>“, the row takes the own name (docs/ha-annahmen.md, FriendlyName).
+    // Any such name, not only a doubled one as casoraEntityName shows it: the row names the room, the kind word goes below.
+    var own = window.casoraEntityName ? window.casoraEntityName.own(hass, id, fn) : '';
+    if (own) fn = own;
     o.name = String(fn).replace(/^(Fu(ß|ss)bodenheizung|Room Climate)\s*/i, '').trim() || fn;
     return o;
   };
@@ -1090,11 +1098,6 @@
       return HH.layout({ entity: id, watch: watch, fields: r1, top: ['hero', 'chart'], left: ['ctl'], right: ['more'], settings: id });
     }
 
-    var colStyle = ':host { display: block; } ha-card { background: transparent !important; border: none !important;'
-      + ' border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important;'
-      + ' -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; }'
-      + ' ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; }'
-      + ' #container { background: transparent !important; }';
     var wrapperStyle = [
       ':host { --ha-card-box-shadow: none !important; --button-card-box-shadow: none !important; --button-card-box-shadow-hover: none !important; overflow: visible !important; }',
       'ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; cursor: default !important; overflow: visible !important; }',
@@ -1106,21 +1109,7 @@
       '#container { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }',
     ].join('\n');
     var makeCol = function (keys) {
-      var cf = {}, cs = {};
-      keys.forEach(function (k) { cf[k] = fields[k]; cs[k] = fstyle[k]; });
-      return {
-        type: 'custom:button-card', entity: id, triggers_update: watch,
-        tap_action: { action: 'none' }, show_icon: false, show_name: false, show_label: false, show_state: false,
-        card_mod: { style: colStyle },
-        extra_styles: window._casoraColGap ? window._casoraColGap(keys) : '',
-        styles: {
-          card: [{ background: 'transparent' }, { border: 'none' }, { 'box-shadow': 'none' }, { padding: '0' }],
-          grid: [{ 'grid-template-areas': keys.map(function (k) { return '"' + k + '"'; }).join(' ') }, { 'grid-template-columns': 'minmax(0, 1fr)' },
-                 { 'row-gap': '0' }, { 'align-content': 'start' }],
-          custom_fields: cs,
-        },
-        custom_fields: cf,
-      };
+      return window._casoraColumn(keys, { entity: id, watch: watch, field: function (k) { return fields[k]; }, style: function (k) { return fstyle[k]; } });
     };
     var top = {}, topStyle = {}, topAreas = [];
     ['hero', 'chart'].forEach(function (k) { if (fields[k] !== undefined) { top[k] = fields[k]; topStyle[k] = fstyle[k]; topAreas.push(k); } });
@@ -1390,8 +1379,7 @@
   var esc = window.casoraEsc || function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var dayStart = function (d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
   var dayName = function (d) {
-    var diff = Math.round((dayStart(d) - dayStart(new Date())) / 86400000);
-    return diff === 0 ? 'Heute' : diff === 1 ? 'Morgen' : DAYL[d.getDay()];
+    return window.casoraDayWord(d, { date: function (x) { return DAYL[x.getDay()]; } });
   };
   var mins = function (m) {
     m = Number(m); if (!m) return null;
@@ -2162,11 +2150,6 @@
          zweispaltig, „Mehr“. Keine Spalte kann leer auslaufen. */
       return HH.layout({ entity: entity.entity_id, watch: watch, fields: fields, top: ['hero', 'week', 'ideaBand'], left: ['todoWide'], right: ['more'] });
     }
-    var colStyle = ':host { display: block; } ha-card { background: transparent !important; border: none !important;'
-      + ' border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important;'
-      + ' -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; }'
-      + ' ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; }'
-      + ' #container { background: transparent !important; }';
     var wrapperStyle = [
       ':host { --ha-card-box-shadow: none !important; --button-card-box-shadow: none !important; --button-card-box-shadow-hover: none !important; overflow: visible !important; }',
       'ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; cursor: default !important; overflow: visible !important; }',
@@ -2178,20 +2161,7 @@
       '#container { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }',
     ].join('\n');
     var makeCol = function (keys) {
-      var cf = {}, cs = {};
-      keys.forEach(function (k) { cf[k] = fields[k]; cs[k] = fstyle[k]; });
-      return {
-        type: 'custom:button-card', entity: entity.entity_id, triggers_update: watch,
-        tap_action: { action: 'none' }, show_icon: false, show_name: false, show_label: false, show_state: false,
-        card_mod: { style: colStyle }, extra_styles: window._casoraColGap ? window._casoraColGap(keys) : '',
-        styles: {
-          card: [{ background: 'transparent' }, { border: 'none' }, { 'box-shadow': 'none' }, { padding: '0' }],
-          grid: [{ 'grid-template-areas': keys.map(function (k) { return '"' + k + '"'; }).join(' ') }, { 'grid-template-columns': 'minmax(0, 1fr)' },
-                 { 'row-gap': '0' }, { 'align-content': 'start' }],
-          custom_fields: cs,
-        },
-        custom_fields: cf,
-      };
+      return window._casoraColumn(keys, { entity: entity.entity_id, watch: watch, field: function (k) { return fields[k]; }, style: function (k) { return fstyle[k]; } });
     };
     return {
       type: 'custom:button-card', entity: entity.entity_id,
@@ -2775,11 +2745,6 @@
       return HH.layout({ entity: entity.entity_id, watch: watch, fields: fc, top: v3C ? ['line'] : undefined, stage: v3C ? 'stage' : null,
         left: v3C ? ['tank_s', 'state_s'] : ['state_s'], right: ['service_s', 'more'], settings: entity.entity_id });
     }
-    var colStyle = ':host { display: block; } ha-card { background: transparent !important; border: none !important;'
-      + ' border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important;'
-      + ' -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; }'
-      + ' ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; }'
-      + ' #container { background: transparent !important; }';
     var wrapperStyle = [
       ':host { --ha-card-box-shadow: none !important; --button-card-box-shadow: none !important; --button-card-box-shadow-hover: none !important; overflow: visible !important; }',
       'ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; cursor: default !important; overflow: visible !important; }',
@@ -2791,20 +2756,7 @@
       '#container { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }',
     ].join('\n');
     var makeCol = function (keys) {
-      var cf = {}, cs = {};
-      keys.forEach(function (k) { cf[k] = sec(k); cs[k] = [{ 'justify-self': 'stretch' }]; });
-      return {
-        type: 'custom:button-card', entity: entity.entity_id, triggers_update: watch,
-        tap_action: { action: 'none' }, show_icon: false, show_name: false, show_label: false, show_state: false,
-        card_mod: { style: colStyle }, extra_styles: window._casoraColGap ? window._casoraColGap(keys) : '',
-        styles: {
-          card: [{ background: 'transparent' }, { border: 'none' }, { 'box-shadow': 'none' }, { padding: '0' }],
-          grid: [{ 'grid-template-areas': keys.map(function (k) { return '"' + k + '"'; }).join(' ') }, { 'grid-template-columns': 'minmax(0, 1fr)' },
-                 { 'row-gap': '0' }, { 'align-content': 'start' }],
-          custom_fields: cs,
-        },
-        custom_fields: cf,
-      };
+      return window._casoraColumn(keys, { entity: entity.entity_id, watch: watch, field: sec, style: function () { return [{ 'justify-self': 'stretch' }]; } });
     };
     return {
       type: 'custom:button-card', entity: entity.entity_id, triggers_update: watch,
@@ -3782,11 +3734,6 @@
       return HH.layout({ entity: entity.entity_id, watch: watch, fields: fb, top: v3B ? [] : undefined, stage: v3B ? 'stage' : null,
         left: G ? ['live', 'range'] : ['range'], right: v3B ? ['service', 'last_s', 'ai'] : ['service', 'ai', 'more'], settings: entity.entity_id });
     }
-    var colStyle = ':host { display: block; } ha-card { background: transparent !important; border: none !important;'
-      + ' border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important;'
-      + ' -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; }'
-      + ' ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; }'
-      + ' #container { background: transparent !important; }';
     var wrapperStyle = [
       ':host { --ha-card-box-shadow: none !important; --button-card-box-shadow: none !important; --button-card-box-shadow-hover: none !important; overflow: visible !important; }',
       'ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; cursor: default !important; overflow: visible !important; }',
@@ -3798,20 +3745,7 @@
       '#container { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }',
     ].join('\n');
     var makeCol = function (keys) {
-      var cf = {}, cs = {};
-      keys.forEach(function (k) { cf[k] = sec(k); cs[k] = [{ 'justify-self': 'stretch' }]; });
-      return {
-        type: 'custom:button-card', entity: entity.entity_id, triggers_update: watch,
-        tap_action: { action: 'none' }, show_icon: false, show_name: false, show_label: false, show_state: false,
-        card_mod: { style: colStyle }, extra_styles: window._casoraColGap ? window._casoraColGap(keys) : '',
-        styles: {
-          card: [{ background: 'transparent' }, { border: 'none' }, { 'box-shadow': 'none' }, { padding: '0' }],
-          grid: [{ 'grid-template-areas': keys.map(function (k) { return '"' + k + '"'; }).join(' ') }, { 'grid-template-columns': 'minmax(0, 1fr)' },
-                 { 'row-gap': '0' }, { 'align-content': 'start' }],
-          custom_fields: cs,
-        },
-        custom_fields: cf,
-      };
+      return window._casoraColumn(keys, { entity: entity.entity_id, watch: watch, field: sec, style: function () { return [{ 'justify-self': 'stretch' }]; } });
     };
     return {
       type: 'custom:button-card', entity: entity.entity_id, triggers_update: watch,
@@ -3855,7 +3789,7 @@
   };
   var nameOf = function (states, id) {
     var e = states[id]; if (!e) return id.replace(/^update\./, '');
-    return String(e.attributes.title || e.attributes.friendly_name || id).replace(/\s+(Update|Firmware|Software-Aktualisierung)$/i, '').trim() || id;
+    return String(e.attributes.title || (window.casoraEntityName ? window.casoraEntityName.of(null, id, e.attributes.friendly_name) : e.attributes.friendly_name) || id).replace(/\s+(Update|Firmware|Software-Aktualisierung)$/i, '').trim() || id;
   };
   var deep = function (root, sel, out) {
     out = out || [];
@@ -4094,7 +4028,7 @@
       if (sum && sum.length > 90) sum = sum.slice(0, 88).replace(/\s+\S*$/, '') + ' …';
       return {
         entity: id, iconTone: 'rgba(0,0,0,0)', image: h.logoOf ? h.logoOf(id) : null, logo: true,
-        label: String(a.title || a.friendly_name || id).replace(/\s+Update$/i, ''),
+        label: String(a.title || (window.casoraEntityName ? window.casoraEntityName.of(null, id, a.friendly_name) : a.friendly_name) || id).replace(/\s+Update$/i, ''),
         sub: [ver, sum].filter(Boolean),
         action: a.in_progress ? 'Wird aktualisiert' : 'Aktualisieren', actionTone: 'accent', actionBusy: !!a.in_progress,
         /* 1.0.5: am Handy runder Download-Knopf statt Text (casora-core .hui-actx). */
@@ -4128,7 +4062,7 @@
     return X.restartIds(states).map(function (id) {
       var a = states[id].attributes || {};
       return { entity: id, iconTone: 'rgba(0,0,0,0)', image: h && h.logoOf ? h.logoOf(id) : null, logo: true,
-        label: String(a.title || a.friendly_name || id).replace(/\s+Update$/i, ''),
+        label: String(a.title || (window.casoraEntityName ? window.casoraEntityName.of(null, id, a.friendly_name) : a.friendly_name) || id).replace(/\s+Update$/i, ''),
         sub: a.installed_version || null, value: 'Neustart erforderlich', valueTone: 'warn', valueIcon: 'mdi:restart',
         svc: { domain: 'homeassistant', service: 'restart' }, confirm: 'Neustart' };
     });
@@ -4555,12 +4489,14 @@
     var n = String(name || '');
     if (!room) return n;
     var r = n.replace(new RegExp('\\s*\\b' + String(room).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b\\s*', 'i'), ' ').trim();
-    return r || n;
+    if (!r) return n;
+    // #283: what is left after the cut starts with a capital (casoraCapCut, casora-core.js); an uncut name stays.
+    return window.casoraCapCut ? window.casoraCapCut(r, n) : r;
   };
   S.short = function (n, r) { return short(n, r); };
   var nameOf = function (id, states) {
     var st = states[id];
-    return (st && st.attributes && st.attributes.friendly_name) || id.split('.').pop().replace(/_/g, ' ');
+    return (st && st.attributes && (window.casoraEntityName ? window.casoraEntityName.of(null, id, st.attributes.friendly_name) : st.attributes.friendly_name)) || id.split('.').pop().replace(/_/g, ' ');
   };
 
   /* Bereich eines Raums: Registry der Gruppe, sonst einer Leuchte, sonst ein
@@ -4647,14 +4583,23 @@
     if (f.lamp) return { eyebrow: f.label || 'Zuhause', title: own || short(nameOf(f.lights[0], states), f.label) };
     return { eyebrow: f.label || f.name || '', title: T };
   };
+  /* The lamps' count is the shared one (casoraLightTally, scripts/local/01-basis.js: badge, tile, Studio); the loop is the
+     fallback while it is not there, and gives the brightness average. dead: lamps HA cannot reach, in tot, never on. */
   var stat = function (ids, states) {
+    var t = window.casoraLightTally ? window.casoraLightTally(null, states, null, { lights: ids }) : null;
     var on = 0, sum = 0, nb = 0, tot = 0;
     ids.forEach(function (id) {
       var st = states[id]; if (!st) return;
       tot++;
       if (st.state === 'on') { on++; var p = pct(st); if (p != null) { sum += p; nb++; } }
     });
-    return { on: on, tot: tot, pct: nb ? Math.round(sum / nb) : null };
+    return { on: t ? t.on : on, tot: t ? t.tot : tot, dead: t ? t.dead || 0 : 0, pct: nb ? Math.round(sum / nb) : null };
+  };
+  var allDead = function (s) { return s.dead > 0 && s.dead >= s.tot; };
+  // „ · 1 offline“ after a count; all lamps offline: the count gives way to „Alle offline“ (heading) or „Offline“ (row).
+  var offNote = function (s) { return s.dead ? ' · ' + tr(s.dead + ' offline') : ''; };
+  var headingCount = function (s, tail) {
+    return allDead(s) ? tr('Alle offline') : tr(s.on + ' von ' + s.tot + tail) + offNote(s);
   };
   /* The brightness the dial shows for these lamps (0–100): the average of the dimmable ones that are on (all of them when
      none is dimmable), 100 when only on/off lamps are on, 0 when all are off. One value for the dial and the hold menu
@@ -4670,11 +4615,12 @@
   window.casoraLightLevel = S.level;
   // noPct: the v3 head – the dial shows the brightness (§3, detail round #4: „3 von 16 an · 73 %“ beside 73 %).
   var subline = function (s, oneLamp, noPct) {
+    if (allDead(s)) return tr('Offline');
     var p = s.pct != null && !noPct ? ' · ' + s.pct + ' %' : '';
     if (s.tot <= 1 || oneLamp) return s.on ? tr('An') + p : tr('Aus');
     // One word list in the popup (review 2, DD-16): „Aus“ like the rooms beside it, „2 von 3 an“ like „2 von 10 an“.
-    if (!s.on) return tr('Aus');
-    return tr(s.on + ' von ' + s.tot + ' an') + p;
+    if (!s.on) return tr('Aus') + offNote(s);
+    return tr(s.on + ' von ' + s.tot + ' an') + p + offNote(s);
   };
 
   var CSS = '<style>'
@@ -4787,14 +4733,15 @@
       sub = tr('An') + (p != null ? ' · ' + p + ' %' : '')
         + ((!st.attributes.color_mode || st.attributes.color_mode === 'color_temp') && k ? ' · ' + Math.round(k / 50) * 50 + ' K' : '');
     } else sub = tr('Aus');   // short as every row (owner, 03.11.2026: no „zuletzt …“ beside „Aus“)
-    var tg = attr({ a: 'toggle', id: id });
+    // A dead lamp is not switched: its tap is 'na', which act() ignores (the id keeps the row order, S.rowOrder).
+    var tg = attr({ a: na ? 'na' : 'toggle', id: id });
     var label = shown != null ? shown : short(nameOf(id, states), roomName);
     // The open lamp stays in its room's list, marked as the one in the dial (owner, 01.11.2026): ring + aria-current.
     return '<div class="lps-row' + (on ? ' on' : '') + (na ? ' na' : '') + (self ? ' sel' : '') + '"'
       + (self ? ' aria-current="true"' : ' data-lps-tap="' + attr({ a: 'mi', id: id }) + '"') + '>'
-      + '<div class="lps-ic" data-lps-tap="' + tg + '">' + glyph('light') + '</div>'
+      + '<div class="lps-ic" data-lps-tap="' + tg + '"' + (na ? ' aria-disabled="true"' : '') + '>' + glyph('light') + '</div>'
       + '<div class="lps-tx"><b>' + esc(label) + '</b><small>' + esc(sub) + '</small></div>'
-      + '<div class="lps-sw" role="switch" tabindex="0" aria-label="' + esc(label) + '" aria-checked="' + (on ? 'true' : 'false') + '" data-lps-tap="' + tg + '"></div>'
+      + '<div class="lps-sw" role="switch" tabindex="0" aria-label="' + esc(label) + '" aria-checked="' + (on ? 'true' : 'false') + '" data-lps-tap="' + tg + '"' + (na ? ' aria-disabled="true"' : '') + '></div>'
       + '</div>';
   };
 
@@ -4942,6 +4889,11 @@
   // moons: the room's scenes as moons around the dial (a function: its UI.quick call is collected).
   var v3Stage = function (ids, states, onlyOn, moons) {
     var UI = window._casoraUI;
+    // Dead lamps are never targeted; none left: the dial is inert (state 'na', as the device tiles).
+    var live = ids.filter(function (id) { var s = states[id]; return s && s.state !== 'unavailable' && s.state !== 'unknown'; });
+    // Only dead lamps: the unavailable dial as the thermostat's (value stage, "–"), not the slider's "Aus".
+    if (!live.length && ids.length) return UI.stage('value', { caption: tr('Helligkeit'), value: '–', unit: '', foot: tr('Nicht verfügbar'), state: 'na' });
+    ids = live;
     var dim = ids.filter(function (id) { return dimmable(states[id]); });
     var lit = dim.filter(function (id) { return states[id].state === 'on'; });
     // Only on/off lamps lit beside dimmable ones (a device's status LED, owner 02.11.2026): the head said „1 von n an“
@@ -5253,7 +5205,7 @@
       return lampRow(id, states, room, !cfg.rooms && sc.lights.length === 1 && id === sc.lights[0], lampNames0[i]);
     }).join('');
     // Counting heading (richtlinien §6), the only count of the page (owner, 03.11.2026): „Lampen im Raum · 2 von 4 an“.
-    var head = tr(sc.house ? 'Lampen' : 'Lampen im Raum') + (ls.tot > 1 ? ' · ' + tr(ls.on + ' von ' + ls.tot + ' an') : '');
+    var head = tr(sc.house ? 'Lampen' : 'Lampen im Raum') + (ls.tot > 1 ? ' · ' + headingCount(ls, ' an') : '');
     var rightHtml = '<div class="lps-lbl">' + esc(head) + '</div><div class="lps-rows">' + lampsHtml + '</div>';
     var lampIds = (sc.room ? sc.room : ids).filter(function (id) { return states[id] && !Array.isArray((states[id].attributes || {}).entity_id); });
     if (!lampIds.length) lampIds = ids.slice(0, 1);
@@ -5285,7 +5237,7 @@
     if (!inV3 && v3On()) return houseV3(cfg, states);
     // v3: the house's count stands here, the only one of the page (owner, 03.11.2026) – lamps, as everywhere.
     var hs = inV3 ? stat([].concat.apply([], cfg.rooms.map(function (r) { return r.lights || []; })).filter(function (x, i, a) { return a.indexOf(x) === i; }), states) : null;
-    var hHead = tr('Räume') + (hs && hs.tot > 1 ? ' · ' + tr(hs.on + ' von ' + hs.tot + ' Lampen an') : '');
+    var hHead = tr('Räume') + (hs && hs.tot > 1 ? ' · ' + headingCount(hs, ' Lampen an') : '');
     return '<div class="lps-lbl">' + esc(hHead) + '</div><div class="' + (inV3 ? 'lps-rows' : 'lps-grid') + '">'
       + cfg.rooms.map(function (r, i) {
         var s = stat(r.lights, states);
@@ -5452,7 +5404,7 @@
   };
   var act = function (el) {
     var d; try { d = JSON.parse(el.getAttribute('data-lps-tap')); } catch (e) { return; }
-    var h = hassNow(); if (!h || !d) return;
+    var h = hassNow(); if (!h || !d || d.a === 'na') return;
     if (window.casoraHaptic) window.casoraHaptic('light');
     window._casoraSuppressDismiss = Date.now() + 600;
     if (d.a === 'toggle') {

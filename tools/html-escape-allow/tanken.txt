@@ -1,7 +1,7 @@
 custom_components/casora/scripts/local/46a-tanken-saver.js | cls | a literal class name from mapOf's own two calls
-custom_components/casora/scripts/local/46a-tanken-saver.js | K.map(data, pal, h, w, { labels: n, only: list.slice(0, n), fit: true }) | the Tanken view's map: numbers, and the station names it escapes itself
+custom_components/casora/scripts/local/46a-tanken-saver.js | K.map(data, pal, w) | the Tanken view's map: numbers, and the station names it escapes itself
 custom_components/casora/scripts/local/46a-tanken-saver.js | maps | the kept live map element (literal tag, class and attributes; the mode is dark or light) or the view's map markup
 custom_components/casora/scripts/local/46a-tanken-saver.js | mode | one of the two literal class names tk-dark and tk-light | 2
 custom_components/casora/scripts/local/46a-tanken-saver.js | rows | built from esc() parts only (station name, distance, price)
 custom_components/casora/scripts/local/46a-tanken-saver.js | S.head(ctx, tr('Tanken'), sub, true) | S.head escapes title and sub
-custom_components/casora/scripts/local/46a-tanken-saver.js | HM.pins(I, c.pal, W, h, (p) => { const g = HM.geo(I, p); return g ? pt(g) : null; }, mid, Math.abs(mid[1] - north[1]), true, avoid, n, only) | SVG markup from the Tanken map's pins() (numbers, colours of the code, escaped prices)
+custom_components/casora/scripts/local/46a-tanken-saver.js | HM.pins(I, c.pal, W, h, (p) => { const g = HM.geo(I, p); return g ? pt(g) : null; }, mid, Math.abs(mid[1] - north[1]), true, avoid) | SVG markup from the Tanken map's pins() (numbers, colours of the code, escaped prices)

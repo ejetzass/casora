@@ -350,7 +350,7 @@
     var ex = (Array.isArray(extra) ? extra : []).filter(function (id) { return typeof id === 'string'; });
     var exH = ex.filter(function (id) { return dcOf(id) === 'humidity'; }), exT = ex.filter(function (id) { return exH.indexOf(id) < 0; });
     var ts = uniq([o.t_id].concat(exT, own.t)).slice(0, 4), h = uniq([o.rh_id].concat(exH, own.rh))[0];
-    var fn = function (id) { return String((S[id].attributes || {}).friendly_name || id).trim(); };
+    var fn = function (id) { return String((window.casoraEntityName ? window.casoraEntityName.of(hass, id, (S[id].attributes || {}).friendly_name) : (S[id].attributes || {}).friendly_name) || id).trim(); };
     if (ts.length > 1) return ts.map(function (id, i) { return { entity: id, name: fn(id), color: OUT_TONES[i], unit: unitOf(hass, id), guides: null }; });
     var ser = [];
     if (ts[0]) ser.push({ entity: ts[0], name: 'Temperatur', color: OUT_TONES[0], unit: unitOf(hass, ts[0]), guides: null });
@@ -652,11 +652,6 @@
     var sp = m.mode === 'outdoor' ? { left: ['out'], right: [] } : m.mode === 'empty' ? { left: ['empty'], right: [] }
       : (window._casoraSplit ? window._casoraSplit('vent', ['rooms'], ['out', 'coach']) : { left: ['rooms'], right: ['out', 'coach'] });
     var oneCol = !sp.right.length;
-    var colStyle = ':host { display: block; } ha-card { background: transparent !important; border: none !important;'
-      + ' border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important;'
-      + ' -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; }'
-      + ' ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; }'
-      + ' #container { background: transparent !important; }';
     var wrapperStyle = [
       ':host { --ha-card-box-shadow: none !important; --button-card-box-shadow: none !important; --button-card-box-shadow-hover: none !important; overflow: visible !important; }',
       'ha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; cursor: default !important; overflow: visible !important; }',
@@ -668,20 +663,7 @@
       '#container { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }',
     ].join('\n');
     var makeCol = function (keys) {
-      var cf = {}, cs = {};
-      keys.forEach(function (k) { cf[k] = sec(k); cs[k] = [{ 'justify-self': 'stretch' }]; });
-      return {
-        type: 'custom:button-card', entity: entity.entity_id, triggers_update: watch,
-        tap_action: { action: 'none' }, show_icon: false, show_name: false, show_label: false, show_state: false,
-        card_mod: { style: colStyle }, extra_styles: window._casoraColGap ? window._casoraColGap(keys) : '',
-        styles: {
-          card: [{ background: 'transparent' }, { border: 'none' }, { 'box-shadow': 'none' }, { padding: '0' }],
-          grid: [{ 'grid-template-areas': keys.map(function (k) { return '"' + k + '"'; }).join(' ') }, { 'grid-template-columns': 'minmax(0, 1fr)' },
-                 { 'row-gap': '0' }, { 'align-content': 'start' }],
-          custom_fields: cs,
-        },
-        custom_fields: cf,
-      };
+      return window._casoraColumn(keys, { entity: entity.entity_id, watch: watch, field: sec, style: function () { return [{ 'justify-self': 'stretch' }]; } });
     };
     return {
       type: 'custom:button-card', entity: entity.entity_id, triggers_update: watch,
@@ -732,28 +714,17 @@ window._casoraStdLayout = function (ui, o) {
     if (plan.one) { L = L.concat(R); R = []; }
     else if (plan.k) { L = L.concat(R.slice(0, plan.k)); R = R.slice(plan.k); }
   }
-  var pick = function (src, keys) { var r = {}; keys.forEach(function (k) { if (src[k] !== undefined) r[k] = src[k]; }); return r; };
   var colStyle = ':host { --ha-card-box-shadow: none !important; --button-card-box-shadow: none !important; --button-card-box-shadow-hover: none !important; overflow: visible !important; }'
     + '\nha-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; cursor: default !important; overflow: visible !important; will-change: auto !important; pointer-events: auto !important; }'
     + '\nha-card::before, ha-card::after, #container::before, #container::after { display: none !important; }'
     + '\nha-card:hover { box-shadow: none !important; }\nha-ripple { display: none !important; }';
   var col = function (keys) {
-    var cs = pick(st, keys);
-    keys.forEach(function (k) { if (!cs[k]) cs[k] = [{ 'justify-self': 'stretch' }]; });
-    return {
-      type: 'custom:button-card', entity: ui.entity, triggers_update: ui.triggers_update, variables: ui.variables,
-      tap_action: { action: 'none' }, hold_action: { action: 'none' },
-      show_icon: false, show_name: false, show_label: false, show_state: false,
-      card_mod: { style: colStyle },
-      extra_styles: (window._casoraColGap ? window._casoraColGap(keys) : '') + (ui.extra_styles_col || ''),
-      styles: {
-        card: [{ background: 'transparent' }, { border: 'none' }, { 'box-shadow': 'none' }, { padding: '0' }],
-        grid: [{ 'grid-template-areas': keys.map(function (k) { return '"' + k + '"'; }).join(' ') },
-               { 'grid-template-columns': 'minmax(0, 1fr)' }, { 'row-gap': '0' }, { 'align-content': 'start' }],
-        custom_fields: cs,
-      },
-      custom_fields: pick(f, keys),
-    };
+    var card = window._casoraColumn(keys, { entity: ui.entity, watch: ui.triggers_update, extra: ui.extra_styles_col,
+      field: function (k) { return f[k]; }, style: function (k) { return st[k] || [{ 'justify-self': 'stretch' }]; } });
+    card.variables = ui.variables;
+    card.hold_action = { action: 'none' };
+    card.card_mod = { style: colStyle };
+    return card;
   };
   var outF = {}, outS = {}, narrow = [], wide = [];
   var center = o.center || [];
@@ -910,24 +881,6 @@ window._hpMultiTap = function (ev, kind) {
   if (window._hpPlantShow) window._hpPlantShow(key, null, true);
 };
 
-// ── Medien: Vor/Zurück wie Apple Music (24.09.2026) ─────────────────
-// Statt Pfeil mit Strich (skip_next/skip_previous) zwei abgerundete Dreiecke
-// (SF forward.fill/backward.fill). Überschreibt nur die Einträge in
-// window.CASORA_ICONS, damit casora-icons.js update-sicher unangetastet bleibt.
-(function () {
-  /* Same paths as casora-icons.js, so size and offset match. translate x ∓0.8543 centres the drawn
-     shape (ink box), not the path box, in the round buttons - ⏭ sat 0.8 units right of centre. */
-  var FWD = 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20height%3D%2224px%22%20width%3D%2224px%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22%23FFFFFF%22%3E%3Cg%20transform%3D%22scale%280.902256%29%20translate%28-0.8543%205.8000%29%22%3E%3Cpath%20d%3D%22M2.800%202.000L2.800%2013.000Q2.800%2014.600%204.183%2013.795L13.617%208.305Q15.000%207.500%2013.617%206.695L4.183%201.205Q2.800%200.400%202.800%202.000ZM14.000%202.000L14.000%2013.000Q14.000%2014.600%2015.383%2013.795L24.817%208.305Q26.200%207.500%2024.817%206.695L15.383%201.205Q14.000%200.400%2014.000%202.000Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E';
-  var BWD = 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20height%3D%2224px%22%20width%3D%2224px%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22%23FFFFFF%22%3E%3Cg%20transform%3D%22scale%280.902256%29%20translate%280.8543%205.8000%29%22%3E%3Cpath%20d%3D%22M23.800%202.000L23.800%2013.000Q23.800%2014.600%2022.417%2013.795L12.983%208.305Q11.600%207.500%2012.983%206.695L22.417%201.205Q23.800%200.400%2023.800%202.000ZM12.600%202.000L12.600%2013.000Q12.600%2014.600%2011.217%2013.795L1.783%208.305Q0.400%207.500%201.783%206.695L11.217%201.205Q12.600%200.400%2012.600%202.000Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E';
-  var apply = function () {
-    if (!window.CASORA_ICONS) return false;
-    window.CASORA_ICONS.skip_next = FWD; window.CASORA_ICONS.skip_previous = BWD;
-    return true;
-  };
-  if (!apply()) { var n = 0, iv = setInterval(function () { if (apply() || ++n > 40) clearInterval(iv); }, 250); }
-})();
-
-
 // ── Popup-Spalten ausgleichen (25.09.2026: „nicht eine Seite viel mehr Inhalt“) ──
 // window._casoraSplit(id, left, right, opt) → { left, right }
 //   left  = Bedienung, bleibt links (Casora-Standard); right = Infos, dürfen nach links wandern.
@@ -1004,10 +957,11 @@ window._hpMultiTap = function (ev, kind) {
     root.querySelectorAll('*').forEach(function (n) { if (n.shadowRoot) deep(n.shadowRoot, out); });
     return out;
   };
-  var measure = function () {
+  // from: where to search (the open popup, as the timers of wrapOpen pass it). Without it the whole page, as before.
+  var measure = function (from) {
     if (window.innerWidth <= 760) return;
     var ha = document.querySelector('home-assistant');
-    var list = deep(document.body, []).concat(deep(ha && ha.shadowRoot, []));
+    var list = from ? deep(from, []) : deep(document.body, []).concat(deep(ha && ha.shadowRoot, []));
     var changed = false;
     list.forEach(function (st) {
       var re = /\/\*hs:([^:]+):([^*]+)\*\//g, mm;
@@ -1042,7 +996,8 @@ window._hpMultiTap = function (ev, kind) {
     var o = P.open;
     P.open = function () {
       var r = o.apply(this, arguments);
-      [1200, 3000, 6000].forEach(function (t) { setTimeout(measure, t); });
+      // Searched from the popup; one that closed meanwhile has nothing left to measure.
+      [1200, 3000, 6000].forEach(function (t) { setTimeout(function () { var s = window.casoraPopup.surface; if (s) measure(s); }, t); });
       return r;
     };
     P._hsWrapped = true;
@@ -1286,7 +1241,7 @@ window._hpMultiTap = function (ev, kind) {
       if (ent && watch.indexOf(ent) < 0 && states[ent]) watch.push(ent);
       var icon = variables[p + 'icon'] ? String(variables[p + 'icon']) : 'mdi:gesture-tap-button';
       if (icon.indexOf(':') < 0) icon = 'mdi:' + icon;
-      var row = { icon: icon, iconTone: 'accent', label: lbl || (ent && states[ent] && states[ent].attributes.friendly_name) || svc || ent };
+      var row = { icon: icon, iconTone: 'accent', label: lbl || (ent && states[ent] && (window.casoraEntityName ? window.casoraEntityName.of(null, ent, states[ent].attributes.friendly_name) : states[ent].attributes.friendly_name)) || svc || ent };
       // Service and toggle buttons are action rows (no arrow), an entity opens its page (›).
       if (a === 'call-service' && svc && svc.indexOf('.') > 0) {
         row.svc = { domain: svc.split('.')[0], service: svc.split('.')[1], data: variables[p + 'service_data'] || {} }; row.noChev = true;

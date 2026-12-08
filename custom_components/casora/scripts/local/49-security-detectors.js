@@ -118,7 +118,7 @@
   };
 
   // ── Popup ──────────────────────────────────────────────────────────────────────────────
-  var nameOf = function (id, S) { return String(((S[id] || {}).attributes || {}).friendly_name || id); };
+  var nameOf = function (id, S) { return String((window.casoraEntityName ? window.casoraEntityName.of(null, id, ((S[id] || {}).attributes || {}).friendly_name) : ((S[id] || {}).attributes || {}).friendly_name) || id); };
   // The state word as the detector's tile says it (18-ziele.js: smoke „Rauch“/„Normal“, moisture „Nass“/„Trocken“).
   var WORD = { smoke: ['Rauch', 'Normal'], gas: ['Gas', 'Normal'], co: ['Kohlenmonoxid', 'Normal'], water: ['Nass', 'Trocken'] };
   var ICON = { smoke: 'mdi:smoke-detector-variant', gas: 'mdi:meter-gas', co: 'mdi:molecule-co', water: 'mdi:water' };
@@ -140,9 +140,11 @@
   var noRoom = function (name, room) {
     var rx = String(room || '').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
     if (!rx) return String(name);
-    return String(name)
+    var t = String(name)
       .replace(new RegExp('^' + SEP + rx + '(?![\\p{L}\\p{N}])' + SEP, 'iu'), '')
       .replace(new RegExp('(^|[^\\p{L}\\p{N}])' + SEP + rx + SEP + '$', 'iu'), '').trim();
+    // #283: a title cut at its front starts with a capital (casoraCapCut, casora-core.js); an uncut one stays.
+    return window.casoraCapCut ? window.casoraCapCut(t, name) : t;
   };
   D.names = function (rows) {
     rows = rows || [];

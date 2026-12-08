@@ -1,13 +1,17 @@
 // ── Tanken for a Home fuel type: tile „Tanken“ and its popup ─────────────────────────────────────────
 // A Home fuel type (Studio → Fuel prices, section „In der Nähe“) is one Tanken sensor without a car:
 // sensor.casora_tanken_zuhause_<kraftstoff>, origin home, no car_device_id, source null when no fuel price source is
-// set up. The tile („Tanken“, whole house, no entity) shows that sensor as one line („1,74 € · E10“).
-// The tap opens the popup „Tanken“ and draws the Tanken view around home into it (window._casoraTank.open, 12-tanken.js).
-//   window._casoraFuelPrices.sensor(states)  → the Home fuel type sensor to show (first in E5, E10, Diesel order)
-//   window._casoraFuelPrices.sensors(states) → all of them, in that order
+// set up. The tile („Tanken“, whole house, no entity) shows one type as one line („1,74 € · E10“), two or three as one
+// chip per type in the order E5, E10, Diesel („E10 1,74 € · Diesel 1,63 €“), or, when the chips do not fit, the cheapest
+// price and a count („1,63 € · Diesel +2“).
+// The tap opens the popup „Tanken“ and draws the Tanken view around home into it (window._casoraTank.open, 12-tanken.js);
+// with two or three types a Schnellwahl above the view switches between them.
+//   window._casoraFuelPrices.sensors(states) → the Home fuel type sensors in the order E5, E10, Diesel
+//   window._casoraFuelPrices.sensor(states)  → the first of them: the view starts on it
 //   window._casoraFuelPrices.carSensors(states) → the Connected cars' Tanken sensors that say their prices are around home
-//   window._casoraFuelPrices.tile(states)    → the tile's text: „1,74 € · E10“, „– · E10“, „Kein Kraftstoff gewählt“,
+//   window._casoraFuelPrices.tile(states)    → the tile's text: „1,74 € · E10“, „E10 – · Diesel 1,63 €“, „Kein Kraftstoff gewählt“,
 //                                              „Keine Preisquelle“
+//   window._casoraFuelPrices.tileShort(states) → the short form for a narrow tile: „1,63 € · Diesel +2“ (empty for one type)
 //   window._casoraFuelPrices.popup(states, hass, vars) → the popup's card (a placeholder; the view is drawn into it)
 //   window._casoraFuelPrices.body(states, hass) → the popup's body: the view (placeholder) or the empty stage
 (function () {
@@ -17,42 +21,78 @@
   F.prefix = PREFIX;   // the Home fuel type sensors' id prefix, for the Tanken screensaver's sample
   var ORDER = ['e5', 'e10', 'diesel'];
   var LABEL = { e5: 'E5', e10: 'E10', diesel: 'Diesel' };
-  var loc = function () { return window.casoraLocale ? window.casoraLocale() : 'de-DE'; };
-  var price = function (n) { return Number(n).toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  // The shared Tanken price format (12-tanken.js): the sensor's source decides the decimals.
+  var price = function (n, source) { return window._casoraTank.price(n, source); };
   // The shared escaper (casora-local.js); the copy only stands in when the loader has not run.
   var esc = window.casoraEsc || function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 
-  // Every Home fuel type sensor, in fixed order; the tile shows the first, the Tanken screensaver takes turns.
+  // The Home fuel type sensors, in the fixed order E5, E10, Diesel (the Studio switches); a car's sensor is none of them.
   F.sensors = function (states) {
-    return ORDER.map(function (f) { return states && states[PREFIX + f]; })
-      .filter(function (st) { return st && !(st.attributes || {}).car_device_id; });
+    var out = [];
+    ORDER.forEach(function (k) {
+      var st = states && states[PREFIX + k];
+      if (st && !(st.attributes || {}).car_device_id) out.push(st);
+    });
+    return out;
   };
+  // The first one: the view starts on it.
+  F.sensor = function (states) { return F.sensors(states)[0] || null; };
   // A Connected car's Tanken sensor (it names its car) counts only while its prices are around home (origin home).
   F.carSensors = function (states) {
     return Object.keys(states || {}).filter(function (id) { return id.indexOf('sensor.casora_tanken_') === 0; })
       .map(function (id) { return states[id]; })
       .filter(function (st) { var a = st && st.attributes || {}; return a.car_device_id && a.origin === 'home'; });
   };
-  // The Home fuel type sensor to show. One type shows today; with more, the first in fixed order.
-  F.sensor = function (states) { return F.sensors(states)[0] || null; };
 
   // ── Tile ─────────────────────────────────────────────────────────────────
-  // The line on the tile: no Home fuel type switched on; unavailable (HA start, the sensor has no attributes yet) as
-  // other tiles word it; no price source (the sensor is there, source null); otherwise the price and the fuel.
-  F.tile = function (states) {
-    var st = F.sensor(states);
-    if (!st) return 'Kein Kraftstoff gewählt';
-    if (st.state === 'unavailable') return 'Nicht verfügbar';
-    var a = st.attributes || {};
-    if (a.source == null) return 'Keine Preisquelle';
+  // The price of one sensor („1,74“), or null: no open station, or the sensor has no attributes yet.
+  var priceOf = function (st) {
     var n = parseFloat(st.state);
-    return (isNaN(n) ? '–' : price(n) + ' €') + ' · ' + (LABEL[a.fuel] || a.fuel || '');
+    return isNaN(n) ? null : price(n, (st.attributes || {}).source);
+  };
+  // The label: the sensor's fuel attribute, else the entity id (…_zuhause_e10), since a sensor still unavailable at HA start
+  // has no attributes yet. A renamed entity id is no fallback to slice, so the attribute wins when it is there.
+  var labelOf = function (st) {
+    var k = String((st.attributes || {}).fuel || String(st.entity_id || '').slice(PREFIX.length)).toLowerCase();
+    return LABEL[k] || k;
+  };
+  var down = function (st) { return st.state === 'unavailable'; };
+  var alive = function (list) { return list.filter(function (st) { return !down(st); }); };
+  var noSource = function (list) { return list.every(function (st) { return (st.attributes || {}).source == null; }); };
+  // „1,74 €“, or „–“ for no open station.
+  var priceText = function (st) { var p = priceOf(st); return p == null ? '–' : p + ' €'; };
+  // The line on the tile: no Home fuel type switched on; unavailable (HA start, the sensors have no attributes yet) as
+  // other tiles word it; no price source (the sensors are there, source null); otherwise the prices. One type reads
+  // „1,74 € · E10“; two or three read as chips, „E10 1,74 € · Diesel 1,63 €“ („–“ for a type with no open station).
+  F.tile = function (states) {
+    var list = F.sensors(states);
+    if (!list.length) return 'Kein Kraftstoff gewählt';
+    var live = alive(list);
+    if (!live.length) return 'Nicht verfügbar';
+    if (noSource(live)) return 'Keine Preisquelle';
+    if (list.length === 1) return priceText(list[0]) + ' · ' + labelOf(list[0]);
+    return list.map(function (st) { return labelOf(st) + ' ' + (down(st) ? '–' : priceText(st)); }).join(' · ');
+  };
+  // The short form for a tile too narrow for the chips (casoraStateFit measures and picks): the cheapest open price, its
+  // fuel and „+“ for the other types: „1,63 € · Diesel +2“. One type, none, or an empty state (unavailable, no source):
+  // nothing to count, no short form, so the state's own words stay.
+  F.tileShort = function (states) {
+    var list = F.sensors(states), live = alive(list);
+    if (list.length < 2 || !live.length || noSource(live)) return '';
+    var best = null;
+    live.forEach(function (st) {
+      var n = parseFloat(st.state);
+      if (!isNaN(n) && (!best || n < parseFloat(best.state))) best = st;
+    });
+    best = best || live[0];
+    return priceText(best) + ' · ' + labelOf(best) + ' +' + (list.length - 1);
   };
 
   // ── Popup ────────────────────────────────────────────────────────────────
   // The Tanken view draws into the open popup (12-tanken.js K.open): it waits until the popup's content exists and
   // stops when the view is already open (a re-render of the body asks again).
-  F.openView = function (sid, title) {
+  // picks: with two or three types the Schnellwahl above the view ([{ sid, text }] in the tile's order), else null.
+  F.openView = function (sid, title, picks) {
     var K = window._casoraTank;
     if (!K || typeof K.open !== 'function') return;
     var tries = 0;
@@ -60,7 +100,7 @@
       if (K.active()) return;
       var P = window.casoraPopup, pop = P && P.element;
       if (!pop || !pop.hasAttribute('open')) return;
-      if (!K.open(sid, pop, null, title) && ++tries < 40) setTimeout(go, 25);
+      if (!K.open(sid, pop, null, title, picks) && ++tries < 40) setTimeout(go, 25);
     };
     setTimeout(go, 0);
   };
@@ -79,7 +119,8 @@
       // The head of the popup already says the state (the tile's line); the stage gives only the way to fix it.
       return UI ? UI.stage('status', { dial: false, empty: { icon: 'mdi:gas-station-off-outline', text: 'Einstellen im Studio → Tanken' } }) : '';
     }
-    F.openView(st.entity_id, titleOf(pop));
+    var list = F.sensors(states);
+    F.openView(st.entity_id, titleOf(pop), list.length > 1 ? list.map(function (x) { return { sid: x.entity_id, text: labelOf(x) }; }) : null);
     return '<div class="casora-fuel-view" data-casora-fuel="' + esc(st.entity_id) + '"></div>';
   };
   // The popup's card: a button-card with the body in its one field (the same shape as the Solar tip's popup).

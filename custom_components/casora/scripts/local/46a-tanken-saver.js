@@ -2,7 +2,7 @@
 // Lives entirely here; the screensaver file knows nothing of fuel. It uses the Tanken view's shared parts (window._casoraTank:
 // map, price, km, fuel; 12-tanken.js) and the Home fuel type sensor (window._casoraFuelPrices.sensor; 12-tanken-zuhause.js).
 // The standard clock frame (S.head), then the map (60 % on the left, on top in a portrait box) and the cheapest open stations.
-// Both layouts are in the markup and a container query picks one: 5 rows and 5 price labels, in portrait 3 and 3.
+// Both layouts are in the markup and a container query picks one: 5 rows, in portrait 3.
 // With no open station with a price the kind has nothing to show: skipped in the mix, the sky when picked alone.
 (() => {
   const S = window._casoraSaver, K = window._casoraTank, F = window._casoraFuelPrices;
@@ -77,18 +77,16 @@
     }
     wash.style.background = lk.wash;
     const reach = HM.reachOf(I, I.stations.filter((x) => x.x != null && x.y != null));
-    // Portrait shows 3 labels, landscape 5 (the layout the container query picked).
-    const body = el.closest('.tk-body'), n = body && getComputedStyle(body).flexDirection === 'column' ? PORTRAIT_ROWS : ROWS;
     const view = [I.center, reach, W, h].join('|');
-    if (view !== el._view) { el._view = view; HM.fitView(lm, I.center, reach, W, h); }
-    const avoid = HM.creditBox(m, el, W, h), only = c.list.slice(0, n);
-    const key = [view, n, c.dark, JSON.stringify(avoid), JSON.stringify(only.map((x) => [x.p, x.x, x.y]))].join('|');
+    if (view !== el._view) { el._view = view; lm.invalidateSize({ animate: false }); lm.setView(I.center, HM.zoomFor(I.center[0], reach, W, h), { animate: false }); }
+    const avoid = HM.creditBox(m, el, W, h);
+    const key = [view, c.dark, JSON.stringify(avoid), JSON.stringify(c.I.stations.map((x) => [x.p, x.x, x.y]))].join('|');
     if (key === el._key) return;
     el._key = key;
     const pt = (ll) => { const q = lm.latLngToContainerPoint(ll); return [q.x, q.y]; };
     const mid = pt(I.center), north = pt([I.center[0] + reach / 110.57, I.center[1]]);
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + h);
-    svg.innerHTML = HM.pins(I, c.pal, W, h, (p) => { const g = HM.geo(I, p); return g ? pt(g) : null; }, mid, Math.abs(mid[1] - north[1]), true, avoid, n, only);
+    svg.innerHTML = HM.pins(I, c.pal, W, h, (p) => { const g = HM.geo(I, p); return g ? pt(g) : null; }, mid, Math.abs(mid[1] - north[1]), true, avoid);
   };
   if (LM && LM.painters) LM.painters.tanken = paint;
 
@@ -96,7 +94,7 @@
     + '.cs-in.tk-light{--ink:#2A2520;--ink2:rgba(42,37,32,.66);--ink3:rgba(42,37,32,.4);--plate:rgba(42,37,32,.065);--line:rgba(42,37,32,.15);--acc:#2F7F76}'
     + '.cs-in.tk-dark{--acc:#6FC3B8}.cs-in.tk{color:var(--ink);--tk-rad:' + u(28) + '}'
     + '.tk-body{display:flex;gap:' + u(40) + ';height:100%}.tk-body.tk-some{height:calc(100% - ' + u(60) + ')}.tk-others{height:' + u(60) + ';display:flex;align-items:flex-end;font-size:' + u(26) + ';color:var(--ink2)}.tk-map{flex:0 0 60%;min-width:0;border-radius:var(--tk-rad);overflow:hidden;background:var(--plate)}'
-    + '.tk-map,.tk-m5,.tk-m3{height:100%}.tk-map .ct-mapbox,.tk-map .ct-map{height:100%!important;width:100%}.tk-m3{display:none}'
+    + '.tk-map,.tk-m5,.tk-m3{height:100%}.tk-m3{display:none}'
     + '.tk-list{flex:1;min-width:0;min-height:0;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;justify-content:flex-start;gap:' + u(10) + '}'
     + '.tk-r{flex:1 1 0;min-height:0;max-height:' + u(100) + ';overflow:hidden;display:grid;grid-template-columns:1fr auto;gap:0 ' + u(16) + ';align-content:center;align-items:baseline;line-height:1.15;padding:0 ' + u(24) + ';border-radius:var(--tk-rad);background:var(--plate)}'
     + '.tk-n{font-size:' + u(32) + ';font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tk-p{font-size:' + u(36) + ';font-weight:700;grid-row:1/span 2;grid-column:2}'
@@ -111,8 +109,6 @@
     const list = d.stations.slice(0, ROWS), data = { radius: d.radius, stations: d.stations, fmt: (p) => K.price(p, d.source) };
     const pal = { dark, ACC: dark ? '#6FC3B8' : '#2F7F76', GOOD: dark ? '#4FAE63' : '#2E8A44', RAD: '0' };
     // fmt: the map formats its price labels with the view's own format when it has one, so the screensaver hands it the shared one (with the source).
-  // The drawing's own width and height follow the box it fills (wide in landscape, a flat band in portrait): it is fitted into the box (fit), never cropped, so no label is cut off at an edge.
-    // Labels go on exactly the listed stations (only). A label that physically cannot fit keeps its dot, as in the Tanken view.
     // Street map: the kept element alone in the map area (the same tags around it every turn); the plain drawing without one.
     // A new turn tries the map again: the reset comes first, so the retry is in this very update.
     const slot = Math.floor(+ctx.now / TURN_MS);
@@ -123,9 +119,9 @@
       // The kept node is not redrawn: its labels follow now (the painter is also called every few seconds).
       setTimeout(() => { if (painted && painted.el.isConnected) paint.call(painted.el, false, painted.eng); }, 0);
     }
-    const mapOf = (cls, n, w, h) => '<div class="' + cls + '">' + K.map(data, pal, h, w, { labels: n, only: list.slice(0, n), fit: true }) + '</div>';
+    const mapOf = (cls, w) => '<div class="' + cls + '">' + K.map(data, pal, w) + '</div>';
     const maps = live ? '<' + LM.TAG + ' class="tk-live" data-keep="tanken" data-user="saver" data-painter="tanken" data-theme="' + (dark ? 'dark' : 'light') + '"></' + LM.TAG + '>'
-      : mapOf('tk-m5', ROWS, 520, 380) + mapOf('tk-m3', PORTRAIT_ROWS, 530, 300);
+      : mapOf('tk-m5', 520) + mapOf('tk-m3', 530);
     const rows = list.map((s, i) => '<li class="tk-r' + (i ? '' : ' tk-best') + '"><span class="tk-n">' + window.casoraEsc(s.n || s.b) + '</span><span class="tk-d">' + (s.d == null ? '' : window.casoraEsc(K.km(s.d))) + '</span>'
       + '<b class="tk-p">' + window.casoraEsc(K.price(s.p, d.source)) + ' €</b></li>').join('');
     const sub = d.fuel + ' · ' + from(list[0].p, d.source);

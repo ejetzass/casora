@@ -6,9 +6,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { loadCalendars } from './lib/calendars_block.mjs';
+import { loadSaverClock } from './lib/core_clock.mjs';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 const win = { matchMedia: () => ({ matches: false }) };
+loadSaverClock(win);
 const box = { window: win, console, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, setInterval: () => 0, clearInterval() {}, location: { search: '', pathname: '/' } };
 vm.createContext(box);
 loadCalendars(win);
@@ -63,6 +65,27 @@ assert.ok(S.dayShare(new Date('2026-11-10T16:42:00'), t.rise, t.set) > 0.9, 'by 
 t = S.sunTimes(sun('below_horizon', '2026-11-11T07:24:00', '2026-11-11T17:03:00'), new Date('2026-11-10T22:00:00'));
 assert.equal(S.dayShare(new Date('2026-11-10T22:00:00'), t.rise, t.set), null, 'evening: night');
 assert.equal(S.sunTimes({ states: {} }, new Date()), null, 'no sun entity');
+t = S.sunTimes(sun('above_horizon', '2026-12-04T07:20:00Z', '2026-12-04T15:30:00Z'), new Date('2026-12-04T07:19:40Z'));
+assert.equal(S.dayShare(new Date('2026-12-04T07:19:40Z'), t.rise, t.set), null, '20 s before sunrise, state already up: night');
+// HA flips the state and the attributes at different moments: every minute of a day, the state up to 10 min early or late,
+// the sun sits where it truly is (null by night) and the night keeps its span.
+const DAY = 864e5, MIN = 6e4, DAYS = [-1, 0, 1, 2];
+const onDay = (hm, k) => Date.parse('2026-06-21T' + hm + ':00Z') + k * DAY;
+// sun.sun as HA shows it: the coming rise and set, the state flipped flipMin minutes late (early if negative).
+const haSun = (now, rise, set, flipMin) => {
+  const next = (hm) => new Date(onDay(hm, DAYS.find((k) => onDay(hm, k) > now))).toISOString();
+  const up = DAYS.some((k) => onDay(rise, k) + flipMin * MIN <= now && now < onDay(set, k) + flipMin * MIN);
+  return sun(up ? 'above_horizon' : 'below_horizon', next(rise), next(set));
+};
+for (const [rise, set] of [['07:20', '15:30'], ['03:30', '19:45']]) {
+  for (const flipMin of [-10, 0, 10]) for (let m = 0; m < 1440; m++) {
+    const now = onDay('00:00', 0) + m * MIN, times = S.sunTimes(haSun(now, rise, set, flipMin), new Date(now));
+    const share = S.dayShare(now, times.rise, times.set), why = ' (rise ' + rise + ', minute ' + m + ', state flip ' + flipMin + ' min)';
+    if (onDay(rise, 0) <= now && now < onDay(set, 0)) assert.ok(share != null && Math.abs(share - (now - onDay(rise, 0)) / (onDay(set, 0) - onDay(rise, 0))) < 0.01, 'day share' + why);
+    else assert.equal(share, null, 'night' + why);
+    if (share == null) assert.notEqual(S.nightSpan(now, times.rise, times.set), null, 'night span' + why);
+  }
+}
 
 // Drawn landscapes: ten, each a closed picture, the same every time.
 assert.equal(S.SCENES.length, 10);
@@ -132,7 +155,7 @@ assert.ok(/data-kind="wetter"/.test(S.html('wetter', ctx({ hourly: [], daily: []
 assert.ok(/data-kind="himmel"/.test(S.html('wetter', ctx({ wx: null }))), 'no weather entity: the sky');
 // The day line shows three hours back and fifteen ahead (#233, more in screensaver_dayline.mjs).
 h = S.html('linie', ctx({ events, now: new Date('2026-11-10T11:00:00') }));
-assert.ok(/Zahnarzt/.test(h) && /cs-past/.test(h) && /cs-lead/.test(h) && /in 7 Std\. 30 Min\./.test(h) && /cs-now/.test(h), 'day line: past, next, now');
+assert.ok(/Zahnarzt/.test(h) && /cs-past/.test(h) && /cs-lead/.test(h) && /um \d\d:\d\d</.test(h) && /cs-now/.test(h), 'day line: past, next, now');
 assert.ok(!/<i>"|Elternabend <i>/.test(h) && /Elternabend &lt;i&gt;/.test(h), 'appointment titles are escaped');
 h = S.html('linie', ctx({ events: [] }));
 assert.ok(/Heute keine Termine/.test(h) && !/cs-ev/.test(h), 'day line without appointments');
@@ -181,7 +204,7 @@ win.casoraEnergyHouse = () => ({ solar: ['sensor.pv'], grid: ['sensor.grid'], ba
 const he = { states: { 'sensor.pv': { state: '2.5', attributes: { unit_of_measurement: 'kW' } }, 'sensor.grid': { state: '-700', attributes: { unit_of_measurement: 'W' } } } };
 assert.deepEqual(JSON.parse(JSON.stringify(S.energy(he))), { solar: 2500, grid: -700, battery: null, soc: null, hasSolar: true, hasBattery: false, house: 1800 });
 delete win.casoraEnergyHouse;
-assert.equal(S.KINDS.length, 12, 'twelve screensavers');
+assert.equal(S.KINDS.length, 13, 'thirteen screensavers');
 // A preview shows an example where the house has nothing; what the house has stays.
 const bare = S.sample(ctx({ wx: null, hourly: [], daily: [], events: [], bins: [], media: null, energy: null, bell: [], people: [] }));
 for (const k of ['wetter', 'linie', 'woche', 'musik', 'energie', 'kameras', 'kalender']) assert.ok(new RegExp('data-kind="' + k + '"').test(S.html(k, bare)), 'example for ' + k);
@@ -347,3 +370,80 @@ console.log('screensaver: sky labels by night ok');
   assert.equal(S.vars({ views: [{ cards: [{ variables: TWO }] }] }).casora_screensaver_calendar_range, '2w', 'read from the hero card');
 }
 console.log('screensaver: calendar two weeks ok');
+
+// The moon's phase: 0 = new, 0.5 = full, rising = waxing. Table made once with astral 2.2 (moon.phase(date) / 28, 00:00 UTC).
+{
+  const ASTRAL = [[2026, 12, 9, 0.0179], [2026, 12, 24, 0.5151], [2026, 12, 3, 0.8262], [2026, 12, 17, 0.2595], [2027, 1, 5, 0.9317], [2027, 3, 14, 0.2068],
+    [2027, 5, 29, 0.7790], [2027, 8, 2, 0.0012], [2027, 10, 21, 0.7068], [2028, 1, 1, 0.1456], [2028, 2, 29, 0.1262], [2028, 4, 15, 0.7151],
+    [2028, 6, 30, 0.2845], [2028, 9, 9, 0.6706], [2028, 11, 23, 0.2373], [2029, 1, 18, 0.1234], [2029, 3, 3, 0.6068], [2029, 5, 27, 0.4873],
+    [2029, 7, 12, 0.0290], [2029, 10, 6, 0.9484], [2029, 12, 25, 0.6484], [2030, 2, 8, 0.1929], [2030, 4, 20, 0.5901], [2030, 6, 15, 0.4873],
+    [2030, 9, 1, 0.1262], [2030, 12, 12, 0.5790]];
+  const gap = (a, b) => { const d = Math.abs(a - b); return Math.min(d, 1 - d); };
+  for (const [y, m, d, want] of ASTRAL) {
+    const got = S.moonPhase(Date.UTC(y, m - 1, d));
+    assert.ok(got >= 0 && got < 1 && gap(got, want) <= 0.5 / 29.53, y + '-' + m + '-' + d + ': ' + got + ' vs astral ' + want);
+  }
+  assert.ok(gap(S.moonPhase(Date.UTC(2026, 11, 24)), 0.5) < 0.03, 'full moon of 24 Dec 2026');
+  assert.ok(gap(S.moonPhase(Date.UTC(2026, 11, 9)), 0) < 0.03, 'new moon of 9 Dec 2026');
+  assert.ok(S.moonPhase(Date.UTC(2026, 11, 12)) < 0.25 && S.moonPhase(Date.UTC(2026, 11, 12)) > 0, 'waxing: the share rises');
+  assert.ok(S.moonPhase(Date.UTC(2026, 11, 12, 12)) > S.moonPhase(Date.UTC(2026, 11, 12)), 'it follows the hour, not the date');
+}
+console.log('screensaver: moon phase ok');
+
+// The moon as drawn at night: the lit part's side, the faint disc, the glow.
+{
+  const nightCtx = (ms, o) => {
+    const sunN = { rise: ms - 20 * 3600000, set: ms - 5 * 3600000 };
+    return ctx({ now: new Date(ms), sun: sunN, wx: null, ...o });
+  };
+  // The lit part (class cs-lit) as x extent around the moon's centre: arcs from the top to the bottom of the disc.
+  const moon = (ms, o) => {
+    const h = S.html('himmel', nightCtx(ms, o));
+    const disc = h.match(/<circle class="cs-moon" cx="([\d.]+)" cy="[\d.]+" r="([\d.]+)"/);
+    assert.ok(disc, 'a faint disc is always there');
+    const cx = Number(disc[1]), r = Number(disc[2]);
+    const lit = h.match(/<path class="cs-lit" d="([^"]+)"/);
+    const glow = Number(h.match(/r="96" fill="url\(#cs-mglow\)" opacity="([\d.]+)"/)[1]);
+    let left = 0, right = 0;
+    if (lit) {
+      let y0 = 0;
+      for (const a of lit[1].matchAll(/([ML]) ?([\d.]+) ([\d.]+)|A ?([\d.]+) ([\d.]+) 0 0 ([01]) ([\d.]+) ([\d.]+)/g)) {
+        if (a[1]) { y0 = Number(a[3]); continue; }
+        const bulge = Number(a[4]) * (a[6] === '1' ? 1 : -1) * (Number(a[8]) > y0 ? 1 : -1);
+        left = Math.max(left, -bulge); right = Math.max(right, bulge);
+        y0 = Number(a[8]);
+      }
+    }
+    return { cx, r, left, right, glow, lit: !!lit };
+  };
+  const crescentUp = Date.UTC(2026, 11, 12, 20), crescentDown = Date.UTC(2026, 11, 5, 20), gibbousUp = Date.UTC(2026, 11, 20, 20);
+  let m = moon(crescentUp);
+  assert.ok(m.lit && m.right > m.r - 1e-6 && m.left < 1e-6, 'north, waxing crescent: lit on the right only');
+  m = moon(crescentDown);
+  assert.ok(m.lit && m.left > m.r - 1e-6 && m.right < 1e-6, 'north, waning crescent: lit on the left only');
+  m = moon(gibbousUp);
+  assert.ok(m.right > m.left && m.left > 0, 'north, waxing gibbous: both sides, more on the right');
+  m = moon(Date.UTC(2026, 11, 17, 12));
+  assert.ok(m.right > m.r - 1e-6 && m.left < m.r / 3, 'first quarter: the right half');
+  m = moon(Date.UTC(2026, 11, 24, 1, 28));
+  assert.ok(m.left > m.r - 0.5 && m.right > m.r - 0.5, 'full moon: the whole disc lit');
+  m = moon(Date.UTC(2026, 11, 9, 0, 30));
+  assert.ok(!m.lit, 'new moon: only the faint disc');
+  const full = moon(Date.UTC(2026, 11, 24, 1, 28)).glow, thin = moon(crescentUp).glow;
+  assert.ok(thin < full && thin > 0 && moon(Date.UTC(2026, 11, 9, 0, 30)).glow < thin, 'the glow is weaker the less is lit');
+  // South of the equator (hass.config.latitude < 0) the lit side is mirrored; no latitude or no config: north.
+  const at = (lat) => ({ hass: { ...hass, config: lat === undefined ? {} : { latitude: lat } } });
+  m = moon(crescentUp, at(-33.9));
+  assert.ok(m.left > m.r - 1e-6 && m.right < 1e-6, 'south, waxing crescent: lit on the left');
+  m = moon(crescentDown, at(-33.9));
+  assert.ok(m.right > m.r - 1e-6 && m.left < 1e-6, 'south, waning crescent: lit on the right');
+  m = moon(gibbousUp, at(-1));
+  assert.ok(m.left > m.right && m.right > 0, 'south, waxing gibbous: more on the left');
+  for (const o of [at(undefined), at(0), at(52.4), { hass }, { hass: { ...hass, config: { latitude: 'x' } } }]) {
+    m = moon(crescentUp, o);
+    assert.ok(m.right > m.r - 1e-6 && m.left < 1e-6, 'no usable latitude, or north: drawn as north');
+  }
+  const byDay = S.html('himmel', ctx({}));
+  assert.ok(!/cs-lit/.test(byDay) && !/cs-moon/.test(byDay), 'by day: no moon');
+}
+console.log('screensaver: moon drawn ok');

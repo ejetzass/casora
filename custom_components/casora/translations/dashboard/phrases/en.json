@@ -128,6 +128,7 @@
     "gestern": "yesterday",
     "morgen": "tomorrow",
     "jetzt": "now",
+    "beginnt jetzt": "starting now",
     "gerade eben": "just now",
     "Gerade eben": "Just now",
     "ganztägig": "all day",
@@ -148,6 +149,9 @@
     "Aktivität": "Activity",
     "Akku": "Battery",
     "Akku schwach": "Battery low",
+    "Tablet-Akku schwach": "Tablet battery low",
+    "Tablet-Akku fast leer": "Tablet battery almost empty",
+    "Dieses Wandtablet laden": "Charge this wall tablet",
     "Akku verbraucht": "Battery depleted",
     "Akku & Strom": "Battery & Power",
     "Akku Lecksensor": "Leak sensor battery",
@@ -1523,6 +1527,7 @@
     "Niederlage": "Loss",
     "1 Raum": "1 room",
     "1 Licht an": "1 light on",
+    "Weitere Räume": "Other rooms",
     "Keine Räume": "No rooms",
     "Lampen-Modi": "Light modes",
     "Lampen-Profil": "Light profile",
@@ -1576,6 +1581,7 @@
     "Umkreis": "Radius",
     "bis": "to",
     "Ø pro Tag": "Ø per day",
+    "Stand": "as of",
     "Heute bis": "Today until",
     "letzte 2 Stunden": "last 2 hours",
     "letzte 4 Stunden": "last 4 hours",
@@ -2677,6 +2683,9 @@
     "Keine Werte": "No values",
     "Solaranteil am Verbrauch": "Solar share of consumption",
     "Preise werden gesammelt": "Collecting prices",
+    "Keine Empfehlung möglich": "No recommendation possible",
+    "Die Preise hier ändern sich zu selten für eine Empfehlung zur Tageszeit.": "Prices here change too rarely for a time-of-day recommendation.",
+    "Preise zu selten": "Prices change too rarely",
     "Warten lohnt sich nicht.": "Waiting is not worth it.",
     "Claude sucht ein Rezept …": "Claude is looking for a recipe …",
     "kaum Unterschied": "hardly any difference",
@@ -2943,7 +2952,7 @@
     "Lamellenstellung": "Slats",
     "Breaking": "Breaking change",
     "● KI-Fehler": "● AI error",
-    "Tippen für das Livebild": "Tap for the live picture",
+    "Dashboard": "Dashboard",
     "Bildschirmschoner starten": "Start screensaver",
     "Zusammen abspielen": "Play together",
     "Person erkannt": "Person detected",
@@ -3026,6 +3035,25 @@
     "Keine Preisquelle": "No fuel price source",
     "Einstellen im Studio → Tanken": "Set up in Studio → Fuel prices",
     "Tankpreise": "Fuel prices",
+    "Akkus": "Batteries",
+    "Solaranlagen": "Solar systems",
+    "Fernbedienung": "Remote",
+    "Fernbedienung fehlt": "Remote missing",
+    "Firemote": "Firemote",
+    "Firemote braucht ADB": "Firemote needs ADB",
+    "Für die volle Fernbedienung die Integration Android Debug Bridge für dieses Gerät einrichten.": "For the full remote, set up the Android Debug Bridge integration for this device.",
+    "Volle Fernbedienung mit Firemote": "Full remote with Firemote",
+    "Die Karte Firemote aus HACS installieren, dann steht sie hier.": "Install the Firemote card from HACS and it shows here.",
+    "Nach oben": "Up",
+    "Nach unten": "Down",
+    "Nach links": "Left",
+    "Nach rechts": "Right",
+    "Startseite": "Home",
+    "Wiedergabe/Pause": "Play/Pause",
+    "Stummschalten": "Mute",
+    "Apps": "Apps",
+    "Zurück zu den Kameras": "Back to the cameras",
+    "Kamera antippen für das Livebild, woanders für das Dashboard": "Tap a camera for the live picture, anywhere else for the dashboard",
     "Ringstraße": "Ring Road",
     "Am Markt": "Market Square",
     "Lindenallee": "Linden Avenue",
@@ -3923,6 +3951,22 @@
       "{1} s left"
     ],
     [
+      "^noch (\\d+)[  ]Std\\.$",
+      "{1} h left"
+    ],
+    [
+      "^noch (\\d+)[  ]Std\\. (\\d+)[  ]Min\\.$",
+      "{1} h {2} min left"
+    ],
+    [
+      "^endet in (\\d+)[  ]Min\\.$",
+      "ends in {1} min"
+    ],
+    [
+      "^um (\\d{1,2}:\\d{2}.*)$",
+      "at {1}"
+    ],
+    [
       "^noch (\\d+)[  ]Min\\.$",
       "{1} min left"
     ],
@@ -4777,6 +4821,10 @@
     [
       "^(Super E5|Super E10|Diesel) · Preise werden gesammelt$",
       "{1} · collecting prices"
+    ],
+    [
+      "^(Super E5|Super E10|Diesel) · Preise zu selten$",
+      "{1} · prices change too rarely"
     ],
     [
       "^Die Empfehlung kommt, sobald genug Preise gesammelt sind, in etwa (\\d+) Tagen\\.$",

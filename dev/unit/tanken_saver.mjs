@@ -49,21 +49,20 @@ assert.deepEqual(rows(html).map((r) => r.split('|').filter(Boolean)), [
 assert.ok(!html.includes('Zu Weg') && !html.includes('Mühlweg'), 'closed station and the sixth open one are absent from the list');
 assert.ok(html.includes('class="ct-map"'), 'the map is the Tanken view\'s');
 assert.equal((html.match(/class="ct-dot"/g) || []).length, 12, 'a dot for each open station on both maps (6 open, one map per layout), none for the closed one');
-// Landscape shows five rows with five price labels, portrait three with three.
+// Both maps show Upstream's four price labels; the rows are five in landscape, three in portrait.
 const maps = html.split('<div class="ct-mapbox"').slice(1);
-assert.deepEqual(maps.map(pins).sort(), [3, 5], 'one map labels 5 stations, one labels 3');
+assert.deepEqual(maps.map(pins).sort(), [4, 4], 'both maps label 4 stations (the map\'s default)');
 assert.ok(/@container \(max-aspect-ratio:\s*1\/1\)/.test(html) && html.includes('nth-child(n+4)'), 'portrait: the layout stacks and shows three rows');
 assert.ok(html.includes('tk-r tk-best'), 'the cheapest row is marked');
 
-// Price labels sit on exactly the listed stations. Two listed stations at one spot share one label, and a sixth open
-// station (not in the list) gets none, although its dot is drawn.
+// Price labels go to the four cheapest spots. Two stations at one spot share one label; the fifth spot gets its dot only.
 const at = (n, p, d, x, y) => st(n, p, true, d, x, y);
 const crowd = hassOf(sensor([at('A', 1.70, 1, 1, 1), at('B', 1.71, 1.1, 1, 1), at('C', 1.72, 2, -2, 1), at('D', 1.73, 3, -1, -2), at('E', 1.74, 4, 2, -2), at('F', 1.75, 5, 0, 2.5)]));
 const crowdMaps = S.html('tanken', ctxOf(crowd)).split('<div class="ct-mapbox"').slice(1);
-const landscape = crowdMaps.find((m) => pins(m) === 4);
-assert.ok(landscape, 'landscape map: 4 labels for 5 listed stations (two share a spot), not 5');
-assert.ok(!/>1,75</.test(landscape), 'the sixth station (1,75 euro) has a dot but no label');
-assert.ok(/>1,70</.test(landscape), 'listed stations are labelled');
+const landscape = crowdMaps[0];
+assert.equal(pins(landscape), 4, 'four labels: the four cheapest spots (A and B share one)');
+assert.ok(!/>1,75</.test(landscape), 'the fifth spot (1,75 euro) has a dot but no label');
+assert.ok(/>1,70</.test(landscape), 'the cheapest spot is labelled');
 
 // The 5 rows fit the body: rows share the height (min-height 0), the list is not centered so an overflow cannot climb into the head.
 assert.ok(/\.tk-r\{[^}]*flex:1 1 0[^}]*min-height:0/.test(html), 'rows are sized to the space');

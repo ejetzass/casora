@@ -128,6 +128,7 @@
     "gestern": "wczoraj",
     "morgen": "jutro",
     "jetzt": "teraz",
+    "beginnt jetzt": "zaczyna się teraz",
     "gerade eben": "przed chwilą",
     "Gerade eben": "Przed chwilą",
     "ganztägig": "cały dzień",
@@ -148,6 +149,9 @@
     "Aktivität": "Aktywność",
     "Akku": "Bateria",
     "Akku schwach": "Słaba bateria",
+    "Tablet-Akku schwach": "Słaba bateria tabletu",
+    "Tablet-Akku fast leer": "Bateria tabletu prawie pusta",
+    "Dieses Wandtablet laden": "Naładuj ten tablet ścienny",
     "Akku verbraucht": "Bateria zużyta",
     "Akku & Strom": "Bateria i prąd",
     "Akku Lecksensor": "Bateria czujnika wycieku",
@@ -1515,6 +1519,7 @@
     "Niederlage": "Porażka",
     "1 Raum": "1 pokój",
     "1 Licht an": "1 światło wł.",
+    "Weitere Räume": "Pozostałe pokoje",
     "Keine Räume": "Brak pokoi",
     "Lampen-Modi": "Tryby lampy",
     "Lampen-Profil": "Profil lampy",
@@ -1568,6 +1573,7 @@
     "Umkreis": "Promień",
     "bis": "do",
     "Ø pro Tag": "Ø dziennie",
+    "Stand": "stan na",
     "Heute bis": "Dziś do",
     "letzte 2 Stunden": "ostatnie 2 godz.",
     "letzte 4 Stunden": "ostatnie 4 godz.",
@@ -2695,6 +2701,9 @@
     "Keine Werte": "Brak wartości",
     "Solaranteil am Verbrauch": "Udział słońca w zużyciu",
     "Preise werden gesammelt": "Zbieranie cen",
+    "Keine Empfehlung möglich": "Brak rekomendacji",
+    "Die Preise hier ändern sich zu selten für eine Empfehlung zur Tageszeit.": "Ceny tutaj zmieniają się zbyt rzadko, by podać rekomendację dotyczącą pory dnia.",
+    "Preise zu selten": "Ceny zmieniają się zbyt rzadko",
     "Warten lohnt sich nicht.": "Czekanie się nie opłaca.",
     "Claude sucht ein Rezept …": "Claude szuka przepisu …",
     "kaum Unterschied": "prawie bez różnicy",
@@ -2961,7 +2970,7 @@
     "Lamellenstellung": "Lamele",
     "Breaking": "Istotna zmiana",
     "● KI-Fehler": "● Błąd AI",
-    "Tippen für das Livebild": "Dotknij, aby zobaczyć obraz na żywo",
+    "Dashboard": "Pulpit",
     "Bildschirmschoner starten": "Uruchom wygaszacz ekranu",
     "Zusammen abspielen": "Odtwarzaj razem",
     "Person erkannt": "Wykryto osobę",
@@ -3044,6 +3053,25 @@
     "Keine Preisquelle": "Brak źródła cen",
     "Einstellen im Studio → Tanken": "Ustaw w Studio → Tankowanie",
     "Tankpreise": "Ceny paliw",
+    "Akkus": "Akumulatory",
+    "Solaranlagen": "Instalacje solarne",
+    "Fernbedienung": "Pilot",
+    "Fernbedienung fehlt": "Brak pilota",
+    "Firemote": "Firemote",
+    "Firemote braucht ADB": "Firemote wymaga ADB",
+    "Für die volle Fernbedienung die Integration Android Debug Bridge für dieses Gerät einrichten.": "Aby mieć pełny pilot, skonfiguruj integrację Android Debug Bridge dla tego urządzenia.",
+    "Volle Fernbedienung mit Firemote": "Pełny pilot z Firemote",
+    "Die Karte Firemote aus HACS installieren, dann steht sie hier.": "Zainstaluj kartę Firemote z HACS, a pojawi się tutaj.",
+    "Nach oben": "W górę",
+    "Nach unten": "W dół",
+    "Nach links": "W lewo",
+    "Nach rechts": "W prawo",
+    "Startseite": "Ekran główny",
+    "Wiedergabe/Pause": "Odtwórz/Pauza",
+    "Stummschalten": "Wycisz",
+    "Apps": "Aplikacje",
+    "Zurück zu den Kameras": "Wróć do kamer",
+    "Kamera antippen für das Livebild, woanders für das Dashboard": "Dotknij kamery, aby zobaczyć obraz na żywo, gdzie indziej – panel",
     "Ringstraße": "ulica Obwodowa",
     "Am Markt": "Rynek",
     "Lindenallee": "Aleja Lipowa",
@@ -3941,6 +3969,22 @@
       "jeszcze {1} s"
     ],
     [
+      "^noch (\\d+)[  ]Std\\.$",
+      "jeszcze {1} godz."
+    ],
+    [
+      "^noch (\\d+)[  ]Std\\. (\\d+)[  ]Min\\.$",
+      "jeszcze {1} godz. {2} min"
+    ],
+    [
+      "^endet in (\\d+)[  ]Min\\.$",
+      "kończy się za {1} min"
+    ],
+    [
+      "^um (\\d{1,2}:\\d{2}.*)$",
+      "o {1}"
+    ],
+    [
       "^noch (\\d+)[  ]Min\\.$",
       "jeszcze {1} min"
     ],
@@ -4795,6 +4839,10 @@
     [
       "^(Super E5|Super E10|Diesel) · Preise werden gesammelt$",
       "{1} · zbieranie cen"
+    ],
+    [
+      "^(Super E5|Super E10|Diesel) · Preise zu selten$",
+      "{1} · ceny zmieniają się zbyt rzadko"
     ],
     [
       "^Die Empfehlung kommt, sobald genug Preise gesammelt sind, in etwa (\\d+) Tagen\\.$",
