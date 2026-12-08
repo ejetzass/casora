@@ -8,8 +8,10 @@ import assert from 'node:assert/strict';
 
 const rd = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 const core = rd('custom_components/casora/scripts/casora-core.js');
-const a = core.indexOf('  function inkOn(');
-const inkOn = new Function(core.slice(a, core.indexOf('\n  }\n', a) + 4) + ' return inkOn;')();
+// inkOn with a min is the contrast rule (inkContrast); without one a symbol is always white (06.12.2026).
+const a = core.indexOf('  function inkContrast('), b = core.indexOf('  window._casoraInkOn = inkOn;');
+assert.ok(a > 0 && b > a, 'inkContrast and inkOn in casora-core.js');
+const inkOn = new Function(core.slice(a, b) + ' return inkOn;')();
 
 const WHITE = 'var(--casora-soft-glyph, #fff)', DARK = 'var(--casora-soft-glyph-dark, rgba(46,34,20,.88))';
 const lum = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16) / 255)
@@ -30,6 +32,7 @@ globalThis.document = { querySelector: (q) => (q === 'home-assistant' ? { hass: 
 globalThis.addEventListener = () => {};
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
 window._casoraInkOn = inkOn;
+new Function(rd('custom_components/casora/scripts/local/00-finder.js'))();
 new Function(rd('custom_components/casora/scripts/local/11-fussball.js'))();
 const K = window._casoraFootball;
 

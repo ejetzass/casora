@@ -12,14 +12,22 @@ Three sources:
 The first source present wins (1, then 2, then 3); sources are never mixed.
 
 Je Auto (Gerät mit Tankfüllstand) ein Kraftstoff; je Auto/Kraftstoff ein Sensor „günstigster Preis“
-(sensor.casora_tanken_<auto>_<kraftstoff>, Verlauf im Recorder). Die Tageskurve kommt aus eigenen
+(sensor.casora_tanken_<auto>_<kraftstoff>, Verlauf im Recorder). Home fuel types (no car): one sensor
+sensor.casora_tanken_zuhause_<kraftstoff> per type switched on in the Studio, priced around home, with no car
+device attribute.
+Die Tageskurve kommt aus eigenen
 Messwerten (stündliche Mittel der letzten 14 Tage, .storage/casora.tanken_verlauf); bis genug
 Tage gesammelt sind (MIN_DAYS), meldet der Sensor learn_days_left > 0 – das Popup zeigt dann einen
 Hinweis statt einer Empfehlung. Umkreis: Standort des Autos, wenn bekannt und unterwegs, sonst Zuhause.
+Slow source (Fuel Prices): with at least 3 days of samples but fewer than 14 of the 17 tip hours (6 to 22
+o'clock) filled, the sensor reports sparse: no curve, no countdown, and the popup says there is no tip because
+prices change too rarely. Tankerkönig (key, integration) reads every 10 minutes; an empty hour there means every
+station was closed, so its curve stays whatever its hours.
 
 WebSocket (nur Admins):
   casora/tanken/get  → {source, key_set, radius, cars:[…], integration:{stations}, fuel_prices:{stations}, status:{…}}
-  casora/tanken/set  ← {key?: str ("" = entfernen), radius?: km, cars?: {device_id: e5|e10|diesel|off}}
+  casora/tanken/set  ← {key?: str ("" = entfernen), radius?: km, cars?: {device_id: e5|e10|diesel|off},
+                        home_fuels?: [e5|e10|diesel]}
   casora/tanken/test ← {key?: str} → {ok, count, cheapest, message}
 """
 
@@ -60,6 +68,7 @@ FUELS = ("e5", "e10", "diesel")
 # Fuel Prices integration (ha-fuelprices): its fuel keys are not normalized; one table maps them to ours.
 FUELPRICES_FUEL = {"E5": "e5", "E10": "e10", "DIESEL": "diesel", "B7": "diesel", "EURO98": "e5", "EURO95": "e10"}
 FUEL_LABEL = {"e5": "Super E5", "e10": "Super E10", "diesel": "Diesel"}
+HOME_LABEL = {"e5": "E5", "e10": "E10", "diesel": "Diesel"}  # Names of the home fuel type sensors
 RADIUS_DEFAULT = 5.0
 RADIUS_MAX = 25.0                 # Tankerkönig: höchstens 25 km
 MIN_INTERVAL = 300                # Tankerkönig (Smart Home): höchstens 1 Abfrage je 5 Minuten
@@ -71,7 +80,9 @@ HIST_DAYS = 14
 MIN_DAYS = 7                      # ab so vielen Tagen mit Messwerten gibt es eine Empfehlung
 AWAY_KM = 1.5                     # Auto weiter weg als das = unterwegs
 FRESH_MAX = timedelta(hours=1)    # Fuel Prices: only a price this young enters the day curve
-MIN_HOURS = 20                    # Fuel Prices: after the learning days the curve needs a value in this many of 24 hours
+TIP_HOURS = range(6, 23)          # the hours the tip uses (6 to 22 o'clock, as K.advice in 12-tanken.js)
+MIN_TIP_HOURS = 14                # of the 17 tip hours that need a value (the former 20 of 24)
+MIN_SPARSE_DAYS = 3               # days with samples before sparse can be said (one full day lies in between)
 SLOT_STALE = 3600                 # Standort ohne Auto seit 1 h: vergessen
 KEY_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
@@ -153,11 +164,13 @@ def prune_hist(hist: dict[str, list[float]], now: datetime) -> None:
         hist.pop(k, None)
 
 
-def typical_day(hist: dict[str, list[float]], now: datetime, min_hours: int = 0) -> dict[str, Any]:
+def typical_day(hist: dict[str, list[float]], now: datetime, slow: bool = False) -> dict[str, Any]:
     """Stündliche Mittel der letzten 14 Tage, Tief/Hoch, Tage mit Messwerten, Resttage der Lernphase.
 
-    min_hours: hours of 24 that need a value after the learning days, else no curve. Only for slow sources
-    (Fuel Prices); Tankerkönig leaves the night hours empty where every station closes, and that curve stays.
+    sparse (slow sources only, Fuel Prices): at least MIN_SPARSE_DAYS days with samples and fewer than
+    MIN_TIP_HOURS of the tip hours filled. Then no curve and no countdown: the popup says why there is no tip.
+    Tankerkönig samples every 10 minutes; its empty hours are closed stations (for example all open only 7 to 20),
+    not a slow source, so its curve stays.
     """
     cut = (dt_util.as_local(now) - timedelta(days=HIST_DAYS)).strftime("%Y-%m-%dT%H")
     per_hour: list[list[float]] = [[] for _ in range(24)]
@@ -170,15 +183,16 @@ def typical_day(hist: dict[str, list[float]], now: datetime, min_hours: int = 0)
     typ = [round(sum(v) / len(v), 3) if v else None for v in per_hour]
     vals = [v for v in typ if v is not None]
     left = max(0, MIN_DAYS - len(days))
-    if not left and len(vals) < min_hours:
-        # Too many gaps for honest advice: report no curve (the popup then shows no tip).
-        typ, vals = None, []
+    sparse = slow and len(days) >= MIN_SPARSE_DAYS and sum(typ[h] is not None for h in TIP_HOURS) < MIN_TIP_HOURS
+    if sparse:
+        typ, vals, left = None, [], 0
     return {
         "typical": typ,
         "low": min(vals) if vals else None,
         "high": max(vals) if vals else None,
         "days": len(days),
         "learn_days_left": left,
+        "sparse": sparse,
     }
 
 
@@ -220,6 +234,18 @@ def parse_list(data: Any) -> list[dict[str, Any]]:
     return out
 
 
+def station_km(lat0: float | None, lng0: float | None, s: dict[str, Any]) -> float | None:
+    """Distance to a station in km, rounded to 0.1; None when either position is unknown."""
+    if lat0 is None or s.get("lat") is None:
+        return None
+    return round(km_between(lat0, lng0, s["lat"], s["lng"]), 1)
+
+
+def in_radius(d: float | None, radius: float | None) -> bool:
+    """The one radius rule for the station list and the day curve; unknown distance stays in."""
+    return d is None or radius is None or d <= radius + 0.05
+
+
 def stations_for(raw: list[dict[str, Any]], fuel: str, lat0: float | None, lng0: float | None,
                  radius: float | None) -> list[dict[str, Any]]:
     """Stationen für einen Kraftstoff, relativ zum Standort; günstigste offene zuerst."""
@@ -228,12 +254,12 @@ def stations_for(raw: list[dict[str, Any]], fuel: str, lat0: float | None, lng0:
         p = s.get("prices", {}).get(fuel)
         if p is None:
             continue
-        d = x = y = None
-        if lat0 is not None and s.get("lat") is not None:
-            d = round(km_between(lat0, lng0, s["lat"], s["lng"]), 1)
+        d = station_km(lat0, lng0, s)
+        if not in_radius(d, radius):
+            continue
+        x = y = None
+        if d is not None:
             x, y = offset_km(lat0, lng0, s["lat"], s["lng"])
-            if radius is not None and d > radius + 0.05:
-                continue
         out.append({"n": s.get("name") or s.get("brand") or "", "b": s.get("brand") or "", "p": p,
                     "o": bool(s.get("open", True)), "d": d, "x": x, "y": y,
                     # Echte Lage für die HA-Karte im Popup (4 Stellen ≈ 10 m).
@@ -253,7 +279,8 @@ class Tanken:
         self._rnd = rnd or random.Random()
         self._store: Store = Store(hass, 1, STORE_KEY)
         self._hstore: Store = Store(hass, 1, HIST_KEY)
-        self.cfg: dict[str, Any] = {"key": None, "radius": RADIUS_DEFAULT, "cars": {}, "last_request": 0.0}
+        self.cfg: dict[str, Any] = {"key": None, "radius": RADIUS_DEFAULT, "cars": {}, "last_request": 0.0,
+                                    "home_fuels": []}
         self.hist: dict[str, dict[str, list[float]]] = {}
         # Variante 1: letzter bekannter Preis je Preis-Sensor (geschlossene Station meldet „unknown“).
         self.last_price: dict[str, float] = {}
@@ -270,7 +297,7 @@ class Tanken:
     # Laden/Speichern
     async def async_load(self) -> None:
         data = await self._store.async_load() or {}
-        self.cfg.update({k: data[k] for k in ("key", "radius", "cars", "last_request") if k in data})
+        self.cfg.update({k: data[k] for k in ("key", "radius", "cars", "last_request", "home_fuels") if k in data})
         self.cfg["radius"] = clamp_radius(self.cfg.get("radius"))
         hdata = await self._hstore.async_load() or {}
         self.hist = hdata.get("hist", {})
@@ -336,6 +363,16 @@ class Tanken:
                         "tracker": c["tracker"]})
         out.sort(key=lambda c: c["name"].lower())
         return out
+
+    def home_position(self) -> tuple[float, float]:
+        """Home coordinates from hass.config, as floats."""
+        return float(self.hass.config.latitude), float(self.hass.config.longitude)
+
+    def home_wanted(self) -> list[dict[str, Any]]:
+        """Home fuel types switched on. Without a source the sensor stays (source null, no price), so the tile
+        can say so. Never a car."""
+        picked = set(self.cfg.get("home_fuels") or [])
+        return [{"device_id": None, "name": None, "fuel": f, "home": True} for f in FUELS if f in picked]
 
     def wanted(self) -> list[dict[str, Any]]:
         """Autos mit Kraftstoff (nicht „aus“), nur wenn eine Quelle eingerichtet ist."""
@@ -406,6 +443,10 @@ class Tanken:
                 for car in self.wanted():
                     _kind, lat, lng = self.origin(car)
                     self._slot_for(lat, lng, rad)["used"] = now
+                if self.home_wanted():
+                    # Home fuel types ask around home, whether or not a car is connected.
+                    home_lat, home_lng = self.home_position()
+                    self._slot_for(home_lat, home_lng, rad)["used"] = now
                 self.slots = [s for s in self.slots if now - s["used"] < SLOT_STALE]
                 due = sorted((s for s in self.slots if now >= s["due"]), key=lambda s: s["due"])
                 if due and self.may_request():
@@ -548,13 +589,23 @@ class Tanken:
 
     # Sensorwerte
     def data_for(self, car: dict[str, Any]) -> dict[str, Any]:
-        src = self.source
         kind, lat, lng = self.origin(car)
-        fuel = car["fuel"]
+        return self._data(car["fuel"], f"{car['device_id']}_{car['fuel']}", kind, lat, lng)
+
+    def home_data(self, fuel: str) -> dict[str, Any]:
+        """Home fuel type: no car, the position is always home."""
+        lat, lng = self.home_position()
+        return self._data(fuel, f"home_{fuel}", "home", lat, lng, home=True)
+
+    def _data(self, fuel: str, key: str, kind: str, lat: float, lng: float, home: bool = False) -> dict[str, Any]:
+        # Home fuel type: the Studio radius with every source. Car (also one parked at home, kind "home"):
+        # the integration sources list all their stations.
+        src = self.source
+        home_radius = self.cfg["radius"] if home else None
         if src == "integration":
-            raw, at, radius = self._integration_raw(), dt_util.utcnow().isoformat(), None
+            raw, at, radius = self._integration_raw(), dt_util.utcnow().isoformat(), home_radius
         elif src == "fuel_prices":
-            raw, radius = self._fuelprices_raw(), None
+            raw, radius = self._fuelprices_raw(), home_radius
             times = [s["updated"] for s in raw if fuel in s["prices"] and s["updated"]]
             at = max(times).isoformat() if times else None
         else:
@@ -569,9 +620,10 @@ class Tanken:
         sample = price
         if src == "fuel_prices":
             # Only stations refreshed within the last hour feed the curve; the list shows all.
-            fresh_prices = [s["prices"][fuel] for s in raw if s["fresh"] and fuel in s["prices"]]
+            # A radius (Home fuel type) cuts the curve to the same stations as the list.
+            fresh_prices = [s["prices"][fuel] for s in raw if s["fresh"] and fuel in s["prices"]
+                            and in_radius(station_km(lat, lng, s), radius)]
             sample = min(fresh_prices) if fresh_prices else None
-        key = f"{car['device_id']}_{fuel}"
         hist = self.hist.setdefault(key, {})
         now = dt_util.utcnow()
         # Höchstens ein Messwert je 10 Minuten und Sensor (die Tageskurve soll nicht von der Taktung abhängen).
@@ -585,7 +637,7 @@ class Tanken:
                "center": [round(lat, 3), round(lng, 3)] if lat is not None and lng is not None else None,
                "radius_km": radius, "updated": at, "source": src,
                "error": self.status.get("error") if src == "key" and not self.status.get("ok") else None}
-        out.update(typical_day(hist, now, MIN_HOURS if src == "fuel_prices" else 0))
+        out.update(typical_day(hist, now, slow=src == "fuel_prices"))
         return out
 
     # Sensoren
@@ -594,18 +646,34 @@ class Tanken:
         self._add = add
         self.sync_entities()
 
+    @staticmethod
+    def _uid(target: dict[str, Any]) -> str:
+        if target.get("home"):
+            return f"{DOMAIN}_tanken_home_{target['fuel']}"
+        return f"{DOMAIN}_tanken_{target['device_id']}_{target['fuel']}"
+
+    @staticmethod
+    def _hist_key(target: dict[str, Any]) -> str:
+        if target.get("home"):
+            return f"home_{target['fuel']}"
+        return f"{target['device_id']}_{target['fuel']}"
+
     @callback
     def sync_entities(self) -> None:
-        if self._add is None:
-            return
-        want = {f"{DOMAIN}_tanken_{c['device_id']}_{c['fuel']}": c for c in self.wanted()}
+        targets = [*self.wanted(), *self.home_wanted()]
+        want = {self._uid(t): t for t in targets}
+        if self._add is not None:
+            self._sync_sensors(want)
+        self._prune_unwanted_history({self._hist_key(t) for t in targets})
+
+    def _sync_sensors(self, want: dict[str, dict[str, Any]]) -> None:
         new = []
-        for uid, car in want.items():
+        for uid, target in want.items():
             if uid not in self.sensors:
-                self.sensors[uid] = TankenSensor(self, uid, car)
+                self.sensors[uid] = TankenSensor(self, uid, target)
                 new.append(self.sensors[uid])
             else:
-                self.sensors[uid].car = car
+                self.sensors[uid].target = target
         if new:
             self._add(new)
         reg = er.async_get(self.hass)
@@ -619,6 +687,21 @@ class Tanken:
             if e.platform == DOMAIN and e.domain == "sensor" and str(e.unique_id).startswith(f"{DOMAIN}_tanken_") \
                     and e.unique_id not in want:
                 reg.async_remove(e.entity_id)
+
+    def _prune_unwanted_history(self, keep: set[str]) -> None:
+        """History of a key no longer wanted: kept for the 14-day window (a switch back on continues the
+        curve), older values go by the same rule as always; an empty key is dropped."""
+        now = dt_util.utcnow()
+        changed = False
+        for key in [k for k in self.hist if k not in keep]:
+            before = len(self.hist[key])
+            prune_hist(self.hist[key], now)
+            changed = changed or len(self.hist[key]) != before
+            if not self.hist[key]:
+                del self.hist[key]
+                changed = True
+        if changed:
+            self._save_hist()
 
     @callback
     def refresh(self) -> None:
@@ -672,6 +755,7 @@ class Tanken:
             "key_set": valid_key(self.cfg.get("key")),
             "radius": self.cfg["radius"],
             "radius_max": RADIUS_MAX,
+            "home_fuels": list(self.cfg.get("home_fuels") or []),
             "cars": cars,
             "integration": {"stations": len(integ),
                             "names": sorted({s["name"] for s in integ if s["name"]})[:12]},
@@ -690,6 +774,9 @@ class Tanken:
                 changed_key = True
         if "radius" in msg:
             self.cfg["radius"] = clamp_radius(msg["radius"])
+        if isinstance(msg.get("home_fuels"), list):
+            picked = set(msg["home_fuels"])
+            self.cfg["home_fuels"] = [f for f in FUELS if f in picked]
         if isinstance(msg.get("cars"), dict):
             cars = dict(self.cfg.get("cars") or {})
             for dev, fuel in msg["cars"].items():
@@ -706,6 +793,10 @@ class Tanken:
         self.refresh()
 
 
+SENSOR_DATA_KEYS = ("source", "origin", "center", "radius_km", "updated", "count", "stations", "typical", "low",
+                    "high", "days", "learn_days_left", "sparse", "error")  # sensor attributes shared by car and home sensors
+
+
 class TankenSensor(SensorEntity):
     """Günstigster offener Preis je Auto und Kraftstoff (Verlauf im Recorder)."""
 
@@ -717,19 +808,26 @@ class TankenSensor(SensorEntity):
     _attr_suggested_display_precision = 3
     # Liste und Tageskurve ändern sich bei jedem Abruf – nicht in die Datenbank.
     _unrecorded_attributes = frozenset({"stations", "typical", "low", "high", "days", "learn_days_left",
-                                        "updated", "count", "error", "origin", "radius_km", "source",
+                                        "sparse", "updated", "count", "error", "origin", "radius_km", "source",
                                         "center"})
 
-    def __init__(self, tk: Tanken, uid: str, car: dict[str, Any]) -> None:
+    def __init__(self, tk: Tanken, uid: str, target: dict[str, Any]) -> None:
         self.tk = tk
-        self.car = car
+        self.target = target
         self._attr_unique_id = uid
-        self._attr_name = f"{car['name']} günstigster Preis {FUEL_LABEL[car['fuel']]}"
-        self.entity_id = f"sensor.casora_tanken_{slugify(car['name'])}_{car['fuel']}"
+        if target.get("home"):
+            self._attr_name = f"Zuhause günstigster Preis {HOME_LABEL[target['fuel']]}"
+            self.entity_id = f"sensor.casora_tanken_zuhause_{target['fuel']}"
+        else:
+            self._attr_name = f"{target['name']} günstigster Preis {FUEL_LABEL[target['fuel']]}"
+            self.entity_id = f"sensor.casora_tanken_{slugify(target['name'])}_{target['fuel']}"
         self._data: dict[str, Any] = {}
 
     def update_data(self) -> None:
-        self._data = self.tk.data_for(self.car)
+        if self.target.get("home"):
+            self._data = self.tk.home_data(self.target["fuel"])
+        else:
+            self._data = self.tk.data_for(self.target)
 
     async def async_added_to_hass(self) -> None:
         self.update_data()
@@ -741,9 +839,11 @@ class TankenSensor(SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         d = self._data
-        return {"car_device_id": self.car["device_id"], "car_name": self.car["name"], "fuel": self.car["fuel"],
-                **{k: d.get(k) for k in ("source", "origin", "center", "radius_km", "updated", "count", "stations",
-                                         "typical", "low", "high", "days", "learn_days_left", "error")}}
+        if self.target.get("home"):
+            # No car device attribute: a Home fuel type belongs to no car.
+            return {"fuel": self.target["fuel"], **{k: d.get(k) for k in SENSOR_DATA_KEYS}}
+        return {"car_device_id": self.target["device_id"], "car_name": self.target["name"],
+                "fuel": self.target["fuel"], **{k: d.get(k) for k in SENSOR_DATA_KEYS}}
 
 
 # ── WebSocket ───────────────────────────────────────────────────────────────
@@ -769,6 +869,7 @@ def ws_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg:
     vol.Optional("key"): vol.Any(None, str),
     vol.Optional("radius"): vol.Any(int, float),
     vol.Optional("cars"): {str: vol.In([*FUELS, "off"])},
+    vol.Optional("home_fuels"): [vol.In(FUELS)],
 })
 @websocket_api.async_response
 async def ws_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:

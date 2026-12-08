@@ -325,7 +325,7 @@ window.CASORA_TILE_TYPES = [
     classes: ["safety"], accept: "weather_warning",
     icon: "attention2", color: "var(--casora-color-orange, #FF9F0A)", fields: [
       ICON,
-      { key: "sensors", type: "list", label: "Warning sensors", domains: ["binary_sensor", "sensor"], classes: ["safety"], accept: "weather_warning",
+      { key: "sensors", type: "list", sortable: false, label: "Warning sensors", domains: ["binary_sensor", "sensor"], classes: ["safety"], accept: "weather_warning",
         placeholder: "Add a warning sensor", hint: "E.g. the NINA or Meteoalarm warnings or the DWD warning level for your town. The other warnings of the same device come along by themselves." },
       { ...TITLE, placeholder: "Warnings" },
     ] },
@@ -408,7 +408,7 @@ window.CASORA_TILE_TYPES = [
   // only offered when Pulse is installed (onlyIf), the device assistant suggests it for the home page.
   { id: "casora_pulse", label: "Pulse", template: "casora_pulse", domains: ["sensor"], ownData: true, icon: "pulse",
     color: "var(--casora-color-green, #30D158)", entityLabel: "Pulse problems", entityPlaceholder: "Automatic",
-    onlyIf: (hass) => !!(hass && hass.entities && Object.values(hass.entities).some((e) => e && e.platform === "pulse")),
+    onlyIf: (hass) => !!window.casoraPulseInstalled && window.casoraPulseInstalled(hass),
     fields: [ICON, { ...TITLE, placeholder: "Pulse" }] },
   // Robot lawn mower (regular device card since 26.10; community card in 1.5): any lawn_mower entity. Status,
   // battery and connection; mow, pause, back to the station and park. Battery, connection, error, next start,
@@ -478,6 +478,14 @@ window.CASORA_TILE_TYPES = [
       { key: "map_theme", label: "Map look", type: "select", options: ["", "light", "dark"],
         optionLabels: { "": "Follows the theme", light: "Light map", dark: "Dark map" } },
       ICON, TITLE_NAME] },
+  // Fuel prices: one Home fuel type (Studio → Fuel prices, section Nearby) as a whole-house tile, no entity.
+  // A tap opens the Tanken view around home (scripts/local/12-tanken-zuhause.js). Offered only once a Home fuel type
+  // sensor exists (a car's own Tanken sensor carries car_device_id and never counts).
+  { id: "casora_fuel_prices", label: "Fuel prices tile", addDesc: "Cheapest price nearby", template: "casora_fuel_prices", domains: [], noEntity: true,
+    icon: "mdi:gas-station", color: "var(--casora-color-teal, #00C3D0)",
+    onlyIf: (hass) => !!(hass && hass.states && Object.keys(hass.states).some((id) => id.startsWith("sensor.casora_tanken_zuhause_")
+      && !(hass.states[id].attributes || {}).car_device_id)),
+    fields: [TITLE_NAME] },
   // CO detector (community card, card request 124): a sensor with device_class carbon_monoxide (Matter's CO concentration
   // in ppm). Tile: the reading, the symbol in the color of its level (green, from 30 ppm yellow, from 50 orange, from 100
   // red); popup: the reading on a dial with the levels, Verlauf 24 h / 7 days, what to do, battery, self-test and alarm of
@@ -555,6 +563,25 @@ window.CASORA_TILE_TYPES = [
     community: { desc: "Room temperature, target and whether the room heats on the tile. The popup sets the target as a manual change, goes back to automatic or picks a level, and shows the decision, the manual change and the house mode; a row opens the schedule: the week at a glance with each slot's level, switching the profile and editing a profile's time slots. For the rooms of the Smart Heating Control integration.",
       needs: "advanced_climate", needsText: "For every room of Smart Heating Control", needsMissing: "Smart Heating Control integration not installed yet" },
     fields: [ICON, TITLE_NAME] },
+  // TV remote (community card, card request #269): an Android/Google TV's remote entity of HA's Android TV Remote
+  // integration (casoraTvRemoteFind in 00-finder.js). Tile: name, on/off and the running app; popup: the third-party card
+  // Firemote for this TV when it is installed (it drives the TV through the Android Debug Bridge player on the same
+  // device), else Casora's own remote with the apps – scripts/local/53-tv-remote.js. Only offered with that integration.
+  { id: "casora_tv_remote", label: "TV remote", template: "casora_tv_remote", domains: ["remote"],
+    icon: "tv_remote", color: "var(--casora-color-blue, #5B8FC9)", entityLabel: "Remote", entityPlaceholder: "Your TV's remote",
+    onlyIf: (hass) => !!(window.casoraTvRemoteFind && window.casoraTvRemoteFind.present(hass)),
+    community: { desc: "Name, on or off and the running app on the tile. The popup shows the Firemote card for your TV when Firemote is installed from HACS: the full remote that looks like the real one. Without Firemote it shows Casora's own remote: arrows and OK, back, home, play/pause and volume, the apps to start and a hint what the full remote needs. For Android and Google TVs with the Android TV Remote integration.",
+      needs: "androidtv_remote", needsText: "For every TV of Android TV Remote", needsMissing: "Android TV Remote integration not installed yet", darkShots: true },
+    fields: [ICON,
+      { key: "firemote_entity", label: "Firemote: media player", domains: ["media_player"], advanced: true,
+        hint: "Firemote controls the TV through the Android Debug Bridge integration's media player. Empty: the one on the same device." },
+      { key: "firemote_family", label: "Firemote: device family", type: "select", advanced: true,
+        options: ["", "chromecast", "nvidia-shield", "onn", "xiaomi", "homatics", "amazon-fire"],
+        optionLabels: { "": "Automatic", chromecast: "Google TV", "nvidia-shield": "NVIDIA Shield", onn: "onn.", xiaomi: "Xiaomi", homatics: "Homatics", "amazon-fire": "Amazon Fire" },
+        hint: "Which remote Firemote draws. Automatic: from the device's maker." },
+      { key: "firemote_type", label: "Firemote: device model", type: "text", advanced: true, placeholder: "Automatic",
+        hint: "The model as Firemote names it, e.g. shield-tv-2019 or chromecast-hd. Empty: a usual model of the family." },
+      TITLE_NAME] },
   // Chart (community card, card request #50): any numeric sensor with a state class (CPU load of System Monitor,
   // temperature, power, energy). Tile: value with unit and a 24 h sparkline; popup: Casora's own chart over
   // 24 h / 7 / 30 days / a year as a line or bars with up to four sensors and the statistics of the main one
@@ -775,7 +802,7 @@ window.CASORA_EXTRA_ICONS = Object.fromEntries([
   "window-closed", "heating_coil", "wind", "rooms", "soccer", "pulse", "lawn-mower", "coffee-maker", "paw",
   "coffee-espresso", "coffee-doppio", "coffee-cup", "coffee-cappuccino", "coffee-latte", "coffee-tall", "coffee-water",
   "coffee-milk", "coffee-tea", "chart", "velair", "list", "tasks", "grid", "cart", "universal", "kettle", "co", "heat_pump",
-  "coffee-milk", "coffee-tea", "chart", "velair", "list", "tasks", "grid", "cart", "universal", "kettle", "co", "map", "smart_heating",
+  "coffee-milk", "coffee-tea", "chart", "velair", "list", "tasks", "grid", "cart", "universal", "kettle", "co", "map", "smart_heating", "tv_remote",
 ].map((n) => [n, "/casora_assets/icons/" + n + ".svg"]));
 
 // Preview: show conditional cards (type: conditional) as the dashboard does –
@@ -955,7 +982,9 @@ window.CASORA_EXTRA_ICONS = Object.fromEntries([
     // Football: text ("Sat 18:30 · vs …") from window._casoraFootball (scripts/local/11-fussball.js).
     if (!fussball && !window._casoraFootball && tn.includes("casora_football")) {
       fussball = true;
-      (window.casoraImportScript || ((p) => import("/casora_scripts/" + p)))("local/11-fussball.js").catch(() => {});
+      // After the finder: the football text takes its day words from window.casoraDayWord (00-finder.js).
+      const imp = window.casoraImportScript || ((p) => import("/casora_scripts/" + p));
+      imp("local/00-finder.js").catch(() => {}).then(() => imp("local/11-fussball.js")).catch(() => {});
     }
     if (medien || (window._casoraVent && window._casoraSolar)) return;
     if (!tn.some((n) => n === "casora_vent" || n === "casora_solar_tip")) return;
@@ -1013,6 +1042,52 @@ window.CASORA_EXTRA_ICONS = Object.fromEntries([
       // Only what is still ours (the dashboard module loaded meanwhile sets its own).
       if (window._casoraHouseLights === H.lights) { if (H.was === undefined) delete window._casoraHouseLights; else window._casoraHouseLights = H.was; }
       if (window._casoraHomeLightVars === H.home) { if (H.wasHome === undefined) delete window._casoraHomeLightVars; else window._casoraHomeLightVars = H.wasHome; }
+    },
+  };
+  // The room a popup names above its title (casora-core.js roomLabelOf) is the dashboard's room of the tile's entity,
+  // window._casoraRoomOf, which reads the open dashboard's config – the Studio has none, so a device without an HA area
+  // said „Zuhause“ in the preview and „Waschküche“ on the dashboard (#279). While the preview is open the lookup reads
+  // the rooms being edited by the same rule: Home is no room, only an entity in exactly one room has one.
+  const studioRoomOf = (rooms) => {
+    const skip = /^(home|favoriten|favorites|zuhause)$/i;
+    const home = rooms.find((r) => r && r.path === "home") || rooms[0];
+    const map = {};
+    (rooms.length > 1 ? rooms.filter((r) => r !== home) : rooms).forEach((r) => {
+      const name = String((r && r.name) || "").trim();
+      if (!name || skip.test(name)) return;
+      (function walk(list, d) {
+        if (!Array.isArray(list) || d > 8) return;
+        list.forEach((c) => {
+          if (!c || typeof c !== "object") return;
+          if (typeof c.entity === "string" && !names(c.template).includes("casora_room")) {
+            const m = (map[c.entity] = map[c.entity] || []);
+            if (!m.includes(name)) m.push(name);
+          }
+          walk(c.cards, d + 1);
+        });
+      })(r.tiles, 0);
+    });
+    return (eid) => (eid && map[eid] && map[eid].length === 1 ? map[eid][0] : null);
+  };
+  let roomOfHeld = null;
+  window.casoraStudioRoomOf = {
+    on(getRooms) {
+      this.off();
+      if (typeof getRooms !== "function") return;
+      const was = window._casoraRoomOf;
+      // Built per call: the rooms change in place while they are edited (a few dozen tiles, cheap).
+      const lookup = (eid) => {
+        const r = getRooms();
+        return r ? studioRoomOf(r)(eid) : was ? was(eid) : null;
+      };
+      window._casoraRoomOf = lookup;
+      roomOfHeld = { was, lookup };
+    },
+    off() {
+      const H = roomOfHeld;
+      roomOfHeld = null;
+      if (!H || window._casoraRoomOf !== H.lookup) return;
+      if (H.was === undefined) delete window._casoraRoomOf; else window._casoraRoomOf = H.was;
     },
   };
   // A thermostat's room temperature (window.casoraRoomTempOf) reads the dashboard's room headers – in the Studio the
@@ -1081,7 +1156,10 @@ window.CASORA_EXTRA_ICONS = Object.fromEntries([
       // casoraStateFit holds a second, short form (.sf-s) the dashboard shows only on narrow tiles – read the
       // long one ("Heizt auf 21°" was "Heizt auf 21°Heizt").
       if (d.body) d.body.querySelectorAll(".sf-s").forEach((n) => n.remove());
-      return ((d.body && d.body.textContent) || "").trim() || null;
+      // The whole markup does not match a phrase when casoraStateFit wraps the text ("Morgen 11:00 · Müllabfuhr" of the
+      // Agenda tile stayed German): translate the text that is left once more, as the dashboard does per text node.
+      const txt = ((d.body && d.body.textContent) || "").trim();
+      return (txt && typeof window.casoraTr === "function" ? window.casoraTr(txt) : txt) || null;
     } catch (e) {
       return null;
     }

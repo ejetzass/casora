@@ -4,7 +4,7 @@
 // keep „Kein Bild“. Runs for casora_camera and casora_frigate (same rule in both).
 //   node dev/unit/camera_listed_kein_bild.mjs
 import assert from 'node:assert/strict';
-import './_detection_rule.mjs';
+import { loadCameraAlert } from './_detection_rule.mjs';
 import fs from 'node:fs';
 
 const templates = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url)));
@@ -13,9 +13,8 @@ let fallbackName = '1';
 globalThis.document = { documentElement: {} };
 globalThis.getComputedStyle = () => ({ getPropertyValue: (name) => (name === '--casora-tile-fallback-name' ? fallbackName : '') });
 
-// The alert helper (window.casoraCameraAlert) comes from casora_camera; both templates call it.
-const helper = templates.casora_camera.variables.casora_camera_alert_helper.value;
-new Function('hass', 'states', 'entity', 'variables', helper.trim().slice(3, -3))({}, {}, {}, {});
+// The alert helper (window.casoraCameraAlert) comes from casora-core.js; both templates call it.
+loadCameraAlert();
 
 const realNow = Date.now;
 const now = Date.now();
@@ -36,7 +35,7 @@ for (const name of ['casora_camera', 'casora_frigate']) {
 
   // (1) Listed camera, no picture, fallback name on, live ring: the alert wins.
   states[ding].state = new Date(now).toISOString();
-  assert.equal(show(idle), 'Test Ding erkannt', `${name}: listed camera without picture shows the live alert, not „Kein Bild“`);
+  assert.equal(show(idle), 'Hat geklingelt', `${name}: listed camera without picture shows the live alert, not „Kein Bild“`);
 
   // (2) Listed camera, no picture, no active alert: still „Kein Bild“.
   delete window._casoraListedCameraAlerts;
@@ -53,7 +52,7 @@ for (const name of ['casora_camera', 'casora_frigate']) {
   window.CASORA_SETTINGS = { cameras: [{ entity_id: camera, detection_triggers: [ding] }] };
   delete window._casoraListedCameraAlerts;
   states[ding].state = new Date(now).toISOString();
-  assert.equal(show({ entity_id: camera, state: 'recording' }), 'Test Ding erkannt', `${name}: recording is overridden by an alert`);
+  assert.equal(show({ entity_id: camera, state: 'recording' }), 'Hat geklingelt', `${name}: recording is overridden by an alert`);
 
   // (5) Listed camera that is off, with a live alert: off is not overridden either, so it stays „Aus“.
   delete window._casoraListedCameraAlerts;

@@ -42,11 +42,10 @@
   var hm = function (d) { return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
   var diffDays = function (d) { return Math.round((day0(d) - day0(new Date())) / 86400000); };
   var dayWord = function (d, long) {
-    var n = diffDays(d);
-    if (n === 0) return 'Heute';
-    if (n === 1) return 'Morgen';
-    if (n > 1 && n < 7) return long ? DAYL[d.getDay()] : DAYS[d.getDay()];
-    return (long ? DAYL[d.getDay()] + ', ' : '') + d.getDate() + '. ' + (long ? MON[d.getMonth()] : MONS[d.getMonth()]);
+    return window.casoraDayWord(d, {
+      weekday: function (x) { return long ? DAYL[x.getDay()] : DAYS[x.getDay()]; },
+      date: function (x) { return (long ? DAYL[x.getDay()] + ', ' : '') + x.getDate() + '. ' + (long ? MON[x.getMonth()] : MONS[x.getMonth()]); },
+    });
   };
   /* Weich: die iOS-Standardfarben (automatische Palette, Studio-Vorgabe, übernommene Hemma-Werte)
      in Theme-Farben statt greller Systemtöne; Lila ist in Weich Alarm-Rot, deshalb Petrol.
@@ -75,17 +74,20 @@
     return window.casoraCalendarAllows ? window.casoraCalendarAllows(title) : true;
   };
   // The Agenda tile's pick: the shared event cache when it is ready for a calendar, else the calendar states
-  // (Upstream's rule, casoraCalendarNext in 06a). Default order: a running event wins, then the earliest start.
+  // (Upstream's rule, casoraCalendarNext in 06a). The order is casoraCalendarBest's in 06a: default a running event
+  // wins, then the earliest start.
   // skip(ev) (optional) leaves an event out before the order applies: the greeting drops its waste events this way.
   // at (optional): the time to pick for; the callers' own clock (default: now).
-  K.next = function (states, variables, skip, at) {
-    var best = null, now = at ? new Date(at) : new Date();
+  // timedFirst (optional): the Timed first order (see casoraCalendarBest); omitted or falsy, the default order.
+  K.next = function (states, variables, skip, at, timedFirst) {
+    var now = at ? new Date(at) : new Date(), events = [];
     var ha = document.querySelector('home-assistant');
     var cache = loadCache(ha && ha.hass, variables);
     var consider = function (ev) {
-      if (isNaN(ev.start) || !K.allowsTitle(ev.name) || (!ev.on && ev.end < now)) return;
+      // Over at its end minute: running is start <= now < end, so an event that ends now is neither running nor ahead.
+      if (isNaN(ev.start) || !K.allowsTitle(ev.name) || (!ev.on && ev.end <= now)) return;
       if (skip && skip(ev)) return;
-      if (!best || (ev.on && !best.on) || (ev.on === best.on && ev.start < best.start)) best = ev;
+      events.push(ev);
     };
     K.cals(variables).forEach(function (c) {
       if (c.tile === false) return;
@@ -105,10 +107,11 @@
       if (authoritative && st < cache.end && en > cache.start) return;
       consider({ name: a.message, start: st, end: en, allDay: !!a.all_day, on: s.state === 'on', cal: c });
     });
-    return best;
+    // Startup gap: until the shared rule file has loaded, the tile shows no event rather than throwing.
+    return window.casoraCalendarBest ? window.casoraCalendarBest(events, now, timedFirst) : null;
   };
   K.tile = function (states, variables) {
-    var n = K.next(states, variables);
+    var n = K.next(states, variables, null, null, window.casoraCalendarTimedFirst ? window.casoraCalendarTimedFirst() : false);
     if (!n) return 'Keine Termine';
     if (n.on && !n.allDay) return 'Jetzt · ' + n.name;
     var w = n.on ? 'Heute' : dayWord(n.start, false);
@@ -278,7 +281,7 @@
       + '.hcal-w{font-size:12px;font-weight:600;color:' + T.ink3 + ';text-align:center;padding:0 0 6px;}'
       + '.hcal-d{display:flex;flex-direction:column;align-items:center;gap:3px;padding:3px 0 4px;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;}'
       + '.hcal-n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:16px;font-variant-numeric:tabular-nums;color:' + T.ink + ';pointer-events:none;transition:background-color .15s ease;}'
-      + '.hcal-d.o .hcal-n{color:' + T.ink3 + ';opacity:.55;}'
+      + '.hcal-d.o .hcal-n{color:' + T.ink3 + ';opacity:.86;}'
       + '.hcal-d.we .hcal-n{color:' + T.ink2 + ';}'
       + '@media (hover:hover){.hcal-d:hover .hcal-n{background:rgba(255,255,255,0.08);}}'
       + '.hcal-d.s .hcal-n{background:rgba(255,255,255,0.16);font-weight:600;}'
@@ -463,7 +466,7 @@
       }).join('') : '<div class="hcal-e">' + (data.loading && !data.list.length ? 'Wird geladen …' : esc(empty)) + '</div>';
       return CSS() + (SOFT() ? '<div class="hcal hs">' + sHead(esc(t)) : '<div class="hcal">' + head(esc(t))) + body + '</div>';
     };
-    var dayTitle = function (d, n) { return n === 0 ? 'Heute' : n === 1 ? 'Morgen' : longDate(d); };
+    var dayTitle = function (d, n) { return window.casoraDayWord(n) || longDate(d); };
     var rowsOf = function (d, n) { var s = subOf(n); return on(d).map(function (b) { return { b: b, sub: s }; }); };
     if (k === 'wtoday') {
       /* Phone (issue 117): a fixed card for today on top – today's pickups, else tomorrow's bins to put out tonight. */
@@ -582,7 +585,7 @@
     if (k === 'day') {
       var list = K.ev ? onDay(sel) : [];
       var body = wait || (list.length ? list.map(function (e) { return row(e, cals); }).join('') : '<div class="hcal-e">Keine Termine</div>');
-      var t = diffDays(sel) === 0 ? 'Heute' : diffDays(sel) === 1 ? 'Morgen' : longDate(sel);
+      var t = window.casoraDayWord(diffDays(sel)) || longDate(sel);
       // Issue 146: only where a calendar takes new events.
       var haNow = document.querySelector('home-assistant');
       var addHtml = haNow && haNow.hass && K.writable(variables, haNow.hass.states).length
@@ -633,35 +636,20 @@
   /* Spalte aus Abschnitten (custom_fields, je eine Hülle aus sec/wsec), für beide Popups.
      stageKeys: these sections stand in the v3 stage (K.stage). */
   var colCard = function (keys, entityId, watch, vars, fn, stageKeys) {
-    var colStyle = ':host { display: block; } ha-card { background: transparent !important; border: none !important;'
-      + ' border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important;'
-      + ' -webkit-backdrop-filter: none !important; padding: 0 !important; cursor: default !important; overflow: visible !important; }'
-      + ' ha-card.disabled { pointer-events: auto !important; } ha-ripple { display: none !important; }'
-      + ' #container { background: transparent !important; }';
-    var cf = {}, cs = {};
-    keys.forEach(function (k) {
-      var inner = 'window._casoraCalendar.' + fn + '(' + JSON.stringify(k) + ', states, hass, variables)';
-      if (stageKeys && stageKeys.indexOf(k) > -1) inner = 'window._casoraCalendar.stage(' + inner + ')';
-      cf[k] = '[[[ return window._casoraCalendar ? ' + inner + ' : ""; ]]]';
-      cs[k] = [{ 'justify-self': 'stretch' }];
-      /* Abfall-Monat (07.10.2026): die Blätter-Pfeile ragen im Weich-Look absichtlich 6 px über die
-         Überschrift hinaus (siehe monthHtml); button-card schneidet seine Felder sonst ab (overflow:
-         hidden), dann fehlte den runden Pfeil-Knöpfen oben ein Stück. */
-      if (k === 'wmonth') cs[k].push({ overflow: 'visible' });
-    });
-    var card = {
-      type: 'custom:button-card', triggers_update: watch, variables: vars,
-      tap_action: { action: 'none' }, show_icon: false, show_name: false, show_label: false, show_state: false,
-      card_mod: { style: colStyle }, extra_styles: window._casoraColGap ? window._casoraColGap(keys) : '',
-      styles: {
-        card: [{ background: 'transparent' }, { border: 'none' }, { 'box-shadow': 'none' }, { padding: '0' }],
-        grid: [{ 'grid-template-areas': keys.map(function (k) { return '"' + k + '"'; }).join(' ') }, { 'grid-template-columns': 'minmax(0, 1fr)' },
-               { 'row-gap': 'var(--casora-popup-sec-gap, 18px)' }, { 'align-content': 'start' }],
-        custom_fields: cs,
+    var card = window._casoraColumn(keys, { entity: entityId, watch: watch, rowGap: 'var(--casora-popup-sec-gap, 18px)',
+      field: function (k) {
+        var inner = 'window._casoraCalendar.' + fn + '(' + JSON.stringify(k) + ', states, hass, variables)';
+        if (stageKeys && stageKeys.indexOf(k) > -1) inner = 'window._casoraCalendar.stage(' + inner + ')';
+        return '[[[ return window._casoraCalendar ? ' + inner + ' : ""; ]]]';
       },
-      custom_fields: cf,
-    };
-    if (entityId) card.entity = entityId;
+      style: function (k) {
+        /* Abfall-Monat (07.10.2026): die Blätter-Pfeile ragen im Weich-Look absichtlich 6 px über die
+           Überschrift hinaus (siehe monthHtml); button-card schneidet seine Felder sonst ab (overflow:
+           hidden), dann fehlte den runden Pfeil-Knöpfen oben ein Stück. */
+        return k === 'wmonth' ? [{ 'justify-self': 'stretch' }, { overflow: 'visible' }] : [{ 'justify-self': 'stretch' }];
+      } });
+    card.variables = vars;
+    if (!entityId) delete card.entity; // a column without an entity has no entity key, as before the builder
     return card;
   };
 

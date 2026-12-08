@@ -223,6 +223,7 @@ const MODULES = [
   '10-weich-welle',
   '11-fussball',
   '12-tanken',
+  '12-tanken-zuhause',
   '12a-live-map',
   '13-schloss',
   '14-pulse',
@@ -268,6 +269,8 @@ const MODULES = [
   '52-assist-show',
   '52-klingel-moment',
   '52-photo-weather',
+  '53-tv-remote',
+  '53-tablet-battery',
 ];
 
 const START_MODULES = MODULES.slice(0, 5);

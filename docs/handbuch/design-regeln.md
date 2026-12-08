@@ -30,7 +30,7 @@ Kacheln, Badges, Raumkarten, Menüs (Glocke, ⋯, Räume, Szenen, Raumleisten-Me
 | Menüs (abgeleitet) | `--casora-menu-row-radius` = Kreis/2 + Rand · `--casora-menu-radius` = Zeile + Rand · `--casora-menu-pad` | 18 + 8 = **26** · 26 + 8 = **34** · 8 px |
 | Druck | `--casora-press-scale` | `.97` auf Tasten (`transform: scale(var(--casora-press-scale, .97))`) |
 | Aktive Zeile (DP-07) | `--casora-soft-row-active` · `-active-shadow` · `-active-ink` · `-active-sub` | hell Creme + Ruhe-Schatten; dunkel Sand 14 %, helle Schrift |
-| Symbol auf Akzent | `--casora-soft-glyph` · `--casora-soft-glyph-dark` | nach Kontrast (Entscheidung 01.11.2026, Prüfung 2): Weiß, wo es auf der Gerätefarbe mindestens 3 : 1 hat (Blau, Türkis, Rot, Rosa, Violett), sonst die dunkle Glyphe (Gelb, Orange, Hellgrün, Mint, Neutral). Rechnet `inkOn()` in `casora-core.js` (Popup-Listen, Bühnen-Symbol, Kopf-Ring, Chips), Kacheln und Glocke mit derselben Schwelle (§ 6, 26.11.2026; Badges seit 29.11.2026 immer Weiß, #267); für Text auf der Farbe mit 4,5 : 1 (`inkOn(fill, 4.5)`), auf durchscheinenden Flächen die Aus-Glyphe; löst „immer Weiß“ (11.10.) ab |
+| Symbol auf Akzent | `--casora-soft-glyph` · `--casora-soft-glyph-dark` | Symbol immer Weiß (Entscheidung 06.12.2026: Glocke, Kacheln, Badges, Popups; löst „nach Kontrast“ vom 01.11./26.11.2026 ab) – `inkOn(fill)` in `casora-core.js` (Popup-Listen, Bühnen-Symbol, Kopf-Ring, Chips, Szenen), auf durchscheinenden Flächen die Aus-Glyphe. Text auf der Farbe weiter nach Kontrast mit 4,5 : 1 (`inkOn(fill, 4.5)` → `inkContrast`): Weiß, wo es reicht, sonst die dunkle Glyphe (Gelb, Orange, Hellgrün) |
 | Popup-Akzent | `--casora-popup-accent` · `--casora-popup-accent-ink` | vom Rahmen je Popup gesetzt = Gerätefarbe der Kachel (Schalter, Kopf-Kachel, aktive Symbole); zeigt der Kopf-Ring einen Fehler in Rot, bleibt der Akzent die Gerätefarbe (Fehler nur Ring und Bühne, 07.11.2026) |
 
 Symbol-Kacheln (abgerundetes Quadrat statt Kreis, Popups seit 1.3): Radius ≈ 30 % – Kopf 56/16, Handy 48/14,
@@ -209,16 +209,14 @@ Eigene SVG-Symbole über `mask-image` (`/casora_assets/icons/<name>.svg`), neue 
 
 Neue Kreisgrößen außerhalb dieser Liste nicht einführen (heute 13 Größen in Popups – Altlast).
 
-Gilt (Entscheidung 26.11.2026, Prüfrunde d01-01): Symbol auf einer Akzentfläche nach Kontrast, überall gleich –
-Weiß, wo es auf der Farbe mindestens 3 : 1 hat, sonst die dunkle Glyphe (Gelb, Orange, Hellgrün). Popups rechnen es mit
-`inkOn()` (siehe § 0), Kacheln (`casora_entity`, `--casora-tile-glyph-filter`) mit derselben Schwelle aus der
-Kreisfarbe, die Glocke lässt Orange und Gelb stehen (`notifyTone`). Ausnahme Badges (`casora_badge_base`, Entscheidung
-29.11.2026, #267): Symbol im Kreis immer Weiß, damit eine Kopfzeilen-Reihe nicht weiße und dunkle Symbole mischt.
-Kacheln lesen die Farbe, in der der Kreis wirklich gemalt ist: Malt ein Zustand den Kreis selbst (`img_cell`
-`background`), nennt er dieselbe Farbe in `--casora-tile-glyph-ground`; in Casora Farbe (getönte Kachel, weißer Chip)
-zählt die Gerätefarbe wie bei `inkOn()` im Popup. Ein durchscheinender Kreis (Deckkraft unter 0,5: Kreis-Token der
-dunklen Designs, Kamera über dem Bild) behält das weiße Symbol. Regeltest `dev/unit/glyph_on_light_colours.mjs`.
-„Immer Weiß“ (11.10.) ist damit abgelöst. Aus-Symbol `--casora-soft-glyph-off` .70.
+Gilt (Entscheidung 06.12.2026, löst „nach Kontrast“ vom 26.11.2026 ab): Das Symbol auf einem farbigen Kreis ist
+immer Weiß – Glocke, Kacheln, Badges und Popups gleich. Popups fragen `inkOn(fill)` (siehe § 0), Kacheln
+(`casora_entity`) und Badges (`casora_badge_base`, #267) zeichnen das weiße Symbol direkt; `--casora-tile-glyph-filter`
+und `-shift` definiert niemand mehr. Die Glocke füllt den Kreis dort tiefer, wo Weiß unter 3 : 1 bliebe (`notifyTone`:
+`--casora-color-green-deep`, `-orange-deep`, `-yellow-deep`, sonst die Farbe mit Schwarz gemischt); Kacheln, Badges
+und Popups behalten ihre Kreisfarbe. Ein durchscheinender Kreis (Deckkraft unter 0,5) behält die Aus-Glyphe bzw. das
+weiße Symbol. Text auf einer Farbfläche bleibt nach Kontrast (`inkOn(fill, 4.5)`). Regeltests
+`dev/unit/glyph_on_light_colours.mjs`, `dev/unit/notify_icon_white.mjs`. Aus-Symbol `--casora-soft-glyph-off` .70.
 
 ## 7. Bewegung
 
@@ -318,6 +316,11 @@ du-Form, „62 %“ mit Leerzeichen (Deutsch), Zahlen über `casoraNum`/`toLocal
 
 Desktop/Tablet – Raumleiste A „Feinschliff“ (`casora-nav-bar`, Tablet-Fassung in `casora-core.js`):
 - Zuhause steht **fest vorn** (Haus-Kreis 30, aktiv in Ton mit weißer Glyphe), dahinter Trenner 1 × 22.
+- Raumliste hinter Zuhause (#224, 05.12.2026): in einem Raum führt Zuhause nach Hause wie bisher; **auf Zuhause** öffnet
+  ein Tipp (Finger, Maus, Enter/Leertaste über `casoraTap`) dasselbe Räume-Blatt wie am Handy (`window.casoraRoomSheet`
+  in `04-navigation.js`, keine zweite Liste), unter dem Zuhause-Knopf; noch ein Tipp, Tipp daneben oder Escape schließt.
+  Die Leiste bleibt scharf über dem Scrim und scrollt wie gehabt. Räume nach HA-Etagen gruppiert (wie am Handy, s. u.).
+  Prüfung: `dev/qa/regress/r9724_raumleiste_raumliste.mjs`, `dev/unit/room_list_floors.mjs`.
 - Räume **frei scrollend** (geändert 11.10.2026, vorher seitenweise mit nur ganzen Namen): die Raumreihe
   scrollt nativ mit Schwung, ohne sichtbare Scrollleiste und ohne Einrasten. **Halbe Namen sind erlaubt**;
   an den Rändern laufen sie per `mask-image` **weich aus** – links erst, wenn dort etwas verborgen ist
@@ -345,3 +348,6 @@ Handy – Navigationsleiste B (`casora-mobile-nav`, nur Casora/Nebel):
 - Alle Tasten 50 × 48 mit Sand-Kreis 36; die aktive Taste ist die weiße Pille **ohne Namen** – der Name
   steht schon groß als Seitentitel darüber (kein doppeltes „Zuhause“).
 - Menüs der Leisten-Knöpfe öffnen nach oben (`casoraMenuGlass.enter` dreht sie um, wenn unten kein Platz ist).
+- Räume-Blatt nach Etagen (#224, #157): hat das Haus HA-Etagen, steht über den Räumen jeder Etage ihr Name (Reihenfolge wie
+  in HA unter Einstellungen › Bereiche), Räume ohne Etage zuletzt unter „Weitere Räume“; ohne Etagen oder alles auf einer
+  Etage die Liste wie bisher. Raum → Bereich über Name/ID (`casoraRoomFloors`). Keine freien Themengruppen.
