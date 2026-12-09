@@ -8,6 +8,7 @@
 // with two or three types a Schnellwahl above the view switches between them.
 //   window._casoraFuelPrices.sensors(states) → the Home fuel type sensors in the order E5, E10, Diesel
 //   window._casoraFuelPrices.sensor(states)  → the first of them: the view starts on it
+//   window._casoraFuelPrices.carSensors(states) → the Connected cars' Tanken sensors that say their prices are around home
 //   window._casoraFuelPrices.tile(states)    → the tile's text: „1,74 € · E10“, „E10 – · Diesel 1,63 €“, „Kein Kraftstoff gewählt“,
 //                                              „Keine Preisquelle“
 //   window._casoraFuelPrices.tileShort(states) → the short form for a narrow tile: „1,63 € · Diesel +2“ (empty for one type)
@@ -17,6 +18,7 @@
   if (window._casoraFuelPrices) return;
   var F = window._casoraFuelPrices = {};
   var PREFIX = 'sensor.casora_tanken_zuhause_';
+  F.prefix = PREFIX;   // the Home fuel type sensors' id prefix, for the Tanken screensaver's sample
   var ORDER = ['e5', 'e10', 'diesel'];
   var LABEL = { e5: 'E5', e10: 'E10', diesel: 'Diesel' };
   // The shared Tanken price format (12-tanken.js): the sensor's source decides the decimals.
@@ -35,6 +37,12 @@
   };
   // The first one: the view starts on it.
   F.sensor = function (states) { return F.sensors(states)[0] || null; };
+  // A Connected car's Tanken sensor (it names its car) counts only while its prices are around home (origin home).
+  F.carSensors = function (states) {
+    return Object.keys(states || {}).filter(function (id) { return id.indexOf('sensor.casora_tanken_') === 0; })
+      .map(function (id) { return states[id]; })
+      .filter(function (st) { var a = st && st.attributes || {}; return a.car_device_id && a.origin === 'home'; });
+  };
 
   // ── Tile ─────────────────────────────────────────────────────────────────
   // The price of one sensor („1,74“), or null: no open station, or the sensor has no attributes yet.

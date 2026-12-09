@@ -25,6 +25,10 @@ _haus_spec = importlib.util.spec_from_file_location(
     "mock_haus", os.path.join(ROOT, "dev", "casora_mock", "haus.py"))
 haus = importlib.util.module_from_spec(_haus_spec)
 _haus_spec.loader.exec_module(haus)
+_tanker_spec = importlib.util.spec_from_file_location(
+    "mock_testtanker", os.path.join(ROOT, "dev", "casora_mock", "testtanker.py"))
+testtanker = importlib.util.module_from_spec(_tanker_spec)
+_tanker_spec.loader.exec_module(testtanker)
 
 
 class HiddenByTest(unittest.TestCase):
@@ -219,6 +223,30 @@ class SnapshotSkipTest(unittest.TestCase):
 
     def test_platform_line_for_the_mocks_own_entities(self):
         self.assertEqual(self.ids(["platform:casora_mock"]), {"sensor.test_example"})
+
+
+class TestTankerTest(unittest.TestCase):
+    """The mock petrol car (testtanker.py) is what Tanken's cars() takes for a Connected car."""
+
+    def fixture(self) -> dict:
+        fixture = {"areas": [], "devices": [], "entities": [], "_buttons": {}}
+        haus.merge(fixture, testtanker.extra(None), "Testtanker")
+        return fixture
+
+    def test_one_device_with_fuel_level_sensor_and_tracker_at_home(self):
+        fixture = self.fixture()
+        self.assertEqual([d["key"] for d in fixture["devices"]], [testtanker.DEV])
+        ents = {e["entity_id"]: e for e in fixture["entities"]}
+        self.assertEqual(set(ents), {"sensor.testtanker_fuel_level", "device_tracker.testtanker_location"})
+        self.assertTrue({e["device"] for e in ents.values()} == {testtanker.DEV})
+        tracker = ents["device_tracker.testtanker_location"]
+        self.assertEqual(tracker["state"], "home")
+        self.assertIn("latitude", tracker["attributes"])
+
+    def test_no_car_role_besides_the_fuel_level(self):
+        # The automatic car of the test house is the device with the most roles; this one must not win.
+        sensors = [e["entity_id"] for e in self.fixture()["entities"] if e["entity_id"].startswith("sensor.")]
+        self.assertEqual(sensors, ["sensor.testtanker_fuel_level"])
 
 
 if __name__ == "__main__":
