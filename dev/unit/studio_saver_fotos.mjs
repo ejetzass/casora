@@ -44,6 +44,7 @@ const RealPanel = await loadPanel();
 class Panel {
   _markDirty() {}
   _fieldFor(key) { return RealPanel.prototype._fieldFor.call(this, key); }
+  _selectChoices(f, cur) { return RealPanel.prototype._selectChoices.call(this, f, cur); }
 }
 const win = { matchMedia: () => ({ matches: false }), document, __casoraPanelInternals: { casoraTimeReady: () => Promise.resolve() } };   // the preview waits for the shared clock helper
 const context = vm.createContext({

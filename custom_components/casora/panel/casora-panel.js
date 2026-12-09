@@ -2700,6 +2700,15 @@ const SECTIONS = [
         options: ["", "himmel", "land", "fotos", "wort", "uhr", "wetter", "linie", "woche", "musik", "energie", "ruhe", "kameras", "kalender"],
         optionLabels: { "": "One after the other", himmel: "Sky", land: "Landscapes", fotos: "Photos", wort: "Word clock", uhr: "Clock", wetter: "Weather",
           linie: "Day line", woche: "Week", musik: "Music", energie: "Energy flow", ruhe: "House at rest", kameras: "Cameras", kalender: "Calendar" },
+        // The choices are the screensaver kind list the chips use (a kind may bring its own, like Flights): the static
+        // options above only stand in while that list is not loaded.
+        dynOptions(hass) {
+          const S = window._casoraSaver;
+          // Cold Studio: no list until the preview's loader has brought the module (the static options stand in).
+          if (!S || typeof S.offered !== "function") return null;
+          const on = S.offered(hass);
+          return { options: [""].concat(on.map((k) => k.id)), labels: Object.fromEntries(on.map((k) => [k.id, k.label])) };
+        },
         // Picked with the chips under the preview (casora-panel-settings.js _csSaverPreview), never drawn as a select.
         when: () => false },
       // What the Calendar screensaver shows (#231): "" = the month (as before), "2w" = this week and the next from the
@@ -2753,6 +2762,13 @@ const SECTIONS = [
         options: ["", "toggle"],
         optionLabels: { "": "Open popup", toggle: "Switch the light" },
         hint: "What tapping the Lighting badge and its lamps does. Holding does the other. With several lamps, the badge shows them." },
+      // Flight units (scripts/local/53-flights.js): casora-core.js reads it into window._casoraFlightUnits, the phone takes it
+      // from the desktop through casora_mobile_bg. Empty = HA's unit system decides. Only where FlightRadar24 is.
+      { key: "flight_units", sub: "chrome", label: "Flight units", type: "select", auto: true, scope: "dashboard",
+        options: ["", "aviation", "metric", "imperial"],
+        optionLabels: { aviation: "Aviation (ft, kt)", metric: "Metric (m, km/h)", imperial: "Imperial (ft, mph)" },
+        when: () => { const ha = document.querySelector("home-assistant"); const e = ha && ha.hass && ha.hass.entities;
+          return !!e && Object.values(e).some((x) => x && x.platform === "flightradar24"); } },
       // Live re-sort of tile rows and rooms (smart-row.js sortMode, filter-overlay.js); casora-core.js reads it
       // into window._casoraSortMode, the phone gets it through casora_mobile_bg. Empty = right away (default since 26.11.6).
       { key: "tile_sort", sub: "hold", label: "Sort tiles", type: "select", auto: true, scope: "dashboard",
@@ -4283,7 +4299,7 @@ const autoRoomGlyph = (name) => {
 
 // Tile types about the whole home: a room's own device (a dishwasher's plug in the
 // kitchen) is no reason to offer them as "Fits <room>".
-const HOUSE_WIDE_TILES = new Set(["energy_tile", "network", "battery", "updates", "casora_alarm",
+const HOUSE_WIDE_TILES = new Set(["energy_tile", "network", "battery", "updates", "casora_alarm", "casora_flights", "casora_manage_flights",
   "casora_weather_warning", "casora_solar_tip", "casora_trash", "casora_recipe", "casora_pulse", "casora_calendar", "casora_tasks", "casora_kitchen_timer",
   "casora_entity_list", "casora_more", "casora_map", "casora_fuel_prices"]);
 
@@ -17266,7 +17282,7 @@ class CasoraPanel extends HTMLElement {
       if (v === undefined || v === null || v === "") return trLabel("Not set");
       if (typeof v === "boolean") return trLabel((f.invert ? !v : v) ? "On" : "Off");
       if (typeof v === "string") {
-        const ol = f.optionLabels && f.optionLabels[v];
+        const ol = this._selectChoices(f, "").labels[v];
         return ol ? trLabel(ol) : this._prettyEntity(v);
       }
       return JSON.stringify(v);
@@ -19929,9 +19945,10 @@ class CasoraPanel extends HTMLElement {
           return;
         }
         if (f.type === "select") {
-          const c = this._combo(String(cur), f.options, "",
+          const ch = this._selectChoices(f, String(cur));
+          const c = this._combo(String(cur), ch.options, "",
             (v) => { setVar(f.key, v, f); filled(f); if (f.reveals) this._renderForm(); },
-            { fixed: true, labels: { "": "Default", ...(f.optionLabels || {}) } });
+            { fixed: true, labels: { "": "Default", ...ch.labels } });
           row.appendChild(c.wrap);
           addDrop(row, f);
           fs.appendChild(row);
@@ -23040,6 +23057,18 @@ class CasoraPanel extends HTMLElement {
   // For the extension modules (Persönliches): same wording as the Studio's pickers.
   _pickHint(domains, add) { return pickHint(domains, add); }
 
+  // The choices of a settings select: its fixed options, or the list its dynOptions(hass) gives ({options, labels}, null
+  // while that list is not there). A stored value the list does not offer stays selectable.
+  _selectChoices(f, cur) {
+    let options = f.options, labels = f.optionLabels || {};
+    let dyn = null;
+    if (typeof f.dynOptions === "function") { try { dyn = f.dynOptions.call(this, this._hass); } catch (e) { dyn = null; } }
+    if (dyn && Array.isArray(dyn.options)) {
+      options = dyn.options; labels = { ...labels, ...(dyn.labels || {}) };
+      if (cur && !options.includes(cur)) options = options.concat([cur]);
+    }
+    return { options, labels };
+  }
   _combo(value, list, placeholder, onChange, opts) {
     const iconMode = !!(opts && opts.icon);
     const iconFallback = (opts && opts.iconFallback) || null;

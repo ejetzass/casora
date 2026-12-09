@@ -159,6 +159,10 @@
         { k: "climate", personal: ["climate"], title: "Room climate",
           plain: "How Casora rates temperature and humidity in each room: bedroom cooler, cellar damper, outdoor not at all.",
           kw: "raumklima klima temperatur luftfeuchte luftfeuchtigkeit feuchte schimmel schlafzimmer keller bad küche flur außen komfort raumtyp wohlfühl room climate humidity mould mold comfort bedroom" },
+        // Flights (scripts/local/53-flights.js): only where FlightRadar24 is; a draft like every setting.
+        { k: "flights", sec: "General", sub: "chrome", keys: ["flight_units"], title: "Flights",
+          plain: "How flights show speed and altitude on this dashboard.",
+          kw: "flüge flug flugzeug flightradar24 einheiten höhe geschwindigkeit meter fuß knoten flights units altitude speed aviation metric imperial vluchten eenheden" },
       ] },
     { id: "wx", label: "Weather, power & fuel", icon: "temp-medium", tone: "set-outdoor",
       sub: "Weather source, outdoor values, electricity price and fuel nearby.",
@@ -1636,7 +1640,9 @@
       };
       const paint = () => {
         chips.textContent = "";
-        (f.options || []).map((o) => ({ id: o || "mix", label: ((f.optionLabels || {})[o]) || o || "mix" })).forEach((k) => {
+        // The same choices as the settings select (dynOptions adds the kinds a house offers, e.g. Flights): one list.
+        const ch = this._selectChoices(f, picked());
+        ch.options.map((o) => ({ id: o || "mix", label: (ch.labels[o]) || o || "mix" })).forEach((k) => {
           const c = btn(t(k.label), () => {
             if (show === k.id) return;
             // The tap draws the page again: the keyboard stays on the picked chip, like in the photo grid.
@@ -1879,7 +1885,7 @@
         lists.textContent = "";
         const hass = this._hass;
         if (show === "mix") {
-          pickList("casora_screensaver_mix", SV.KINDS.map((k) => ({ id: k.id, label: k.label, icon: k.icon, tone: k.tone, sub: k.needs })), "Take turns",
+          pickList("casora_screensaver_mix", SV.offered(hass).map((k) => ({ id: k.id, label: k.label, icon: k.icon, tone: k.tone, sub: k.needs })), "Take turns",
             "All of them take turns, five minutes each. Tap one to leave it out. One with nothing to show right now is skipped.",
             "Only the ones picked here take turns, five minutes each. One with nothing to show right now is skipped.", "");
           // Cameras in rotation: their row under the list like calendars and photos, on the block's edge (r545).
