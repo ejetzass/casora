@@ -28,6 +28,11 @@
     "Lights": "Lighting",
     "At most {n} km": "At most {n} km",
     "At least {n} km": "At least {n} km",
+    "Flight units": "Flight units",
+    "Aviation (ft, kt)": "Aviation (ft, kt)",
+    "Metric (m, km/h)": "Metric (m, km/h)",
+    "Imperial (ft, mph)": "Imperial (ft, mph)",
+    "How flights show speed and altitude on this dashboard.": "How flights show speed and altitude on this dashboard.",
     "The sensor decides": "The sensor decides",
     "Fuel prices tile": "Fuel prices",
     "Abfallkalender: Die Begrüßungszeile lässt ihn aus.": "Waste calendar: the greeting line skips it."

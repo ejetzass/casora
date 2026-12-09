@@ -1,5 +1,6 @@
 {
 "exact":{
+"Flights":"Vluchten",
 "Hide when the title contains":"Verbergen als de titel bevat",
 "Separate entries with commas. An entry is a word or a phrase and matches whole words only; capitals do not matter. The calendar popup still shows them.":"Scheid items met een komma. Een item is een woord of een woordgroep en past alleen op hele woorden; hoofdletters tellen niet. Het agendavenster toont ze nog steeds.",
 "Hide on screensavers when the title contains":"Verbergen op de schermbeveiliging als de titel bevat",
@@ -3152,6 +3153,7 @@
 "Only while something is playing":"Alleen als er iets speelt",
 "Only with energy set up":"Alleen als energie is ingesteld",
 "Only with cameras":"Alleen met camera’s",
+"Only with fuel prices":"Alleen met brandstofprijzen",
 "All of them take turns, five minutes each. Tap one to leave it out. One with nothing to show right now is skipped.":"Ze wisselen elkaar allemaal af, elk vijf minuten. Tik er een aan om hem weg te laten. Een die nu niets te tonen heeft, wordt overgeslagen.",
 "Only the ones picked here take turns, five minutes each. One with nothing to show right now is skipped.":"Alleen de hier gekozen wisselen elkaar af, elk vijf minuten. Een die nu niets te tonen heeft, wordt overgeslagen.",
 "Automatic: every camera with a real picture; robot vacuum maps and 3D printer cameras stay out. Tap a camera to choose them yourself. On the tablet a tap on a camera shows its live picture.":"Automatisch: elke camera met een echt beeld; kaarten van robotstofzuigers en camera’s van 3D-printers blijven weg. Tik op een camera om zelf te kiezen. Op de tablet toont een tik op een camera het livebeeld.",
@@ -3291,6 +3293,12 @@
 "Xiaomi":"Xiaomi",
 "Homatics":"Homatics",
 "Amazon Fire":"Amazon Fire",
+"Manage flights":"Vluchten beheren",
+"Flight units":"Vluchteenheden",
+"Aviation (ft, kt)":"Luchtvaart (ft, kn)",
+"Metric (m, km/h)":"Metrisch (m, km/u)",
+"Imperial (ft, mph)":"Imperiaal (ft, mph)",
+"How flights show speed and altitude on this dashboard.":"Hoe vluchten snelheid en hoogte op dit dashboard tonen.",
 "Google TV":"Google TV",
 "Usually empty: the batteries from Home Assistant's energy settings are added up. A sensor here replaces them all with this one. It measures charging and discharging in one value: positive while charging, negative while discharging (a sensor that is also in the energy settings keeps its sign from there). A storage with only separate charge and discharge sensors: leave this empty and pick two sensors (discharge and charge) for the battery in Home Assistant's energy settings.":"Meestal leeg: de accu's uit de energie-instellingen van Home Assistant worden bij elkaar opgeteld. Een sensor hier vervangt ze allemaal door deze ene. Hij meet laden en ontladen in één waarde: positief bij laden, negatief bij ontladen (een sensor die ook in de energie-instellingen staat, houdt het teken van daar). Een opslag met alleen aparte sensoren voor laden en ontladen: laat dit leeg en kies twee sensoren (ontladen en laden) voor de accu in de energie-instellingen van Home Assistant.",
 "Abfallkalender: Die Begrüßungszeile lässt ihn aus.":"Afvalkalender: de begroeting slaat hem over.",

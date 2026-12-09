@@ -1,6 +1,7 @@
 {
   "_comment": "Tradução do painel do Casora. Chave = texto original em inglês do painel. Nova língua: cria o ficheiro <código>.json e depois executa tools/build-panel-i18n.py.",
   "exact": {
+    "Flights": "Voos",
     "Hide when the title contains": "Ocultar quando o título contém",
     "Separate entries with commas. An entry is a word or a phrase and matches whole words only; capitals do not matter. The calendar popup still shows them.": "Separa as entradas por vírgulas. Uma entrada é uma palavra ou uma frase e só corresponde a palavras inteiras; maiúsculas e minúsculas não contam. A janela do calendário continua a mostrá-las.",
     "Hide on screensavers when the title contains": "Ocultar nos protetores de ecrã quando o título contém",
@@ -3153,6 +3154,7 @@
     "Only while something is playing": "Só enquanto algo estiver a tocar",
     "Only with energy set up": "Só com a energia configurada",
     "Only with cameras": "Só com câmaras",
+    "Only with fuel prices": "Só com preços dos combustíveis",
     "All of them take turns, five minutes each. Tap one to leave it out. One with nothing to show right now is skipped.": "Todas alternam, cinco minutos cada uma. Toque numa para a retirar. Uma que não tenha nada para mostrar agora é saltada.",
     "Only the ones picked here take turns, five minutes each. One with nothing to show right now is skipped.": "Só as escolhidas aqui alternam, cinco minutos cada uma. Uma que não tenha nada para mostrar agora é saltada.",
     "Automatic: every camera with a real picture; robot vacuum maps and 3D printer cameras stay out. Tap a camera to choose them yourself. On the tablet a tap on a camera shows its live picture.": "Automático: todas as câmaras com imagem real; mapas de robôs aspiradores e câmaras de impressoras 3D ficam de fora. Toca numa câmara para escolheres tu. No tablet, um toque numa câmara mostra a imagem em direto.",
@@ -3292,6 +3294,12 @@
     "Xiaomi": "Xiaomi",
     "Homatics": "Homatics",
     "Amazon Fire": "Amazon Fire",
+    "Manage flights": "Gerenciar voos",
+    "Flight units": "Unidades de voo",
+    "Aviation (ft, kt)": "Aviação (ft, kn)",
+    "Metric (m, km/h)": "Métrico (m, km/h)",
+    "Imperial (ft, mph)": "Imperial (ft, mph)",
+    "How flights show speed and altitude on this dashboard.": "Como os voos mostram a velocidade e a altitude neste painel.",
     "Google TV": "Google TV",
     "Usually empty: the batteries from Home Assistant's energy settings are added up. A sensor here replaces them all with this one. It measures charging and discharging in one value: positive while charging, negative while discharging (a sensor that is also in the energy settings keeps its sign from there). A storage with only separate charge and discharge sensors: leave this empty and pick two sensors (discharge and charge) for the battery in Home Assistant's energy settings.": "Normalmente vazio: as baterias das definições de energia do Home Assistant são somadas. Um sensor aqui substitui todas por este. Mede a carga e a descarga num só valor: positivo ao carregar, negativo ao descarregar (um sensor que também está nas definições de energia mantém o sinal de lá). Um armazenamento só com sensores separados de carga e descarga: deixe vazio e escolha dois sensores (descarga e carga) para a bateria nas definições de energia do Home Assistant.",
     "Abfallkalender: Die Begrüßungszeile lässt ihn aus.": "Calendário de resíduos: a saudação omite-o.",

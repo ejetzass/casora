@@ -1,5 +1,6 @@
 {
 "exact":{
+"Flights":"Vols",
 "Hide when the title contains":"Masquer si le titre contient",
 "Separate entries with commas. An entry is a word or a phrase and matches whole words only; capitals do not matter. The calendar popup still shows them.":"Sépare les entrées par des virgules. Une entrée est un mot ou une expression et ne correspond qu'à des mots entiers ; la casse n'a pas d'importance. La fenêtre du calendrier les affiche toujours.",
 "Hide on screensavers when the title contains":"Masquer sur les économiseurs d'écran si le titre contient",
@@ -3152,6 +3153,7 @@
 "Only while something is playing":"Seulement quand quelque chose joue",
 "Only with energy set up":"Seulement avec l’énergie configurée",
 "Only with cameras":"Seulement avec des caméras",
+"Only with fuel prices":"Seulement avec des prix des carburants",
 "All of them take turns, five minutes each. Tap one to leave it out. One with nothing to show right now is skipped.":"Tous alternent, cinq minutes chacun. Touche-en un pour l’enlever. Celui qui n’a rien à montrer pour l’instant est sauté.",
 "Only the ones picked here take turns, five minutes each. One with nothing to show right now is skipped.":"Seuls ceux choisis ici alternent, cinq minutes chacun. Celui qui n’a rien à montrer pour l’instant est sauté.",
 "Automatic: every camera with a real picture; robot vacuum maps and 3D printer cameras stay out. Tap a camera to choose them yourself. On the tablet a tap on a camera shows its live picture.":"Automatique : toutes les caméras avec une vraie image ; les cartes des robots aspirateurs et les caméras d’imprimantes 3D restent à l’écart. Touche une caméra pour choisir toi-même. Sur la tablette, toucher une caméra affiche son image en direct.",
@@ -3291,6 +3293,12 @@
 "Xiaomi":"Xiaomi",
 "Homatics":"Homatics",
 "Amazon Fire":"Amazon Fire",
+"Manage flights":"Gérer les vols",
+"Flight units":"Unités de vol",
+"Aviation (ft, kt)":"Aviation (ft, kn)",
+"Metric (m, km/h)":"Métrique (m, km/h)",
+"Imperial (ft, mph)":"Impérial (ft, mph)",
+"How flights show speed and altitude on this dashboard.":"Comment les vols affichent la vitesse et l'altitude sur ce tableau de bord.",
 "Google TV":"Google TV",
 "Usually empty: the batteries from Home Assistant's energy settings are added up. A sensor here replaces them all with this one. It measures charging and discharging in one value: positive while charging, negative while discharging (a sensor that is also in the energy settings keeps its sign from there). A storage with only separate charge and discharge sensors: leave this empty and pick two sensors (discharge and charge) for the battery in Home Assistant's energy settings.":"En général vide : les batteries des réglages d'énergie de Home Assistant sont additionnées. Un capteur ici les remplace toutes par celui-ci. Il mesure la charge et la décharge en une seule valeur : positive en charge, négative en décharge (un capteur qui figure aussi dans les réglages d'énergie garde le signe de là-bas). Un stockage avec des capteurs séparés de charge et de décharge : laisse vide et choisis deux capteurs (décharge et charge) pour la batterie dans les réglages d'énergie de Home Assistant.",
 "Abfallkalender: Die Begrüßungszeile lässt ihn aus.":"Calendrier des déchets : le message d’accueil l’ignore.",
