@@ -3299,7 +3299,8 @@
 "Aviation (ft, kt)":"Aeronautica (ft, kn)",
 "Metric (m, km/h)":"Metrico (m, km/h)",
 "Imperial (ft, mph)":"Imperiale (ft, mph)",
-"How flights show speed and altitude on this dashboard.":"Come i voli mostrano velocità e quota in questa dashboard."
+"How flights show speed and altitude on this dashboard.":"Come i voli mostrano velocità e quota in questa dashboard.",
+"Abfallkalender: Die Begrüßungszeile lässt ihn aus.":"Calendario dei rifiuti: il saluto lo salta."
 },
 "patterns":[
 ["^Phone differs in (\\d+) settings$","Il telefono differisce in {1} impostazioni"],
