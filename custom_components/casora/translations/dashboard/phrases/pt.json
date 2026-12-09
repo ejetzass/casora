@@ -3072,6 +3072,43 @@
     "Apps": "Aplicações",
     "Zurück zu den Kameras": "Voltar às câmaras",
     "Kamera antippen für das Livebild, woanders für das Dashboard": "Toque numa câmara para a imagem em direto, noutro sítio para o painel",
+    "Küchen-Timer": "Temporizador de cozinha",
+    "Kein Timer": "Sem temporizador",
+    "Nochmal": "De novo",
+    "OK": "OK",
+    "Dauer": "Duração",
+    "Timer": "Temporizador",
+    "Zypresse": "Cipreste",
+    "Sturm": "Tempestade",
+    "Eiche": "Carvalho",
+    "Götterbaum": "Ailanto",
+    "Weide": "Salgueiro",
+    "Pilzsporen": "Esporos de fungos",
+    "Ulme": "Ulmeiro",
+    "Edelkastanie": "Castanheiro",
+    "Olive": "Oliveira",
+    "Beifuß": "Artemísia",
+    "Erle": "Amieiro",
+    "Glatteis": "Gelo",
+    "keine": "nulo",
+    "stark": "alto",
+    "Linde": "Tília",
+    "mittel": "médio",
+    "Ampfer": "Azeda",
+    "Hasel": "Aveleira",
+    "Buche": "Faia",
+    "Ambrosia": "Ambrósia",
+    "Platane": "Plátano",
+    "Esche": "Freixo",
+    "Brennnessel": "Urtiga",
+    "Roggen": "Centeio",
+    "Pollenflug": "Pólen",
+    "Kälte": "Frio",
+    "Hitze": "Calor",
+    "Birke": "Bétula",
+    "gering": "baixo",
+    "Gräser": "Gramíneas",
+    "Wegerich": "Tanchagem",
     "Flüge": "Voos",
     "Kein Flug in der Luft": "Nenhum voo no ar",
     "Foto des Flugzeugs": "Foto da aeronave",
@@ -3107,6 +3144,22 @@
     "Mühlweg": "Caminho do Moinho"
   },
   "patterns": [
+    [
+      "^(\\d+) Räume saugen$",
+      "Aspirar {1} divisões"
+    ],
+    [
+      "^(.+) saugen$",
+      "Aspirar {=1}"
+    ],
+    [
+      "^(.+) und (.+) gesaugt$",
+      "Aspirado: {=1} e {=2}"
+    ],
+    [
+      "^(.+) gesaugt$",
+      "Aspirado: {=1}"
+    ],
     [
       "^(\\d+) Rauchmelder offline$",
       "{1} detetores de fumo offline"
@@ -5582,6 +5635,18 @@
     [
       "^Wetterwarnung: (.+)$",
       "Aviso meteorológico: {1}"
+    ],
+    [
+      "^(\\d+) Timer$",
+      "{1} temporizadores"
+    ],
+    [
+      "^(.+) ist fertig$",
+      "{=1} terminou"
+    ],
+    [
+      "^\\+(\\d+) Min\\.$",
+      "+{1} min"
     ],
     [
       "^abgeflogen (.+)$",

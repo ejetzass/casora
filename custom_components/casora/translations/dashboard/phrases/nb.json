@@ -3065,6 +3065,43 @@
     "Apps": "Apper",
     "Zurück zu den Kameras": "Tilbake til kameraene",
     "Kamera antippen für das Livebild, woanders für das Dashboard": "Trykk på et kamera for livebilde, andre steder for dashbordet",
+    "Küchen-Timer": "Kjøkkentimer",
+    "Kein Timer": "Ingen timer",
+    "Nochmal": "Igjen",
+    "OK": "OK",
+    "Dauer": "Varighet",
+    "Timer": "Timer",
+    "Zypresse": "Sypress",
+    "Sturm": "Storm",
+    "Eiche": "Eik",
+    "Götterbaum": "Himmeltre",
+    "Weide": "Selje",
+    "Pilzsporen": "Soppsporer",
+    "Ulme": "Alm",
+    "Edelkastanie": "Edelkastanje",
+    "Olive": "Oliven",
+    "Beifuß": "Burot",
+    "Erle": "Or",
+    "Glatteis": "Glatt føre",
+    "keine": "ingen",
+    "stark": "høy",
+    "Linde": "Lind",
+    "mittel": "middels",
+    "Ampfer": "Syre",
+    "Hasel": "Hassel",
+    "Buche": "Bøk",
+    "Ambrosia": "Ambrosia",
+    "Platane": "Platan",
+    "Esche": "Ask",
+    "Brennnessel": "Nesle",
+    "Roggen": "Rug",
+    "Pollenflug": "Pollen",
+    "Kälte": "Kulde",
+    "Hitze": "Hete",
+    "Birke": "Bjørk",
+    "gering": "lav",
+    "Gräser": "Gress",
+    "Wegerich": "Kjempe",
     "Flüge": "Fly",
     "Kein Flug in der Luft": "Ingen fly i luften",
     "Foto des Flugzeugs": "Bilde av flyet",
@@ -3100,6 +3137,22 @@
     "Mühlweg": "Mølleveien"
   },
   "patterns": [
+    [
+      "^(\\d+) Räume saugen$",
+      "Støvsug {1} rom"
+    ],
+    [
+      "^(.+) saugen$",
+      "Støvsug {=1}"
+    ],
+    [
+      "^(.+) und (.+) gesaugt$",
+      "{=1} og {=2} støvsugd"
+    ],
+    [
+      "^(.+) gesaugt$",
+      "{=1} støvsugd"
+    ],
     [
       "^(\\d+) Rauchmelder offline$",
       "{1} røykvarslere frakoblet"
@@ -5575,6 +5628,18 @@
     [
       "^Wetterwarnung: (.+)$",
       "Farevarsel: {1}"
+    ],
+    [
+      "^(\\d+) Timer$",
+      "{1} timere"
+    ],
+    [
+      "^(.+) ist fertig$",
+      "{=1} er ferdig"
+    ],
+    [
+      "^\\+(\\d+) Min\\.$",
+      "+{1} min"
     ],
     [
       "^abgeflogen (.+)$",

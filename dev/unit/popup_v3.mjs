@@ -132,6 +132,8 @@ const MIGRIERT = [
   { popup: 'Aufgaben', vorlagen: ['casora_popup_tasks'], file: '43-aufgaben.js', from: '  T.innerHtml = function', to: '  T.box = function', stages: 1 },
   // S5: HA's own map card mounted into UI.stage('image'), across the wide popup (issue 159).
   { popup: 'Landkarte', vorlagen: ['casora_popup_map'], file: '44-landkarte.js', from: '  M.sec = function', to: '  M.popup = function', stages: 2 },
+  // Kitchen timer: S4 with the countdown (running / paused), S4 „Fertig“, S2 for a new timer, S7 without timers.
+  { popup: 'Küchen-Timer', vorlagen: ['casora_popup_kitchen_timer'], file: '54-kuechen-timer.js', from: '  K.stage = function', to: '  K.rows = function', stages: 4 },
   { popup: 'CO-Melder', vorlagen: ['casora_popup_co'], file: '42-co.js', from: '  C.sec = function', to: "  // The popup's cards: v3", stages: 1 },
   // Flights (#684): the flight popup and the list, both one popup template; the module's popup parts (S4 progress in the
   // Bühne, the list's S8 content) from the browser part of 53-flights.js.

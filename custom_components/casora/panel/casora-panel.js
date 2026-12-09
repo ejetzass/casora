@@ -798,6 +798,7 @@ const FILTER_CATEGORIES = {
   casora_pet: "unfiltered",
   casora_shopping: "unfiltered",
   casora_tasks: "unfiltered",
+  casora_kitchen_timer: "unfiltered",
   casora_kettle: "unfiltered",
   casora_co: "security",
   casora_smart_meter: "energy",
@@ -2905,6 +2906,10 @@ const SECTIONS = [
         always: true, ord: 7 },
       { key: "notify_appliances", sub: "house", glyph: "stove-fill", tone: "var(--casora-popup-ui-good, #30D158)", label: "Appliances", type: "bool", boolDefault: true,
         always: true, ord: 8 },
+      // Kitchen timer (54-kuechen-timer.js): only with a timer helper in the house.
+      { key: "notify_timer_sound", sub: "house", glyph: "kitchen-timer", tone: "var(--casora-tone-heat, var(--casora-color-orange, #FF9F0A))", label: "Kitchen timer: signal tone", type: "bool", boolDefault: true,
+        always: true, ord: 8.5, when: () => !!(doorHass && Object.keys(doorHass.states || {}).some((id) => id.startsWith("timer."))),
+        hint: "When a timer runs out, this dashboard plays a short tone, wakes from the screensaver and shows the timer. Browsers only play sound once someone has touched the page; a wall tablet in kiosk mode usually plays it right away." },
       { key: "notify_plants", sub: "house", glyph: "plant", tone: "var(--casora-popup-ui-warn, #FF9F0A)", label: "Plants", type: "bool", boolDefault: true,
         always: true, ord: 9 },
       { key: "notify_battery", sub: "system", glyph: "battery", tone: "var(--casora-popup-ui-bad, #FF453A)", label: "Low battery", type: "bool", boolDefault: true,
@@ -4295,7 +4300,7 @@ const autoRoomGlyph = (name) => {
 // Tile types about the whole home: a room's own device (a dishwasher's plug in the
 // kitchen) is no reason to offer them as "Fits <room>".
 const HOUSE_WIDE_TILES = new Set(["energy_tile", "network", "battery", "updates", "casora_alarm", "casora_flights", "casora_manage_flights",
-  "casora_weather_warning", "casora_solar_tip", "casora_trash", "casora_recipe", "casora_pulse", "casora_calendar", "casora_tasks",
+  "casora_weather_warning", "casora_solar_tip", "casora_trash", "casora_recipe", "casora_pulse", "casora_calendar", "casora_tasks", "casora_kitchen_timer",
   "casora_entity_list", "casora_more", "casora_map", "casora_fuel_prices"]);
 
 // The automatic icon follows the name. A new name it doesn't know ("Küche" →
@@ -4679,6 +4684,7 @@ const casoraTimeReady = () => {
 };
 
 const ICON_FIELD = { key: "icon", label: "Icon", type: "icon" };
+const VACUUM_ROOMS_HINT = "To clean single rooms, assign the robot's rooms to your areas in Home Assistant (the vacuum's settings). Then you can pick them in the vacuum's popup.";
 
 // Lesbare Namen fürs Symbol-Feld („Glühbirne“ statt „light“). Unbekannte: Titelschreibung.
 const ICON_NAMES_DE = {"alarm-fill": "Alarm", "stove-fill": "Herd (gefüllt)", "stove": "Herd", "allergens": "Pollen", "allergens-fill": "Pollen (gefüllt)", "apple-watch": "Uhr", "assist": "Assistent", "assist-fill": "Assistent (gefüllt)", "bell": "Glocke", "bell-badge": "Glocke mit Punkt", "chair": "Stuhl", "co2": "CO₂", "desktop": "Schreibtisch", "ipad": "Tablet", "ipad-landscape": "Tablet quer", "iphone": "Handy", "laptop": "Laptop", "mesh": "Mesh-WLAN", "network": "Netzwerk", "pc": "Computer", "sync": "Synchronisieren", "co2-fill": "CO₂ (gefüllt)", "apple": "Apfel", "aqi-high": "Luftqualität schlecht", "aqi-low": "Luftqualität gut", "aqi-medium": "Luftqualität mittel", "arrow-down": "Pfeil nach unten", "arrow-up": "Pfeil nach oben", "backward": "Zurück", "battery": "Batterie", "bedroom": "Schlafzimmer", "kids-room": "Kinderzimmer", "bathroom": "Badezimmer", "laundry-room": "Waschküche", "blinds-horizontal-closed": "Jalousie zu", "blinds-horizontal-open": "Jalousie offen", "blinds-vertical-closed": "Lamellen zu", "blinds-vertical-open": "Lamellen offen", "clock": "Uhr", "close": "Schließen", "console": "Spielkonsole", "cooling": "Kühlen", "curtain-closed": "Vorhang zu", "curtain-open": "Vorhang offen", "decrease": "Weniger", "default": "Automatisch", "door-closed": "Tür zu", "door-open": "Tür offen", "doorbell": "Türklingel", "electric": "Strom", "energy": "Energie", "exclamation": "Ausrufezeichen", "fan": "Ventilator", "favorites": "Favoriten", "forward": "Vor", "fridge": "Kühlschrank", "gas": "Gas", "heating": "Heizung", "home": "Haus", "homepod": "Lautsprecher (rund)", "humidifier": "Luftbefeuchter", "humidity": "Luftfeuchtigkeit", "increase": "Mehr", "kitchen": "Küche", "lamp": "Stehlampe", "light": "Glühbirne", "living-room": "Wohnzimmer", "lock-fill": "Schloss (gefüllt)", "lock-open-fill": "Schloss offen (gefüllt)", "lock-open": "Schloss offen", "lock-unlocking-fill": "Schloss öffnet (gefüllt)", "lock-unlocking": "Schloss öffnet", "lock": "Schloss", "mdi-fan": "Lüfter", "media": "Medien", "menu": "Menü", "motion": "Bewegung", "music": "Musik", "mute": "Stumm", "pause": "Pause", "pendant-light": "Hängelampe", "pendent": "Pendelleuchte", "person": "Person", "plant": "Pflanze", "play-next": "Nächster Titel", "play": "Wiedergabe", "plug": "Steckdose", "ps5": "PlayStation", "purifier": "Luftreiniger", "roller-shade-closed": "Rollo zu", "roller-shade-open": "Rollo offen", "roman-shade-closed": "Raffrollo zu", "roman-shade-open": "Raffrollo offen", "scenes": "Szenen", "sony": "Fernseher (Sony)", "speaker": "Lautsprecher", "temp-high": "Thermometer hoch", "temp-low": "Thermometer niedrig", "temp-medium": "Thermometer", "thermostat": "Thermostat", "tv-play": "Fernseher mit Wiedergabe", "tv": "Fernseher", "unmute": "Ton an", "updates": "Updates", "vacuum-charge": "Saugroboter lädt", "vacuum-clean": "Saugroboter saugt", "vacuum": "Saugroboter", "weather": "Wetter", "wifi": "WLAN", "window-shade-closed": "Fensterrollo zu", "window-shade-open": "Fensterrollo offen", "settings": "Einstellungen"};
@@ -5150,7 +5156,9 @@ const TILE_TYPES = [
     domains: ["lock"], fields: [TOGGLE_FIELD_ON, ICON_LOCKED_FIELD, ICON_UNLOCKED_FIELD, POPUP_TITLE_NAME] },
   { id: "vacuum", label: "Vacuum", template: "casora_vacuum",
     domains: ["vacuum"], fields: [
-      { ...ICON_FIELD },
+      // A robot that can clean single rooms (HA 2026.3+) but has none assigned: no room button until it has.
+      { ...ICON_FIELD, hintFn: (hass, tile) => (window.casoraVacRooms && hass
+        && window.casoraVacRooms.needsMapping(hass.states, tile && tile.entity) ? VACUUM_ROOMS_HINT : null) },
       BATTERY_FIELD,
       ...PROGRESS_FIELDS,
       // casora_vacuum → window._casoraVac.resolve(): fixed variables before the device finder;
@@ -6895,6 +6903,11 @@ const tileStateWord = (kind, tile, ent, states, hass, settings) => {
   if (kind === "casora_tasks") {
     const T = typeof window !== "undefined" && window._casoraTasks;
     return T && T.tile ? T.tile(states || {}, V) : "Tasks";
+  }
+  // Kitchen timer: the same word as the tile ("4:12 +1", "Done", "Ready"); 54-kuechen-timer.js, loaded with the modules.
+  if (kind === "casora_kitchen_timer") {
+    const K = typeof window !== "undefined" && window._casoraKitchenTimer;
+    return K && K.tileState ? K.tileState(K.scan({ states: states || {}, entities: {} }, V)) : "Kitchen timer";
   }
   // Fuel prices has no entity of its own: with a Home fuel type sensor the line is the tile's text (compact form for
   // several types, 12-tanken-zuhause.js), else the fallback below says "Not set".
@@ -30705,10 +30718,12 @@ class CasoraPanel extends HTMLElement {
       });
       if (f.advanced && f.group && f.group !== firstGroup) advGroupHead(f.group);
       const hintUnder = () => {
-        if (!f.hint) return;
+        // hintFn: a hint that depends on the house (vacuum without rooms), else none.
+        const text = typeof f.hintFn === "function" ? f.hintFn(this._hass, tile) : f.hint;
+        if (!text) return;
         const h = document.createElement("div");
         h.className = "hint";
-        h.textContent = f.hint;
+        h.textContent = text;
         if (!f.advanced && !f.section) h.dataset.opt = "1";
         const drop = f.section && drops.get(f.section);
         (drop ? drop.body : f.advanced && advBody ? advBody : body).appendChild(h);

@@ -13039,6 +13039,17 @@ window.casoraMenuGlass = {
         var ha = document.querySelector('home-assistant');
         window._casoraSuppressDismiss = Date.now() + 600;
         // Popup v3 S1 (lights): 0 % switches off, like the brightness bar of the light popup.
+        // A page value (spec.local): the scaled value goes out as the event casora-dial-local, no service.
+        if (spec && spec.local) {
+          var lv = d.pct;
+          if (spec.scale) {
+            var lmn = Number(spec.scale[0]) || 0, lmx = Number(spec.scale[1]), lst = Number(spec.scale[2]) || 0;
+            lv = lmn + (lmx - lmn) * d.pct / 100;
+            if (lst > 0) lv = lmn + Math.round((lv - lmn) / lst) * lst;
+          }
+          window.dispatchEvent(new CustomEvent('casora-dial-local', { detail: { local: spec.local, target: spec.target || null, value: lv } }));
+          return;
+        }
         if (ha && ha.hass && spec && spec.domain && spec.zeroOff && d.pct <= 0) {
           ha.hass.callService(spec.domain, 'turn_off', {}, spec.target || undefined);
           return;
@@ -15188,6 +15199,8 @@ window.casoraMenuGlass = {
         if (fld) {
           var dd = Object.assign({}, base.data || {}); delete dd[fld];
           spec = { domain: base.domain, service: base.service, target: base.target, data: dd, field: fld, scale: [mn, mx, st2], digits: st2 < 1 ? 1 : 0 };
+          // base.local: the dial sets a value of the page, no service (the kitchen timer's duration, 54-kuechen-timer.js).
+          if (base.local) spec.local = String(base.local);
         }
       }
       var off2 = o.state === 'off';
@@ -15954,7 +15967,7 @@ window.casoraMenuGlass = {
 //   window._casoraStateText(hass, stateObj, { unavailable: 'Offline' })
 (function () {
   if (window._casoraStateText) return;
-  var ALL = { unavailable: 'Nicht verfügbar', unknown: 'Unbekannt' };
+  var ALL = { unavailable: 'Offline', unknown: 'Unbekannt' };
   var DOM = {
     lock: { locked: 'Verriegelt', unlocked: 'Entriegelt', locking: 'Wird verriegelt …',
       unlocking: 'Wird entriegelt …', jammed: 'Klemmt', open: 'Geöffnet', opening: 'Wird geöffnet …' },
@@ -15989,7 +16002,7 @@ window.casoraMenuGlass = {
   // anything not written as a lower-case code stays as the device wrote it („iPhone 15“, „WLAN_5G“).
   var KNOWN = { open: 'Geöffnet', closed: 'Geschlossen', opening: 'Öffnet', closing: 'Schließt', stopped: 'Gestoppt',
     locked: 'Verriegelt', unlocked: 'Entriegelt', locking: 'Wird verriegelt …', unlocking: 'Wird entriegelt …', jammed: 'Klemmt',
-    on: 'An', off: 'Aus', not_home: 'Unterwegs', unavailable: 'Nicht verfügbar', unknown: 'Unbekannt' };
+    on: 'An', off: 'Aus', not_home: 'Unterwegs', unavailable: 'Offline', unknown: 'Unbekannt' };
   window._casoraReadableRaw = function (value, e) {
     var v = String(value == null ? '' : value), k = v.trim();
     var w = window._casoraRawWord(k);
@@ -16052,7 +16065,7 @@ window.casoraMenuGlass = {
     var tr = function (x) { return window.casoraTr ? window.casoraTr(x) : x; };
     var txt = '';
     try { txt = h && h.formatEntityState ? h.formatEntityState(cur) : cur.state; } catch (e) { txt = cur.state; }
-    if (cur.state === 'unavailable') txt = /^(camera|lock)\./.test(cur.entity_id) ? tr('Offline') : tr('Nicht verfügbar');
+    if (cur.state === 'unavailable') txt = tr('Offline');
     txt = String(txt || '').trim();
     if (!txt || txt === 'unknown') return '';
     // A tilted door/window is „Gekippt“, as its dial, its list row and its tile say – not HA's „Offen“.
@@ -18000,9 +18013,12 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
         }
         var r = vacuumRuns(hass, id, line, Date.now());
         var name = nameOf(cur);
+        var VR = window.casoraVacRooms;
         r.done.forEach(function (d) {
           if (d.when < sinceMs) return;
-          events.push({ id: id + '@' + d.when, when: d.when, label: name + ' hat fertig gereinigt',
+          // A room clean (vacuum.clean_area, sensor.casora_vacuum_rooms): „Wohnzimmer gesaugt“ like „Waschmaschine fertig“.
+          var rooms = VR ? VR.doneText(hass, VR.runAreas(hass.states, id, d.start, d.when)) : '';
+          events.push({ id: id + '@' + d.when, when: d.when, label: rooms || name + ' hat fertig gereinigt',
             sub: null, icon: 'vacuum-charge', tone: 'good', sec: false, entity: id, opens: null, once: null, done: true });
         });
         if (r.pause) {
@@ -19152,9 +19168,12 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
 
   // „Bring the doorbell to the front“ (52-klingel-moment.js): on unless the dashboard says false.
   var _doorbellFront = true;
+  // „Kitchen timer: signal tone“ (54-kuechen-timer.js): on unless the dashboard says false.
+  var _timerSound = true;
   function configureFrom(V) {
     V = V || {};
     _doorbellFront = V.notify_doorbell_front !== false;
+    _timerSound = V.notify_timer_sound !== false;
     var types = {};
     TYPES.forEach(function (k) {
       if (V['notify_' + k] === false) types[k] = false;
@@ -19217,6 +19236,7 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
     markAll: seal,
     get count() { return unread(); },
     get doorbellFront() { return _doorbellFront; },
+    get timerSound() { return _timerSound; },
     get rows() { return _rows.slice(); },
     sections: sections,
     // Tests and the list as drawn: open or close a stack, the rows with open stacks unfolded.
