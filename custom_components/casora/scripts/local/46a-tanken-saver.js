@@ -95,11 +95,13 @@
     + '.cs-in.tk-dark{--acc:#6FC3B8}.cs-in.tk{color:var(--ink);--tk-rad:' + u(28) + '}'
     + '.tk-body{display:flex;gap:' + u(40) + ';height:100%}.tk-body.tk-some{height:calc(100% - ' + u(60) + ')}.tk-others{height:' + u(60) + ';display:flex;align-items:flex-end;font-size:' + u(26) + ';color:var(--ink2)}.tk-map{flex:0 0 60%;min-width:0;border-radius:var(--tk-rad);overflow:hidden;background:var(--plate)}'
     + '.tk-map,.tk-m5,.tk-m3{height:100%}.tk-m3{display:none}'
+    // The plain map is a square (Upstream's aspect-ratio 1/1): the box height limits it, so all of it shows, centered with empty space at the sides.
+    + '.tk-m5{display:flex;justify-content:center}.tk-m5 .ct-mapbox,.tk-m3 .ct-mapbox{flex:0 1 auto;height:100%;max-width:100%}'
     + '.tk-list{flex:1;min-width:0;min-height:0;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;justify-content:flex-start;gap:' + u(10) + '}'
     + '.tk-r{flex:1 1 0;min-height:0;max-height:' + u(100) + ';overflow:hidden;display:grid;grid-template-columns:1fr auto;gap:0 ' + u(16) + ';align-content:center;align-items:baseline;line-height:1.15;padding:0 ' + u(24) + ';border-radius:var(--tk-rad);background:var(--plate)}'
     + '.tk-n{font-size:' + u(32) + ';font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tk-p{font-size:' + u(36) + ';font-weight:700;grid-row:1/span 2;grid-column:2}'
     + '.tk-d{font-size:' + u(24) + ';color:var(--ink2)}.tk-best .tk-p{color:#4FAE63}.tk-light .tk-best .tk-p{color:#2E8A44}'
-    + '@container (max-aspect-ratio:1/1){.tk-body{flex-direction:column}.tk-map{flex:0 0 46%}.tk-m5{display:none}.tk-m3{display:block}.tk-r:nth-child(n+' + (PORTRAIT_ROWS + 1) + '){display:none}'
+    + '@container (max-aspect-ratio:1/1){.tk-body{flex-direction:column}.tk-map{flex:0 0 46%}.tk-m5{display:none}.tk-m3{display:flex;justify-content:center}.tk-r:nth-child(n+' + (PORTRAIT_ROWS + 1) + '){display:none}'
     + '.tk-r{grid-template-columns:1fr auto auto;gap:0 ' + u(14) + '}.tk-n{font-size:' + u(26) + '}.tk-d{grid-column:2;grid-row:1;font-size:' + u(20) + '}.tk-p{grid-column:3;grid-row:1;font-size:' + u(30) + '}}';
 
   const draw = (ctx) => {

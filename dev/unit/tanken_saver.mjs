@@ -67,6 +67,9 @@ assert.ok(/>1,70</.test(landscape), 'the cheapest spot is labelled');
 // The 5 rows fit the body: rows share the height (min-height 0), the list is not centered so an overflow cannot climb into the head.
 assert.ok(/\.tk-r\{[^}]*flex:1 1 0[^}]*min-height:0/.test(html), 'rows are sized to the space');
 assert.ok(!/\.tk-list\{[^}]*justify-content:center/.test(html), 'the list is not centered');
+// The plain map is Upstream's square (aspect-ratio 1/1, full width): it takes the box height as its limit and sits centered, so the whole square shows.
+assert.ok(/\.tk-m5\{[^}]*display:flex[^}]*justify-content:center/.test(html) && /\.tk-m3\{display:flex;justify-content:center\}/.test(html), 'the plain map areas center their square');
+assert.ok(/\.tk-m5 \.ct-mapbox,\.tk-m3 \.ct-mapbox\{[^}]*height:100%[^}]*max-width:100%/.test(html), 'the square takes the box height as its limit');
 
 // Light by day, dark at night; a dark theme is dark by day too.
 const ground = (h) => (h.match(/class="tk-ground (tk-\w+)"/) || [])[1];
