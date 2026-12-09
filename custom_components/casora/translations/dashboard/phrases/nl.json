@@ -3072,6 +3072,43 @@
     "Apps": "Apps",
     "Zurück zu den Kameras": "Terug naar de camera's",
     "Kamera antippen für das Livebild, woanders für das Dashboard": "Tik op een camera voor het livebeeld, ergens anders voor het dashboard",
+    "Küchen-Timer": "Keukentimer",
+    "Kein Timer": "Geen timer",
+    "Nochmal": "Opnieuw",
+    "OK": "OK",
+    "Dauer": "Duur",
+    "Timer": "Timer",
+    "Zypresse": "Cipres",
+    "Sturm": "Storm",
+    "Eiche": "Eik",
+    "Götterbaum": "Hemelboom",
+    "Weide": "Wilg",
+    "Pilzsporen": "Schimmelsporen",
+    "Ulme": "Iep",
+    "Edelkastanie": "Tamme kastanje",
+    "Olive": "Olijf",
+    "Beifuß": "Bijvoet",
+    "Erle": "Els",
+    "Glatteis": "IJzel",
+    "keine": "geen",
+    "stark": "hoog",
+    "Linde": "Linde",
+    "mittel": "matig",
+    "Ampfer": "Zuring",
+    "Hasel": "Hazelaar",
+    "Buche": "Beuk",
+    "Ambrosia": "Ambrosia",
+    "Platane": "Plataan",
+    "Esche": "Es",
+    "Brennnessel": "Brandnetel",
+    "Roggen": "Rogge",
+    "Pollenflug": "Pollen",
+    "Kälte": "Kou",
+    "Hitze": "Hitte",
+    "Birke": "Berk",
+    "gering": "laag",
+    "Gräser": "Grassen",
+    "Wegerich": "Weegbree",
     "Flüge": "Vluchten",
     "Kein Flug in der Luft": "Geen vlucht onderweg",
     "Foto des Flugzeugs": "Foto van het vliegtuig",
@@ -3107,6 +3144,22 @@
     "Mühlweg": "Molenweg"
   },
   "patterns": [
+    [
+      "^(\\d+) Räume saugen$",
+      "{1} kamers stofzuigen"
+    ],
+    [
+      "^(.+) saugen$",
+      "{=1} stofzuigen"
+    ],
+    [
+      "^(.+) und (.+) gesaugt$",
+      "{=1} en {=2} gezogen"
+    ],
+    [
+      "^(.+) gesaugt$",
+      "{=1} gezogen"
+    ],
     [
       "^(\\d+) Rauchmelder offline$",
       "{1} rookmelders offline"
@@ -5582,6 +5635,18 @@
     [
       "^Wetterwarnung: (.+)$",
       "Weerwaarschuwing: {1}"
+    ],
+    [
+      "^(\\d+) Timer$",
+      "{1} timers"
+    ],
+    [
+      "^(.+) ist fertig$",
+      "{=1} is klaar"
+    ],
+    [
+      "^\\+(\\d+) Min\\.$",
+      "+{1} min"
     ],
     [
       "^abgeflogen (.+)$",
