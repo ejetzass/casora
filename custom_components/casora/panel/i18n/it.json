@@ -1,5 +1,6 @@
 {
 "exact":{
+"Flights":"Voli",
 "Hide when the title contains":"Nascondi se il titolo contiene",
 "Separate entries with commas. An entry is a word or a phrase and matches whole words only; capitals do not matter. The calendar popup still shows them.":"Separa le voci con virgole. Una voce è una parola o una frase e corrisponde solo a parole intere; maiuscole e minuscole non contano. La finestra del calendario continua a mostrarle.",
 "Hide on screensavers when the title contains":"Nascondi nei salvaschermi se il titolo contiene",
@@ -3152,6 +3153,7 @@
 "Only while something is playing":"Solo mentre qualcosa è in riproduzione",
 "Only with energy set up":"Solo con l’energia configurata",
 "Only with cameras":"Solo con telecamere",
+"Only with fuel prices":"Solo con prezzi dei carburanti",
 "All of them take turns, five minutes each. Tap one to leave it out. One with nothing to show right now is skipped.":"Si alternano tutti, cinque minuti ciascuno. Toccane uno per escluderlo. Se uno ora non ha nulla da mostrare, viene saltato.",
 "Only the ones picked here take turns, five minutes each. One with nothing to show right now is skipped.":"Si alternano solo quelli scelti qui, cinque minuti ciascuno. Se uno ora non ha nulla da mostrare, viene saltato.",
 "Automatic: every camera with a real picture; robot vacuum maps and 3D printer cameras stay out. Tap a camera to choose them yourself. On the tablet a tap on a camera shows its live picture.":"Automatico: ogni telecamera con un’immagine vera; le mappe dei robot aspirapolvere e le telecamere delle stampanti 3D restano fuori. Tocca una telecamera per scegliere tu. Sul tablet un tocco su una telecamera mostra l’immagine dal vivo.",
@@ -3291,6 +3293,12 @@
 "Xiaomi":"Xiaomi",
 "Homatics":"Homatics",
 "Amazon Fire":"Amazon Fire",
+"Manage flights":"Gestisci voli",
+"Flight units":"Unità di volo",
+"Aviation (ft, kt)":"Aeronautica (ft, kn)",
+"Metric (m, km/h)":"Metrico (m, km/h)",
+"Imperial (ft, mph)":"Imperiale (ft, mph)",
+"How flights show speed and altitude on this dashboard.":"Come i voli mostrano velocità e quota in questa dashboard.",
 "Google TV":"Google TV",
 "Usually empty: the batteries from Home Assistant's energy settings are added up. A sensor here replaces them all with this one. It measures charging and discharging in one value: positive while charging, negative while discharging (a sensor that is also in the energy settings keeps its sign from there). A storage with only separate charge and discharge sensors: leave this empty and pick two sensors (discharge and charge) for the battery in Home Assistant's energy settings.":"Di solito vuoto: le batterie delle impostazioni energia di Home Assistant vengono sommate. Un sensore qui le sostituisce tutte con questo. Misura carica e scarica in un solo valore: positivo in carica, negativo in scarica (un sensore presente anche nelle impostazioni energia mantiene il segno di lì). Un accumulo con sensori separati di carica e scarica: lascia vuoto e scegli due sensori (scarica e carica) per la batteria nelle impostazioni energia di Home Assistant."
 },
