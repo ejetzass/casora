@@ -1,5 +1,6 @@
 {
 "exact":{
+"Flights":"Fly",
 "Hide when the title contains":"Skjul når tittelen inneholder",
 "Separate entries with commas. An entry is a word or a phrase and matches whole words only; capitals do not matter. The calendar popup still shows them.":"Skill oppføringene med komma. En oppføring er et ord eller en frase og passer bare på hele ord; store og små bokstaver spiller ingen rolle. Kalender-popupen viser dem fortsatt.",
 "Hide on screensavers when the title contains":"Skjul på skjermsparerne når tittelen inneholder",
@@ -3292,6 +3293,12 @@
 "Xiaomi":"Xiaomi",
 "Homatics":"Homatics",
 "Amazon Fire":"Amazon Fire",
+"Manage flights":"Administrer fly",
+"Flight units":"Flyenheter",
+"Aviation (ft, kt)":"Luftfart (ft, kn)",
+"Metric (m, km/h)":"Metrisk (m, km/h)",
+"Imperial (ft, mph)":"Imperial (ft, mph)",
+"How flights show speed and altitude on this dashboard.":"Hvordan fly viser hastighet og høyde på dette dashbordet.",
 "Google TV":"Google TV",
 "Usually empty: the batteries from Home Assistant's energy settings are added up. A sensor here replaces them all with this one. It measures charging and discharging in one value: positive while charging, negative while discharging (a sensor that is also in the energy settings keeps its sign from there). A storage with only separate charge and discharge sensors: leave this empty and pick two sensors (discharge and charge) for the battery in Home Assistant's energy settings.":"Vanligvis tomt: batteriene fra energiinnstillingene i Home Assistant legges sammen. En sensor her erstatter dem alle med denne ene. Den måler lading og utlading i én verdi: pluss ved lading, minus ved utlading (en sensor som også står i energiinnstillingene, beholder fortegnet derfra). Et lager med bare separate sensorer for lading og utlading: la feltet stå tomt og velg to sensorer (utlading og lading) for batteriet i energiinnstillingene i Home Assistant."
 },

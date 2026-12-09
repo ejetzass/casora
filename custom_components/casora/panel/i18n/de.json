@@ -1,5 +1,6 @@
 {
 "exact":{
+"Flights":"Flüge",
 "Hide when the title contains":"Ausblenden, wenn der Titel enthält",
 "Separate entries with commas. An entry is a word or a phrase and matches whole words only; capitals do not matter. The calendar popup still shows them.":"Einträge mit Komma trennen. Ein Eintrag ist ein Wort oder eine Wortgruppe und passt nur auf ganze Wörter; Groß- und Kleinschreibung zählt nicht. Das Kalender-Popup zeigt sie weiter.",
 "Hide on screensavers when the title contains":"Auf Bildschirmschonern ausblenden, wenn der Titel enthält",
@@ -3292,6 +3293,12 @@
 "Xiaomi":"Xiaomi",
 "Homatics":"Homatics",
 "Amazon Fire":"Amazon Fire",
+"Manage flights":"Flüge verwalten",
+"Flight units":"Flugeinheiten",
+"Aviation (ft, kt)":"Luftfahrt (ft, kn)",
+"Metric (m, km/h)":"Metrisch (m, km/h)",
+"Imperial (ft, mph)":"Imperial (ft, mph)",
+"How flights show speed and altitude on this dashboard.":"Wie Flüge Geschwindigkeit und Höhe auf diesem Dashboard zeigen.",
 "Google TV":"Google TV",
 "Usually empty: the batteries from Home Assistant's energy settings are added up. A sensor here replaces them all with this one. It measures charging and discharging in one value: positive while charging, negative while discharging (a sensor that is also in the energy settings keeps its sign from there). A storage with only separate charge and discharge sensors: leave this empty and pick two sensors (discharge and charge) for the battery in Home Assistant's energy settings.":"Meist leer lassen: Die Akkus aus den Energie-Einstellungen von Home Assistant werden zusammengezählt. Ein Sensor hier ersetzt sie alle durch diesen einen. Er misst Laden und Entladen in einem Wert: positiv beim Laden, negativ beim Entladen (steht er auch in den Energie-Einstellungen, gilt das Vorzeichen von dort). Ein Speicher mit nur getrennten Sensoren für Laden und Entladen: hier leer lassen und in den Energie-Einstellungen von Home Assistant beim Akku „Zwei Sensoren“ wählen."
 },
