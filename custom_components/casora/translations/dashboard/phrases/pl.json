@@ -1573,6 +1573,7 @@
     "Umkreis": "Promień",
     "bis": "do",
     "Ø pro Tag": "Ø dziennie",
+    "Stand": "stan na",
     "Heute bis": "Dziś do",
     "letzte 2 Stunden": "ostatnie 2 godz.",
     "letzte 4 Stunden": "ostatnie 4 godz.",
@@ -3070,9 +3071,62 @@
     "Stummschalten": "Wycisz",
     "Apps": "Aplikacje",
     "Zurück zu den Kameras": "Wróć do kamer",
-    "Kamera antippen für das Livebild, woanders für das Dashboard": "Dotknij kamery, aby zobaczyć obraz na żywo, gdzie indziej – panel"
+    "Kamera antippen für das Livebild, woanders für das Dashboard": "Dotknij kamery, aby zobaczyć obraz na żywo, gdzie indziej – panel",
+    "Küchen-Timer": "Minutnik kuchenny",
+    "Kein Timer": "Brak minutnika",
+    "Nochmal": "Jeszcze raz",
+    "OK": "OK",
+    "Dauer": "Czas trwania",
+    "Timer": "Minutnik",
+    "Zypresse": "Cyprys",
+    "Sturm": "Wichura",
+    "Eiche": "Dąb",
+    "Götterbaum": "Bożodrzew",
+    "Weide": "Wierzba",
+    "Pilzsporen": "Zarodniki grzybów",
+    "Ulme": "Wiąz",
+    "Edelkastanie": "Kasztan jadalny",
+    "Olive": "Oliwka",
+    "Beifuß": "Bylica",
+    "Erle": "Olsza",
+    "Glatteis": "Gołoledź",
+    "keine": "brak",
+    "stark": "wysokie",
+    "Linde": "Lipa",
+    "mittel": "średnie",
+    "Ampfer": "Szczaw",
+    "Hasel": "Leszczyna",
+    "Buche": "Buk",
+    "Ambrosia": "Ambrozja",
+    "Platane": "Platan",
+    "Esche": "Jesion",
+    "Brennnessel": "Pokrzywa",
+    "Roggen": "Żyto",
+    "Pollenflug": "Pyłki",
+    "Kälte": "Zimno",
+    "Hitze": "Upał",
+    "Birke": "Brzoza",
+    "gering": "niskie",
+    "Gräser": "Trawy",
+    "Wegerich": "Babka"
   },
   "patterns": [
+    [
+      "^(\\d+) Räume saugen$",
+      "Odkurz {1} pomieszczenia"
+    ],
+    [
+      "^(.+) saugen$",
+      "Odkurz {=1}"
+    ],
+    [
+      "^(.+) und (.+) gesaugt$",
+      "Odkurzono: {=1} i {=2}"
+    ],
+    [
+      "^(.+) gesaugt$",
+      "Odkurzono: {=1}"
+    ],
     [
       "^(\\d+) Rauchmelder offline$",
       "Czujniki dymu offline: {1}"
@@ -5548,6 +5602,18 @@
     [
       "^Wetterwarnung: (.+)$",
       "Ostrzeżenie pogodowe: {1}"
+    ],
+    [
+      "^(\\d+) Timer$",
+      "Minutniki: {1}"
+    ],
+    [
+      "^(.+) ist fertig$",
+      "{=1} – gotowe"
+    ],
+    [
+      "^\\+(\\d+) Min\\.$",
+      "+{1} min"
     ]
   ]
 }

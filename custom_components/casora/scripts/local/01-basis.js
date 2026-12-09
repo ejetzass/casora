@@ -755,11 +755,30 @@ window.casoraLightBadgeCall = function (entity, states, hass, vars) {
     return { service: 'casora.light_smart_toggle', data: { light_entity: g } };
   }
   // The lamps the badge counts (a room's badge: the room's own, never the house group its popup climbs to).
-  var ids = (window._casoraLightTallyIds ? window._casoraLightTallyIds(entity, S, hass, V) : [])
-    .filter(function (x) { return typeof x === 'string' && x.indexOf('light.') === 0; });
+  return window._casoraLampsCall(window._casoraLightTallyIds ? window._casoraLightTallyIds(entity, S, hass, V) : [], S);
+};
+/* Switch a set of lamps as one: all off when one is on, else all on. Lamps HA cannot reach stay in the call (HA skips
+   them) and never count as on. { service, data }, or null without a lamp. */
+window._casoraLampsCall = function (lamps, states) {
+  var S = states || {};
+  var ids = (lamps || []).filter(function (x) { return typeof x === 'string' && x.indexOf('light.') === 0 && S[x]; });
   if (!ids.length) return null;
   var on = ids.some(function (x) { return S[x].state === 'on'; });
   return { service: on ? 'light.turn_off' : 'light.turn_on', data: { entity_id: ids } };
+};
+/* Icon tap and switch of a light tile (casora_light). A tile with its own list of two or more lamps (variables.lights)
+   switches the lamps it counts like the light badge (owner, 07.12.2026: with only its first lamp switched, a tile whose
+   first lamp was unavailable did nothing on tap). One lamp, no list or an HA group as the tile's entity:
+   casora.light_smart_toggle on the entity, as before. on: what the switch shows (any counted lamp on; null: the entity). */
+window.casoraLightTileCall = function (entity, states, hass, vars) {
+  var S = states || {};
+  var V = vars || {};
+  var eid = (entity && entity.entity_id) || '';
+  var own = S[eid] && S[eid].attributes && Array.isArray(S[eid].attributes.entity_id);
+  var c = !own && Array.isArray(V.lights) && V.lights.length > 1
+    ? window._casoraLampsCall(window._casoraLightTallyIds(entity, S, hass, V), S) : null;
+  if (c) return { service: c.service, data: c.data, on: c.service === 'light.turn_off' };
+  return { service: 'casora.light_smart_toggle', data: { light_entity: eid }, on: null };
 };
 /* How many lamp chips the collective badge's sub-row shows – as the chips of casora_room's badges_lights (and the phone
    room page's room_sub_lights, derived from it): with light_rooms_auto the rooms' groups or lamps of the house, a lone
@@ -1019,7 +1038,7 @@ window._casoraColGap = window._casoraColGap || function (keys) {
   }
   return css;
 };
-// Popup column: one button-card stacking fields. o = { entity, watch, field(k), style(k), gap?: px, extra?: css }.
+// Popup column: one button-card stacking fields. o = { entity, watch, field(k), style(k), gap?: px, extra?: css, rowGap?: css }.
 window._casoraColumn = window._casoraColumn || function (keys, o) {
   var cf = {}, cs = {}, gap = window._casoraColGap(keys);
   keys.forEach(function (k) { cf[k] = o.field(k); cs[k] = o.style(k); });
@@ -1036,7 +1055,7 @@ window._casoraColumn = window._casoraColumn || function (keys, o) {
     styles: {
       card: [{ background: 'transparent' }, { border: 'none' }, { 'box-shadow': 'none' }, { padding: '0' }],
       grid: [{ 'grid-template-areas': keys.map(function (k) { return '"' + k + '"'; }).join(' ') }, { 'grid-template-columns': 'minmax(0, 1fr)' },
-             { 'row-gap': '0' }, { 'align-content': 'start' }],
+             { 'row-gap': o.rowGap || '0' }, { 'align-content': 'start' }],
       custom_fields: cs,
     },
     custom_fields: cf,
@@ -1959,11 +1978,66 @@ window._casoraColumn = window._casoraColumn || function (keys, o) {
       return st.state === 'on';
     };
     var str = function (v) { return v == null ? '' : String(v); };
-    var of = function (st, id) {
+    // NINA since HA 2026.11: the warning slot (binary_sensor, translation_key warning) carries only `id`; headline,
+    // severity, sender, area, times sit in diagnostic sensors of the region's device (slot n = the n-th sensor of each
+    // translation_key in numeric order of the ids), the full text only in the answer of nina.get_details (asked once
+    // per warning, kept in details). hass = the frontend hass (states, entities, callWS).
+    var NINA_KEYS = ['headline', 'severity', 'sender', 'affected_areas', 'more_info_url', 'sent', 'start', 'expires'];
+    var numSort = function (x, y) { return x.localeCompare(y, 'en', { numeric: true }); };
+    var details = {}, asked = {};
+    var ninaFields = function (hass, id) {
+      var S = (hass && hass.states) || {}, E = (hass && hass.entities) || {}, r = E[id], f = {};
+      if (!r || !r.device_id) return f;
+      var mates = Object.keys(E).filter(function (x) { var e = E[x]; return e && e.device_id === r.device_id && e.platform === 'nina'; });
+      var slots = mates.filter(function (x) { return x.indexOf('binary_sensor.') === 0 && E[x].translation_key === 'warning'; }).sort(numSort);
+      var n = slots.indexOf(id);
+      if (n < 0) return f;
+      NINA_KEYS.forEach(function (key) {
+        var list = mates.filter(function (x) { return x.indexOf('sensor.') === 0 && E[x].translation_key === key; }).sort(numSort);
+        var st = S[list[n]];
+        if (st && !/^(unknown|unavailable)$/.test(st.state)) f[key] = st.state;
+      });
+      return f;
+    };
+    // When the answer comes, the cards that read warnings are drawn again (it has the description and the advice).
+    var reads = function (el) {
+      var c = el && el._config;
+      if (!c) return false;
+      try { var j = JSON.stringify(c); return j.indexOf('casoraWarnings') !== -1 || j.indexOf('casoraAlerts') !== -1 || j.indexOf('weather_warning') !== -1; } catch (e) { return false; }
+    };
+    var fetchNina = function (hass, id) {
+      var st = hass && hass.states && hass.states[id], wid = st && st.attributes && st.attributes.id;
+      if (!wid || !hass.callWS) return;
+      var key = id + '|' + wid;
+      if (asked[key]) return;
+      asked[key] = true;
+      hass.callWS({ type: 'call_service', domain: 'nina', service: 'get_details', target: { entity_id: id }, return_response: true })
+        .then(function (res) {
+          var d = res && res.response && (res.response[id] || res.response);
+          if (!d || typeof d !== 'object') return;
+          details[key] = d;
+          if (typeof window.casoraKickAll === 'function') window.casoraKickAll('nina', reads);
+        }, function () { /* an older NINA without the action: the sensors are enough */ });
+    };
+    // A NINA slot in the 2026.11 shape as one entry (with sender and region), or null for any other binary_sensor.
+    var nina = function (hass, id) {
+      var E = hass && hass.entities, r = E && E[id], st = hass && hass.states && hass.states[id];
+      if (!r || r.platform !== 'nina' || r.translation_key !== 'warning' || !st || st.state !== 'on') return null;
+      fetchNina(hass, id);
+      var f = ninaFields(hass, id), d = details[id + '|' + (st.attributes || {}).id] || {};
+      var lv = level(String(d.severity || f.severity || '').replace(/^./, function (c) { return c.toUpperCase(); }));
+      return { entity: id, level: lv, severity: severity(lv), headline: str(d.headline || f.headline), description: str(d.description),
+        instruction: str(d.recommended_actions), event: '', start: d.start || f.start || d.sent || f.sent || null,
+        end: d.expires || f.expires || null, updated: d.sent || f.sent || null, msgType: '', sender: str(d.sender || f.sender),
+        region: str(d.affected_areas || f.affected_areas) };
+    };
+    // hass (optional): reads a NINA slot of HA 2026.11+ through its device (nina above); without it only attributes.
+    var of = function (st, id, hass) {
       if (!active(st, id)) return [];
       var eid = String(id || st.entity_id || '');
       var a = attrs(st);
       if (!isLevelSensor(st, id)) {
+        if (hass && !a.headline && !a.title && !a.severity) { var nw = nina(hass, eid); if (nw) return [nw]; }
         var lv = level(a.severity);
         return [{ entity: eid, level: lv, severity: severity(lv), headline: str(a.headline || a.title),
           description: str(a.description), instruction: str(a.instruction), event: str(a.event),
@@ -1982,18 +2056,18 @@ window._casoraColumn = window._casoraColumn || function (keys, o) {
       }
       return out;
     };
-    // All warnings of these sensors, most severe first (stable within a level).
-    var list = function (states, ids) {
+    // All warnings of these sensors, most severe first (stable within a level). hass as for of().
+    var list = function (states, ids, hass) {
       var out = [];
       [].concat(ids || []).forEach(function (id) {
         if (!id || !states || !states[id]) return;
-        of(states[id], id).forEach(function (w) { out.push(w); });
+        of(states[id], id, hass).forEach(function (w) { out.push(w); });
       });
       return out.map(function (w, i) { return [w, i]; })
         .sort(function (x, y) { return y[0].level - x[0].level || x[1] - y[1]; })
         .map(function (p) { return p[0]; });
     };
-    var top = function (states, ids) { var l = list(states, ids); return l.length ? l[0].level : 0; };
+    var top = function (states, ids, hass) { var l = list(states, ids, hass); return l.length ? l[0].level : 0; };
     // The other warning slots of a warning sensor's device (#196: the tile on „Warnung 1“ alone missed Warnung 2–5).
     // Siblings are binary_sensors of the same device with the same platform and translation_key, so a device's
     // other binary_sensors (connectivity, problem) stay out; without device or translation_key: none.
@@ -2020,6 +2094,8 @@ window._casoraColumn = window._casoraColumn || function (keys, o) {
     // A warning slot of „Wetter & Warnungen“ (platform wetter, translation_key warning: binary_sensor
     // „Warnung 1…5“, NINA's attributes, ids without the NINA prefix; #196). reg = hass.entities[id].
     var isSlot = function (reg) { return !!reg && reg.platform === 'wetter' && reg.translation_key === 'warning'; };
+    // A NINA warning slot by the registry (since HA 2026.11 its id no longer starts with binary_sensor.nina_warning_).
+    var isNina = function (reg) { return !!reg && reg.platform === 'nina' && reg.translation_key === 'warning'; };
     // Warning area: DWD region_name, the region attribute of a combined integration, else nothing.
     var region = function (st) { var a = attrs(st); return str(a.region_name || a.region) || null; };
     // Kind of warning for the bell, the warning tile and its popup (one name everywhere, u09-11): a DWD event name
@@ -2041,7 +2117,7 @@ window._casoraColumn = window._casoraColumn || function (keys, o) {
         return /^\s+$/.test(p) || (i && SMALL.test(p)) ? p : p.charAt(0).toUpperCase() + p.slice(1);
       }).join('');
     };
-    return { list: list, of: of, top: top, sources: sources, siblings: siblings, isSlot: isSlot, active: active, isLevelSensor: isLevelSensor,
+    return { list: list, of: of, top: top, sources: sources, siblings: siblings, isSlot: isSlot, isNina: isNina, nina: nina, _details: details, active: active, isLevelSensor: isLevelSensor,
       isAdvance: isAdvance, level: level, severity: severity, region: region, kind: kind };
   })();
 
@@ -2098,6 +2174,7 @@ window._casoraColumn = window._casoraColumn || function (keys, o) {
     return (!!p && id.indexOf(p) === 0)
       || (window.casoraWarnings.isLevelSensor(st, id) && !window.casoraWarnings.isAdvance(st, id))
       || window.casoraWarnings.isSlot(reg)
+      || window.casoraWarnings.isNina(reg)
       || (!!picked && picked.indexOf(id) > -1);
   }
   function isWarning(id, st) {
@@ -2171,9 +2248,10 @@ window._casoraColumn = window._casoraColumn || function (keys, o) {
       var lang = (hass && hass.locale && hass.locale.language) || (hass && hass.language) || (window.casoraLocale ? window.casoraLocale() : undefined);
       try { return !!new Intl.DateTimeFormat(lang, { hour: 'numeric' }).resolvedOptions().hour12; } catch (e) { return false; }
     })();
-    if (typeof window.casoraClockText === 'function') return window.casoraClockText(hass, use12, d);
-    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    return typeof window.casoraClockText === 'function' ? window.casoraClockText(hass, use12, d) : '';   // no second copy of the clock rule
   }
+  // The warnings banner (55-alerts.js) names the end the same way.
+  window.casoraHHMM = hhmm;
 
   // "… ist offen" öffnet upstream das Schloss-Popup. Wir leiten auf das
   // Türen-&-Fenster-Popup um. Da keine sichtbare Karte dieses Template nutzt,
@@ -2378,7 +2456,7 @@ window._casoraColumn = window._casoraColumn || function (keys, o) {
           var st = S[id];
           if (!isWarning(id, st)) return;
           // One row per warning: a binary_sensor carries one, a DWD level sensor warning_count of them.
-          WR.of(st, id).forEach(function (w, i) {
+          WR.of(st, id, hass).forEach(function (w, i) {
             var until = hhmm(w.end, hass);
             var kind = WR.kind(w);
             out.push({

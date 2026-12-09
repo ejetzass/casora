@@ -1573,6 +1573,7 @@
     "Umkreis": "Straal",
     "bis": "tot",
     "Ø pro Tag": "Ø per dag",
+    "Stand": "stand",
     "Heute bis": "Vandaag tot",
     "letzte 2 Stunden": "laatste 2 uur",
     "letzte 4 Stunden": "laatste 4 uur",
@@ -3070,9 +3071,62 @@
     "Stummschalten": "Dempen",
     "Apps": "Apps",
     "Zurück zu den Kameras": "Terug naar de camera's",
-    "Kamera antippen für das Livebild, woanders für das Dashboard": "Tik op een camera voor het livebeeld, ergens anders voor het dashboard"
+    "Kamera antippen für das Livebild, woanders für das Dashboard": "Tik op een camera voor het livebeeld, ergens anders voor het dashboard",
+    "Küchen-Timer": "Keukentimer",
+    "Kein Timer": "Geen timer",
+    "Nochmal": "Opnieuw",
+    "OK": "OK",
+    "Dauer": "Duur",
+    "Timer": "Timer",
+    "Zypresse": "Cipres",
+    "Sturm": "Storm",
+    "Eiche": "Eik",
+    "Götterbaum": "Hemelboom",
+    "Weide": "Wilg",
+    "Pilzsporen": "Schimmelsporen",
+    "Ulme": "Iep",
+    "Edelkastanie": "Tamme kastanje",
+    "Olive": "Olijf",
+    "Beifuß": "Bijvoet",
+    "Erle": "Els",
+    "Glatteis": "IJzel",
+    "keine": "geen",
+    "stark": "hoog",
+    "Linde": "Linde",
+    "mittel": "matig",
+    "Ampfer": "Zuring",
+    "Hasel": "Hazelaar",
+    "Buche": "Beuk",
+    "Ambrosia": "Ambrosia",
+    "Platane": "Plataan",
+    "Esche": "Es",
+    "Brennnessel": "Brandnetel",
+    "Roggen": "Rogge",
+    "Pollenflug": "Pollen",
+    "Kälte": "Kou",
+    "Hitze": "Hitte",
+    "Birke": "Berk",
+    "gering": "laag",
+    "Gräser": "Grassen",
+    "Wegerich": "Weegbree"
   },
   "patterns": [
+    [
+      "^(\\d+) Räume saugen$",
+      "{1} kamers stofzuigen"
+    ],
+    [
+      "^(.+) saugen$",
+      "{=1} stofzuigen"
+    ],
+    [
+      "^(.+) und (.+) gesaugt$",
+      "{=1} en {=2} gezogen"
+    ],
+    [
+      "^(.+) gesaugt$",
+      "{=1} gezogen"
+    ],
     [
       "^(\\d+) Rauchmelder offline$",
       "{1} rookmelders offline"
@@ -5548,6 +5602,18 @@
     [
       "^Wetterwarnung: (.+)$",
       "Weerwaarschuwing: {1}"
+    ],
+    [
+      "^(\\d+) Timer$",
+      "{1} timers"
+    ],
+    [
+      "^(.+) ist fertig$",
+      "{=1} is klaar"
+    ],
+    [
+      "^\\+(\\d+) Min\\.$",
+      "+{1} min"
     ]
   ]
 }

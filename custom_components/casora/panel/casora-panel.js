@@ -64,45 +64,19 @@ function clock12(hass) {
   } catch (e) { return false; }
 }
 
-// The preview clock, drawn exactly like the dashboard clock (#179): a small local copy of the dashboard rule
-// in casora-core.js (casoraClockText, casoraClockDate, the casora-clock element's line), so the preview needs
-// no script for the time. The parity test dev/unit/studio_clock_parity.mjs fails when the two rules drift apart.
-// Three names, one line each:
-//   studioClockText: the time text only (24-hour or 12-hour), in the profile's zone.
-//   studioClockLine: studioClockText plus the suffix, uppercased, as the casora-clock element draws it.
+// The preview clock reads exactly like the dashboard clock (#179) because it is the same code: window.casoraClockText
+// and window.casoraClockDate from scripts/casora-time.js, which _load waits for (casoraTimeReady) before the first
+// draw. Three names are the Studio's own, one line each:
+//   studioClockLine: the shared time text plus the suffix, uppercased, as the casora-clock element draws it.
 //   studioTimeText: the tile's time line; it also reads a time sensor, like the template (dev/unit/studio_clock_sensor.mjs).
-function studioClockText(hass, use12, now) {
-  const d = now || new Date();
-  const tz = hass && hass.locale && hass.locale.time_zone === "server" && hass.config && hass.config.time_zone;
-  let h = d.getHours(), m = d.getMinutes();
-  if (tz) {
-    try {
-      const p = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d);
-      h = Number((p.find((x) => x.type === "hour") || {}).value); m = Number((p.find((x) => x.type === "minute") || {}).value);
-    } catch (e) { /* the device's zone */ }
-  }
-  const mm = String(m).padStart(2, "0");
-  if (!use12) return String(h).padStart(2, "0") + ":" + mm;
-  return studioTwelveHour(h, mm);
-}
-// The 12-hour form, shared by studioClockText and studioTimeText: "12:05 AM", "6:05 PM".
+//   studioTwelveHour: the 12-hour form of a time sensor's text (studioTimeText): "12:05 AM", "6:05 PM".
+// If the file could not be loaded, the time stays empty until the next load tries again.
 function studioTwelveHour(h, mm) {
   return ((h % 12) || 12) + ":" + mm + " " + (h >= 12 ? "PM" : "AM");
 }
-// The date needs the dashboard's language (casoraLocale from casora-i18n.js); until that file is there the
-// preview shows no date rather than a wrong-language one.
-function studioClockDate(hass, now) {
-  const d = now || new Date();
-  const tz = hass && hass.locale && hass.locale.time_zone === "server" && hass.config && hass.config.time_zone;
-  const loc = window.casoraLocale ? window.casoraLocale() : "de-DE";
-  const o = { weekday: "long", day: "numeric", month: "long" };
-  try { return new Intl.DateTimeFormat(loc, tz ? Object.assign({ timeZone: tz }, o) : o).format(d); } catch (e) {
-    return new Intl.DateTimeFormat(loc, o).format(d);
-  }
-}
 function studioClockLine(hass, use12, suffix, now) {
-  const t = studioClockText(hass, use12, now);
-  return (suffix ? t + " " + suffix : t).toUpperCase();
+  const t = window.casoraClockText ? window.casoraClockText(hass, use12, now) : "";
+  return t ? (suffix ? t + " " + suffix : t).toUpperCase() : "";
 }
 // The time text as the dashboard's casora_time tile draws it (the time-sensor rule of the template, same
 // order). A time sensor with a usable value shows its own time, the profile does not matter. Automatic
@@ -824,6 +798,7 @@ const FILTER_CATEGORIES = {
   casora_pet: "unfiltered",
   casora_shopping: "unfiltered",
   casora_tasks: "unfiltered",
+  casora_kitchen_timer: "unfiltered",
   casora_kettle: "unfiltered",
   casora_co: "security",
   casora_smart_meter: "energy",
@@ -2915,6 +2890,10 @@ const SECTIONS = [
         always: true, ord: 7 },
       { key: "notify_appliances", sub: "house", glyph: "stove-fill", tone: "var(--casora-popup-ui-good, #30D158)", label: "Appliances", type: "bool", boolDefault: true,
         always: true, ord: 8 },
+      // Kitchen timer (54-kuechen-timer.js): only with a timer helper in the house.
+      { key: "notify_timer_sound", sub: "house", glyph: "kitchen-timer", tone: "var(--casora-tone-heat, var(--casora-color-orange, #FF9F0A))", label: "Kitchen timer: signal tone", type: "bool", boolDefault: true,
+        always: true, ord: 8.5, when: () => !!(doorHass && Object.keys(doorHass.states || {}).some((id) => id.startsWith("timer."))),
+        hint: "When a timer runs out, this dashboard plays a short tone, wakes from the screensaver and shows the timer. Browsers only play sound once someone has touched the page; a wall tablet in kiosk mode usually plays it right away." },
       { key: "notify_plants", sub: "house", glyph: "plant", tone: "var(--casora-popup-ui-warn, #FF9F0A)", label: "Plants", type: "bool", boolDefault: true,
         always: true, ord: 9 },
       { key: "notify_battery", sub: "system", glyph: "battery", tone: "var(--casora-popup-ui-bad, #FF453A)", label: "Low battery", type: "bool", boolDefault: true,
@@ -4305,7 +4284,7 @@ const autoRoomGlyph = (name) => {
 // Tile types about the whole home: a room's own device (a dishwasher's plug in the
 // kitchen) is no reason to offer them as "Fits <room>".
 const HOUSE_WIDE_TILES = new Set(["energy_tile", "network", "battery", "updates", "casora_alarm",
-  "casora_weather_warning", "casora_solar_tip", "casora_trash", "casora_recipe", "casora_pulse", "casora_calendar", "casora_tasks",
+  "casora_weather_warning", "casora_solar_tip", "casora_trash", "casora_recipe", "casora_pulse", "casora_calendar", "casora_tasks", "casora_kitchen_timer",
   "casora_entity_list", "casora_more", "casora_map", "casora_fuel_prices"]);
 
 // The automatic icon follows the name. A new name it doesn't know ("Küche" →
@@ -4676,7 +4655,20 @@ const casoraIconsReady = () => {
   return casoraIconsLoad;
 };
 
+// The Display zone helper with the shared clock text and date (scripts/casora-time.js), loaded like the icon table:
+// _load waits for it before the first draw, the screensaver preview reuses it; a failed import is tried again on the
+// next load.
+let casoraTimeLoad = null;
+const casoraTimeReady = () => {
+  if (window.casoraClockText) return Promise.resolve();
+  if (!casoraTimeLoad) {
+    casoraTimeLoad = (window.casoraImportScript || ((p) => import("/casora_scripts/" + p)))("casora-time.js").catch(() => { casoraTimeLoad = null; });
+  }
+  return casoraTimeLoad;
+};
+
 const ICON_FIELD = { key: "icon", label: "Icon", type: "icon" };
+const VACUUM_ROOMS_HINT = "To clean single rooms, assign the robot's rooms to your areas in Home Assistant (the vacuum's settings). Then you can pick them in the vacuum's popup.";
 
 // Lesbare Namen fürs Symbol-Feld („Glühbirne“ statt „light“). Unbekannte: Titelschreibung.
 const ICON_NAMES_DE = {"alarm-fill": "Alarm", "stove-fill": "Herd (gefüllt)", "stove": "Herd", "allergens": "Pollen", "allergens-fill": "Pollen (gefüllt)", "apple-watch": "Uhr", "assist": "Assistent", "assist-fill": "Assistent (gefüllt)", "bell": "Glocke", "bell-badge": "Glocke mit Punkt", "chair": "Stuhl", "co2": "CO₂", "desktop": "Schreibtisch", "ipad": "Tablet", "ipad-landscape": "Tablet quer", "iphone": "Handy", "laptop": "Laptop", "mesh": "Mesh-WLAN", "network": "Netzwerk", "pc": "Computer", "sync": "Synchronisieren", "co2-fill": "CO₂ (gefüllt)", "apple": "Apfel", "aqi-high": "Luftqualität schlecht", "aqi-low": "Luftqualität gut", "aqi-medium": "Luftqualität mittel", "arrow-down": "Pfeil nach unten", "arrow-up": "Pfeil nach oben", "backward": "Zurück", "battery": "Batterie", "bedroom": "Schlafzimmer", "kids-room": "Kinderzimmer", "bathroom": "Badezimmer", "laundry-room": "Waschküche", "blinds-horizontal-closed": "Jalousie zu", "blinds-horizontal-open": "Jalousie offen", "blinds-vertical-closed": "Lamellen zu", "blinds-vertical-open": "Lamellen offen", "clock": "Uhr", "close": "Schließen", "console": "Spielkonsole", "cooling": "Kühlen", "curtain-closed": "Vorhang zu", "curtain-open": "Vorhang offen", "decrease": "Weniger", "default": "Automatisch", "door-closed": "Tür zu", "door-open": "Tür offen", "doorbell": "Türklingel", "electric": "Strom", "energy": "Energie", "exclamation": "Ausrufezeichen", "fan": "Ventilator", "favorites": "Favoriten", "forward": "Vor", "fridge": "Kühlschrank", "gas": "Gas", "heating": "Heizung", "home": "Haus", "homepod": "Lautsprecher (rund)", "humidifier": "Luftbefeuchter", "humidity": "Luftfeuchtigkeit", "increase": "Mehr", "kitchen": "Küche", "lamp": "Stehlampe", "light": "Glühbirne", "living-room": "Wohnzimmer", "lock-fill": "Schloss (gefüllt)", "lock-open-fill": "Schloss offen (gefüllt)", "lock-open": "Schloss offen", "lock-unlocking-fill": "Schloss öffnet (gefüllt)", "lock-unlocking": "Schloss öffnet", "lock": "Schloss", "mdi-fan": "Lüfter", "media": "Medien", "menu": "Menü", "motion": "Bewegung", "music": "Musik", "mute": "Stumm", "pause": "Pause", "pendant-light": "Hängelampe", "pendent": "Pendelleuchte", "person": "Person", "plant": "Pflanze", "play-next": "Nächster Titel", "play": "Wiedergabe", "plug": "Steckdose", "ps5": "PlayStation", "purifier": "Luftreiniger", "roller-shade-closed": "Rollo zu", "roller-shade-open": "Rollo offen", "roman-shade-closed": "Raffrollo zu", "roman-shade-open": "Raffrollo offen", "scenes": "Szenen", "sony": "Fernseher (Sony)", "speaker": "Lautsprecher", "temp-high": "Thermometer hoch", "temp-low": "Thermometer niedrig", "temp-medium": "Thermometer", "thermostat": "Thermostat", "tv-play": "Fernseher mit Wiedergabe", "tv": "Fernseher", "unmute": "Ton an", "updates": "Updates", "vacuum-charge": "Saugroboter lädt", "vacuum-clean": "Saugroboter saugt", "vacuum": "Saugroboter", "weather": "Wetter", "wifi": "WLAN", "window-shade-closed": "Fensterrollo zu", "window-shade-open": "Fensterrollo offen", "settings": "Einstellungen"};
@@ -5148,7 +5140,9 @@ const TILE_TYPES = [
     domains: ["lock"], fields: [TOGGLE_FIELD_ON, ICON_LOCKED_FIELD, ICON_UNLOCKED_FIELD, POPUP_TITLE_NAME] },
   { id: "vacuum", label: "Vacuum", template: "casora_vacuum",
     domains: ["vacuum"], fields: [
-      { ...ICON_FIELD },
+      // A robot that can clean single rooms (HA 2026.3+) but has none assigned: no room button until it has.
+      { ...ICON_FIELD, hintFn: (hass, tile) => (window.casoraVacRooms && hass
+        && window.casoraVacRooms.needsMapping(hass.states, tile && tile.entity) ? VACUUM_ROOMS_HINT : null) },
       BATTERY_FIELD,
       ...PROGRESS_FIELDS,
       // casora_vacuum → window._casoraVac.resolve(): fixed variables before the device finder;
@@ -6893,6 +6887,11 @@ const tileStateWord = (kind, tile, ent, states, hass, settings) => {
   if (kind === "casora_tasks") {
     const T = typeof window !== "undefined" && window._casoraTasks;
     return T && T.tile ? T.tile(states || {}, V) : "Tasks";
+  }
+  // Kitchen timer: the same word as the tile ("4:12 +1", "Done", "Ready"); 54-kuechen-timer.js, loaded with the modules.
+  if (kind === "casora_kitchen_timer") {
+    const K = typeof window !== "undefined" && window._casoraKitchenTimer;
+    return K && K.tileState ? K.tileState(K.scan({ states: states || {}, entities: {} }, V)) : "Kitchen timer";
   }
   // Fuel prices has no entity of its own: with a Home fuel type sensor the line is the tile's text (compact form for
   // several types, 12-tanken-zuhause.js), else the fallback below says "Not set".
@@ -13816,10 +13815,11 @@ class CasoraPanel extends HTMLElement {
         if (key) sessionStorage.setItem("casora_open_room", key);
         else sessionStorage.removeItem("casora_open_room");
       } catch (e) { /* opens on Home */ }
-      window.location.assign("/" + p);
+      window.location.assign("/" + encodeURIComponent(p));
       return;
     }
-    window.location.assign("/" + p + (room && room.path ? "/" + room.path : ""));
+    // HA only asks a stored url_path for a hyphen: encoded, "/evil.host-x" stays one path segment here.
+    window.location.assign("/" + encodeURIComponent(p) + (room && room.path ? "/" + room.path : ""));
   }
 
   _setDash(url_path) {
@@ -16823,7 +16823,7 @@ class CasoraPanel extends HTMLElement {
     this._draftOff = true;
     this._draftHad = false;
     this._wireLeaveGuard();
-    await casoraIconsReady();
+    await Promise.all([casoraIconsReady(), casoraTimeReady()]);
     if (await this._gateOnReqs()) return;
     await this._syncMods();
     this._clearLog();
@@ -28000,18 +28000,18 @@ class CasoraPanel extends HTMLElement {
     if (found) { warmPhoto(found.day); warmPhoto(found.night); }
 
     // Navigation, so the room's place in the tab order reads too.
-    // #179: time and date as the dashboard clock draws them (studioClockText/…Date above): the profile's time
-    // zone, the 12/24-hour setting, the dashboard's language and the suffix. The time stands here without
-    // waiting for a script; the date waits for the dashboard's language file when it is not loaded yet.
+    // #179: time and date as the dashboard clock draws them (window.casoraClockText/…Date, see studioClockLine): the profile's time
+    // zone, the 12/24-hour setting, the dashboard's language and the suffix. The time is there once _load has
+    // waited for casora-time.js; the date waits for the dashboard's language file when it is not loaded yet.
     const d = new Date();
     const use12 = V.use_12h === undefined ? clock12(this._hass) : V.use_12h !== false;
     q(".mini-time").textContent = studioTimeText(this._hass, V, use12, d);
     // #179: the date under the time, as on the dashboard.
     if (V.show_date === true) {
-      if (typeof window.casoraLocale === "function") {
+      if (typeof window.casoraLocale === "function" && window.casoraClockDate) {
         const dl = document.createElement("span");
         dl.className = "mini-date";
-        dl.textContent = studioClockDate(this._hass, d);
+        dl.textContent = window.casoraClockDate(this._hass, d);
         q(".mini-time").appendChild(dl);
       } else if (!this._previewLocaleLoad) {
         // Missing language file: import it once, then redraw with the date. A failed import stays silent –
@@ -30689,10 +30689,12 @@ class CasoraPanel extends HTMLElement {
       });
       if (f.advanced && f.group && f.group !== firstGroup) advGroupHead(f.group);
       const hintUnder = () => {
-        if (!f.hint) return;
+        // hintFn: a hint that depends on the house (vacuum without rooms), else none.
+        const text = typeof f.hintFn === "function" ? f.hintFn(this._hass, tile) : f.hint;
+        if (!text) return;
         const h = document.createElement("div");
         h.className = "hint";
-        h.textContent = f.hint;
+        h.textContent = text;
         if (!f.advanced && !f.section) h.dataset.opt = "1";
         const drop = f.section && drops.get(f.section);
         (drop ? drop.body : f.advanced && advBody ? advBody : body).appendChild(h);
@@ -31236,7 +31238,7 @@ window.__casoraPanelInternals = {
   setupStep, hiddenFromAs,
   blankRoom, roomPhoto, slug, translit, expandConfig, expandAny, extractAny, retargetRoutes, mobileFromRooms,
   applyScenePick, confirmEntities, confirmNames, entityUsers, wrapCustomCard, hostCard, FINGERPRINT_KEY, fingerprintOf, refreshTemplates, templatePrint, TILE_TYPES, USER_TILE_TYPES,
-  fieldDefault, findType, tileTypeAny, newTile, previewHasError, casoraIconList, casoraIconsReady, isIconPath, roomIconLabel, autoRoomGlyph, isPetTracker, petName, isStatSensor, isPlantEntity, listCategory, TILE_MAIN_FIND, tileMissingEntity, tileEntityGone, iconUrl, studioIcon, roomGlyph, roomIconSrc, titleCase, clone, FLOW_TINT, isMobileConfig, applyKiosk, studioClockText, studioTimeText, studioClockDate, studioClockLine,
+  fieldDefault, findType, tileTypeAny, newTile, previewHasError, casoraIconList, casoraIconsReady, casoraTimeReady, isIconPath, roomIconLabel, autoRoomGlyph, isPetTracker, petName, isStatSensor, isPlantEntity, listCategory, TILE_MAIN_FIND, tileMissingEntity, tileEntityGone, iconUrl, studioIcon, roomGlyph, roomIconSrc, titleCase, clone, FLOW_TINT, isMobileConfig, applyKiosk, studioTimeText, studioClockLine,
   applyMotion, markPhoneManaged, applyFirstRun, CASORA_THEMES, ensureCustomFontCss, sceneBadgeOn, dropNavScenes,
   parseCardText, cardToText,
   isDefaultHomeName, homeRoomWord, shotLang, isHomeRoom, roomLabel, storedRoomName, HOME_ROOM_NAME, markAutoHome, isDefaultHome, setHomeName, badgeOrderOf, BADGE_ORDER_IDS,

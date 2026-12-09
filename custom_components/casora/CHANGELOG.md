@@ -4,6 +4,63 @@ Casora grew out of [Hemma](https://github.com/willsanderson/Hemma) 2.1.2 (MIT) a
 developed independently since 26.09.2026. Hemma's earlier entries are in the Git history.
 The German version is in [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## 26.12.18 – 09.12.2026
+
+### New
+- **Kitchen timer:** timers from Home Assistant (timer helpers) get their own tile with a large countdown and ring, a popup with a dial to set the time and quick buttons, and a done state. A finished timer ends the screensaver, opens its popup, plays a short tone (can be turned off) and shows in the bell; "OK" clears it on every device. While a timer runs, the screensaver shows it at the top.
+- **Clean rooms:** in the robot vacuum popup you pick one or more rooms and start them together (Home Assistant 2026.3 or newer, rooms assigned to the robot in Home Assistant). The tile shows the room being cleaned, Stop sends the robot home, and the bell says "Living room vacuumed".
+- **Warnings and pollen on Home:** warnings from DWD and NINA (and GeoSphere Austria) share one line under the greeting and on the screensaver; a NINA copy of a DWD warning shows once. Pollen appear from "moderate" for the types you pick in the Studio. Tapping opens the full text.
+
+### Improved
+- **Day line on the screensaver (#364):** appointments show in the color of their calendar, in day and night, on a neutral line, and an appointment that runs past the window's edge ends square there. Thanks to @ejetzass.
+
+### Changed
+- **"Offline" for unavailable devices (#370, #362):** device rows, search and the lights popup now say "Offline" for a device that cannot be reached, like the count in the popup's header. Thanks to @ejetzass.
+
+### Fixed
+- **NINA warnings since Home Assistant 2026.11:** the weather warning tile and the bell showed a NINA warning only as a general warning of the lowest level. They read headline and level again.
+
+### Quality
+- **Screensaver kinds (#371):** a listed screensaver kind can bring its own drawing, so a new kind needs no change to the screensaver core. Nothing changes on screen. Thanks to @ejetzass.
+
+## 26.12.17 – 07.12.2026
+
+### New
+- **Own bin types for the waste tile (#366):** your own entries (words, color, icon) are checked before the built-in bin table, so a collection like "Textile" gets its own color and icon on the tile and in the popup. They are cleaned when saved and go along when a dashboard is shared. Editing them in the Studio follows. Thanks to @ejetzass.
+
+### Improved
+- **Readable dim text (#367):** the dim sub-line color of Dämmerung (dark) and Salbei (dark and light) now reaches 4.5:1 contrast. Thanks to @ejetzass.
+
+## 26.12.16 – 07.12.2026
+
+### Fixed
+- **Lights popup (#363):** a lamp that is unavailable is no longer switched or dimmed from the popup. Its page shows "Unavailable" with an inert dial, and the room dial only drives the lamps that work. Thanks to @ejetzass.
+
+### Quality
+- **Display zone check (#365):** a test now fails when new code reads dates or times in the browser's zone instead of the display zone. Thanks to @ejetzass.
+
+## 26.12.15 – 07.12.2026
+
+### Improved
+- **Light tiles with several lamps (#361):** a tile is offline only when every lamp of its list is, and then says "All offline"; with one lamp out it shows the count, for example "3 on · 1 offline". A tap on its icon or its switch now switches the whole list like the light badge: if any lamp is on, all go off, else all go on. Thanks to @ejetzass.
+
+### Fixed
+- **People popup on the phone (#358):** with at least one person in the people badge, the popup dropped every device tracker, also the ones that stand for other people. Now only trackers that belong to a listed person are left out.
+- **Security:** the phone check on the User-Agent no longer slows down on a crafted header, and the Studio opens only dashboards on the same host.
+
+## 26.12.14 – 07.12.2026
+
+### Improved
+- **Display zone everywhere (#355):** the "since" texts (alarm, person, pet, lock, smart meter, goals, heating, media, switches, contacts), the visit and lock event lists, the heating schedule and the Studio's clock preview now follow the Display zone like the tile and the screensaver. With the profile set to "server" and a tablet in another zone, the heating schedule's "today" is Home Assistant's day. With both zones equal nothing changes. Thanks to @ejetzass.
+- **Security covers (#357):** the security covers and the blinds tile now decide "open" by one rule. A blind closing without a position counts as closed in both, and "X of Y open" counts only covers that are available; with all of them unavailable it says "Unavailable". Thanks to @ejetzass.
+- **Energy popup:** day, week and month now read the same hours of the statistics, and week and month also say up to which hour ("This week · as of 13:00").
+- **Popup columns (#352):** the calendar, football and media columns are built in the same place as all other popup columns; nothing changes on screen. Thanks to @ejetzass.
+
+### Fixed
+- **Typing on an Android tablet (#353):** in landscape the on-screen keyboard made the window so low that the dashboard switched to the phone layout and closed the popup. While a text field has focus that no longer happens; turning the tablet still switches. Thanks to @ejetzass.
+- **Doorbell on the camera tile (#354):** a plain camera tile missed a ring in the first seconds after loading. It now draws itself once more when the data it needs has arrived. Thanks to @ejetzass.
+- **Energy popup, day larger than the week:** a week loaded just before the full hour and a day loaded just after it could show a day larger than its week.
+
 ## 26.12.13 – 07.12.2026
 
 ### Improved

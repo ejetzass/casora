@@ -1573,6 +1573,7 @@
     "Umkreis": "Raggio",
     "bis": "fino a",
     "Ø pro Tag": "Ø al giorno",
+    "Stand": "alle",
     "Heute bis": "Oggi fino a",
     "letzte 2 Stunden": "ultime 2 ore",
     "letzte 4 Stunden": "ultime 4 ore",
@@ -3070,9 +3071,62 @@
     "Stummschalten": "Disattiva audio",
     "Apps": "App",
     "Zurück zu den Kameras": "Torna alle telecamere",
-    "Kamera antippen für das Livebild, woanders für das Dashboard": "Tocca una telecamera per l’immagine dal vivo, altrove per la dashboard"
+    "Kamera antippen für das Livebild, woanders für das Dashboard": "Tocca una telecamera per l’immagine dal vivo, altrove per la dashboard",
+    "Küchen-Timer": "Contaminuti",
+    "Kein Timer": "Nessun timer",
+    "Nochmal": "Di nuovo",
+    "OK": "OK",
+    "Dauer": "Durata",
+    "Timer": "Contaminuti",
+    "Zypresse": "Cipresso",
+    "Sturm": "Tempesta",
+    "Eiche": "Quercia",
+    "Götterbaum": "Ailanto",
+    "Weide": "Salice",
+    "Pilzsporen": "Spore fungine",
+    "Ulme": "Olmo",
+    "Edelkastanie": "Castagno",
+    "Olive": "Olivo",
+    "Beifuß": "Artemisia",
+    "Erle": "Ontano",
+    "Glatteis": "Ghiaccio",
+    "keine": "nullo",
+    "stark": "alto",
+    "Linde": "Tiglio",
+    "mittel": "medio",
+    "Ampfer": "Romice",
+    "Hasel": "Nocciolo",
+    "Buche": "Faggio",
+    "Ambrosia": "Ambrosia",
+    "Platane": "Platano",
+    "Esche": "Frassino",
+    "Brennnessel": "Ortica",
+    "Roggen": "Segale",
+    "Pollenflug": "Pollini",
+    "Kälte": "Freddo",
+    "Hitze": "Caldo",
+    "Birke": "Betulla",
+    "gering": "basso",
+    "Gräser": "Graminacee",
+    "Wegerich": "Piantaggine"
   },
   "patterns": [
+    [
+      "^(\\d+) Räume saugen$",
+      "Aspirare {1} stanze"
+    ],
+    [
+      "^(.+) saugen$",
+      "Aspira {=1}"
+    ],
+    [
+      "^(.+) und (.+) gesaugt$",
+      "Aspirazione completata: {=1} e {=2}"
+    ],
+    [
+      "^(.+) gesaugt$",
+      "Aspirazione completata: {=1}"
+    ],
     [
       "^(\\d+) Rauchmelder offline$",
       "{1} rilevatori di fumo offline"
@@ -5548,6 +5602,18 @@
     [
       "^Wetterwarnung: (.+)$",
       "Allerta meteo: {1}"
+    ],
+    [
+      "^(\\d+) Timer$",
+      "{1} contaminuti"
+    ],
+    [
+      "^(.+) ist fertig$",
+      "{=1} è finito"
+    ],
+    [
+      "^\\+(\\d+) Min\\.$",
+      "+{1} min"
     ]
   ]
 }

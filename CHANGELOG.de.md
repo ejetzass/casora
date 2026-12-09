@@ -4,6 +4,63 @@ Casora ist aus [Hemma](https://github.com/willsanderson/Hemma) 2.1.2 (MIT) entst
 dem 26.09.2026 eigenständig weiterentwickelt. Hemmas frühere Einträge stehen in der Git-Historie.
 Die englische Fassung steht in [CHANGELOG.md](CHANGELOG.md).
 
+## 26.12.18 – 09.12.2026
+
+### Neu
+- **Küchen-Timer:** Timer aus Home Assistant (Timer-Helfer) bekommen eine eigene Kachel mit großem Countdown und Ring, ein Popup mit Rad zum Einstellen und Schnelltasten sowie einen Fertig-Zustand. Ein fertiger Timer beendet den Bildschirmschoner, öffnet sein Popup, spielt einen kurzen Ton (abschaltbar) und erscheint in der Glocke; „OK“ räumt ihn auf allen Geräten ab. Läuft ein Timer, zeigt ihn der Bildschirmschoner oben.
+- **Räume saugen:** Im Popup des Saugroboters wählst du einen oder mehrere Räume und startest sie zusammen (ab Home Assistant 2026.3, Räume beim Roboter in Home Assistant zugeordnet). Die Kachel zeigt den Raum, der gerade gesaugt wird, Stopp schickt den Roboter zur Station, und die Glocke meldet „Wohnzimmer gesaugt“.
+- **Warnungen und Pollen auf Zuhause:** Warnungen von DWD und NINA (und GeoSphere Austria) stehen in einer Zeile unter der Begrüßung und im Bildschirmschoner; eine NINA-Kopie einer DWD-Warnung erscheint nur einmal. Pollen erscheinen ab „mittel“ für die Arten, die du im Studio wählst. Ein Tipp öffnet den ganzen Text.
+
+### Verbessert
+- **Tageslinie im Bildschirmschoner (#364):** Termine erscheinen in der Farbe ihres Kalenders, bei Tag und Nacht, auf einer neutralen Linie, und ein Termin, der über den Rand hinausläuft, endet dort gerade. Danke an @ejetzass.
+
+### Geändert
+- **„Offline“ für nicht erreichbare Geräte (#370, #362):** Gerätezeilen, Suche und das Licht-Popup sagen jetzt „Offline“ für ein Gerät, das nicht erreichbar ist, wie die Zahl im Kopf des Popups. Danke an @ejetzass.
+
+### Behoben
+- **NINA-Warnungen seit Home Assistant 2026.11:** Die Wetterwarn-Kachel und die Glocke zeigten eine NINA-Warnung nur als allgemeine Warnung der niedrigsten Stufe. Sie lesen Überschrift und Stufe wieder.
+
+### Qualität
+- **Bildschirmschoner-Arten (#371):** Eine gelistete Art kann ihre eigene Zeichnung mitbringen, eine neue Art braucht so keine Änderung am Kern des Bildschirmschoners. Am Bildschirm ändert sich nichts. Danke an @ejetzass.
+
+## 26.12.17 – 07.12.2026
+
+### Neu
+- **Eigene Tonnenarten für die Abfall-Kachel (#366):** Eigene Einträge (Stichwörter, Farbe, Symbol) werden vor der eingebauten Tonnenliste geprüft, so bekommt etwa eine „Textilsammlung“ ihre eigene Farbe und ihr eigenes Symbol auf der Kachel und im Popup. Sie werden beim Speichern bereinigt und gehen beim Teilen eines Dashboards mit. Das Bearbeiten im Studio folgt. Danke an @ejetzass.
+
+### Verbessert
+- **Lesbare blasse Schrift (#367):** Die blasse Untertitelfarbe von Dämmerung (dunkel) und Salbei (dunkel und hell) erreicht jetzt 4,5:1 Kontrast. Danke an @ejetzass.
+
+## 26.12.16 – 07.12.2026
+
+### Behoben
+- **Licht-Popup (#363):** Eine Lampe, die nicht erreichbar ist, wird im Popup nicht mehr geschaltet oder gedimmt. Ihre Seite zeigt „Nicht verfügbar“ mit gesperrtem Regler, und der Raumregler steuert nur die Lampen, die funktionieren. Danke an @ejetzass.
+
+### Qualität
+- **Prüfung der Anzeige-Zeitzone (#365):** Ein Test schlägt jetzt an, wenn neuer Code Datum oder Uhrzeit in der Zeitzone des Browsers statt der Anzeige-Zeitzone liest. Danke an @ejetzass.
+
+## 26.12.15 – 07.12.2026
+
+### Verbessert
+- **Licht-Kacheln mit mehreren Lampen (#361):** Eine Kachel ist erst offline, wenn alle Lampen ihrer Liste es sind, und sagt dann „Alle offline“; fällt eine aus, zeigt sie die Zählung, zum Beispiel „3 an · 1 offline“. Ein Tipp auf ihr Symbol oder ihren Schalter schaltet jetzt die ganze Liste wie das Licht-Badge: Ist eine Lampe an, gehen alle aus, sonst gehen alle an. Danke an @ejetzass.
+
+### Behoben
+- **Personen-Popup am Handy (#358):** Stand mindestens eine Person im Personen-Badge, ließ das Popup alle Geräte-Tracker weg, auch die, die für andere Leute stehen. Jetzt fallen nur noch die Tracker weg, die einer gelisteten Person gehören.
+- **Sicherheit:** Die Handy-Erkennung am User-Agent wird durch einen präparierten Header nicht mehr langsam, und das Studio öffnet nur noch Dashboards auf demselben Host.
+
+## 26.12.14 – 07.12.2026
+
+### Verbessert
+- **Anzeigezone überall (#355):** Die „Seit“-Texte (Alarm, Person, Haustier, Schloss, Smart Meter, Ziele, Heizung, Medien, Schalter, Kontakte), die Besuchs- und die Schloss-Ereignisliste, der Heizplan und die Uhr in der Studio-Vorschau folgen jetzt der Anzeigezone wie Kachel und Bildschirmschoner. Mit dem Profil „server“ und einem Tablet in einer anderen Zone ist „heute“ im Heizplan der Tag von Home Assistant. Sind beide Zonen gleich, ändert sich nichts. Danke an @ejetzass.
+- **Sicherheits-Jalousien (#357):** Sicherheits-Jalousien und Jalousie-Kachel entscheiden „offen“ jetzt nach einer Regel. Eine Jalousie, die ohne Positionsangabe schließt, gilt in beiden als geschlossen, und „X von Y geöffnet“ zählt nur erreichbare Jalousien; sind alle nicht erreichbar, steht „Nicht verfügbar“ da. Danke an @ejetzass.
+- **Energie-Popup:** Tag, Woche und Monat lesen jetzt dieselben Stunden der Statistik, und auch Woche und Monat sagen, bis zu welcher Stunde („Diese Woche · Stand 13:00 Uhr“).
+- **Popup-Spalten (#352):** Die Spalten von Kalender, Fußball und Medien entstehen an derselben Stelle wie alle anderen Popup-Spalten; am Aussehen ändert sich nichts. Danke an @ejetzass.
+
+### Behoben
+- **Tippen auf dem Android-Tablet (#353):** Im Querformat machte die Bildschirmtastatur das Fenster so niedrig, dass das Dashboard aufs Handy-Layout umschaltete und das Popup schloss. Solange ein Textfeld den Fokus hat, passiert das nicht mehr; Drehen schaltet weiter um. Danke an @ejetzass.
+- **Klingel auf der Kamera-Kachel (#354):** Eine einfache Kamera-Kachel verpasste ein Klingeln in den ersten Sekunden nach dem Laden. Sie zeichnet sich jetzt einmal neu, sobald ihre Daten da sind. Danke an @ejetzass.
+- **Energie-Popup, Tag größer als die Woche:** Eine kurz vor der vollen Stunde geladene Woche und ein kurz danach geladener Tag konnten einen Tag zeigen, der größer war als seine Woche.
+
 ## 26.12.13 – 07.12.2026
 
 ### Verbessert

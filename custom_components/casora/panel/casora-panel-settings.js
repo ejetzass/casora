@@ -166,6 +166,10 @@
         { k: "weather", sec: "Weather", title: "Weather",
           plain: "Where the weather comes from and what the weather window shows.",
           kw: "wetter quelle vorhersage diagramm gefühlte temperatur details extra werte" },
+        // Warnings and pollen banner (owner, 08.12.2026; casora-panel-personal.js, group "alerts").
+        { k: "alerts", personal: ["alerts"], title: "Warnings and pollen",
+          plain: "A calm line on Home when an official warning or pollen is due, and which pollen matter to you.",
+          kw: "warnungen warnung unwetter nina dwd geosphere zivilschutz katastrophe banner pollen pollenflug allergie heuschnupfen birke gräser warnings alerts pollen allergy hay fever" },
         { k: "outdoor", opt: "outdoor", title: "Outdoor values and electricity price",
           plain: "Outdoor temperature and humidity, and what a kWh costs – for ventilation, heating and energy tips.",
           kw: "außen aussen temperatur feuchte luftfeuchtigkeit strom strompreis kwh preis tibber" },
@@ -1667,11 +1671,11 @@
         stage.appendChild(el("p", "cs-lede", t("The preview appears once the dashboard's scripts have loaded.")));
         stage.firstChild.style.cssText = "position:absolute;inset:0;display:grid;place-items:center;color:#fff;margin:0;padding:16px;text-align:center;";
         // The Studio does not load the dashboard's modules: fetch what the screensavers need (their texts, the
-        // energy and waste helpers, the Display zone helper, the module itself) once, then draw the preview in place of this note.
+        // energy and waste helpers, the Display zone helper (the Studio's shared load), the module itself) once, then draw the preview in place of this note.
         if (!saverLoad) {
           const imp = window.casoraImportScript || ((p) => import("/casora_scripts/" + p));
           const quiet = (p) => imp(p).catch(() => {});
-          saverLoad = Promise.all([window.casoraTr ? null : quiet("casora-i18n.js"), window.casoraTimeZone ? null : quiet("casora-time.js"), window.casoraEnergyPrefs ? null : quiet("local/00-finder.js"),
+          saverLoad = Promise.all([window.casoraTr ? null : quiet("casora-i18n.js"), I().casoraTimeReady(), window.casoraEnergyPrefs ? null : quiet("local/00-finder.js"),
             window.casoraCalendarAllows ? null : quiet("local/06a-kalender-filter.js")])
             .then(() => imp("local/46-screensaver.js"));
         }

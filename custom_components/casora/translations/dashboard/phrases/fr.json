@@ -1573,6 +1573,7 @@
     "Umkreis": "Rayon",
     "bis": "à",
     "Ø pro Tag": "Ø par jour",
+    "Stand": "à",
     "Heute bis": "Aujourd'hui jusqu'à",
     "letzte 2 Stunden": "2 dernières heures",
     "letzte 4 Stunden": "4 dernières heures",
@@ -3070,9 +3071,62 @@
     "Stummschalten": "Couper le son",
     "Apps": "Applications",
     "Zurück zu den Kameras": "Retour aux caméras",
-    "Kamera antippen für das Livebild, woanders für das Dashboard": "Touche une caméra pour le direct, ailleurs pour le tableau de bord"
+    "Kamera antippen für das Livebild, woanders für das Dashboard": "Touche une caméra pour le direct, ailleurs pour le tableau de bord",
+    "Küchen-Timer": "Minuteur de cuisine",
+    "Kein Timer": "Aucun minuteur",
+    "Nochmal": "Relancer",
+    "OK": "OK",
+    "Dauer": "Durée",
+    "Timer": "Minuteur",
+    "Zypresse": "Cyprès",
+    "Sturm": "Tempête",
+    "Eiche": "Chêne",
+    "Götterbaum": "Ailante",
+    "Weide": "Saule",
+    "Pilzsporen": "Spores de moisissures",
+    "Ulme": "Orme",
+    "Edelkastanie": "Châtaignier",
+    "Olive": "Olivier",
+    "Beifuß": "Armoise",
+    "Erle": "Aulne",
+    "Glatteis": "Verglas",
+    "keine": "nul",
+    "stark": "fort",
+    "Linde": "Tilleul",
+    "mittel": "moyen",
+    "Ampfer": "Oseille",
+    "Hasel": "Noisetier",
+    "Buche": "Hêtre",
+    "Ambrosia": "Ambroisie",
+    "Platane": "Platane",
+    "Esche": "Frêne",
+    "Brennnessel": "Ortie",
+    "Roggen": "Seigle",
+    "Pollenflug": "Pollens",
+    "Kälte": "Froid",
+    "Hitze": "Chaleur",
+    "Birke": "Bouleau",
+    "gering": "faible",
+    "Gräser": "Graminées",
+    "Wegerich": "Plantain"
   },
   "patterns": [
+    [
+      "^(\\d+) Räume saugen$",
+      "Aspirer {1} pièces"
+    ],
+    [
+      "^(.+) saugen$",
+      "Aspirer {=1}"
+    ],
+    [
+      "^(.+) und (.+) gesaugt$",
+      "Aspiration terminée : {=1} et {=2}"
+    ],
+    [
+      "^(.+) gesaugt$",
+      "Aspiration terminée : {=1}"
+    ],
     [
       "^(\\d+) Rauchmelder offline$",
       "{1} détecteurs de fumée hors ligne"
@@ -5548,6 +5602,18 @@
     [
       "^Wetterwarnung: (.+)$",
       "Alerte météo : {1}"
+    ],
+    [
+      "^(\\d+) Timer$",
+      "{1} minuteurs"
+    ],
+    [
+      "^(.+) ist fertig$",
+      "{=1} est terminé"
+    ],
+    [
+      "^\\+(\\d+) Min\\.$",
+      "+{1} min"
     ]
   ]
 }
