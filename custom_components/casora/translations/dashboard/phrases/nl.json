@@ -128,6 +128,7 @@
     "gestern": "gisteren",
     "morgen": "morgen",
     "jetzt": "nu",
+    "beginnt jetzt": "begint nu",
     "gerade eben": "zojuist",
     "Gerade eben": "Zojuist",
     "ganztägig": "hele dag",
@@ -148,6 +149,9 @@
     "Aktivität": "Activiteit",
     "Akku": "Accu",
     "Akku schwach": "Accu laag",
+    "Tablet-Akku schwach": "Tabletaccu laag",
+    "Tablet-Akku fast leer": "Tabletaccu bijna leeg",
+    "Dieses Wandtablet laden": "Laad deze wandtablet op",
     "Akku verbraucht": "Accu leeg",
     "Akku & Strom": "Accu & stroom",
     "Akku Lecksensor": "Batterij leksensor",
@@ -1515,6 +1519,7 @@
     "Niederlage": "Verlies",
     "1 Raum": "1 kamer",
     "1 Licht an": "1 lamp aan",
+    "Weitere Räume": "Overige kamers",
     "Keine Räume": "Geen kamers",
     "Lampen-Modi": "Lampmodi",
     "Lampen-Profil": "Lampprofiel",
@@ -1568,6 +1573,7 @@
     "Umkreis": "Straal",
     "bis": "tot",
     "Ø pro Tag": "Ø per dag",
+    "Stand": "stand",
     "Heute bis": "Vandaag tot",
     "letzte 2 Stunden": "laatste 2 uur",
     "letzte 4 Stunden": "laatste 4 uur",
@@ -2695,6 +2701,9 @@
     "Keine Werte": "Geen waarden",
     "Solaranteil am Verbrauch": "Aandeel zonnestroom in verbruik",
     "Preise werden gesammelt": "Prijzen worden verzameld",
+    "Keine Empfehlung möglich": "Geen aanbeveling mogelijk",
+    "Die Preise hier ändern sich zu selten für eine Empfehlung zur Tageszeit.": "De prijzen hier veranderen te zelden voor een aanbeveling over het tijdstip van de dag.",
+    "Preise zu selten": "Prijzen veranderen te zelden",
     "Warten lohnt sich nicht.": "Wachten loont niet.",
     "Claude sucht ein Rezept …": "Claude zoekt een recept …",
     "kaum Unterschied": "nauwelijks verschil",
@@ -2961,6 +2970,7 @@
     "Lamellenstellung": "Lamellen",
     "Breaking": "Breaking change",
     "● KI-Fehler": "● AI-fout",
+    "Dashboard": "Dashboard",
     "Bildschirmschoner starten": "Schermbeveiliging starten",
     "Zusammen abspielen": "Samen afspelen",
     "Person erkannt": "Persoon gedetecteerd",
@@ -3043,22 +3053,6 @@
     "Keine Preisquelle": "Geen prijsbron",
     "Einstellen im Studio → Tanken": "Instellen in Studio → Brandstofprijzen",
     "Tankpreise": "Tanken",
-    "Ringstraße": "Ringweg",
-    "Am Markt": "Marktplein",
-    "Lindenallee": "Lindelaan",
-    "Bahnhofstraße": "Stationsstraat",
-    "Industrieweg": "Bedrijfsweg",
-    "Mühlweg": "Molenweg",
-    "beginnt jetzt": "begint nu",
-    "Tablet-Akku schwach": "Tabletaccu laag",
-    "Tablet-Akku fast leer": "Tabletaccu bijna leeg",
-    "Dieses Wandtablet laden": "Laad deze wandtablet op",
-    "Weitere Räume": "Overige kamers",
-    "Stand": "stand",
-    "Keine Empfehlung möglich": "Geen aanbeveling mogelijk",
-    "Die Preise hier ändern sich zu selten für eine Empfehlung zur Tageszeit.": "De prijzen hier veranderen te zelden voor een aanbeveling over het tijdstip van de dag.",
-    "Preise zu selten": "Prijzen veranderen te zelden",
-    "Dashboard": "Dashboard",
     "Akkus": "Accu’s",
     "Solaranlagen": "Zonne-installaties",
     "Fernbedienung": "Afstandsbediening",
@@ -3077,7 +3071,40 @@
     "Stummschalten": "Dempen",
     "Apps": "Apps",
     "Zurück zu den Kameras": "Terug naar de camera's",
-    "Kamera antippen für das Livebild, woanders für das Dashboard": "Tik op een camera voor het livebeeld, ergens anders voor het dashboard"
+    "Kamera antippen für das Livebild, woanders für das Dashboard": "Tik op een camera voor het livebeeld, ergens anders voor het dashboard",
+    "Flüge": "Vluchten",
+    "Kein Flug in der Luft": "Geen vlucht onderweg",
+    "Foto des Flugzeugs": "Foto van het vliegtuig",
+    "Abflug": "Vertrek",
+    "Ankunft": "Aankomst",
+    "abgeflogen": "vertrokken",
+    "gelandet": "geland",
+    "Flüge verwalten": "Vluchten beheren",
+    "1 verfolgter Flug": "1 gevolgde vlucht",
+    "Keine verfolgten Flüge": "Geen gevolgde vluchten",
+    "Flugnummer, Rufzeichen oder Registrierung": "Vluchtnummer, roepnaam of registratie",
+    "Wird hinzugefügt …": "Wordt toegevoegd…",
+    "Flug wird verfolgt": "Vlucht wordt gevolgd",
+    "Flug wird bereits verfolgt": "Vlucht wordt al gevolgd",
+    "Bitte eine Flugkennung eingeben.": "Vul een vluchtidentificatie in.",
+    "Hinzufügen nicht bestätigt. Prüfe die Verfolgung, bevor du es erneut versuchst.": "Toevoegen niet bevestigd. Controleer het volgen voordat je het opnieuw probeert.",
+    "Hinzufügen fehlgeschlagen. Prüfe die Flugkennung und die Verbindung zu FlightRadar24, dann versuche es erneut.": "Toevoegen mislukt. Controleer de vluchtidentificatie en de verbinding met FlightRadar24, probeer het daarna opnieuw.",
+    "Keine Berechtigung, den Flug hinzuzufügen. Bitte einen Administrator, dir die Berechtigung zu geben.": "Geen toestemming om de vlucht toe te voegen. Vraag een beheerder om je toegang te geven.",
+    "Verfolgung beenden": "Volgen stoppen",
+    "Verfolgung wird beendet …": "Volgen wordt gestopt…",
+    "Verfolgung beendet": "Volgen gestopt",
+    "Beenden nicht bestätigt. Prüfe die Verfolgung, bevor du es erneut versuchst.": "Stoppen niet bevestigd. Controleer het volgen voordat je het opnieuw probeert.",
+    "Beenden fehlgeschlagen. Prüfe die Verbindung zu FlightRadar24, dann versuche es erneut.": "Stoppen mislukt. Controleer de verbinding met FlightRadar24 en probeer het daarna opnieuw.",
+    "Keine Berechtigung, die Verfolgung zu beenden. Bitte einen Administrator, dir die Berechtigung zu geben.": "Geen toestemming om het volgen te stoppen. Vraag een beheerder om je toegang te geven.",
+    "Beendet die Verfolgung in FlightRadar24 und kann zugehörige Benachrichtigungen stoppen. Automationen können den Flug erneut hinzufügen.": "Stopt het volgen in FlightRadar24 en kan bijbehorende meldingen stoppen. Automatiseringen kunnen de vlucht opnieuw toevoegen.",
+    "Kurs über Grund": "Grondkoers",
+    "Höhe": "Hoogte",
+    "Ringstraße": "Ringweg",
+    "Am Markt": "Marktplein",
+    "Lindenallee": "Lindelaan",
+    "Bahnhofstraße": "Stationsstraat",
+    "Industrieweg": "Bedrijfsweg",
+    "Mühlweg": "Molenweg"
   },
   "patterns": [
     [
@@ -5555,6 +5582,58 @@
     [
       "^Wetterwarnung: (.+)$",
       "Weerwaarschuwing: {1}"
+    ],
+    [
+      "^abgeflogen (.+)$",
+      "vertrokken {1}"
+    ],
+    [
+      "^gelandet (.+)$",
+      "geland {1}"
+    ],
+    [
+      "^(\\d+) Min\\. später$",
+      "{1} min later"
+    ],
+    [
+      "^(\\d+) Min\\. früher$",
+      "{1} min eerder"
+    ],
+    [
+      "^landet in (\\d+) Std\\.$",
+      "landt over {1} u"
+    ],
+    [
+      "^landet in (.+)$",
+      "landt over {1}"
+    ],
+    [
+      "^(\\d+:\\d\\d) von (\\d+:\\d\\d)$",
+      "{1} van {2}"
+    ],
+    [
+      "^(\\d+) in der Luft$",
+      "{1} onderweg"
+    ],
+    [
+      "^((?:\\d*[02-9])?[234]) verfolgte Flüge$",
+      "{1} gevolgde vluchten"
+    ],
+    [
+      "^(\\d+) verfolgte Flüge$",
+      "{1} gevolgde vluchten"
+    ],
+    [
+      "^(-?[\\d.,   ]+) kn$",
+      "{1} kn"
+    ],
+    [
+      "^(-?[\\d.,   ]+) km/h$",
+      "{1} km/u"
+    ],
+    [
+      "^Karte mit der Route von (.+) nach (.+)$",
+      "Kaart met de route van {1} naar {2}"
     ]
   ]
 }
