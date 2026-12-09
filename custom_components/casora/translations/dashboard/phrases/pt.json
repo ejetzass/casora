@@ -1,8 +1,5 @@
 {
   "exact": {
-    "Flüge": "Voos",
-    "Kein Flug in der Luft": "Nenhum voo no ar",
-    "Foto des Flugzeugs": "Foto da aeronave",
     "Nur ansehen": "Só ver",
     "Nur ansehen – hier wird nichts geschaltet": "Só ver – aqui nada é ligado ou desligado",
     "Alle Änderungen": "Todas as alterações",
@@ -3075,6 +3072,9 @@
     "Apps": "Aplicações",
     "Zurück zu den Kameras": "Voltar às câmaras",
     "Kamera antippen für das Livebild, woanders für das Dashboard": "Toque numa câmara para a imagem em direto, noutro sítio para o painel",
+    "Flüge": "Voos",
+    "Kein Flug in der Luft": "Nenhum voo no ar",
+    "Foto des Flugzeugs": "Foto da aeronave",
     "Abflug": "Partida",
     "Ankunft": "Chegada",
     "abgeflogen": "partiu",
@@ -3098,7 +3098,13 @@
     "Keine Berechtigung, die Verfolgung zu beenden. Bitte einen Administrator, dir die Berechtigung zu geben.": "Sem permissão para parar de acompanhar. Peça a um administrador que lhe dê acesso.",
     "Beendet die Verfolgung in FlightRadar24 und kann zugehörige Benachrichtigungen stoppen. Automationen können den Flug erneut hinzufügen.": "Interrompe o acompanhamento no FlightRadar24 e pode parar as notificações associadas. As automações podem adicionar o voo novamente.",
     "Kurs über Grund": "Rumo sobre o solo",
-    "Höhe": "Altitude"
+    "Höhe": "Altitude",
+    "Ringstraße": "Rua da Circunvalação",
+    "Am Markt": "Praça do Mercado",
+    "Lindenallee": "Avenida das Tílias",
+    "Bahnhofstraße": "Rua da Estação",
+    "Industrieweg": "Caminho Industrial",
+    "Mühlweg": "Caminho do Moinho"
   },
   "patterns": [
     [

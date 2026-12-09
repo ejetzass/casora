@@ -1,8 +1,5 @@
 {
   "exact": {
-    "Flüge": "Fly",
-    "Kein Flug in der Luft": "Ingen fly i luften",
-    "Foto des Flugzeugs": "Bilde av flyet",
     "Nur ansehen": "Bare se",
     "Nur ansehen – hier wird nichts geschaltet": "Bare se – ingenting slås av eller på her",
     "Favorites": "Favoritter",
@@ -3068,6 +3065,9 @@
     "Apps": "Apper",
     "Zurück zu den Kameras": "Tilbake til kameraene",
     "Kamera antippen für das Livebild, woanders für das Dashboard": "Trykk på et kamera for livebilde, andre steder for dashbordet",
+    "Flüge": "Fly",
+    "Kein Flug in der Luft": "Ingen fly i luften",
+    "Foto des Flugzeugs": "Bilde av flyet",
     "Abflug": "Avgang",
     "Ankunft": "Ankomst",
     "abgeflogen": "avgått",
@@ -3091,7 +3091,13 @@
     "Keine Berechtigung, die Verfolgung zu beenden. Bitte einen Administrator, dir die Berechtigung zu geben.": "Ingen tilgang til å avslutte sporingen. Be en administrator om å gi deg tilgang.",
     "Beendet die Verfolgung in FlightRadar24 und kann zugehörige Benachrichtigungen stoppen. Automationen können den Flug erneut hinzufügen.": "Avslutter sporingen i FlightRadar24 og kan stoppe tilknyttede varsler. Automasjoner kan legge til flyet igjen.",
     "Kurs über Grund": "Retning over grunnen",
-    "Höhe": "Høyde"
+    "Höhe": "Høyde",
+    "Ringstraße": "Ringveien",
+    "Am Markt": "Torget",
+    "Lindenallee": "Lindealleen",
+    "Bahnhofstraße": "Stasjonsgata",
+    "Industrieweg": "Industriveien",
+    "Mühlweg": "Mølleveien"
   },
   "patterns": [
     [

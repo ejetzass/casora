@@ -1,8 +1,5 @@
 {
   "exact": {
-    "Flüge": "Vuelos",
-    "Kein Flug in der Luft": "Ningún vuelo en el aire",
-    "Foto des Flugzeugs": "Foto de la aeronave",
     "Nur ansehen": "Solo ver",
     "Nur ansehen – hier wird nichts geschaltet": "Solo ver: aquí no se activa nada",
     "Alle Änderungen": "Todos los cambios",
@@ -3075,6 +3072,9 @@
     "Apps": "Aplicaciones",
     "Zurück zu den Kameras": "Volver a las cámaras",
     "Kamera antippen für das Livebild, woanders für das Dashboard": "Toca una cámara para la imagen en directo, en otro sitio para el panel",
+    "Flüge": "Vuelos",
+    "Kein Flug in der Luft": "Ningún vuelo en el aire",
+    "Foto des Flugzeugs": "Foto de la aeronave",
     "Abflug": "Salida",
     "Ankunft": "Llegada",
     "abgeflogen": "salió",
@@ -3098,7 +3098,13 @@
     "Keine Berechtigung, die Verfolgung zu beenden. Bitte einen Administrator, dir die Berechtigung zu geben.": "Sin permiso para dejar de seguir. Pide a un administrador que te dé acceso.",
     "Beendet die Verfolgung in FlightRadar24 und kann zugehörige Benachrichtigungen stoppen. Automationen können den Flug erneut hinzufügen.": "Deja de seguir el vuelo en FlightRadar24 y puede detener las notificaciones asociadas. Las automatizaciones pueden volver a añadir el vuelo.",
     "Kurs über Grund": "Rumbo sobre el suelo",
-    "Höhe": "Altitud"
+    "Höhe": "Altitud",
+    "Ringstraße": "Calle del Anillo",
+    "Am Markt": "Plaza del Mercado",
+    "Lindenallee": "Avenida de los Tilos",
+    "Bahnhofstraße": "Calle de la Estación",
+    "Industrieweg": "Camino Industrial",
+    "Mühlweg": "Camino del Molino"
   },
   "patterns": [
     [

@@ -1,8 +1,5 @@
 {
   "exact": {
-    "Flüge": "Vols",
-    "Kein Flug in der Luft": "Aucun vol en l'air",
-    "Foto des Flugzeugs": "Photo de l'avion",
     "Nur ansehen": "Lecture seule",
     "Nur ansehen – hier wird nichts geschaltet": "Lecture seule – rien n’est commandé ici",
     "Alle Änderungen": "Toutes les modifications",
@@ -3075,6 +3072,9 @@
     "Apps": "Applications",
     "Zurück zu den Kameras": "Retour aux caméras",
     "Kamera antippen für das Livebild, woanders für das Dashboard": "Touche une caméra pour le direct, ailleurs pour le tableau de bord",
+    "Flüge": "Vols",
+    "Kein Flug in der Luft": "Aucun vol en l'air",
+    "Foto des Flugzeugs": "Photo de l'avion",
     "Abflug": "Départ",
     "Ankunft": "Arrivée",
     "abgeflogen": "parti",
@@ -3098,7 +3098,13 @@
     "Keine Berechtigung, die Verfolgung zu beenden. Bitte einen Administrator, dir die Berechtigung zu geben.": "Pas d'autorisation pour arrêter le suivi. Demande à un administrateur de te donner accès.",
     "Beendet die Verfolgung in FlightRadar24 und kann zugehörige Benachrichtigungen stoppen. Automationen können den Flug erneut hinzufügen.": "Arrête le suivi dans FlightRadar24 et peut arrêter les notifications associées. Les automatisations peuvent ajouter à nouveau le vol.",
     "Kurs über Grund": "Route sol",
-    "Höhe": "Altitude"
+    "Höhe": "Altitude",
+    "Ringstraße": "Boulevard de ceinture",
+    "Am Markt": "Place du Marché",
+    "Lindenallee": "Avenue des Tilleuls",
+    "Bahnhofstraße": "Rue de la Gare",
+    "Industrieweg": "Chemin industriel",
+    "Mühlweg": "Chemin du Moulin"
   },
   "patterns": [
     [
