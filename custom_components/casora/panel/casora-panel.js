@@ -1137,6 +1137,11 @@ const homeRoomWord = (hass) => ({ de: "Zuhause", es: "Casa" })[haLang(hass).slic
 // Vorschaubilder im Assistenten gibt es englisch und deutsch (…-de.webp) – passend zur HA-Sprache.
 const shotLang = (url, hass) => (url && haLang(hass).indexOf("de") === 0 ? url.replace(/\.webp$/, "-de.webp") : url);
 // rooms: die Raumliste – ohne Pfad „home“ ist der erste Raum die Übersicht.
+// Weather effects over the room photos (#374), as 52-photo-weather.js reads them (_casoraPhotoWx.mode / .shows):
+// photo_weather "off" | "home" | nothing = everywhere (a boolean from the old switch: false = off), and a room's own
+// photo_weather_room "on" | "off".
+const photoWxMode = (v) => (v === false || v === "false" || v === 0 || v === "0" || v === "off" ? "off" : v === "home" ? "home" : "all");
+const photoWxShows = (mode, own, home) => (mode === "off" ? false : own === "on" ? true : own === "off" ? false : mode === "all" || !!home);
 const isHomeRoom = (room, rooms) => !!room && (room.path === "home"
   || (Array.isArray(rooms) && rooms[0] === room && !rooms.some((r) => r && r.path === "home")));
 const AUTO_HOME = "home";
@@ -2190,8 +2195,9 @@ function syncPhoneHomePhoto(pair) {
     .filter((c) => c && c.template === MOBILE_SHELL);
   cards.forEach((c) => {
     const vars = { ...(c.variables || {}) };
-    // photo_weather: the switch "Weather effects on the dashboard" (52-photo-weather.js reads it from this card on the phone).
-    ["image", "image_night", "photo_weather"].forEach((k) => {
+    // photo_weather, photo_weather_room: the choice "Weather effects on the dashboard" and Home's own switch
+    // (52-photo-weather.js reads them from this card on the phone, whose photo is Home's).
+    ["image", "image_night", "photo_weather", "photo_weather_room"].forEach((k) => {
       if (isSet(V[k])) vars[k] = V[k]; else delete vars[k];
     });
     if (Object.keys(vars).length) c.variables = vars; else delete c.variables;
@@ -2612,6 +2618,9 @@ const SECTIONS = [
         phoneName: true, placeholder: MOBILE_FAVORITES,
         hint: "Heading of the favorites on the phone's Home page." },
       { key: "image", label: "Background image", type: "image", always: true },
+      // #374: this room against the dashboard's choice (photo_weather): "on" | "off", nothing = as the dashboard says.
+      { key: "photo_weather_room", label: "Weather effect in this room", type: "photowx", always: true,
+        hint: "Rain, snow and wind from the weather move lightly over this room's photo." },
     ],
     // #150: several sensors count as one, on while any is on; the first keeps its old key.
     repeats: [
@@ -2680,11 +2689,16 @@ const SECTIONS = [
       // every name. "All" stays first as before; a stored "rooms" (beta b4) is not an option and so shows the default.
       // Read from the room views like swipe_rooms. The phone's bottom bar is not affected. Drawn as its own block
       // "Room bar" under Settings › Look & feel.
-      // Living photo (scripts/local/52-photo-weather.js): rain, snow, fog and wind of the weather entity, lightly over
-      // the room photo. On by default, off is stored as false; the phone's shell gets it from Home (syncPhoneHomePhoto).
-      // Drawn as its own block "Weather effects on the dashboard" under Settings › Look & feel.
-      { key: "photo_weather", sub: "chrome", label: "Weather effects on the dashboard", type: "bool", boolDefault: true, auto: true, scope: "dashboard",
-        hint: "Rain, snow, fog and wind from the weather show lightly over the room photo. Clear weather shows nothing." },
+      // Living photo (scripts/local/52-photo-weather.js): rain, snow and wind of the weather entity, lightly over
+      // the room photo. A choice since #374: "off", "home" (Home only) or nothing (everywhere, the default); the switch
+      // before it stored false for off, which still reads as off (photoWxMode) and is only rewritten when the choice is
+      // moved. A room goes against it with photo_weather_room (Appearance). The phone's shell gets both from Home
+      // (syncPhoneHomePhoto). Drawn as its own block "Weather effects on the dashboard" under Settings › Look & feel.
+      { key: "photo_weather", sub: "chrome", label: "Weather effects on the dashboard", type: "select", seg: true, auto: true, scope: "dashboard",
+        options: ["off", "home", ""],
+        optionLabels: { off: "Off", home: "Home only", "": "Everywhere" },
+        read: (v) => { const m = photoWxMode(v); return m === "all" ? "" : m; },
+        hint: "Rain, snow and wind from the weather show lightly over the room photo. Clear weather shows nothing. Each room can go its own way under Appearance." },
       { key: "nav_names", sub: "chrome", label: "Show names", type: "select", seg: true, auto: true, scope: "dashboard",
         options: ["all", ""],
         optionLabels: { all: "All", "": "Home page as icon" },
@@ -6979,9 +6993,14 @@ const selKeyOf = (mk) => {
     const base = id.split(":")[0];
     // Das Szenen-Badge gehört zu „Szenen“ (Dashboard-weit): öffnet dessen Editor wie die anderen Badges.
     if (base === "scenes") return { group: "rooms", key: "Scenes", label: "Scenes", sceneBadge: true };
-    const sec = SECTIONS.find((x) => x.group === "badges"
-      && String(x.label).toLowerCase() === base);
-    return sec ? { group: "badges", key: sec.label, label: sec.label } : null;
+    // By the section's badge id (bid), not its label: "Own badges" (custom:N) and "Updates badge" (updates) are
+    // not their id, so a click on them opened nothing (#369).
+    const sec = SECTIONS.find((x) => x.group === "badges" && (x.bid === base || String(x.label).toLowerCase() === base));
+    if (!sec) return null;
+    // An own badge (custom:N) opens the editor at its entry N (_jumpToEntry).
+    const n = base === "custom" ? Number(id.split(":")[1]) : NaN;
+    return Number.isInteger(n) && n >= 0 ? { group: "badges", key: sec.label, label: sec.label, entry: n }
+      : { group: "badges", key: sec.label, label: sec.label };
   }
   if (s.indexOf("t:") === 0) return { group: "tiles", key: s.slice(2) };
   if (s.indexOf("sec:") === 0) {
@@ -12180,6 +12199,9 @@ class CasoraPanel extends HTMLElement {
         .ownbadge textarea.ownbadge-tpl { flex:1 1 auto; min-width:0; width:100%; box-sizing:border-box; resize:vertical;
           min-height:48px; font:var(--t-foot)/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; white-space:pre-wrap; }
         .ownbadge .scpick { max-width:240px; }
+        /* #369: the entry a click on its badge in the preview opened. */
+        .ownbadge.jumped { animation:ownbadge-jump 1.6s ease-out; border-radius:var(--r-s, 10px); }
+        @keyframes ownbadge-jump { 0%, 35% { background:color-mix(in srgb, var(--accent, #B67A50) 18%, transparent); } 100% { background:transparent; } }
         .scenecolor {
           width:calc(100% + 8px); box-sizing:border-box; margin:0 -4px;
           display:flex; align-items:center; gap:var(--scgap, 11px);
@@ -18940,6 +18962,21 @@ class CasoraPanel extends HTMLElement {
     });
   }
 
+  // After _select with an entry (an own badge clicked in the preview, selKeyOf): scroll the editor to that badge's
+  // block and mark it, once per selection – later redraws (typing in it) keep the scroll where it is (#369).
+  _jumpToEntry(sc, pane) {
+    const sel = this._sel;
+    if (!sel || !Number.isInteger(sel.entry) || sel.entryShown || !pane) return;
+    const box = pane.querySelector('.ownbadge[data-index="' + sel.entry + '"]');
+    if (!box) return;
+    sel.entryShown = true;
+    // Never scrollIntoView: it also scrolls HA's wrapper.
+    const top = box.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
+    sc.scrollTop = Math.max(0, top - 56);
+    box.classList.add("jumped");
+    setTimeout(() => box.classList.remove("jumped"), 1700);
+  }
+
   _scroller() {
     if (this.classList.contains("phone")) {
       const shell = this.shadowRoot.querySelector(".shell");
@@ -19686,10 +19723,11 @@ class CasoraPanel extends HTMLElement {
         // Every branch has to call this.
         let hintEl = null;
         let faultEl = null;
-        const addHint = () => {
-          if (!f.hint) return;
+        const addHint = (text) => {
+          const say = text || f.hint;
+          if (!say) return;
           const h = document.createElement("div");
-          h.className = "hint"; h.textContent = f.hint;
+          h.className = "hint"; h.textContent = say;
           hintEl = h;
           fs.appendChild(h);
         };
@@ -19886,6 +19924,26 @@ class CasoraPanel extends HTMLElement {
           return;
         }
 
+        // Weather effect of one room (#374): the switch shows what the room does now, its own choice or else the
+        // dashboard's (Home only: Home on, rooms off; everywhere: on). A tap stores "on" / "off" only where the room
+        // differs from the dashboard. With the dashboard's choice "off" nothing shows anywhere: locked, with the way.
+        if (f.type === "photowx") {
+          const mode = photoWxMode(room.variables.photo_weather ?? anyRoom({ key: "photo_weather", scope: "dashboard" }));
+          const off = mode === "off";
+          const def = photoWxShows(mode, undefined, isHomeRoom(room, this._state.compact.rooms));
+          const own = cur === "on" ? true : cur === "off" ? false : undefined;
+          const sw = this._boolSwitch(off ? false : own, def, (v) => {
+            setVar(f.key, v === undefined ? undefined : v ? "on" : "off", f);
+            filled(f);
+          }, f.label);
+          sw.disabled = off;
+          row.appendChild(sw);
+          addDrop(row, f);
+          fs.appendChild(row);
+          addHint(off ? "Weather effects are off for this dashboard. Turn them on under Settings › Look & feel." : "");
+          return;
+        }
+
         if (f.type === "bool") {
           // invert: the switch shows the opposite of the stored value.
           const flip = (v) => (f.invert && v !== undefined && v !== "" && v !== null ? !v : v);
@@ -19915,7 +19973,8 @@ class CasoraPanel extends HTMLElement {
             b.textContent = (f.optionLabels && f.optionLabels[o]) || o;
             seg.appendChild(b);
           });
-          const now = String(cur);
+          // read: a stored value from an older form of the setting, as one of the choices.
+          const now = f.read ? f.read(cur) : String(cur);
           this._wireSeg(seg, "v", (f.options || []).includes(now) ? now : "", (v) => {
             setVar(f.key, v || undefined, f);
             filled(f);
@@ -20331,6 +20390,7 @@ class CasoraPanel extends HTMLElement {
       // Again after layout: the rebuilt column may be a different height.
       if (floor) pane.style.minHeight = "";
       sc.scrollTop = keepScroll;
+      this._jumpToEntry(sc, pane);
       if (navDir) this._playNav(navDir, navSwapped);
       else if (!instant && !roomSwap) this._playCards(beforeRects);
     });
@@ -25558,11 +25618,17 @@ class CasoraPanel extends HTMLElement {
               icon = isWindow ? (isOpen ? "window-open" : "window-closed") : (isOpen ? "door-open" : "door-closed");
             }
             const alert = isOpen || s === "disarmed" || s === "triggered";
+            // #369: the word comes from the dashboard's rule (casoraSecSlotWord, casora-core.js) – the list above knew
+            // only doors and motion, so occupancy read "Opened" and a tamper sensor "Closed". German, through casoraTr.
+            const dashWord = typeof window.casoraSecSlotWord === "function"
+              ? window.casoraSecSlotWord({ ...x, entity_id: e }, { soft, hass: this._hass, tilted: tilt
+                || (typeof window.casoraContactTilted === "function" && !!window.casoraContactTilted(this._hass, e, x)) })
+              : null;
             return {
               secKey: window.casoraSecSub ? window.casoraSecSub.keyOf(e, (this._hass || {}).states) : null,
               icon, color: TEAL, dim: !alert,
               label: V["security_label_" + (i + 1)] || nameOf(e),
-              text,
+              text: dashWord || text, dash: dashWord,
             };
           }),
       ];

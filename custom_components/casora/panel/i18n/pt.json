@@ -3266,8 +3266,13 @@
 "Turn the screen on":"Ligar o ecrã",
 "With Fully Kiosk Browser: also switches the tablet's screen on. At night only dimmed, or not at all.":"Com o Fully Kiosk Browser: liga também o ecrã do tablet. À noite só atenuado, ou nada.",
 "Weather effects on the dashboard":"Efeitos do tempo no painel",
-"Rain, snow, fog and wind outside move lightly over the room photo.":"A chuva, a neve, o nevoeiro e o vento lá fora passam suavemente sobre a foto da divisão.",
-"Rain, snow, fog and wind from the weather show lightly over the room photo. Clear weather shows nothing.":"A chuva, a neve, o nevoeiro e o vento do tempo aparecem suavemente sobre a foto da divisão. Com tempo limpo não aparece nada.",
+"Rain, snow and wind outside move lightly over the room photo.":"A chuva, a neve e o vento lá fora passam suavemente sobre a foto da divisão.",
+"Rain, snow and wind from the weather show lightly over the room photo. Clear weather shows nothing. Each room can go its own way under Appearance.":"A chuva, a neve e o vento do tempo aparecem suavemente sobre a foto da divisão. Com tempo limpo não aparece nada. Cada divisão pode fazer diferente em Aspeto.",
+"Home only":"Só Casa",
+"Everywhere":"Em todo o lado",
+"Weather effect in this room":"Efeito do tempo nesta divisão",
+"Rain, snow and wind from the weather move lightly over this room's photo.":"A chuva, a neve e o vento do tempo passam suavemente sobre a foto desta divisão.",
+"Weather effects are off for this dashboard. Turn them on under Settings › Look & feel.":"Os efeitos do tempo estão desligados neste painel. Liga-os em Definições › Aparência.",
 "1 camera":"1 câmara",
 "{n} cameras":"{n} câmaras",
 "1 photo":"1 foto",
@@ -3315,7 +3320,8 @@
 "Banner on Home":"Banner no Início",
 "Official warnings come from DWD, NINA and GeoSphere Austria by themselves. Pollen shows from “moderate” up, only for the types picked here.":"Os avisos oficiais chegam sozinhos do DWD, NINA e GeoSphere Austria. O pólen aparece a partir de «médio», só para os tipos escolhidos aqui.",
 "Warnings and pollen":"Avisos e pólen",
-"One line under the greeting when a warning or pollen is due":"Uma linha sob a saudação quando há um aviso ou pólen"
+"One line under the greeting when a warning or pollen is due":"Uma linha sob a saudação quando há um aviso ou pólen",
+"Abfallkalender: Die Begrüßungszeile lässt ihn aus.":"Calendário de resíduos: a saudação omite-o."
 },
 "patterns":[
 ["^Phone differs in (\\d+) settings$","O telemóvel difere em {1} definições"],

@@ -4,6 +4,30 @@ Casora ist aus [Hemma](https://github.com/willsanderson/Hemma) 2.1.2 (MIT) entst
 dem 26.09.2026 eigenständig weiterentwickelt. Hemmas frühere Einträge stehen in der Git-Historie.
 Die englische Fassung steht in [CHANGELOG.md](CHANGELOG.md).
 
+## 26.12.21 – 10.12.2026
+
+### Behoben
+- **Energie-Popup abgedunkelt und nicht antippbar (#308):** War der Haus-Leistungssensor kurz nicht verfügbar, wurde der ganze Energiefluss abgedunkelt, und die Kreise ließen sich nicht antippen. Der Fluss bleibt jetzt bedienbar, solange einer seiner Sensoren einen Wert hat, und die große Zahl zeigt den Hauswert aus dem Fluss. Nur wenn gar nichts einen Wert hat, zeigt das Popup „Offline“.
+- **Punkte im Energiefluss neben der Linie (#308):** Auf schmalen Handys wie dem iPhone SE und in Safari mit Zoom liefen die bewegten Punkte neben ihren Linien. Sie bleiben jetzt in jeder Größe auf der Linie.
+
+## 26.12.20 – 10.12.2026
+
+### Verbessert
+- **Wettereffekte pro Raum (#374):** „Wettereffekte auf dem Dashboard“ ist jetzt eine Auswahl: Aus, Nur Zuhause oder Überall. Jeder Raum hat unter Darstellung einen eigenen Schalter „Wettereffekt in diesem Raum“. So nimmst du bei „Nur Zuhause“ einen Raum dazu (Terrasse, Garten) und bei „Überall“ einen aus. Bestehende Dashboards behalten ihr Verhalten. Am Handy zeigt wie bisher nur Zuhause den Effekt.
+- **Cover mit Rahmen:** Ein Albumcover mit einem einfarbigen, eingebrannten Rand an allen vier Seiten wird ohne diesen Rand gezeigt, damit die runden Ecken nicht mehr abgeschnitten wirken. Das gilt für Medien-Kacheln, Popups, den Raumkopf, das Medien-Badge, „Aktuelle Wiedergabe“ am Handy und den Musik-Bildschirmschoner. Cover ohne solchen Rand bleiben genau wie bisher.
+
+### Behoben
+- **Albumfarbe in jedem Browser gleich:** Der Farbton aus einem Cover konnte sich zwischen Safari und Chrome unterscheiden, am deutlichsten bei Covern mit feinen Mustern oder dunklem Rand. „Aktuelle Wiedergabe“ und der Bildschirmschoner lesen das Cover jetzt überall gleich, große Cover außerdem schneller.
+
+## 26.12.19 – 10.12.2026
+
+### Verbessert
+- **Müllkalender in der Begrüßung (#368):** Ein Kalender, dessen Termine überwiegend Abholungen sind, gilt als Müllkalender, auch wenn er in den Abfall-Einstellungen nicht gewählt ist; die Begrüßungszeile überspringt ihn. Das Studio kennzeichnet einen solchen Kalender in der Kalenderliste. Danke an @ejetzass.
+
+### Behoben
+- **Einzelne Sicherheits-Badges (#369):** Ein Bewegungs-, Anwesenheits-, Manipulations-, Vibrations- oder Sicherheitssensor in einem Sicherheits-Platz spricht jetzt nach seiner Art („Erkannt“, „OK“, „Manipuliert“) statt „Geschlossen“, im Dashboard und in der Studio-Vorschau gleich.
+- **Studio (#369):** Ein Klick auf ein eigenes Badge in der Vorschau öffnet den Editor an diesem Badge.
+
 ## 26.12.18 – 09.12.2026
 
 ### Neu
@@ -143,7 +167,7 @@ Die englische Fassung steht in [CHANGELOG.md](CHANGELOG.md).
 - **Knöpfe im Musik-Bildschirmschoner:** Wiedergabe/Pause, weiter, zurück und Lautstärke gehen direkt im Bildschirmschoner, ohne dass das Dashboard aufwacht. Ein dort pausierter Player bleibt 10 Minuten zu sehen, damit du ihn wieder starten kannst.
 
 ### Behoben
-- **Mehrere Akkus oder Solaranlagen (#308):** Bei mehr als einem Akku oder einer Solarquelle öffnen ihre Kreise im Energiefluss jetzt die Akku- bzw. Solarseite statt des ersten Sensors, und der Kopf der Akkuseite zeigt die Leistung der Akkus statt der des Hauses. Danke an @carsten862.
+- **Mehrere Akkus oder Solaranlagen (#308):** Bei mehr als einem Akku oder einer Solarquelle öffnen ihre Kreise im Energiefluss jetzt die Akku- bzw. Solarseite statt des ersten Sensors, und der Kopf der Akkuseite zeigt die Leistung der Akkus statt der des Hauses.
 
 ## 26.12.6 – 05.12.2026
 
@@ -225,7 +249,7 @@ Die englische Fassung steht in [CHANGELOG.md](CHANGELOG.md).
 ## 26.11.38 – 30.11.2026
 
 ### Behoben
-- **Ein/Aus für Media-Player (#239):** Ein Media-Player, der sich ein- und ausschalten lässt (zum Beispiel ein AV-Receiver), hat jetzt den Ein/Aus-Schalter im Kopf seines Popups, auf Desktop und Handy, und lässt sich so auch während der Wiedergabe ausschalten. Welche Player ihn bekommen, richtet sich jetzt nach dem, was der Player kann, nicht mehr nach seiner Geräteklasse. Ein eingeschalteter Player, der nur bereitsteht, zeigt seinen Kachelschalter nicht mehr als aus. Danke an @carsten862.
+- **Ein/Aus für Media-Player (#239):** Ein Media-Player, der sich ein- und ausschalten lässt (zum Beispiel ein AV-Receiver), hat jetzt den Ein/Aus-Schalter im Kopf seines Popups, auf Desktop und Handy, und lässt sich so auch während der Wiedergabe ausschalten. Welche Player ihn bekommen, richtet sich jetzt nach dem, was der Player kann, nicht mehr nach seiner Geräteklasse. Ein eingeschalteter Player, der nur bereitsteht, zeigt seinen Kachelschalter nicht mehr als aus.
 
 ## 26.11.37 – 29.11.2026
 
@@ -249,7 +273,7 @@ Die englische Fassung steht in [CHANGELOG.md](CHANGELOG.md).
 ## 26.11.35 – 29.11.2026
 
 ### Behoben
-- **Akku-Kameras (#261):** „Bild auffrischen“ an Kamera-, Klingel- und Frigate-Kachel lässt sich auf „Nie“ stellen. Die Kachel holt dann ein Bild, wenn sie erscheint, und lässt die Kamera danach in Ruhe, eine Akku-Klingel wird also nicht mehr ständig geweckt. Danke an @carsten862.
+- **Akku-Kameras (#261):** „Bild auffrischen“ an Kamera-, Klingel- und Frigate-Kachel lässt sich auf „Nie“ stellen. Die Kachel holt dann ein Bild, wenn sie erscheint, und lässt die Kamera danach in Ruhe, eine Akku-Klingel wird also nicht mehr ständig geweckt.
 - **Klingeln auf der einfachen Kamera-Kachel (#260):** Eine Kamera ohne eingetragene Erkennung zeigt nach einem Druck auf ihre eigene Klingel „Hat geklingelt“ statt des üblichen Zustands. Danke an @ejetzass.
 - **Standardnamen im Studio (#259):** Eine Kachel ohne Gerät zeigt ihren Standardnamen im Studio in dessen Sprache, wie im Dashboard. Danke an @ejetzass.
 
