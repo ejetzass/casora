@@ -593,11 +593,8 @@
     var img = new Image();
     img.onload = function () {
       try {
-        var cv = document.createElement('canvas');
-        cv.width = 24; cv.height = 24;
-        var cx = cv.getContext('2d');
-        cx.drawImage(img, 0, 0, 24, 24);
-        var c = S.dominant(cx.getImageData(0, 0, 24, 24).data);
+        // Same 24×24 block averages in every browser (casora-core.js casoraCoverPixels).
+        var px = window.casoraCoverPixels(img, 24), c = px && S.dominant(px);
         if (c) { COVER[url] = 'rgb(' + c.join(',') + ')'; changed(); }
       } catch (e) { /* a picture from elsewhere that may not be read: no tint */ }
     };
@@ -1435,7 +1432,9 @@
     var m = ctx.media;
     if (!m) return DRAW.himmel(ctx);
     var pct = m.dur && m.pos != null ? Math.max(0, Math.min(100, m.pos / m.dur * 100)) : null;
-    var pic = m.cover ? 'background-image:url(&quot;' + esc(cssUrl(m.cover)) + '&quot;)' : '';
+    // A cover with a solid frame baked in is shown without it (casoraCoverTrim, 01-basis.js); others as they are.
+    var trim = m.cover && window.casoraCoverTrim ? window.casoraCoverTrim.css(m.cover) : '';
+    var pic = m.cover ? 'background-image:url(&quot;' + esc(cssUrl(m.cover)) + '&quot;);' + esc(trim) : '';
     // Without a cover: a note on the cover's own colours.
     return (m.cover ? '<div class="cs-blur" style="' + pic + '"></div>' : '') + '<div class="cs-in' + (S.mediaButtons(m).length ? ' cs-ctl-on' : '') + '"><div class="cs-cover"' + (pic ? ' style="' + pic + '"' : '') + '>' + (m.cover ? '' : NOTE) + '</div>'
       + '<div class="cs-corner"><div class="cs-time">' + esc(timeText(ctx.now)) + '</div><div class="cs-date">' + esc(dateText(ctx.now)) + '</div></div>'
