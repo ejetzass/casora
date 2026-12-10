@@ -3266,8 +3266,13 @@
 "Turn the screen on":"Włącz ekran",
 "With Fully Kiosk Browser: also switches the tablet's screen on. At night only dimmed, or not at all.":"Z Fully Kiosk Browser: włącza też ekran tabletu. W nocy tylko przyciemniony albo wcale.",
 "Weather effects on the dashboard":"Efekty pogody na pulpicie",
-"Rain, snow, fog and wind outside move lightly over the room photo.":"Deszcz, śnieg, mgła i wiatr z zewnątrz lekko przesuwają się po zdjęciu pokoju.",
-"Rain, snow, fog and wind from the weather show lightly over the room photo. Clear weather shows nothing.":"Deszcz, śnieg, mgła i wiatr z pogody widać lekko na zdjęciu pokoju. Przy bezchmurnej pogodzie nic się nie pokazuje.",
+"Rain, snow and wind outside move lightly over the room photo.":"Deszcz, śnieg i wiatr z zewnątrz lekko przesuwają się po zdjęciu pokoju.",
+"Rain, snow and wind from the weather show lightly over the room photo. Clear weather shows nothing. Each room can go its own way under Appearance.":"Deszcz, śnieg i wiatr z pogody widać lekko na zdjęciu pokoju. Przy bezchmurnej pogodzie nic się nie pokazuje. Każdy pokój może to zmienić w sekcji Wygląd.",
+"Home only":"Tylko Dom",
+"Everywhere":"Wszędzie",
+"Weather effect in this room":"Efekt pogody w tym pokoju",
+"Rain, snow and wind from the weather move lightly over this room's photo.":"Deszcz, śnieg i wiatr z pogody lekko przesuwają się po zdjęciu tego pokoju.",
+"Weather effects are off for this dashboard. Turn them on under Settings › Look & feel.":"Efekty pogody są wyłączone na tym pulpicie. Włącz je w Ustawienia › Wygląd.",
 "1 camera":"1 kamera",
 "{n} cameras":"Kamery: {n}",
 "1 photo":"1 zdjęcie",
@@ -3315,7 +3320,8 @@
 "Banner on Home":"Baner na stronie głównej",
 "Official warnings come from DWD, NINA and GeoSphere Austria by themselves. Pollen shows from “moderate” up, only for the types picked here.":"Oficjalne ostrzeżenia przychodzą same z DWD, NINA i GeoSphere Austria. Pyłki pojawiają się od „średnie” w górę, tylko dla wybranych tutaj rodzajów.",
 "Warnings and pollen":"Ostrzeżenia i pyłki",
-"One line under the greeting when a warning or pollen is due":"Jedna linia pod powitaniem, gdy jest ostrzeżenie lub pylenie"
+"One line under the greeting when a warning or pollen is due":"Jedna linia pod powitaniem, gdy jest ostrzeżenie lub pylenie",
+"Abfallkalender: Die Begrüßungszeile lässt ihn aus.":"Kalendarz odpadów: powitanie go pomija."
 },
 "patterns":[
 ["^Phone differs in (\\d+) settings$","Telefon różni się w ustawieniach: {1}"],
