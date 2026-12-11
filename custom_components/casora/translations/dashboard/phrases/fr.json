@@ -3111,10 +3111,6 @@
     "gering": "faible",
     "Gräser": "Graminées",
     "Wegerich": "Plantain",
-    "Reparaturen": "Réparations",
-    "1 Reparatur": "1 réparation",
-    "1 Reparatur offen": "1 réparation en attente",
-    "Reparatur": "Réparation",
     "Flüge": "Vols",
     "Kein Flug in der Luft": "Aucun vol en l'air",
     "Foto des Flugzeugs": "Photo de l'avion",
@@ -3147,7 +3143,11 @@
     "Lindenallee": "Avenue des Tilleuls",
     "Bahnhofstraße": "Rue de la Gare",
     "Industrieweg": "Chemin industriel",
-    "Mühlweg": "Chemin du Moulin"
+    "Mühlweg": "Chemin du Moulin",
+    "Reparaturen": "Réparations",
+    "1 Reparatur": "1 réparation",
+    "1 Reparatur offen": "1 réparation en attente",
+    "Reparatur": "Réparation"
   },
   "patterns": [
     [

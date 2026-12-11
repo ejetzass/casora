@@ -3104,10 +3104,6 @@
     "gering": "lav",
     "Gräser": "Gress",
     "Wegerich": "Kjempe",
-    "Reparaturen": "Reparasjoner",
-    "1 Reparatur": "1 reparasjon",
-    "1 Reparatur offen": "1 åpen reparasjon",
-    "Reparatur": "Reparasjon",
     "Flüge": "Fly",
     "Kein Flug in der Luft": "Ingen fly i luften",
     "Foto des Flugzeugs": "Bilde av flyet",
@@ -3140,7 +3136,11 @@
     "Lindenallee": "Lindealleen",
     "Bahnhofstraße": "Stasjonsgata",
     "Industrieweg": "Industriveien",
-    "Mühlweg": "Mølleveien"
+    "Mühlweg": "Mølleveien",
+    "Reparaturen": "Reparasjoner",
+    "1 Reparatur": "1 reparasjon",
+    "1 Reparatur offen": "1 åpen reparasjon",
+    "Reparatur": "Reparasjon"
   },
   "patterns": [
     [

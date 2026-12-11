@@ -3093,10 +3093,6 @@
     "gering": "low",
     "Gräser": "Grasses",
     "Wegerich": "Plantain",
-    "Reparaturen": "Repairs",
-    "1 Reparatur": "1 repair",
-    "1 Reparatur offen": "1 repair open",
-    "Reparatur": "Repair",
     "Flüge": "Flights",
     "Kein Flug in der Luft": "No flight in the air",
     "Foto des Flugzeugs": "Photo of the aircraft",
@@ -3129,7 +3125,11 @@
     "Lindenallee": "Linden Avenue",
     "Bahnhofstraße": "Station Road",
     "Industrieweg": "Industrial Way",
-    "Mühlweg": "Mill Lane"
+    "Mühlweg": "Mill Lane",
+    "Reparaturen": "Repairs",
+    "1 Reparatur": "1 repair",
+    "1 Reparatur offen": "1 repair open",
+    "Reparatur": "Repair"
   },
   "patterns": [
     [
