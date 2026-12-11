@@ -88,7 +88,7 @@
           kw: "logbuch verlauf attribute brotkrumen lichtaktionen dialog mehr infos kiosk-mode" },
         { k: "perf", sec: "General", sub: "perf", title: "Speed", adv: true,
           plain: "Plain panels instead of frosted glass, so slow devices keep up.",
-          kw: "leistung performance schnell langsam glas unschärfe" },
+          kw: "leistung performance schnell langsam glas unschärfe textgröße text size schrift zoom tekst tekstgrootte lettergrootte" },
       ] },
     { id: "saver", label: "Screensaver", icon: "clock", tone: "set-saver",
       sub: "What a wall tablet shows when nobody touches it.",

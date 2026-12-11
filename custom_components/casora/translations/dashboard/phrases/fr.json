@@ -3115,7 +3115,10 @@
     "Reparaturen": "Réparations",
     "1 Reparatur": "1 réparation",
     "1 Reparatur offen": "1 réparation en attente",
-    "Reparatur": "Réparation"
+    "Reparatur": "Réparation",
+    "Textgröße": "Taille du texte",
+    "Größer": "Plus grand",
+    "Am größten": "Le plus grand"
   },
   "patterns": [
     [

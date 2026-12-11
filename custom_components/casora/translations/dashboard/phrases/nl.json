@@ -3115,7 +3115,10 @@
     "Reparaturen": "Reparaties",
     "1 Reparatur": "1 reparatie",
     "1 Reparatur offen": "1 openstaande reparatie",
-    "Reparatur": "Reparatie"
+    "Reparatur": "Reparatie",
+    "Textgröße": "Tekstgrootte",
+    "Größer": "Groter",
+    "Am größten": "Grootst"
   },
   "patterns": [
     [

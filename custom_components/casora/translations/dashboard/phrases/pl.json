@@ -3115,7 +3115,10 @@
     "Reparaturen": "Naprawy",
     "1 Reparatur": "1 naprawa",
     "1 Reparatur offen": "1 otwarta naprawa",
-    "Reparatur": "Naprawa"
+    "Reparatur": "Naprawa",
+    "Textgröße": "Rozmiar tekstu",
+    "Größer": "Większy",
+    "Am größten": "Największy"
   },
   "patterns": [
     [
