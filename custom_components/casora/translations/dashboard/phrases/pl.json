@@ -3143,9 +3143,21 @@
     "Lindenallee": "Aleja Lipowa",
     "Bahnhofstraße": "ulica Dworcowa",
     "Industrieweg": "ulica Przemysłowa",
-    "Mühlweg": "ulica Młyńska"
+    "Mühlweg": "ulica Młyńska",
+    "Reparaturen": "Naprawy",
+    "1 Reparatur": "1 naprawa",
+    "1 Reparatur offen": "1 otwarta naprawa",
+    "Reparatur": "Naprawa"
   },
   "patterns": [
+    [
+      "^(\\d+) Reparaturen offen$",
+      "Otwarte naprawy: {1}"
+    ],
+    [
+      "^(\\d+) Reparaturen$",
+      "Naprawy: {1}"
+    ],
     [
       "^(\\d+) Räume saugen$",
       "Odkurz {1} pomieszczenia"

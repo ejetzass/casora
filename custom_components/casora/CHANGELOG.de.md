@@ -4,6 +4,16 @@ Casora ist aus [Hemma](https://github.com/willsanderson/Hemma) 2.1.2 (MIT) entst
 dem 26.09.2026 eigenständig weiterentwickelt. Hemmas frühere Einträge stehen in der Git-Historie.
 Die englische Fassung steht in [CHANGELOG.md](CHANGELOG.md).
 
+## 26.12.23 – 11.12.2026
+
+### Neu
+- **HA-Reparaturen im Updates-Popup und in der Glocke (#379):** Offene Reparaturen aus Home Assistant, etwa der Hinweis „Update Home Assistant Core to address orjson vulnerabilities“, stehen jetzt im Updates-Popup in einer eigenen Gruppe „Reparaturen“, die kritischen zuerst, und jede als Eintrag in der Glocke, kritische Reparaturen und Fehler hervorgehoben. Ein Tipp öffnet die Reparaturen in Home Assistant. Jede offene Reparatur zählt auf der Updates-Kachel und am Badge mit. Ignorierte Reparaturen bleiben ausgeblendet, und ein Eintrag verschwindet, sobald die Reparatur erledigt oder ignoriert ist. Die neue Kategorie „Reparaturen“ der Glocke lässt sich unter Studio › Einstellungen › Benachrichtigungen ausschalten. Reparaturen sehen nur Administratoren, wie in Home Assistant.
+
+## 26.12.22 – 11.12.2026
+
+### Behoben
+- **Sensorverlauf in der Farbe des Augenblicks (#377):** Ein Fenster, Präsenz- oder Rauchmelder, geöffnet über seine Sicherheits-Badge, zeigte alle früheren Einträge und das Band in der Farbe seines jetzigen Zustands. Dieselbe Öffnung wurde so nachträglich rot oder grün, neben einem grünen Halbkreis. Jeder Eintrag behält jetzt die Farbe seines eigenen Zustands: offenes Fenster, offene Tür oder Garage orange, Rauch, Gas, CO und Wasser rot, Bewegung und Präsenz neutral in Teal. Der Halbkreis nimmt dieselbe Farbe, solange der Sensor aktiv ist, ein offenes Fenster wirkt also nicht mehr „in Ordnung“. Präsenz- und Bewegungsmelder in der Sicherheit zeigen ihr eigenes Symbol statt einer Tür.
+
 ## 26.12.21 – 10.12.2026
 
 ### Behoben

@@ -3125,9 +3125,21 @@
     "Lindenallee": "Linden Avenue",
     "Bahnhofstraße": "Station Road",
     "Industrieweg": "Industrial Way",
-    "Mühlweg": "Mill Lane"
+    "Mühlweg": "Mill Lane",
+    "Reparaturen": "Repairs",
+    "1 Reparatur": "1 repair",
+    "1 Reparatur offen": "1 repair open",
+    "Reparatur": "Repair"
   },
   "patterns": [
+    [
+      "^(\\d+) Reparaturen offen$",
+      "{1} repairs open"
+    ],
+    [
+      "^(\\d+) Reparaturen$",
+      "{1} repairs"
+    ],
     [
       "^(\\d+) Räume saugen$",
       "Vacuum {1} rooms"
