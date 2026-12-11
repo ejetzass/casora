@@ -3143,9 +3143,21 @@
     "Lindenallee": "Avenida das Tílias",
     "Bahnhofstraße": "Rua da Estação",
     "Industrieweg": "Caminho Industrial",
-    "Mühlweg": "Caminho do Moinho"
+    "Mühlweg": "Caminho do Moinho",
+    "Reparaturen": "Reparações",
+    "1 Reparatur": "1 reparação",
+    "1 Reparatur offen": "1 reparação pendente",
+    "Reparatur": "Reparação"
   },
   "patterns": [
+    [
+      "^(\\d+) Reparaturen offen$",
+      "{1} reparações pendentes"
+    ],
+    [
+      "^(\\d+) Reparaturen$",
+      "{1} reparações"
+    ],
     [
       "^(\\d+) Räume saugen$",
       "Aspirar {1} divisões"
