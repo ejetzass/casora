@@ -5706,6 +5706,10 @@
     [
       "^Karte mit der Route von (.+) nach (.+)$",
       "Kart over ruten fra {1} til {2}"
+    ],
+    [
+      "^(.+), (\\d{1,2}:\\d{2}(?: [AP]M)?) bis (\\d{1,2}:\\d{2}(?: [AP]M)?)$",
+      "{1}, {=2} til {=3}"
     ]
   ]
 }

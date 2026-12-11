@@ -5713,6 +5713,10 @@
     [
       "^Karte mit der Route von (.+) nach (.+)$",
       "Carte de l'itinéraire de {1} à {2}"
+    ],
+    [
+      "^(.+), (\\d{1,2}:\\d{2}(?: [AP]M)?) bis (\\d{1,2}:\\d{2}(?: [AP]M)?)$",
+      "{1}, de {=2} à {=3}"
     ]
   ]
 }
