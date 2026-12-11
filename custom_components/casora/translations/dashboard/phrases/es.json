@@ -3143,9 +3143,21 @@
     "Lindenallee": "Avenida de los Tilos",
     "Bahnhofstraße": "Calle de la Estación",
     "Industrieweg": "Camino Industrial",
-    "Mühlweg": "Camino del Molino"
+    "Mühlweg": "Camino del Molino",
+    "Reparaturen": "Reparaciones",
+    "1 Reparatur": "1 reparación",
+    "1 Reparatur offen": "1 reparación pendiente",
+    "Reparatur": "Reparación"
   },
   "patterns": [
+    [
+      "^(\\d+) Reparaturen offen$",
+      "{1} reparaciones pendientes"
+    ],
+    [
+      "^(\\d+) Reparaturen$",
+      "{1} reparaciones"
+    ],
     [
       "^(\\d+) Räume saugen$",
       "Aspirar {1} habitaciones"

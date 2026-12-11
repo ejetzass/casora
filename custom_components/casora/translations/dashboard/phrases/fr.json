@@ -3143,9 +3143,21 @@
     "Lindenallee": "Avenue des Tilleuls",
     "Bahnhofstraße": "Rue de la Gare",
     "Industrieweg": "Chemin industriel",
-    "Mühlweg": "Chemin du Moulin"
+    "Mühlweg": "Chemin du Moulin",
+    "Reparaturen": "Réparations",
+    "1 Reparatur": "1 réparation",
+    "1 Reparatur offen": "1 réparation en attente",
+    "Reparatur": "Réparation"
   },
   "patterns": [
+    [
+      "^(\\d+) Reparaturen offen$",
+      "{1} réparations en attente"
+    ],
+    [
+      "^(\\d+) Reparaturen$",
+      "{1} réparations"
+    ],
     [
       "^(\\d+) Räume saugen$",
       "Aspirer {1} pièces"
