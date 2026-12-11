@@ -145,7 +145,7 @@
           kw: "player medien musik wiedergabe now playing lautsprecher" },
         { k: "waste", personal: ["waste"], title: "Waste collection",
           plain: "Which bins are collected when, so tiles and the bell remind you.",
-          kw: "abfall müll muell tonne abholung restmüll papier gelber sack bio" },
+          kw: "abfall müll muell tonne tonnenart tonnenarten abholung restmüll papier gelber sack bio bin type bin types" },
         { k: "cameras", personal: ["cameras"], title: "Cameras",
           plain: "Sensors or events that count as a detection at this camera. The name comes from Home Assistant.",
           kw: "kamera camera cameras erkennung detection" },
@@ -466,7 +466,13 @@
     const split = (self) => self.classList.contains("split") && !!self.$("sidesections");
 
     // ── Data ─────────────────────────────────────────────────────────────────
-    const settingsDirty = (cs) => !!cs.S && JSON.stringify(PERS().prune(cs.S) || {}) !== cs.S0;
+    // Own bin types (#930): an empty draft list is no change when the store had none, so add, then delete, is clean.
+    const settingsJson = (s) => {
+      const d = PERS().prune(s) || {};
+      if (s.bin_types && Array.isArray(s.bin_types.list) && !s.bin_types.list.length) delete d.bin_types;
+      return JSON.stringify(d);
+    };
+    const settingsDirty = (cs) => !!cs.S && settingsJson(cs.S) !== cs.S0;
     const optionsDirty = (cs) => !!cs.opt && JSON.stringify(cleanOpts(cs.O)) !== cs.O0;
     // Fuel prices: draft without the key; F.key is only there when a new one was typed (or "" = remove).
     const tankenDirty = (cs) => !!cs.tk && JSON.stringify(cs.F) !== cs.F0;
@@ -512,7 +518,7 @@
     };
     const takeSettings = (cs, data, stored) => {
       cs.S = PERS().normalize(data || {});
-      cs.S0 = stored ? JSON.stringify(PERS().prune(cs.S) || {}) : "{}";
+      cs.S0 = stored ? settingsJson(cs.S) : "{}";
     };
 
     P._csLoad = async function () {
@@ -634,8 +640,12 @@
           try { fresh = (await this._hass.callWS({ type: "casora/settings/get" })).settings || {}; }
           catch (e) { if (!(e && e.code === "unknown_command")) throw e; }
           let clean = PERS().prune(cs.S) || {};
+          const was = JSON.parse(cs.S0 || "{}");
+          // An empty bin type list is stored only to empty a stored one (S0 never holds an empty list, so a list there means
+          // saved entries); add, then delete, leaves none behind.
+          if (clean.bin_types && Array.isArray(clean.bin_types.list) && !clean.bin_types.list.length
+            && !(was.bin_types && Array.isArray(was.bin_types.list))) delete clean.bin_types;
           if (fresh) {
-            const was = JSON.parse(cs.S0 || "{}");
             const merged = Object.assign({}, fresh);
             new Set([...Object.keys(clean), ...Object.keys(was)]).forEach((k) => {
               if (JSON.stringify(clean[k]) === JSON.stringify(was[k])) return;
