@@ -132,6 +132,7 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   assert.ok(!/justify-content:flex-end/.test(css), 'the clock stands at the left of the row');
   assert.ok(/\.cs-sv \.fl \.sv-head \.cs-clock:last-child\{[^}]*text-align:left/.test(css), 'time and date are left aligned (Upstream right-aligns a lone last clock)');
   assert.ok(/\.fl-light\{[^}]*--ink:/.test(css), 'a light page sets the ink the clock reads');
+  assert.ok(!/max\(\d+px/.test(html), 'the Flights saver uses container units only, so the Studio preview fits like full screen');
 }
 
 // ── One row at the top of the text column: the clock at the left, the photo at the right; the flight text under it (#728) ──
