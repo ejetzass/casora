@@ -3093,6 +3093,10 @@
     "gering": "low",
     "Gräser": "Grasses",
     "Wegerich": "Plantain",
+    "Reparaturen": "Repairs",
+    "1 Reparatur": "1 repair",
+    "1 Reparatur offen": "1 repair open",
+    "Reparatur": "Repair",
     "Flüge": "Flights",
     "Kein Flug in der Luft": "No flight in the air",
     "Foto des Flugzeugs": "Photo of the aircraft",
@@ -3128,6 +3132,14 @@
     "Mühlweg": "Mill Lane"
   },
   "patterns": [
+    [
+      "^(\\d+) Reparaturen offen$",
+      "{1} repairs open"
+    ],
+    [
+      "^(\\d+) Reparaturen$",
+      "{1} repairs"
+    ],
     [
       "^(\\d+) Räume saugen$",
       "Vacuum {1} rooms"

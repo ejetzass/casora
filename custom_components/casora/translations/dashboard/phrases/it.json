@@ -3111,6 +3111,10 @@
     "gering": "basso",
     "Gräser": "Graminacee",
     "Wegerich": "Piantaggine",
+    "Reparaturen": "Riparazioni",
+    "1 Reparatur": "1 riparazione",
+    "1 Reparatur offen": "1 riparazione aperta",
+    "Reparatur": "Riparazione",
     "Flüge": "Voli",
     "Kein Flug in der Luft": "Nessun volo in aria",
     "Foto des Flugzeugs": "Foto dell'aereo",
@@ -3146,6 +3150,14 @@
     "Mühlweg": "Via del Mulino"
   },
   "patterns": [
+    [
+      "^(\\d+) Reparaturen offen$",
+      "{1} riparazioni aperte"
+    ],
+    [
+      "^(\\d+) Reparaturen$",
+      "{1} riparazioni"
+    ],
     [
       "^(\\d+) Räume saugen$",
       "Aspirare {1} stanze"

@@ -3111,6 +3111,10 @@
     "gering": "niskie",
     "Gräser": "Trawy",
     "Wegerich": "Babka",
+    "Reparaturen": "Naprawy",
+    "1 Reparatur": "1 naprawa",
+    "1 Reparatur offen": "1 otwarta naprawa",
+    "Reparatur": "Naprawa",
     "Flüge": "Loty",
     "Kein Flug in der Luft": "Brak lotu w powietrzu",
     "Foto des Flugzeugs": "Zdjęcie samolotu",
@@ -3146,6 +3150,14 @@
     "Mühlweg": "ulica Młyńska"
   },
   "patterns": [
+    [
+      "^(\\d+) Reparaturen offen$",
+      "Otwarte naprawy: {1}"
+    ],
+    [
+      "^(\\d+) Reparaturen$",
+      "Naprawy: {1}"
+    ],
     [
       "^(\\d+) Räume saugen$",
       "Odkurz {1} pomieszczenia"

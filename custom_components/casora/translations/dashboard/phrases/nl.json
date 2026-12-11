@@ -3111,6 +3111,10 @@
     "gering": "laag",
     "Gräser": "Grassen",
     "Wegerich": "Weegbree",
+    "Reparaturen": "Reparaties",
+    "1 Reparatur": "1 reparatie",
+    "1 Reparatur offen": "1 openstaande reparatie",
+    "Reparatur": "Reparatie",
     "Flüge": "Vluchten",
     "Kein Flug in der Luft": "Geen vlucht onderweg",
     "Foto des Flugzeugs": "Foto van het vliegtuig",
@@ -3146,6 +3150,14 @@
     "Mühlweg": "Molenweg"
   },
   "patterns": [
+    [
+      "^(\\d+) Reparaturen offen$",
+      "{1} openstaande reparaties"
+    ],
+    [
+      "^(\\d+) Reparaturen$",
+      "{1} reparaties"
+    ],
     [
       "^(\\d+) Räume saugen$",
       "{1} kamers stofzuigen"

@@ -3111,6 +3111,10 @@
     "gering": "baixo",
     "Gräser": "Gramíneas",
     "Wegerich": "Tanchagem",
+    "Reparaturen": "Reparações",
+    "1 Reparatur": "1 reparação",
+    "1 Reparatur offen": "1 reparação pendente",
+    "Reparatur": "Reparação",
     "Flüge": "Voos",
     "Kein Flug in der Luft": "Nenhum voo no ar",
     "Foto des Flugzeugs": "Foto da aeronave",
@@ -3146,6 +3150,14 @@
     "Mühlweg": "Caminho do Moinho"
   },
   "patterns": [
+    [
+      "^(\\d+) Reparaturen offen$",
+      "{1} reparações pendentes"
+    ],
+    [
+      "^(\\d+) Reparaturen$",
+      "{1} reparações"
+    ],
     [
       "^(\\d+) Räume saugen$",
       "Aspirar {1} divisões"
