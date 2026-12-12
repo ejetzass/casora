@@ -3129,7 +3129,13 @@ window.casoraMenuGlass = {
     add('div', 'padding:8px 16px 4px;font-size:12px;opacity:.7;text-transform:uppercase;letter-spacing:.06em', tr('Textgröße'));
     [[100, 'Normal', 15], [115, 'Größer', 17], [130, 'Am größten', 20]].forEach(function (r) {
       var row = add('button', 'display:block;width:100%;min-height:44px;padding:0 16px;border:0;background:transparent;color:inherit;'
-        + 'font:inherit;text-align:left;white-space:nowrap;cursor:default;font-size:' + r[2] + 'px', (r[0] === cur ? '✓ ' : ' ') + tr(r[1]));
+        + 'font:inherit;text-align:left;white-space:nowrap;cursor:default;font-size:' + r[2] + 'px', tr(r[1]));
+      // The check mark has its own column, so the three names line up whichever is chosen.
+      var mark = document.createElement('span');
+      mark.setAttribute('aria-hidden', 'true');
+      mark.style.cssText = 'display:inline-block;width:24px;font-size:15px';
+      mark.textContent = r[0] === cur ? '✓' : '';
+      row.insertBefore(mark, row.firstChild);
       row.setAttribute('role', 'menuitemradio');
       row.setAttribute('aria-checked', String(r[0] === cur));
       row.setAttribute('data-n', r[0]);
@@ -11553,7 +11559,8 @@ window.casoraMenuGlass = {
   function softLabel(text, action) {
     var out = '<div class="hui-slbl" style="font-family:' + T.font + ';display:flex;align-items:baseline;'
       + 'justify-content:space-between;gap:12px;margin:var(--casora-pv-label-m, 0 6px 10px);">'
-      + '<div style="font-size:var(--casora-h15-fs,17px);font-weight:var(--casora-h15-fw,700);letter-spacing:var(--casora-h15-ls,-0.01em);text-transform:var(--casora-h15-tt,none);'
+      // Wraps inside its column (the card's nowrap is inherited): at text size 130 % a long one ran past the column.
+      + '<div style="min-width:0;white-space:normal;font-size:var(--casora-h15-fs,17px);font-weight:var(--casora-h15-fw,700);letter-spacing:var(--casora-h15-ls,-0.01em);text-transform:var(--casora-h15-tt,none);'
       + 'color:var(--casora-h15-c, var(--casora-popup-tiles-text-primary, var(--primary-text-color)));">' + esc(text) + '</div>';
     if (action && action.text) {
       out += '<div class="hui-ga" style="font-size:13px;font-weight:600;'

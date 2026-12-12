@@ -40,6 +40,8 @@
     + ".casora-pctl>.scpick{gap:0;margin-right:0;flex:0 0 auto}"
     + ".casora-pctl>.scpick .scval{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}"
     + ".casora-pctl>.scpick .swatch{width:16px;height:16px;flex-basis:16px}"
+    // Own bin types: the icon button has a field's ground, so the bin on it does not read as a second delete button.
+    + ".casora-pctl>.scpick.casora-binicon{width:44px;padding:0;justify-content:center;border-radius:var(--r-m);height:var(--k-h, 38px);background:var(--field)}"
     + ".frow .casora-pwarn{flex:0 0 100%;font-size:var(--t-foot);color:var(--casora-popup-ui-warn, #FF9F0A)}"
     + ".casora-tog{display:flex;align-items:center;gap:6px;font-size:var(--t-foot);opacity:.85;white-space:nowrap}"
     // Switches instead of browser checkboxes – as everywhere else in the Studio.
@@ -366,7 +368,7 @@
         bins.forEach((e, i) => {
           const icon = document.createElement("button");
           icon.type = "button";
-          icon.className = "scpick";
+          icon.className = "scpick casora-binicon";
           icon.setAttribute("data-no-i18n", "");
           const ic = document.createElement("ha-icon");
           ic.setAttribute("icon", e.icon || BIN_ICON);
