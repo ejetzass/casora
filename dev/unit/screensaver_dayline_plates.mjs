@@ -1,7 +1,7 @@
 // @deckt: custom_components/casora/scripts/local/46-screensaver.js#S.dayLine,S.dayPlates,S.textW,DRAW.linie,LINE,CSS
-// Day line: every appointment on the line has its own Plate, joined by a Stem to its Bar. Plates are placed by plain
-// arithmetic (a Plate's width is estimated from its text; the page measures nothing), so this test lays out 10,000
-// random days as the markup says it and measures the drawing: no Stem through a Bar, a Plate, an hour number or
+// Day line: every appointment with a lane keeps its Bar; a Plate is joined to it by a Stem, as far as there is room. Plates are
+// placed by plain arithmetic (a Plate's width is estimated from its text; the page measures nothing), so this test lays out
+// 10,000 random days as the markup says it and measures the drawing: no Stem through a Bar, a Plate, an hour number or
 // the Now dot, no Plate over another, nothing off screen, and an appointment without a Plate is counted in "+N".
 //   node dev/unit/screensaver_dayline_plates.mjs
 import assert from 'node:assert/strict';
@@ -115,17 +115,18 @@ const touches = (a, b) => a.x0 <= b.x1 + 1e-6 && b.x0 <= a.x1 + 1e-6 && a.y0 <= 
 // The Now dot: a disc of radius 16 on the line; a Stem hits it when the nearest point of the Stem is closer than that.
 const hitsDot = (st, nowX) => { const dx = Math.max(st.x0 - nowX, 0, nowX - st.x1), dy = Math.max(st.y0, 0, -st.y1); return Math.hypot(dx, dy) < 16 - 0.05; };
 
-// What a drawing must satisfy. `want`: the appointments in the window; `lead`: whether the lead is on the line.
-const defects = (d, want, leadOn) => {
+// What a drawing must satisfy. `want`: the appointments in the window; `laned`: those with a lane (they all keep their Bar);
+// `leadOn`: whether the lead is on the line.
+const defects = (d, want, laned, leadOn) => {
   const out = [];
-  const n = d.bars.length;
-  if (d.plates.length !== n || d.stems.length !== n) out.push('Bars ' + n + ', Stems ' + d.stems.length + ', Plates ' + d.plates.length);
-  if (n + d.more !== want) out.push('counted ' + n + ' + ' + d.more + ' of ' + want);
-  // Every Bar has its Plate: a Stem from the Bar's top or bottom edge to the Plate's edge.
-  d.bars.forEach((b, i) => {
-    const has = d.stems.some((s) => s.x0 >= b.x0 - 0.2 && s.x1 <= b.x1 + 0.2 && (Math.abs(s.y0 - b.y1) < 0.2 || Math.abs(s.y1 - b.y0) < 0.2)
-      && d.plates.some((p) => s.x0 >= p.x0 - 0.2 && s.x1 <= p.x1 + 0.2 && (Math.abs(s.y1 - p.y0) < 0.2 || Math.abs(s.y0 - p.y1) < 0.2)));
-    if (!has) out.push('Bar ' + i + ' has no Stem to a Plate');
+  if (d.bars.length !== laned) out.push('Bars ' + d.bars.length + ' of ' + laned + ' laned');
+  if (d.stems.length !== d.plates.length) out.push('Stems ' + d.stems.length + ', Plates ' + d.plates.length);
+  if (d.plates.length + d.more !== want) out.push('counted ' + d.plates.length + ' + ' + d.more + ' of ' + want);
+  // Every Stem leaves a Bar's top or bottom edge and ends at the edge of a Plate.
+  d.stems.forEach((s, i) => {
+    const bar = d.bars.some((b) => s.x0 >= b.x0 - 0.2 && s.x1 <= b.x1 + 0.2 && (Math.abs(s.y0 - b.y1) < 0.2 || Math.abs(s.y1 - b.y0) < 0.2));
+    const plate = d.plates.some((p) => s.x0 >= p.x0 - 0.2 && s.x1 <= p.x1 + 0.2 && (Math.abs(s.y1 - p.y0) < 0.2 || Math.abs(s.y0 - p.y1) < 0.2));
+    if (!bar || !plate) out.push('Stem ' + i + ' has no ' + (bar ? 'Plate' : 'Bar'));
   });
   for (const s of d.stems) {
     if (d.bars.some((b) => hit(s, b))) out.push('Stem through a Bar');
@@ -171,13 +172,13 @@ const DAYS = Number(process.env.DAYS || 10000), FULL = !!process.env.FULL;
       const from = now - 3 * 3600000, to = now + 15 * 3600000;
       const want = events.filter((e) => e.start < to && e.end > from).length;
       const html = drawCached(lang, fmt, events, now);
-      const lead = S.dayLine(events, now).lead;
+      const m = S.dayLine(events, now), lead = m.lead, laned = m.items.filter((it) => it.lane >= 0).length;
       const leadOn = !!(lead && lead.start < to && lead.end > from);
       // The three shapes every day; the two in between and beyond (the layout is made for 4:3 to 16:9) every 20th day.
       for (const shape of Object.keys(SHAPES).slice(0, day % 20 ? 3 : 5)) {
         const d = read1(html, shape);
         stats.layouts++; stats.plates += d.plates.length; stats.more += d.more; if (d.more) stats.withMore++;
-        for (const f of defects(d, want, leadOn)) { const key = shape + ': ' + f.replace(/[\d.]+/g, '#').slice(0, 60); found[key] = (found[key] || 0) + 1; if (found[key] === 1) { found[key + ' (first)'] = 'day ' + day + ' ' + lang; if (process.env.SHOW) console.log(key, f, JSON.stringify({ ...d, ticks: undefined }, (k, v) => (typeof v === 'number' ? Math.round(v * 10) / 10 : v))); } }
+        for (const f of defects(d, want, laned, leadOn)) { const key = shape + ': ' + f.replace(/[\d.]+/g, '#').slice(0, 60); found[key] = (found[key] || 0) + 1; if (found[key] === 1) { found[key + ' (first)'] = 'day ' + day + ' ' + lang; if (process.env.SHOW) console.log(key, f, JSON.stringify({ ...d, ticks: undefined }, (k, v) => (typeof v === 'number' ? Math.round(v * 10) / 10 : v))); } }
       }
     }
   }
@@ -208,7 +209,7 @@ const DAYS = Number(process.env.DAYS || 10000), FULL = !!process.env.FULL;
       const want = timed.filter((e) => e.start < to && e.end > from).length;
       for (const shape of Object.keys(SHAPES)) {
         const d = read1(html, shape), leadOn = !!m.lead;
-        assert.deepEqual(defects(d, want, leadOn), [], name + ' / ' + shape + ' / ' + fmt + ' h');
+        assert.deepEqual(defects(d, want, m.items.filter((it) => it.lane >= 0).length, leadOn), [], name + ' / ' + shape + ' / ' + fmt + ' h');
         const running = timed.filter((e) => e.start <= D.now && e.end > D.now).length, titles = d.plates.map((p) => p.title);
         const missing = timed.filter((e) => e.start <= D.now && e.end > D.now && titles.indexOf(e.title.replace(/&/g, '&amp;')) < 0);
         if (name !== 'worst' && process.env.SHOW) console.log(name, shape, fmt, 'missing', missing.map((e) => e.title), 'more', d.more, JSON.stringify(d.plates.map((p) => p.title)));
@@ -218,6 +219,46 @@ const DAYS = Number(process.env.DAYS || 10000), FULL = !!process.env.FULL;
     }
   }
   console.log(report.join('\n'));
+}
+
+// ---- 2a. The maintainer's example day at 13:00: every appointment has its Bar and its Plate, in every box ----
+{
+  const ev = (title, cal, h0, m0, h1, m1) => ({ title, start: at(20, h0, m0), end: at(20, h1, m1), allDay: false, cal });
+  const day = [ev('Homeoffice', 'calendar.a', 9, 0, 17, 0), ev('Lunch', 'calendar.b', 12, 30, 13, 30), ev('Meeting', 'calendar.a', 14, 0, 15, 0), ev('Swimming', 'calendar.c', 14, 30, 15, 30),
+    ev('Groceries', 'calendar.a', 17, 0, 18, 0), ev('Piano', 'calendar.b', 18, 0, 19, 0), ev('Dinner', 'calendar.a', 19, 0, 21, 0)];
+  const html = draw('en', '24', day, at(20, 13, 0));
+  for (const shape of Object.keys(SHAPES)) {
+    const d = read1(html, shape);
+    assert.deepEqual([d.bars.length, d.stems.length, d.plates.length, d.more], [7, 7, 7, 0], 'example day / ' + shape + ': Bars, Stems, Plates, "+N"');
+    assert.deepEqual(defects(d, 7, 7, true), [], 'example day / ' + shape);
+  }
+}
+
+// ---- 2c. Free room is used before a Plate is lost: seeded 7-appointment days against the base ----
+// BASE: the days (of 1000, seed 20261212) on which at least one title is not drawn, measured once on the base, v26.12.25
+// (commit b38fdc6c3), by its own markup. The base has no Stems, so no drawing rule keeps a title from its Bar there. With
+// them, some Bars have no x for a Stem at all (hour numbers below, other Bars above), so the base's share is out of reach;
+// KEPT is what this layout reaches (a Plate is lost only when no Stem x is left or the rows are full), and may not rise.
+const BASE = { wide: 45, tall: 0 }, KEPT = { wide: 180, tall: 253 };
+{
+  let seed = 20261212;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const lost = { wide: 0, tall: 0 }, DAYS7 = 1000;
+  for (let d = 0; d < DAYS7; d++) {
+    const now = at(20, 6 + Math.floor(rnd() * 14), Math.floor(rnd() * 4) * 15);
+    const events = Array.from({ length: 7 }, (_, i) => { const s = now + Math.round((rnd() * 15 - 3) * 4) * 900000; return { title: 'Appointment ' + (i + 1), start: s, end: s + (2 + Math.floor(rnd() * 8)) * 900000, allDay: false, cal: CALS[Math.floor(rnd() * 3)] }; });
+    const html = drawCached('en', '24', events, now);
+    for (const name of ['wide', 'tall']) if (events.some((e) => part(html, name).indexOf('>' + e.title + '<') < 0)) lost[name]++;
+  }
+  console.log('7 appointments, days with one without a Plate, of ' + DAYS7 + ': wide ' + lost.wide + ' (base ' + BASE.wide + '), tall ' + lost.tall + ' (base ' + BASE.tall + ')');
+  for (const name of ['wide', 'tall']) assert.ok(lost[name] <= KEPT[name], name + ': no more days lose a Plate than now (' + KEPT[name] + ')');
+}
+
+// ---- 2d. What the Bars that stay made unnecessary is gone ----
+{
+  const src = read('custom_components/casora/scripts/local/46-screensaver.js'), fn = src.slice(src.indexOf('S.dayPlates = function'), src.indexOf('DRAW.linie = function'));
+  assert.equal((src.match(/laneFit\(/g) || []).length, 1, 'laneFit has one caller (S.dayLine)');
+  assert.ok(!/laneFit|for \(;;\)|\bpin\b|dir \*|dir >= -1/.test(fn), 'S.dayPlates: no second lane fit, no relayout loop, no pinned lead, no retry from the left');
 }
 
 // ---- 2b. The width estimate keeps its margin: S.textW is never under a conservative width table ----

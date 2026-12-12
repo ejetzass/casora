@@ -696,6 +696,10 @@
   // A bar's least drawn width in % of the line: its min-width (16) plus the ring (3) on each side, over the body's
   // width in the worst case, a square box (820 units wide, minus the body's side margins M).
   LINE.minW = (16 + 2 * 3) / (820 - 2 * M) * 100;
+  // The least a bar must reach past the Now dot (radius 16 and the stem's margin) in % of the line, in the same worst case.
+  LINE.dotClear = 20 / (820 - 2 * M) * 100;
+  // The stretch from a bar's start that holds the stems of the lead: 48 units (a stem 40 from the start, 4 clear).
+  LINE.stemCol = 48 / (820 - 2 * M) * 100;
   S.LINE = LINE;
   var CSS = '.cs-sv{position:absolute;inset:0;overflow:hidden;container-type:size;text-align:left;'
     + '--ink:#F7F1E8;--ink2:rgba(247,241,232,.72);--ink3:rgba(247,241,232,.42);--plate:rgba(255,255,255,.09);--line:rgba(255,255,255,.17);--acc:#E08A5C;color:var(--ink);'
@@ -1239,6 +1243,8 @@
       while (k < LINE.maxLanes && busy(k)) k++;
       out[i] = k >= LINE.maxLanes ? -1 : k;
       if (k < LINE.maxLanes) (lanes[k] = lanes[k] || []).push([a, b]);
+      // Above the first one, the start of its bar stays free: a stem can rise there, whatever the other bars do.
+      if (first && it === first.it) for (var l = k + 2; l < LINE.maxLanes; l += 2) (lanes[l] = lanes[l] || []).push([a, a + LINE.stemCol]);
     };
     if (first) put(first.it, list.indexOf(first.it));
     list.forEach(function (it, i) { if (!first || it !== first.it) put(it, i); });
@@ -1269,7 +1275,9 @@
     var items = timed.filter(function (e) { return e.start < to && endOf(e) > from; }).slice(0, 24).map(function (e) {
       return { e: e, x: pos(e.start), x2: pos(endOf(e)), past: endOf(e) <= t, lead: e === lead, lane: 0 };
     });
-    var lanes = 0, fit = laneFit(items);
+    // The lead is laid out first, on the line; a bar with no room clear of the Now dot (its stem would end in it) goes above.
+    var ld = items.filter(function (it) { return it.lead; })[0], np = pos(t);
+    var lanes = 0, fit = laneFit(items, ld && { it: ld, from: Math.max(ld.x2 - np, np - ld.x) < LINE.dotClear ? 2 : 0 });
     items.forEach(function (it, i) { it.lane = fit[i]; lanes = Math.max(lanes, it.lane + 1); });
     return { from: from, to: to, now: pos(t), pos: pos, running: running, next: next, lead: lead, items: items, lanes: lanes, cut: timed.filter(function (e) { return e.start < to && endOf(e) > from; }).length - items.length };
   };
@@ -1303,9 +1311,10 @@
   // box. A layout holds for every body width in LINE[name].ws (wide: 4:3 to 16:9): each x is a pair, one per width,
   // and two things are apart only when they are on the same side of each other at both ends (so in between too).
   // A bar below the line has its plate below the hour numbers, one above the line above it; bars on the line take turns by
-  // start, the lead above. A stem never runs through a bar, a plate, an hour number or the Now dot. Who gets a plate: the
-  // lead, the other running ones, then the rest by how close they are to now. An appointment without room gets no bar
-  // either: it is counted, and the rest is laid out again.
+  // start, the lead above. A stem never runs through a bar, a plate, an hour number or the Now dot. Every bar stays, with or
+  // without a plate. Plates are given by rank (the lead, the other running ones, then the rest by how close they are to now)
+  // while the set still fits: a plate may stand anywhere along the line as long as its stem is on its own bar. A bar
+  // without a plate has no stem and is counted.
   // label(it) → { title, time }; ticks: [{ pct, w }], the hour numbers. → { ly, td, bars, plates, more }
   S.dayPlates = function (m, name, label, ticks) {
     var P = LINE[name], Ws = P.ws, now = m.now;
@@ -1321,117 +1330,102 @@
     var nowV = X({ p: now, o: 0 }), tickV = ticks.map(function (t) { return { v: X({ p: t.pct, o: 0 }), half: Math.max(S.textW('00', 22), t.w) / 2 + 3 }; });
     var near = function (it) { return it.lead ? 0 : it.x <= now && it.x2 > now ? 1e9 : 2e9 + (it.x > now ? it.x - now : now - it.x2); };
     var hTwo = P.py + 1.2 * P.t + 1 + 1.2 * P.s, hOne = P.py + 1.2 * P.t, gx = 10, gy = 8, wMin = Ws[0];
-    var arrange = function (pool, pin) {
-      var byStart = pool.slice().sort(function (a, b) { return a.x - b.x; }), lanes = laneFit(byStart, pin), turn = 0;
-      var lp = S.lanePlace(Math.max.apply(null, lanes.concat(-1)) + 1);
-      var bars = byStart.map(function (it, i) {
-        var at = lp.at(lanes[i]), l = X({ p: it.x, o: 0 }), tx = label(it), z = X({ p: it.x2, o: 0 });
-        var b = { it: it, lane: lanes[i], l: l, r: z.map(function (x, k) { return Math.max(x, l[k] + 16); }), lo: at.bottom, hi: at.bottom + at.height, at: at };
-        b.up = b.lane ? b.lane % 2 === 0 : it.lead || turn++ % 2 === 1;
-        b.edge = b.up ? b.hi : b.lo;
-        var tw = S.textW(tx.title, P.t), ww = Math.max(tw, 19 + S.textW(tx.time, P.s));
-        b.one = it.lead || (it.x <= now && it.x2 > now);
-        b.opts = [{ h: hTwo, two: true, full: Math.min(ww + P.px, P.to * wMin) }].concat(b.one ? [{ h: hOne, full: Math.min(tw + P.px, P.to * wMin) }] : []);
-        b.rw = Math.min.apply(null, b.r.map(function (x, k) { return x - l[k]; }));
-        return b;
-      });
-      // The stem's x along its bar, never at the rim; not through the Now dot, an hour number (below), or a bar further out.
-      // Its own side first; when no x is free there, the other side (a stem from a bar below the line may rise past it).
-      bars.forEach(function (b) {
-        var xs = [8, 3.5, b.rw - 1.5];
-        for (var c0 = 20; c0 < Math.min(b.rw - 1.1, 120); c0 += 20) xs.push(c0);
-        xs = xs.map(function (c) { return Math.max(3.5, Math.min(c, b.rw - 1.1)); });
-        var free = function (up) {
-          var e = up ? b.hi : b.lo, cross = up ? e < 0 : e > 0, half = Math.sqrt(Math.max(0, 16.1 * 16.1 - (cross ? 0 : e * e))) + 1;
-          return xs.filter(function (c, j) {
-            var x = add(b.l, c);
-            return xs.indexOf(c) === j && (!cross && Math.abs(e) >= 16.1 || apart(x, x, nowV, nowV, half))
-              && (up || tickV.every(function (t) { return apart(x, x, t.v, t.v, t.half); }))
-              && bars.every(function (o) { return o === b || !(up ? o.hi > b.hi : o.lo < b.lo) || apart(x, x, o.l, o.r, 4); });
-          });
-        };
-        b.xs = [free(b.up), free(!b.up)];
-        b.cands = [];
-      });
-      // Where a plate of width w can hang on one of those stems: to the right of it first, then standing further left. At the
-      // left end of the body it stands at 0, at the right end it may reach into the margin; elsewhere it hangs on its stem.
-      var candidates = function (b, si, w) {
-        var out = [];
-        for (var ci = 0; ci < 3; ci++) b.xs[si].forEach(function (c) {
-          var pt = { p: b.it.x, o: c - [6, .5 * w, w - 8][ci] }, l = X(pt), x = add(b.l, c);
-          if (l.some(function (v) { return v < 0; })) { pt = { p: 0, o: 0 }; l = X(pt); }
-          if (x.every(function (v, k) { return v >= l[k] + 2 && v <= l[k] + w - 6; })) out.push({ pt: pt, l: l, x: x, c: c });
+    var turn = 0, lp = S.lanePlace(m.lanes);
+    var bars = m.items.filter(function (it) { return it.lane >= 0; }).map(function (it) {
+      var at = lp.at(it.lane), l = X({ p: it.x, o: 0 }), tx = label(it), z = X({ p: it.x2, o: 0 });
+      var b = { it: it, lane: it.lane, l: l, r: z.map(function (x, k) { return Math.max(x, l[k] + 16); }), lo: at.bottom, hi: at.bottom + at.height, at: at };
+      b.up = b.lane ? b.lane % 2 === 0 : it.lead || turn++ % 2 === 1;
+      var tw = S.textW(tx.title, P.t), ww = Math.max(tw, 19 + S.textW(tx.time, P.s));
+      b.one = it.lead || (it.x <= now && it.x2 > now);
+      b.opts = [{ h: hTwo, two: true, full: Math.min(ww + P.px, P.to * wMin) }].concat(b.one ? [{ h: hOne, full: Math.min(tw + P.px, P.to * wMin) }] : []);
+      b.rw = Math.min.apply(null, b.r.map(function (x, k) { return x - l[k]; }));
+      return b;
+    });
+    // The stem's x along its bar, never at the rim; not through the Now dot, an hour number (below), or a bar further out.
+    // Its own side first; when no x is free there, the other side (a stem from a bar below the line may rise past it).
+    bars.forEach(function (b) {
+      var xs = [8, 3.5, b.rw - 1.5];
+      for (var c0 = 20; c0 < Math.min(b.rw - 1.1, 120); c0 += 20) xs.push(c0);
+      xs = xs.map(function (c) { return Math.max(3.5, Math.min(c, b.rw - 1.1)); });
+      var free = function (up) {
+        var e = up ? b.hi : b.lo, cross = up ? e < 0 : e > 0, half = Math.sqrt(Math.max(0, 16.1 * 16.1 - (cross ? 0 : e * e))) + 1;
+        return xs.filter(function (c, j) {
+          var x = add(b.l, c);
+          return xs.indexOf(c) === j && (!cross && Math.abs(e) >= 16.1 || apart(x, x, nowV, nowV, half))
+            && (up || tickV.every(function (t) { return apart(x, x, t.v, t.v, t.half); }))
+            && bars.every(function (o) { return o === b || !(up ? o.hi > b.hi : o.lo < b.lo) || apart(x, x, o.l, o.r, 4); });
         });
-        return out;
       };
-      var tickDist = 26 + lp.tickDown, upBase = Math.max.apply(null, bars.map(function (b) { return b.hi; }).concat(8)) + 24;
-      var rooms = bars.some(function (b) { return !b.up; }) ? [1, 2, 3].map(function (k) { return k * (hTwo + gy) + 7; }) : [0], best = null;
-      rooms.forEach(function (room) {
-        if (best && !best.failed.length) return;
-        var ly = tickDist + 39.4 + room, top = P.h - ly - 4, bot = 6 - ly, plates = [], stems = [], failed = [];
-        var right = function (pl) { return add(pl.l, pl.w); };
-        var fits = function (pl, st, self) {
-          if (pl.t > top + 1e-6 || pl.b < bot - 1e-6 || pl.l.some(function (x) { return x < 0; }) || right(pl).some(function (x, k) { return x > Ws[k] + 48; })) return false;
-          return plates.every(function (p) {
-            return p === self || pl.b >= p.t + gy || p.b >= pl.t + gy || apart(pl.l, right(pl), p.l, right(p), gx)
-              ? (!st || p.b >= st.y1 || p.t <= st.y0 || apart(st.x, st.x, p.l, right(p), 4)) : false;
-          }) && stems.every(function (q) { return q.pl === self || pl.b >= q.y1 || pl.t <= q.y0 || apart(q.x, q.x, pl.l, right(pl), 4); });
-        };
-        var put = function (b) {
-          for (var oi = 0; oi < b.opts.length; oi++) for (var si = 0; si < 2; si++) {
-            var o = b.opts[oi], up = si ? !b.up : b.up, w = Math.min(o.full, P.from * wMin), levels = up ? [upBase] : [-(tickDist + 40) - o.h];
-            plates.forEach(function (p) { if (p.up === up) levels.push(up ? p.t + gy : p.b - gy - o.h); });
-            levels.sort(function (x, y) { return up ? x - y : y - x; });
-            var cands = b.cands[oi * 2 + si] = b.cands[oi * 2 + si] || candidates(b, si, w), e = up ? b.hi : b.lo;
-            for (var ki = 0; ki < cands.length; ki++) for (var li = 0; li < levels.length; li++) {
-              var k = cands[ki], lv = levels[li];
-              var pl = { pt: k.pt, l: k.l, w: w, b: lv, t: lv + o.h, up: up, o: o, bar: b }, st = { x: k.x, c: k.c, y0: up ? e : pl.t, y1: up ? pl.b : e, pl: pl };
-              if (fits(pl, st)) { plates.push(pl); stems.push(st); pl.st = st; return true; }
-            }
-          }
-          return false;
-        };
-        // The set is placed from the right: the later a bar starts, the nearer its plate stands to the line, so no stem
-        // meets a plate (from the left as the second try).
-        var place = function (set) {
-          for (var dir = 1; dir >= -1; dir -= 2) {
-            plates = []; stems = [];
-            if (set.slice().sort(function (a, b) { return dir * (b.it.x - a.it.x); }).every(put)) return true;
-          }
-          return false;
-        };
-        // Appointments join by rank while they fit. When a plate still finds room beside the others, they stay where they
-        // are; else the whole set is placed anew.
-        var kept = [];
-        bars.slice().sort(function (a, b) { return near(a.it) - near(b.it) || a.it.x - b.it.x; }).forEach(function (b) {
-          var p0 = plates, s0 = stems;
-          plates = p0.slice(); stems = s0.slice();
-          if (put(b) || place(kept.concat([b]))) return kept.push(b);
-          plates = p0; stems = s0; failed.push(b);
-        });
-        // Each plate grows to the right up to its full title, as far as nothing is in the way.
-        plates.forEach(function (p) { while (p.w < p.o.full) { var w0 = p.w; p.w = Math.min(p.o.full, p.w + 4); if (!fits(p, null, p)) { p.w = w0; break; } } });
-        if (!best || failed.length < best.failed.length) best = { ly: ly, td: lp.tickDown, bars: bars, plates: plates, failed: failed };
+      b.xs = [free(b.up), free(!b.up)];
+      b.cands = [];
+    });
+    // Where a plate of width w can hang on one of those stems: to the right of it first, then standing further left. At the
+    // left end of the body it stands at 0, at the right end it may reach into the margin; elsewhere it hangs on its stem.
+    var candidates = function (b, si, w) {
+      var out = [];
+      for (var ci = 0; ci < 3; ci++) b.xs[si].forEach(function (c) {
+        var pt = { p: b.it.x, o: c - [6, .5 * w, w - 8][ci] }, l = X(pt), x = add(b.l, c);
+        if (l.some(function (v) { return v < 0; })) { pt = { p: 0, o: 0 }; l = X(pt); }
+        if (x.every(function (v, k) { return v >= l[k] + 2 && v <= l[k] + w - 6; })) out.push({ pt: pt, l: l, x: x, c: c });
       });
-      return best;
+      return out;
     };
-    // Drop what has no room, lay the rest out again.
-    var pool = m.items.filter(function (it) { return it.lane >= 0; }), lead = m.items.filter(function (it) { return it.lead; })[0], pin = null, res;
-    if (lead && pool.indexOf(lead) < 0) { pool.push(lead); pin = { it: lead, from: 0 }; }
-    for (;;) {
-      res = arrange(pool, pin);
-      if (!res.failed.length) break;
-      // The lead is laid out first, on the line, then on the first lane above it (a stem there misses the Now dot).
-      if (lead && (!pin || !pin.from) && res.failed.some(function (b) { return b.it === lead; })) { pin = { it: lead, from: pin ? 2 : 0 }; continue; }
-      var gone = res.failed.map(function (b) { return b.it; }).filter(function (it) { return !it.lead; });
-      // A running one without room: a bar of lower rank may stand in its way, so the lowest of those goes first.
-      var rest = pool.filter(function (it) { return near(it) >= 2e9; }).sort(function (x, y) { return near(y) - near(x); });
-      if (gone.some(function (it) { return near(it) < 2e9; }) && rest.length) gone = rest.slice(0, 1);
-      if (!gone.length) gone = pool.filter(function (it) { return !it.lead; }).sort(function (a, b) { return near(b) - near(a); }).slice(0, 1);
-      if (!gone.length) break;
-      pool = pool.filter(function (it) { return gone.indexOf(it) < 0; });
-    }
-    return { ly: res.ly, td: res.td, bars: res.bars, plates: res.plates, more: m.items.length + m.cut - pool.length };
+    var tickDist = 26 + lp.tickDown, upBase = Math.max.apply(null, bars.map(function (b) { return b.hi; }).concat(8)) + 24;
+    var rooms = bars.some(function (b) { return !b.up; }) ? [1, 2, 3].map(function (k) { return k * (hTwo + gy) + 7; }) : [0], best = null;
+    var ranked = bars.filter(function (b) { return b.xs[0].length + b.xs[1].length; }).sort(function (a, b) { return near(a.it) - near(b.it) || a.it.x - b.it.x; });
+    rooms.forEach(function (room) {
+      if (best && best.score.indexOf('0') < 0) return;
+      var ly = tickDist + 39.4 + room, top = P.h - ly - 4, bot = 6 - ly, plates = [], stems = [];
+      var right = function (pl) { return add(pl.l, pl.w); };
+      var fits = function (pl, st, self) {
+        if (pl.t > top + 1e-6 || pl.b < bot - 1e-6 || pl.l.some(function (x) { return x < 0; }) || right(pl).some(function (x, k) { return x > Ws[k] + 48; })) return false;
+        return plates.every(function (p) {
+          return p === self || pl.b >= p.t + gy || p.b >= pl.t + gy || apart(pl.l, right(pl), p.l, right(p), gx)
+            ? (!st || p.b >= st.y1 || p.t <= st.y0 || apart(st.x, st.x, p.l, right(p), 4)) : false;
+        }) && stems.every(function (q) { return q.pl === self || pl.b >= q.y1 || pl.t <= q.y0 || apart(q.x, q.x, pl.l, right(pl), 4); });
+      };
+      // The spots of a bar in turn (its own side first, the nearest level first); `then` says whether the rest fits behind it.
+      var steps = 0;
+      var spot = function (b, then) {
+        for (var oi = 0; oi < b.opts.length; oi++) for (var si = 0; si < 2; si++) {
+          var o = b.opts[oi], up = si ? !b.up : b.up, w = Math.min(o.full, P.from * wMin), levels = up ? [upBase] : [-(tickDist + 40) - o.h];
+          plates.forEach(function (p) { if (p.up === up) levels.push(up ? p.t + gy : p.b - gy - o.h); });
+          levels.sort(function (x, y) { return up ? x - y : y - x; });
+          var cands = b.cands[oi * 2 + si] = b.cands[oi * 2 + si] || candidates(b, si, w), e = up ? b.hi : b.lo;
+          for (var ki = 0; ki < cands.length; ki++) for (var li = 0; li < levels.length; li++) {
+            var k = cands[ki], lv = levels[li];
+            var pl = { pt: k.pt, l: k.l, w: w, b: lv, t: lv + o.h, up: up, o: o, bar: b }, st = { x: k.x, c: k.c, y0: up ? e : pl.t, y1: up ? pl.b : e, pl: pl };
+            if (!fits(pl, st)) continue;
+            plates.push(pl); stems.push(st); pl.st = st;
+            if (then()) return true;
+            plates.pop(); stems.pop();
+            if (++steps > 40) return false;
+          }
+        }
+        return false;
+      };
+      // A set is placed from the right: the later a bar starts, the nearer its plate stands to the line, so no stem meets a
+      // plate; where a bar's spots all lead to a dead end, the one before it takes the next spot.
+      var place = function (set) {
+        var order = set.slice().sort(function (a, b) { return b.it.x - a.it.x; }), next = function (i) { return i === order.length || spot(order[i], function () { return next(i + 1); }); };
+        plates = []; stems = []; steps = 0;
+        return next(0);
+      };
+      // Plates are given by rank while the set still fits; a bar that does not fit has none (it stays, and is counted).
+      var kept = [];
+      ranked.forEach(function (b) {
+        var p0 = plates, s0 = stems;
+        plates = p0.slice(); stems = s0.slice();
+        if (spot(b, function () { return true; }) || place(kept.concat([b]))) return kept.push(b);
+        plates = p0; stems = s0;
+      });
+      // Each plate grows to the right up to its full title, as far as nothing is in the way.
+      plates.forEach(function (p) { while (p.w < p.o.full) { var w0 = p.w; p.w = Math.min(p.o.full, p.w + 4); if (!fits(p, null, p)) { p.w = w0; break; } } });
+      // The room that keeps the higher ranks wins (a string of 1 for a plate and 0 for none, in rank order).
+      var score = ranked.map(function (b) { return kept.indexOf(b) < 0 ? 0 : 1; }).join('');
+      if (!best || score > best.score) best = { ly: ly, plates: plates, score: score };
+    });
+    return { ly: best.ly, td: lp.tickDown, bars: bars, plates: best.plates, more: m.items.length + m.cut - best.plates.length };
   };
   DRAW.linie = function (ctx) {
     // By the whole minute: the line moves on with the clock's digits, not with every repaint in between.

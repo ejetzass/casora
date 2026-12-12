@@ -98,19 +98,18 @@ const occ = (it) => { const a = Math.max(0, it.x), b = Math.min(100, it.x2); ret
 // A few fixed cases.
 {
   const m = S.dayLine([ev('A', 20, 14, 0, 60), ev('B', 20, 14, 30, 60), ev('C', 20, 15, 30, 30), ev('D', 20, 14, 10, 2)], at(20, 13, 0));
-  assert.deepEqual([...m.items.map((i) => i.e.title + i.lane)], ['A0', 'D1', 'B2', 'C0'], 'greedy: the first free lane');
-  assert.equal(m.lanes, 3);
+  assert.deepEqual([...m.items.map((i) => i.e.title + i.lane)], ['A0', 'D1', 'B3', 'C0'], 'greedy: the first free lane (lane 2 above the lead A keeps its stem column free)');
+  assert.equal(m.lanes, 4);
   assert.equal(S.dayLine([], at(20, 13, 0)).lanes, 0);
   const many = Array.from({ length: 14 }, (_, i) => ev('T' + i, 20, 14, i, 90));
   const mm = S.dayLine(many, at(20, 13, 0));
-  assert.equal(mm.lanes, 11, 'at most 11 lanes');
-  assert.deepEqual([...mm.items.map((i) => i.lane)], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, -1, -1, -1], 'beyond that: no bar');
-  // Drawn bars are those with a plate (dev/unit/screensaver_dayline_plates.mjs): the rest is counted in "+N".
+  assert.deepEqual([...mm.items.map((i) => i.lane)], [0, 1, 3, 5, 7, 9, -1, -1, -1, -1, -1, -1, -1, -1], 'the lead on the line, the lanes above it kept free for its stem, beyond the others: no bar');
+  // Every appointment with a lane keeps its Bar, a Plate or not (dev/unit/screensaver_dayline_plates.mjs); Plates and "+N" cover all.
   const wideOf = (h) => h.split('<div class="cs-lay cs-wide">')[1].split('<div class="cs-lay')[0];
   const html = wideOf(draw(many, at(20, 13, 0)));
-  const bars = (html.match(/class="cs-seg/g) || []).length;
-  assert.ok(bars >= 1 && bars <= 11 && bars === (html.match(/class="cs-ev/g) || []).length, 'a bar per plate, at most eleven: ' + bars);
-  assert.equal(bars + Number(html.match(/class="cs-more">\+(\d+)</)[1]), 14, 'the rest is counted');
+  const bars = (html.match(/class="cs-seg/g) || []).length, plates = (html.match(/class="cs-ev/g) || []).length;
+  assert.equal(bars, 6, 'a bar per lane');
+  assert.equal(plates + Number(html.match(/class="cs-more">\+(\d+)</)[1]), 14, 'the rest is counted');
 }
 
 // 3. The lane geometry, per lane count (u from the line's centre; up is positive). Where plates stand is checked in
@@ -164,8 +163,18 @@ assert.equal(S.lanePlace(0).tickDown, 0);
         spans.forEach(([a], i) => { if (i) assert.ok(a - 3 > Math.max(spans[i - 1][1], spans[i - 1][0] + 16) + 3, 'day ' + day + ', box ' + aspect.toFixed(2) + ': the rings of two bars do not touch'); });
       }
     }
-    // Only an appointment with all 11 lanes taken goes without a bar.
-    m.items.forEach((it) => { if (it.lane < 0) assert.equal(m.lanes, 11); });
+    // Only an appointment with all 11 lanes taken goes without a bar; a lane above the lead counts as taken over the stretch
+    // from the lead's start that holds its stem (LINE.stemCol).
+    const lead = m.items.find((it) => it.lead);
+    m.items.forEach((it) => {
+      if (it.lane >= 0) return;
+      const [a, b] = occ(it);
+      for (let l = 0; l < 11; l++) {
+        const taken = (byLane[l] || []).some((r) => r[0] < b && a < r[1])
+          || (lead && lead.lane >= 0 && l > lead.lane && (l - lead.lane) % 2 === 0 && Math.max(0, lead.x) < b && a < Math.max(0, lead.x) + S.LINE.stemCol);
+        assert.ok(taken, 'day ' + day + ': lane ' + l + ' is free at the start of a bar that has no lane');
+      }
+    });
     checkGeometry(m.lanes || 1);
   }
   assert.ok(maxSeen >= 4, 'the random days reach several lanes (' + maxSeen + ')');

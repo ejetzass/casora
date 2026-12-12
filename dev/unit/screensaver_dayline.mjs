@@ -63,14 +63,15 @@ assert.deepEqual(headOf(draw([{ title: 'Feiertag', start: at(20, 0), end: at(21,
   assert.equal((html.match(/class="cs-seg/g) || []).length, 8, 'and each has its stretch on the line (in both layouts)');
   assert.ok(!/sv-dot/.test(html), 'no bare dots');
 }
-// Truly too many: what has no Plate has no Bar and is counted; what leads always keeps its Plate.
+// Truly too many: what has no Plate keeps its Bar, has no Stem and is counted; what leads always keeps its Plate.
 {
   const many = [ev('Früh', 20, 7, 0, 30), ...Array.from({ length: 12 }, (_, i) => ev('T' + i, 20, 8, 30 + i * 10, 10))];
   const html = draw(many, at(20, 8, 10));
   for (const name of ['wide', 'tall']) {
     const part = layout(html, name), p = plates(part);
     assert.equal(p.length + moreOf(part), 13, name + ': every appointment has a Plate or is counted');
-    assert.equal((part.match(/class="cs-seg/g) || []).length, p.length, name + ': no Plate, no Bar');
+    assert.equal((part.match(/class="cs-seg/g) || []).length, 13, name + ': every Bar stays, with or without a Plate');
+    assert.equal((part.match(/class="cs-stem"/g) || []).length, p.length, name + ': a Stem for each Plate only');
     assert.ok(moreOf(part) > 1 && p.some((x) => x.lead && x.title === 'T0'), name + ': the lead (T0) keeps its Plate');
   }
 }
