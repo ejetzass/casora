@@ -4,6 +4,15 @@ Casora ist aus [Hemma](https://github.com/willsanderson/Hemma) 2.1.2 (MIT) entst
 dem 26.09.2026 eigenständig weiterentwickelt. Hemmas frühere Einträge stehen in der Git-Historie.
 Die englische Fassung steht in [CHANGELOG.md](CHANGELOG.md).
 
+## Unreleased
+
+### Neu
+- **Textgröße pro Gerät (#359):** Ein Wandtablet kann Casora in größerer Schrift zeigen. Im Studio unter Einstellungen › Allgemein › Geschwindigkeit „Textgröße auf dem Dashboard wählbar“ einschalten, dann erscheint auf Tablets und am Desktop ein Knopf „Aa“ im Raumkopf. Er bietet Normal, Größer und Am größten (100, 115 und 130 %). Die Wahl bleibt im Browser dieses Geräts, andere Geräte behalten ihre eigene Größe. Begrüßung, Badges und Popups wachsen mit; Kacheln wachsen höchstens auf 115 %, die Kopfleiste und Home Assistants eigene Dialoge behalten ihre Größe. Standardmäßig aus. Danke an ejetzass.
+- **Eigene Tonnenarten im Studio (#342):** Unter Einstellungen › Haus & Geräte › Abfall lassen sich jetzt eigene Tonnenarten anlegen: die Wörter, die der Titel einer Abholung enthalten muss, eine Farbe und ein Symbol. Sie werden vor Casoras eingebauter Tabelle geprüft, so bekommt eine Tonne, die bei dir anders heißt, auf der Abfall-Kachel und im Abfall-Popup die richtige Farbe und das richtige Symbol. Danke an ejetzass.
+
+### Behoben
+- **CO₂-Sensor als Luftqualität (#384):** War als Luftqualität eines Raums ein CO₂-Sensor in ppm gewählt, zeigte die Badge nur die rohe Zahl, und ein Tipp öffnete das Klima-Popup mit der Temperatur, ohne CO₂. Die Badge bewertet den Wert jetzt in Wort und Farbe (bis 1000 ppm ausgezeichnet, bis 1500 mäßig, bis 2000 schlecht, darüber sehr schlecht), und das Popup öffnet mit dem CO₂-Wert im Rad und seinem Verlauf. Dasselbe gilt für einen dort gewählten Feinstaub-, VOC-, NO₂- oder CO-Sensor. Gemeldet von carsten862.
+
 ## 26.12.25 – 12.12.2026
 
 ### Verbessert

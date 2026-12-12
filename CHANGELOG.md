@@ -4,6 +4,15 @@ Casora grew out of [Hemma](https://github.com/willsanderson/Hemma) 2.1.2 (MIT) a
 developed independently since 26.09.2026. Hemma's earlier entries are in the Git history.
 The German version is in [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## Unreleased
+
+### New
+- **Text size per device (#359):** a wall tablet can show Casora in larger text. Switch on "Text size control on the dashboard" in the Studio under Settings › General › Speed, then an "Aa" button appears in the room header on tablets and desktops. It offers Normal, Larger and Largest (100, 115 and 130 %). The choice is kept in the browser of that device, so other devices keep their own size. Greeting, badges and popups grow with it; tiles grow to 115 % at most, the header and Home Assistant's own dialogs keep their size. Off by default. Thanks to ejetzass.
+- **Own waste bin types in the Studio (#342):** under Settings › Home & devices › Waste collection you can now add your own bin types: the words a pickup title must contain, a color and an icon. They are checked before Casora's built-in table, so a bin your town names differently gets the right color and icon on the waste tile and in the waste popup. Thanks to ejetzass.
+
+### Fixed
+- **CO₂ sensor as air quality (#384):** with a CO₂ sensor in ppm picked as the room's air quality, the badge showed only the bare number and its tap opened the climate popup with the temperature, with no CO₂ anywhere. The badge now rates the reading in words and color (up to 1000 ppm excellent, up to 1500 moderate, up to 2000 poor, above very bad), and the popup opens with the CO₂ reading in the dial and its history. The same holds for a particle, VOC, NO₂ or CO sensor picked there. Reported by carsten862.
+
 ## 26.12.25 – 12.12.2026
 
 ### Improved
