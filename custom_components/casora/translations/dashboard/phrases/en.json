@@ -215,6 +215,7 @@
     "CO₂ hoch – Fenster öffnen": "CO₂ high – open a window",
     "Claude schaut sich das Bild an …": "Claude is looking at the image…",
     "Cookidoo-App öffnen": "Open Cookidoo app",
+    "Rezept in Cookidoo öffnen": "Open recipe in Cookidoo",
     "Apple Music öffnen": "Open Apple Music",
     "Dock-Fehler": "Dock error",
     "Dosiermenge je Stoß": "Dose per pulse",
@@ -5643,6 +5644,10 @@
     [
       "^\\+(\\d+) Min\\.$",
       "+{1} min"
+    ],
+    [
+      "^(.+), (\\d{1,2}:\\d{2}(?: [AP]M)?) bis (\\d{1,2}:\\d{2}(?: [AP]M)?)$",
+      "{1}, {=2} to {=3}"
     ],
     [
       "^abgeflogen (.+)$",

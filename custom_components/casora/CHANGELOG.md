@@ -4,6 +4,20 @@ Casora grew out of [Hemma](https://github.com/willsanderson/Hemma) 2.1.2 (MIT) a
 developed independently since 26.09.2026. Hemma's earlier entries are in the Git history.
 The German version is in [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## 26.12.25 – 12.12.2026
+
+### Improved
+- **Cookidoo button opens the recipe:** when Claude's recipe idea comes with a Cookidoo recipe, the green button in the Recipes popup now reads "Open recipe in Cookidoo" and opens that recipe in the Cookidoo app; where the app is missing or does not take the link, the recipe opens on cookidoo.de. The separate "Open recipe" button is gone. Without a known recipe the button opens the Cookidoo shopping list as before. The reason under the idea now only says why the dish fits, no longer whether a link was found.
+
+## 26.12.24 – 11.12.2026
+
+### New
+- **Alarm push for smoke, gas, CO and water (#377):** Casora can now send a critical push to your phones when a smoke, gas, CO or water detector goes off or an alarm panel triggers. It arrives right away, sounds even in Do Not Disturb (iPhone: allow critical alerts for the Home Assistant app; Android: alarm channel) and names the room, e.g. "Smoke detected: Kitchen". Tapping it opens the Casora dashboard. When the detector is back to normal for a minute, an all-clear such as "Smoke cleared: Kitchen, 11:05 to 11:09" replaces the alarm on the lock screen. One alarm per detector, no repeats, and a restart of Home Assistant with a detector that is already on does not alarm again. Pick the phones under Studio, Settings, Bell & messages, Alarm on the phone; nothing selected means off.
+- **Ended alarms stay in the bell (#377):** when a smoke, gas, CO or water detector or an alarm system calms down again, the bell keeps an entry with start and end, for example "Smoke detected, 11:05 to 11:09" under the detector's name, in a calm colour instead of red. It stays, also after reloading the page, until you swipe it away or use "Remove all". While the alarm lasts, only the live entry is shown. The entries are kept in the browser for up to 30 days.
+
+### Fixed
+- **Bell without a dot for a repeated alarm (#377):** when a smoke, gas, CO or water detector or an alarm system went off again within two hours of an earlier alarm, the bell listed the alarm but showed no dot, because the new alarm took the time of the first one, which was already read. Every new alarm now counts as new. An alarm that lasts through a restart of Home Assistant stays read.
+
 ## 26.12.23 – 11.12.2026
 
 ### New
