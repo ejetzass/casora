@@ -4,7 +4,7 @@ Casora ist aus [Hemma](https://github.com/willsanderson/Hemma) 2.1.2 (MIT) entst
 dem 26.09.2026 eigenständig weiterentwickelt. Hemmas frühere Einträge stehen in der Git-Historie.
 Die englische Fassung steht in [CHANGELOG.md](CHANGELOG.md).
 
-## Unreleased
+## 26.12.26 – 12.12.2026
 
 ### Neu
 - **Textgröße pro Gerät (#359):** Ein Wandtablet kann Casora in größerer Schrift zeigen. Im Studio unter Einstellungen › Allgemein › Geschwindigkeit „Textgröße auf dem Dashboard wählbar“ einschalten, dann erscheint auf Tablets und am Desktop ein Knopf „Aa“ im Raumkopf. Er bietet Normal, Größer und Am größten (100, 115 und 130 %). Die Wahl bleibt im Browser dieses Geräts, andere Geräte behalten ihre eigene Größe. Begrüßung, Badges und Popups wachsen mit; Kacheln wachsen höchstens auf 115 %, die Kopfleiste und Home Assistants eigene Dialoge behalten ihre Größe. Standardmäßig aus. Danke an ejetzass.

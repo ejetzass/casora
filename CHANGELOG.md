@@ -4,7 +4,7 @@ Casora grew out of [Hemma](https://github.com/willsanderson/Hemma) 2.1.2 (MIT) a
 developed independently since 26.09.2026. Hemma's earlier entries are in the Git history.
 The German version is in [CHANGELOG.de.md](CHANGELOG.de.md).
 
-## Unreleased
+## 26.12.26 – 12.12.2026
 
 ### New
 - **Text size per device (#359):** a wall tablet can show Casora in larger text. Switch on "Text size control on the dashboard" in the Studio under Settings › General › Speed, then an "Aa" button appears in the room header on tablets and desktops. It offers Normal, Larger and Largest (100, 115 and 130 %). The choice is kept in the browser of that device, so other devices keep their own size. Greeting, badges and popups grow with it; tiles grow to 115 % at most, the header and Home Assistant's own dialogs keep their size. Off by default. Thanks to ejetzass.
