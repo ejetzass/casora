@@ -71,6 +71,8 @@
   const clone = (x) => JSON.parse(JSON.stringify(x || {}));
   // New calendars: Casora blue as in the color menu (formerly fixed #0A84FF, which stays readable).
   const CAL_DEFAULT = "var(--casora-color-blue, #0088FF)";
+  const BIN_ICON = "mdi:trash-can-outline";
+  const BIN_DEFAULT = "var(--casora-color-orange, #FF9230)";
   const ICONS = ["", "tv", "apple_tv", "homepod", "playstation", "speaker"];
   // #202: room types of the room climate (keys of casoraComfortTable, 01-basis.js) and its fields.
   const TYPE_LABELS = { wohnen: "Living", schlafen: "Sleeping", bad: "Bath", kueche: "Kitchen", nebenraum: "Hallway and utility",
@@ -88,6 +90,7 @@
     w.duty_months = Array.isArray(w.duty_months) ? w.duty_months : [];
     s.calendars = Array.isArray(s.calendars) ? s.calendars : [];
     s.calendar_options = s.calendar_options && typeof s.calendar_options === "object" ? s.calendar_options : {};
+    s.bin_types = s.bin_types && typeof s.bin_types === "object" ? s.bin_types : {};
     const n = s.notify = s.notify || {};
     n.zone_phrases = n.zone_phrases || {};
     n.battery_exclude = Array.isArray(n.battery_exclude) ? n.battery_exclude : [];
@@ -127,6 +130,8 @@
       Object.keys(x).forEach((k) => {
         if (k === "") return;
         const v = prune(x[k]);
+        // Own bin types: an entry without a word is dropped from what is stored, not from the draft.
+        if (k === "bin_types" && v && Array.isArray(v.list)) v.list = v.list.filter((e) => e && e.words && e.words.length);
         if (v !== undefined) out[k] = v;
       });
       return Object.keys(out).length ? out : undefined;
@@ -354,6 +359,29 @@
         addRow(g, "Add bin", () => { S.waste.sensors[""] = ""; });
         row(g, "Waste calendar", [ent(S.waste.calendar, ["calendar"], (v) => { S.waste.calendar = v; })],
           "More dates in the popup");
+        // Own bin types: only the user's entries; the list starts empty. Entries without a word are dropped on save.
+        const bins = Array.isArray(S.bin_types.list) ? S.bin_types.list : [];
+        // The label sits on the first entry row; with no entries, a bare label row gives the Add button below one.
+        if (!bins.length) row(g, "Bin types", []);
+        bins.forEach((e, i) => {
+          const icon = document.createElement("button");
+          icon.type = "button";
+          icon.className = "scpick";
+          icon.setAttribute("data-no-i18n", "");
+          const ic = document.createElement("ha-icon");
+          ic.setAttribute("icon", e.icon || BIN_ICON);
+          icon.appendChild(ic);
+          icon.setAttribute("aria-label", tr("Icon") + ": " + (e.icon || BIN_ICON));
+          icon.onclick = async () => self._iconSheet(null, (await self._mdiList()) || [], { title: "Icon",
+            current: e.icon || "", onPick: (n) => { e.icon = n; render(); } });
+          row(g, i ? "" : "Bin types", [
+            txt((e.words || []).join(", "), "Words, comma-separated", (v) => {
+              e.words = v.split(",").map((w) => w.trim()).filter(Boolean); }, true),
+            colorPick(e.color || BIN_DEFAULT, (v) => { e.color = v; }), icon,
+            del(() => { bins.splice(i, 1); }),
+          ]).classList.add("casora-calrow");
+        });
+        addRow(g, "Add", () => { (S.bin_types.list = bins).push({ words: [], color: BIN_DEFAULT }); });
         // Month calendar in the waste popup (03.10.2026), on by default since 20.10.2026; only "off" is stored (false).
         const calSw = self._flowRow(g, { title: "Calendar in the waste popup", sub: "Month with the pickup days in the bin colors" });
         if (typeof self._boolSwitch === "function") {
