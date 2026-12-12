@@ -3316,6 +3316,7 @@
     "Right away as a critical alert that sounds even in Do Not Disturb, once per alarm. When it is over, an all-clear replaces it. An alarm panel that triggers counts too. None selected: no push notifications.": "Logo como alerta crítico que toca mesmo em Não incomodar, uma vez por alarme. Quando acaba, um aviso de fim substitui-o. Um alarme que dispara também conta. Nenhum escolhido: sem notificações.",
     "Send alarms to": "Enviar alarmes para",
     "The phones that get the alarm and the all-clear.": "Os telemóveis que recebem o alarme e o aviso de fim.",
+    "Text size control on the dashboard": "Escolha do tamanho do texto no painel",
     "Kitchen timer": "Temporizador de cozinha",
     "Timers": "Temporizadores",
     "Add timer …": "Adicionar temporizador …",

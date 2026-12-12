@@ -3316,6 +3316,7 @@
     "Right away as a critical alert that sounds even in Do Not Disturb, once per alarm. When it is over, an all-clear replaces it. An alarm panel that triggers counts too. None selected: no push notifications.": "Meteen als kritieke melding die ook bij Niet storen klinkt, één keer per alarm. Is het voorbij, dan vervangt een melding dat het voorbij is hem. Een alarmsysteem dat afgaat telt ook. Niets gekozen: geen pushmeldingen.",
     "Send alarms to": "Alarmen sturen naar",
     "The phones that get the alarm and the all-clear.": "De telefoons die het alarm en de melding dat het voorbij is krijgen.",
+    "Text size control on the dashboard": "Tekstgrootte kiezen op het dashboard",
     "Kitchen timer": "Keukentimer",
     "Timers": "Timers",
     "Add timer …": "Kookwekker toevoegen …",

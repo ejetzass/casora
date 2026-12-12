@@ -548,11 +548,11 @@
     var plate = soft ? '' : 'box-shadow:var(--casora-popup-plate-shadow, none);backdrop-filter:var(--casora-popup-plate-backdrop, none);-webkit-backdrop-filter:var(--casora-popup-plate-backdrop, none);';
     return '<style>'
       + '.cfb{font-family:' + T.font + ';text-align:left;color:' + T.ink + ';}'
-      + '.cfb-m{background:' + row + ';border-radius:calc(' + rad + ' + 4px);padding:18px 22px 20px;' + plate + '}'
+      + '.cfb-m{background:' + row + ';border-radius:calc(' + rad + ' + 4px);padding:18px 22px 20px;white-space:normal;overflow-wrap:anywhere;' + plate + '}'
       + '.cfb-mr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(0,1fr);align-items:start;gap:10px;}'
-      + '@media (min-width:761px){.cfb-mr{grid-template-columns:minmax(0,1fr) 200px minmax(0,1fr);}}'
+      + '@media (min-width:761px){.cfb-mr{grid-template-columns:minmax(0,1fr) calc(200px / var(--casora-tz,1)) minmax(0,1fr);}}'
       + '.cfb-sd{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;text-align:center;}'
-      + '.cfb-sd b{font-size:15px;font-weight:600;line-height:1.2;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto;}'
+      + '.cfb-sd b{font-size:15px;font-weight:600;line-height:1.2;width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;hyphens:auto;-webkit-hyphens:auto;}'
       + '.cfb-sd small{font-size:12px;font-weight:500;color:' + T.ink3 + ';}'
       + '.cfb-cr{width:60px;height:60px;border-radius:50%;background:' + crestBg + ';display:grid;place-items:center;flex:none;box-shadow:0 0 0 1px var(--casora-football-crest-ring, rgba(58,50,43,0.06));}'
       + '.cfb-cr img{width:66%;height:66%;object-fit:contain;}'
@@ -853,8 +853,9 @@
         },
         // head: the status line, lifted into the popup's head by the frame (§3).
         custom_fields: { head: fld('head'), left: { card: colCard(['table'], id, ['table']) }, right: { card: Object.assign(colCard(['match', 'form'], id), { extra_styles: (window._casoraColGap ? window._casoraColGap(['match', 'form']) : '')
-          /* Half the popup wide: a narrower middle so the team names keep their room. */
-          + ' @media (min-width:761px){.cfb-mr{grid-template-columns:minmax(0,1fr) 120px minmax(0,1fr) !important;}.cfb-sub span{display:block;}.cfb-sub span+span::before{content:none !important;}}' }) } },
+          /* Half the popup wide: a narrower middle so the team names keep their room. Text size (--casora-tz): the zoom
+             widens the middle and the names a second time, so the middle, the gap and the time shrink by it. */
+          + ' @media (min-width:761px){.cfb-mr{grid-template-columns:minmax(0,1fr) calc(120px / var(--casora-tz,1) / var(--casora-tz,1)) minmax(0,1fr) !important;gap:calc(10px / var(--casora-tz,1) / var(--casora-tz,1)) !important;}.cfb-big{font-size:calc(clamp(28px,4vw,36px) / var(--casora-tz,1)) !important;}.cfb-sub span{display:block;}.cfb-sub span+span::before{content:none !important;}}' }) } },
       };
     }
     return {

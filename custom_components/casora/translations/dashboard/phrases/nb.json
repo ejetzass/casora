@@ -3141,7 +3141,10 @@
     "Reparaturen": "Reparasjoner",
     "1 Reparatur": "1 reparasjon",
     "1 Reparatur offen": "1 åpen reparasjon",
-    "Reparatur": "Reparasjon"
+    "Reparatur": "Reparasjon",
+    "Textgröße": "Tekststørrelse",
+    "Größer": "Større",
+    "Am größten": "Størst"
   },
   "patterns": [
     [

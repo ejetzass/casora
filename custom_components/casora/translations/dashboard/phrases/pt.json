@@ -3148,7 +3148,10 @@
     "Reparaturen": "Reparações",
     "1 Reparatur": "1 reparação",
     "1 Reparatur offen": "1 reparação pendente",
-    "Reparatur": "Reparação"
+    "Reparatur": "Reparação",
+    "Textgröße": "Tamanho do texto",
+    "Größer": "Maior",
+    "Am größten": "O maior"
   },
   "patterns": [
     [

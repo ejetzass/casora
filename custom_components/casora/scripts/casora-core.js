@@ -3091,6 +3091,90 @@ window.casoraMenuGlass = {
   apply();
 })();
 
+// ── Text size (per device) ───────────────────────────────────────────────────
+// text-size:begin
+(function () {
+  if (window._casoraTextSize) return;
+  var KEY = 'casora_text_size', DKEY = 'casora_text_dash';
+  // The Casora dashboard's url path while the Studio switch is on ('' = off); seeded so a reload zooms at once.
+  var dash = (function () { try { return localStorage.getItem(DKEY) || ''; } catch (e) { return ''; } })();
+  function pct() {
+    var v = 0;
+    try { v = +localStorage.getItem(KEY); } catch (e) {}
+    return v === 115 || v === 130 ? v : 100;
+  }
+  function apply() {
+    var phone = window.matchMedia('(max-width: 767px), (max-height: 500px)').matches;
+    var z = dash && !phone && location.pathname.split('/')[1] === dash ? pct() : 100;
+    var st = document.documentElement.style;
+    // One variable, read by the room content, the tiles and the popups (never zoom on <html>: vw/vh would not shrink).
+    if (z > 100) st.setProperty('--casora-tz', z / 100); else st.removeProperty('--casora-tz');
+  }
+  window.addEventListener('location-changed', apply, true);
+  window.addEventListener('popstate', apply, true);
+  window.addEventListener('resize', apply);
+  function open(btn) {
+    var gone = document.querySelector('.casora-textsize-menu');
+    if (gone) { gone._close(); return; }
+    var G = window.casoraMenuGlass, tr = window.casoraTr || function (t) { return t; }, cur = pct();
+    var menu = document.createElement('div');
+    menu.className = 'casora-textsize-menu';
+    menu.style.cssText = 'position:fixed;z-index:99999;padding:6px;min-width:180px;box-sizing:border-box';
+    G.apply(menu);
+    var add = function (tag, css, text) {
+      var e = document.createElement(tag);
+      e.style.cssText = css; e.textContent = text; menu.appendChild(e);
+      return e;
+    };
+    add('div', 'padding:8px 16px 4px;font-size:12px;opacity:.7;text-transform:uppercase;letter-spacing:.06em', tr('Textgröße'));
+    [[100, 'Normal', 15], [115, 'Größer', 17], [130, 'Am größten', 20]].forEach(function (r) {
+      var row = add('button', 'display:block;width:100%;min-height:44px;padding:0 16px;border:0;background:transparent;color:inherit;'
+        + 'font:inherit;text-align:left;white-space:nowrap;cursor:default;font-size:' + r[2] + 'px', (r[0] === cur ? '✓ ' : ' ') + tr(r[1]));
+      row.setAttribute('role', 'menuitemradio');
+      row.setAttribute('aria-checked', String(r[0] === cur));
+      row.setAttribute('data-n', r[0]);
+    });
+    window.casoraTap(menu, 'button[data-n]', function (b) { menu._close(); window._casoraTextSize.set(+b.getAttribute('data-n')); });
+    menu.setAttribute('data-casora-window', ''); document.body.appendChild(menu);
+    var rc = btn.getBoundingClientRect();
+    menu.style.top = G.dropTop(rc, 10) + 'px';
+    menu.style.left = Math.round(Math.max(12, Math.min(rc.right - menu.offsetWidth, window.innerWidth - menu.offsetWidth - 12))) + 'px';
+    G.enter(menu);
+    var onKey = function (e) { if (e.key === 'Escape') menu._close(); };
+    var onAway = function (e) {
+      var t = e.composedPath ? e.composedPath()[0] : e.target;
+      if (!menu.contains(t) && t !== btn && !btn.contains(t)) menu._close();
+    };
+    menu._close = function () {
+      if (menu._closing) return;
+      menu._closing = true;
+      window.removeEventListener('keydown', onKey, true);
+      document.removeEventListener('pointerdown', onAway, true);
+      G.exit(menu, function () { if (menu.parentNode) menu.remove(); });
+    };
+    setTimeout(function () {
+      window.addEventListener('keydown', onKey, true);
+      document.addEventListener('pointerdown', onAway, true);
+    }, 0);
+  }
+  window._casoraTextSize = {
+    // Called from casora_room's variable block with the Studio switch (true or 'true' is on). A room drawn on the
+    // Studio preview is no dashboard: nothing changes there. Returns '1' while the button is to show.
+    dashboard: function (v) {
+      var seg = location.pathname.split('/')[1] || '';
+      if (seg === 'casora-studio') return '0';
+      var next = v === true || v === 'true' ? seg : '';
+      if (next !== dash) { dash = next; try { localStorage.setItem(DKEY, next); } catch (e) {} }
+      apply();
+      return dash ? '1' : '0';
+    },
+    set: function (n) { try { localStorage.setItem(KEY, String(n)); } catch (e) {} apply(); },
+    open: open
+  };
+  apply();
+})();
+// text-size:end
+
 // ── Notices (HA toasts) that keep out of the way (Prüfung 2 DH-18, fam-20, E29) ──────────────────
 // HA shows hass-notification at the bottom edge: on the phone over Casora's bar, and over an open popup sheet.
 // casoraNotice(detail) waits until no Casora popup is open; the toast stack is lifted above the phone bar
@@ -7950,6 +8034,8 @@ window.casoraMenuGlass = {
       .header-back:hover:not([disabled])::after { opacity: 0.1; }
     }
 
+    /* Text size (--casora-tz): the head and the inside grow; the frame keeps its height and the inside scrolls. */
+    .header, .content .container, .extra { zoom: var(--casora-tz, 1); }
     .content {
       /* Every ha-card inherits the theme's --ha-card-backdrop-filter and lays a
          SECOND one over .glass - the haze under the header. Null the VARIABLE,
@@ -13945,7 +14031,7 @@ window.casoraMenuGlass = {
         +   'border-radius:var(--casora-soft-seg-radius, 18px);}'
         + '.hui-sg{min-width:0;box-sizing:border-box;text-align:center;'
         // Never under the 44 px hit area (§12), whatever the variant's token says (review 2, DD-33/DH-06: 38 on iPad).
-        +   'font-size:13px;font-weight:600;min-height:max(44px, var(--casora-pv-seg-h, 46px));padding:0 ' + (many ? 6 : 12) + 'px;'
+        +   'font-size:13px;font-weight:600;min-height:max(44px, var(--casora-pv-seg-h, 46px));padding:0 calc(' + (many ? 6 : 12) + 'px / var(--casora-tz,1));'
         +   'display:flex;align-items:center;justify-content:center;'
         +   'border-radius:var(--casora-soft-seg-radius, 18px);background:var(--casora-pv-seg-fill, ' + S.ctl + ');'
         +   'color:' + S.sub + ';cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'
