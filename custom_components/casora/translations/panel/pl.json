@@ -3322,7 +3322,8 @@
     "Smoke, gas, CO and water": "Dym, gaz, CO i woda",
     "Right away as a critical alert that sounds even in Do Not Disturb, once per alarm. When it is over, an all-clear replaces it. An alarm panel that triggers counts too. None selected: no push notifications.": "Od razu jako alert krytyczny, który dzwoni także w trybie Nie przeszkadzać, raz na alarm. Gdy minie, zastępuje go informacja o końcu alarmu. Liczy się też włączony system alarmowy. Nic nie wybrano: brak powiadomień.",
     "Send alarms to": "Wysyłaj alarmy do",
-    "The phones that get the alarm and the all-clear.": "Telefony, które dostają alarm i informację o jego końcu."
+    "The phones that get the alarm and the all-clear.": "Telefony, które dostają alarm i informację o jego końcu.",
+    "Text size control on the dashboard": "Wybór rozmiaru tekstu na pulpicie"
   },
   "patterns": [
     [

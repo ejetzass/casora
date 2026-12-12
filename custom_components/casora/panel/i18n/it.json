@@ -3321,7 +3321,8 @@
 "Smoke, gas, CO and water":"Fumo, gas, CO e acqua",
 "Right away as a critical alert that sounds even in Do Not Disturb, once per alarm. When it is over, an all-clear replaces it. An alarm panel that triggers counts too. None selected: no push notifications.":"Subito come avviso critico che suona anche in Non disturbare, una volta per allarme. Quando è finito, lo sostituisce un avviso di cessato allarme. Conta anche un antifurto che scatta. Nessuno scelto: nessuna notifica.",
 "Send alarms to":"Invia allarmi a",
-"The phones that get the alarm and the all-clear.":"I telefoni che ricevono l'allarme e il cessato allarme."
+"The phones that get the alarm and the all-clear.":"I telefoni che ricevono l'allarme e il cessato allarme.",
+"Text size control on the dashboard":"Scelta della dimensione del testo nella dashboard"
 },
 "patterns":[
 ["^Phone differs in (\\d+) settings$","Il telefono differisce in {1} impostazioni"],

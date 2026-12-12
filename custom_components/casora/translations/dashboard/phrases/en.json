@@ -3097,7 +3097,10 @@
     "Reparaturen": "Repairs",
     "1 Reparatur": "1 repair",
     "1 Reparatur offen": "1 repair open",
-    "Reparatur": "Repair"
+    "Reparatur": "Repair",
+    "Textgröße": "Text size",
+    "Größer": "Larger",
+    "Am größten": "Largest"
   },
   "patterns": [
     [

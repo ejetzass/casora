@@ -2814,6 +2814,9 @@ const SECTIONS = [
       { key: "room_groups", sub: "phone", label: "Group rooms by category on the phone", type: "bool",
         boolDefault: false, auto: true, scope: "dashboard",
         hint: "Like Apple's Home app: Light, Climate, Security … each with a small heading, in rooms with at least four tiles of two or more kinds. Off shows all devices under one heading." },
+      // A hint sits under the last row of its group: this switch stays above Performance mode.
+      { key: "text_size_control", sub: "perf", label: "Text size control on the dashboard", type: "bool",
+        boolDefault: false, auto: true, scope: "dashboard" },
       { key: "performance", sub: "perf", label: "Performance mode", type: "select",
         auto: true, scope: "dashboard",
         options: ["", "auto", "on"],
