@@ -30,7 +30,7 @@ loadSaverClock(win);
 loadCalendars(win);
 const ctx = vm.createContext({ window: win, document: { querySelector: () => ha }, Date: ClockDate, Intl, setTimeout: () => 0,
   setInterval: () => 0, clearInterval() {}, console, location: { search: '', pathname: '/' } });
-loadDayWordIn(ctx);
+loadDayWordIn(ctx);   // casoraDayWord (#301), used by 06-kalender.js and the screensaver
 loadCalendarWindowIn(ctx);
 vm.runInContext(read('06a-kalender-filter.js'), ctx);
 vm.runInContext(read('06-kalender.js'), ctx);

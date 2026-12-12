@@ -9,8 +9,8 @@ const finder = read('custom_components/casora/scripts/local/00-finder.js');
 const timeSource = read('custom_components/casora/scripts/casora-time.js');
 
 export function calendarWindowBlock() {
-  const a = finder.indexOf('  // The default calendar fetch window'), b = finder.indexOf('  function wasteWindowKey');
-  assert.ok(a > 0 && b > a, 'casoraCalendarWindow found in 00-finder.js');
+  const a = finder.indexOf('// casora-calendar-window:start'), b = finder.indexOf('// casora-calendar-window:end');
+  assert.ok(a > 0 && b > a, 'casora-calendar-window block found in 00-finder.js');
   return finder.slice(a, b);
 }
 
