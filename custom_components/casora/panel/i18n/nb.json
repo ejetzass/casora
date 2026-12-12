@@ -1,5 +1,6 @@
 {
 "exact":{
+"Words, comma-separated":"Ord, atskilt med komma",
 "Flights":"Fly",
 "Hide when the title contains":"Skjul når tittelen inneholder",
 "Separate entries with commas. An entry is a word or a phrase and matches whole words only; capitals do not matter. The calendar popup still shows them.":"Skill oppføringene med komma. En oppføring er et ord eller en frase og passer bare på hele ord; store og små bokstaver spiller ingen rolle. Kalender-popupen viser dem fortsatt.",

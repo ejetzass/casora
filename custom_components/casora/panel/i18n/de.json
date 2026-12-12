@@ -1,5 +1,6 @@
 {
 "exact":{
+"Words, comma-separated":"Wörter, durch Komma getrennt",
 "Flights":"Flüge",
 "Hide when the title contains":"Ausblenden, wenn der Titel enthält",
 "Separate entries with commas. An entry is a word or a phrase and matches whole words only; capitals do not matter. The calendar popup still shows them.":"Einträge mit Komma trennen. Ein Eintrag ist ein Wort oder eine Wortgruppe und passt nur auf ganze Wörter; Groß- und Kleinschreibung zählt nicht. Das Kalender-Popup zeigt sie weiter.",

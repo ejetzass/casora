@@ -1,5 +1,6 @@
 {
 "exact":{
+"Words, comma-separated":"Słowa, oddzielone przecinkami",
 "Flights":"Loty",
 "Hide when the title contains":"Ukryj, gdy tytuł zawiera",
 "Separate entries with commas. An entry is a word or a phrase and matches whole words only; capitals do not matter. The calendar popup still shows them.":"Oddziel wpisy przecinkami. Wpis to słowo lub fraza i pasuje tylko do całych słów; wielkość liter nie ma znaczenia. Okno kalendarza nadal je pokazuje.",

@@ -1,6 +1,7 @@
 {
   "_comment": "Traducción del panel de Casora. Clave = texto original en inglés del panel. Nuevo idioma: crea el archivo <código>.json y luego ejecuta tools/build-panel-i18n.py.",
   "exact": {
+    "Words, comma-separated": "Palabras, separadas por comas",
     "Flights": "Vuelos",
     "Hide when the title contains": "Ocultar si el título contiene",
     "Separate entries with commas. An entry is a word or a phrase and matches whole words only; capitals do not matter. The calendar popup still shows them.": "Separa las entradas con comas. Una entrada es una palabra o una frase y solo coincide con palabras completas; las mayúsculas no importan. La ventana del calendario sigue mostrándolas.",
