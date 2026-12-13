@@ -13,6 +13,7 @@ const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf
 const SRC = read('custom_components/casora/scripts/local/53-flights.js');
 // The core formatter as it stands in casora-core.js (one function, from its first line to its closing line).
 
+let lastCtx = null;
 const runtime = () => {
   const ctx = { console, document: { querySelector: () => null, querySelectorAll: () => [] },
     setTimeout: () => ({}), clearTimeout: () => {}, casoraKickAll: () => {}, casoraLocale: () => 'de-DE' };
@@ -21,6 +22,7 @@ const runtime = () => {
   vm.runInContext(read('custom_components/casora/scripts/local/00-finder.js'), ctx);
   vm.runInContext(CORE_CLOCK, ctx);
   vm.runInContext(SRC, ctx);
+  lastCtx = ctx;
   return ctx._casoraFlights;
 };
 const plain = (x) => JSON.parse(JSON.stringify(x));
@@ -127,7 +129,7 @@ for (const c of CASES) {
   assert.equal(z.arr.place, 'Lisbon LIS', 'no HA zone: no day marker');
 }
 
-// ── 12 or 24 hours: the profile's time format first, the same rule as the dashboard clock ──
+// ── 12 or 24 hours: the shared casoraUse12 (casora-time.js): the profile's time format first, else the dashboard's language ──
 {
   const F = runtime();
   const f = flight({ time_scheduled_departure: sec('2026-12-01T08:00:00Z') });
@@ -135,11 +137,12 @@ for (const c of CASES) {
   assert.equal(plain(F.model(h12, f, NOW)).dep.line, '9:00 AM', 'the profile says 12 hours');
   const h24 = { ...h12, locale: { time_format: '24', language: 'en' } };
   assert.equal(plain(F.model(h24, f, NOW)).dep.line, '09:00', 'the profile says 24 hours, whatever the language');
-  // No profile format: the HA user's language decides (English: 12 hours; German: 24 hours).
-  const en = { config: { time_zone: 'Europe/Amsterdam' }, locale: { language: 'en' }, states: {}, entities: {}, connection: {} };
-  assert.equal(plain(F.model(en, f, NOW)).dep.line, '9:00 AM', 'language fallback: English reads 12 hours');
-  const de = { ...en, locale: { language: 'de' } };
-  assert.equal(plain(F.model(de, f, NOW)).dep.line, '09:00', 'language fallback: German reads 24 hours');
+  // No profile format: the dashboard's language decides (English: 12 hours; German: 24 hours).
+  const none = { config: { time_zone: 'Europe/Amsterdam' }, states: {}, entities: {}, connection: {} };
+  lastCtx.casoraLocale = () => 'en';
+  assert.equal(plain(F.model(none, f, NOW)).dep.line, '9:00 AM', 'language fallback: English reads 12 hours');
+  lastCtx.casoraLocale = () => 'de';
+  assert.equal(plain(F.model(none, f, NOW)).dep.line, '09:00', 'language fallback: German reads 24 hours');
 }
 
 console.log(`flights_times: ok (${CASES.length} tables)`);

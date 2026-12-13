@@ -142,18 +142,6 @@
     const v = f['airport_' + side + '_timezone_offset'];
     return typeof v === 'number' && isFinite(v) && Math.abs(v) <= 14 * 3600 ? v : null;
   };
-  // 12 or 24 hours, in the order of 01-basis.js: the profile's time format first, else the HA user's language.
-  // The tile is drawn again every minute: one probe result per language, one format per zone (no new Intl object per redraw).
-  const hour12 = {};
-  const use12 = (hass) => {
-    const f = hass && hass.locale && hass.locale.time_format;
-    if (f === '12') return true;
-    if (f === '24') return false;
-    const lang = (hass && hass.locale && hass.locale.language) || (hass && hass.language) || (window.casoraLocale ? window.casoraLocale() : undefined);
-    const k = String(lang);
-    if (!(k in hour12)) { try { hour12[k] = !!new Intl.DateTimeFormat(lang, { hour: 'numeric', timeZone: window.casoraTimeZone(hass) }).resolvedOptions().hour12; } catch (e) { hour12[k] = false; } }
-    return hour12[k];
-  };
   // The clock of the core formatter, passed the 12/24-hour choice per call.
   const coreClock = (zone, ms, twelve) => (typeof window.casoraClockText === 'function'
     ? window.casoraClockText({ locale: { time_zone: 'server' }, config: { time_zone: zone } }, twelve, new Date(ms))
@@ -329,7 +317,7 @@
 
   // The flight popup's model: the text the user reads. Strings are plain data; the drawing escapes them.
   const model = (hass, f, now) => {
-    const twelve = use12(hass);
+    const twelve = typeof window.casoraUse12 === 'function' ? window.casoraUse12(hass) : false;   // the shared 12/24-hour rule
     const dep = sideOf(hass, f, true, twelve, now);
     const arr = sideOf(hass, f, false, twelve, now);
     const sub = [f.airline_short || f.airline, f.aircraft_model].filter((x) => x != null && String(x).trim() !== '').join(' · ');
