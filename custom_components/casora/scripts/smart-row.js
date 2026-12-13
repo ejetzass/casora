@@ -1983,15 +1983,18 @@ class CasoraSmartRow extends HTMLElement {
   _css() {
     return `
       :host {
-        --hsr-rail: var(--casora-entity-left-inset-current, var(--casora-entity-left-inset-desktop, var(--casora-rail-left, var(--page-gutter, 8vw))));
+        /* Text size: the row grows with --casora-tz, at most 115 % (more overlaps the chips); rail and insets keep their screen size. */
+        --hsr-z: min(var(--casora-tz, 1), 1.15);
+        --hsr-rail: calc(var(--casora-entity-left-inset-current, var(--casora-entity-left-inset-desktop, var(--casora-rail-left, var(--page-gutter, 8vw)))) / var(--hsr-z));
+        zoom: var(--hsr-z);
         display: block;
         position: absolute;
         z-index: 3;
         /* Rail lives in the container's padding, so cards leave at the display
            edge instead of clipping on a line mid-screen. */
         inset: auto
-          var(--casora-entity-right-inset-current, var(--casora-entity-right-inset-desktop, var(--casora-rail-left, var(--page-gutter, 8vw))))
-          var(--casora-entity-bottom-current, var(--casora-entity-bottom-desktop, 0px))
+          calc(var(--casora-entity-right-inset-current, var(--casora-entity-right-inset-desktop, var(--casora-rail-left, var(--page-gutter, 8vw)))) / var(--hsr-z))
+          calc(var(--casora-entity-bottom-current, var(--casora-entity-bottom-desktop, 0px)) / var(--hsr-z))
           0;
         scroll-padding-left: var(--hsr-rail);
         box-sizing: border-box;

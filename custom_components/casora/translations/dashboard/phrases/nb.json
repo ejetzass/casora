@@ -218,6 +218,7 @@
     "CO₂ hoch – Fenster öffnen": "CO₂ høyt – åpne et vindu",
     "Claude schaut sich das Bild an …": "Claude ser på bildet…",
     "Cookidoo-App öffnen": "Åpne Cookidoo-appen",
+    "Rezept in Cookidoo öffnen": "Åpne oppskriften i Cookidoo",
     "Apple Music öffnen": "Åpne Apple Music",
     "Dock-Fehler": "Dokkfeil",
     "Dosiermenge je Stoß": "Dose per puls",
@@ -3134,7 +3135,10 @@
     "Reparaturen": "Reparasjoner",
     "1 Reparatur": "1 reparasjon",
     "1 Reparatur offen": "1 åpen reparasjon",
-    "Reparatur": "Reparasjon"
+    "Reparatur": "Reparasjon",
+    "Textgröße": "Tekststørrelse",
+    "Größer": "Større",
+    "Am größten": "Størst"
   },
   "patterns": [
     [

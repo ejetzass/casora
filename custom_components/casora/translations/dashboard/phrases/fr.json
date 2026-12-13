@@ -215,6 +215,7 @@
     "CO₂ hoch – Fenster öffnen": "CO₂ haut – ouvre une fenêtre",
     "Claude schaut sich das Bild an …": "Claude regarde l'image…",
     "Cookidoo-App öffnen": "Ouvrir l'app Cookidoo",
+    "Rezept in Cookidoo öffnen": "Ouvrir la recette dans Cookidoo",
     "Apple Music öffnen": "Ouvrir Apple Music",
     "Dock-Fehler": "Erreur de station",
     "Dosiermenge je Stoß": "Dose par impulsion",
@@ -3141,7 +3142,10 @@
     "Reparaturen": "Réparations",
     "1 Reparatur": "1 réparation",
     "1 Reparatur offen": "1 réparation en attente",
-    "Reparatur": "Réparation"
+    "Reparatur": "Réparation",
+    "Textgröße": "Taille du texte",
+    "Größer": "Plus grand",
+    "Am größten": "Le plus grand"
   },
   "patterns": [
     [

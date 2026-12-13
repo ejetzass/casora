@@ -2,6 +2,7 @@
   "_comment": "Traduzione del pannello Casora. Chiave = testo originale inglese del pannello. Nuova lingua: crea il file <codice>.json, poi esegui tools/build-panel-i18n.py.",
   "exact": {
     "Flights": "Voli",
+    "Words, comma-separated": "Parole, separate da virgole",
     "Hide when the title contains": "Nascondi se il titolo contiene",
     "Separate entries with commas. An entry is a word or a phrase and matches whole words only; capitals do not matter. The calendar popup still shows them.": "Separa le voci con virgole. Una voce è una parola o una frase e corrisponde solo a parole intere; maiuscole e minuscole non contano. La finestra del calendario continua a mostrarle.",
     "Hide on screensavers when the title contains": "Nascondi nei salvaschermi se il titolo contiene",
@@ -3329,7 +3330,8 @@
     "Smoke, gas, CO and water": "Fumo, gas, CO e acqua",
     "Right away as a critical alert that sounds even in Do Not Disturb, once per alarm. When it is over, an all-clear replaces it. An alarm panel that triggers counts too. None selected: no push notifications.": "Subito come avviso critico che suona anche in Non disturbare, una volta per allarme. Quando è finito, lo sostituisce un avviso di cessato allarme. Conta anche un antifurto che scatta. Nessuno scelto: nessuna notifica.",
     "Send alarms to": "Invia allarmi a",
-    "The phones that get the alarm and the all-clear.": "I telefoni che ricevono l'allarme e il cessato allarme."
+    "The phones that get the alarm and the all-clear.": "I telefoni che ricevono l'allarme e il cessato allarme.",
+    "Text size control on the dashboard": "Scelta della dimensione del testo nella dashboard"
   },
   "patterns": [
     [

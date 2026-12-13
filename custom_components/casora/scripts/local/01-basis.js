@@ -2243,12 +2243,7 @@ window._casoraColumn = window._casoraColumn || function (keys, o) {
     var t = Date.parse(iso || '');
     if (!isFinite(t)) return '';
     var d = new Date(t);
-    var f = hass && hass.locale && hass.locale.time_format;
-    var use12 = f === '12' ? true : f === '24' ? false : (function () {
-      var lang = (hass && hass.locale && hass.locale.language) || (hass && hass.language) || (window.casoraLocale ? window.casoraLocale() : undefined);
-      try { return !!new Intl.DateTimeFormat(lang, { hour: 'numeric' }).resolvedOptions().hour12; } catch (e) { return false; }
-    })();
-    return typeof window.casoraClockText === 'function' ? window.casoraClockText(hass, use12, d) : '';   // no second copy of the clock rule
+    return typeof window.casoraClockText === 'function' ? window.casoraClockText(hass, window.casoraUse12(hass), d) : '';   // no second copy of the clock rule
   }
   // The warnings banner (55-alerts.js) names the end the same way.
   window.casoraHHMM = hhmm;
@@ -3108,6 +3103,26 @@ window._casoraFadeRow = function (row) {
    Humidity: 40–60 % good, 30–40 and 60–70 % medium, outside bad. null: no reading. unit: the sensor's
    unit_of_measurement (°F/F → Fahrenheit), else °C. Used by the badges (casora_badge_temp/_humidity) and the
    phone's Klima popup (35-phone-hub.js). dev/unit/comfort_level.mjs */
+// aq-sensors:begin
+/* #384: the readings an air quality badge and its popup rate. sensors: the room's readings (Studio, „Popup detail“);
+   quality: the room's air quality sensor. A quality sensor that reports a number of a reading with known limits (CO₂,
+   PM2.5, PM10, VOC, NO₂, CO: by device class, else by its id, as the limits in casora_climate_popup) is one of the
+   readings, in front. Before, such a sensor was rated by a word in its state only: a CO₂ sensor in ppm gave a bare
+   number on the badge and the temperature wheel in the popup. A word state or a number without known limits (a bare
+   score) adds nothing. dev/unit/air_quality_numeric_sensor.mjs */
+window.casoraAqSensors = function (sensors, quality, states) {
+  var list = (Array.isArray(sensors) ? sensors : []).filter(Boolean);
+  if (!quality || typeof quality !== 'string' || list.indexOf(quality) > -1) return list;
+  var st = states && states[quality];
+  var raw = st ? String(st.state == null ? '' : st.state).trim() : '';
+  if (!raw || !isFinite(Number(raw))) return list;
+  var id = quality.toLowerCase(), dc = String((st.attributes || {}).device_class || '').toLowerCase();
+  if (dc === 'temperature' || dc === 'humidity') return list;
+  var known = /^(carbon_dioxide|carbon_monoxide|pm25|pm10|nitrogen_dioxide)$/.test(dc) || dc.indexOf('volatile_organic') > -1
+    || /pm25|pm2_5|pm10|co2|carbon_dioxide|kohlendioxid|carbon_monoxide|kohlenmonoxid|voc|volatile_organic|no2|nitrogen_dioxide/.test(id);
+  return known ? [quality].concat(list) : list;
+};
+// aq-sensors:end
 /* Average of a badge's sensors (#96: Home's temperature/humidity from the rooms). ids: the badge's list (avg_sensors);
    with fewer than two readings the badge's own entity counts as before. Returns the state as text (1 decimal), like
    entity.state, so the badge's words, colours and rounding stay the same. dev/unit/climate_average.mjs */

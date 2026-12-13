@@ -215,6 +215,7 @@
     "CO₂ hoch – Fenster öffnen": "CO₂ hoog – raam openen",
     "Claude schaut sich das Bild an …": "Claude bekijkt het beeld…",
     "Cookidoo-App öffnen": "Cookidoo-app openen",
+    "Rezept in Cookidoo öffnen": "Recept openen in Cookidoo",
     "Apple Music öffnen": "Apple Music openen",
     "Dock-Fehler": "Dockfout",
     "Dosiermenge je Stoß": "Dosis per stoot",
@@ -3141,7 +3142,10 @@
     "Reparaturen": "Reparaties",
     "1 Reparatur": "1 reparatie",
     "1 Reparatur offen": "1 openstaande reparatie",
-    "Reparatur": "Reparatie"
+    "Reparatur": "Reparatie",
+    "Textgröße": "Tekstgrootte",
+    "Größer": "Groter",
+    "Am größten": "Grootst"
   },
   "patterns": [
     [
