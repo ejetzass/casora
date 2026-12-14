@@ -4,6 +4,56 @@ Casora grew out of [Hemma](https://github.com/willsanderson/Hemma) 2.1.2 (MIT) a
 developed independently since 26.09.2026. Hemma's earlier entries are in the Git history.
 The German version is in [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## 26.12.32 – 14.12.2026
+
+### New
+- **Weather station (#383):** your own weather station gets a tile and a popup, whatever the brand. The tile shows temperature and wind with a needle that follows the wind, when it rains the rain comes first, in strong gusts the gusts. The popup has a compass, the rain of the last 24 hours hour by hour, the week and the month, the readings and their history. Add it in the Studio as "Weather station", its sensors are found on their own. Values your station does not measure are left out.
+
+### Fixed
+- **History of an unavailable sensor:** the number above the curve said "Now" although it was the last known value. It says "Last" there.
+- **Status line on tiles:** a line that was a tiny bit too wide ended in "…" instead of using its short form.
+
+## 26.12.31 – 14.12.2026
+
+### New
+- **Chargers nearby without a car (#375):** the list of charging stations has its own tile now, for example for visitors. Add "Chargers nearby" in the Studio. The tile says how many there are around your home, a tap opens the same list as in the car popup. As before it needs your own key for Open Charge Map. Whether a charger is free right now is not part of that data.
+- **A badge opens a tile's popup (#376):** your own badges have a new choice under "On tap": "Popup of a tile". Pick the tile, and the badge opens its popup, with its own content too. Moving or editing the tile changes nothing about that.
+- **Slovak (#395):** Casora speaks a tenth language. Thanks to @Hardo12.
+
+### Improved
+- **Plainer words (#389):** the light popup names the white tone ("Warm") instead of 3000 K, and dates behind "since" are written with a short month name. Thanks to @ejetzass.
+
+### Fixed
+- **Rooms with Cyrillic or Greek names on the phone (#396):** only the first room opened and error cards appeared. Every room opens again, dashboards do not have to be saved again.
+- **Progress dot in the media popup:** in the large view the dot was cut off at the very start and end of the bar.
+- **Arming without a code (#390):** if the alarm panel asks for a code, the popup with the keypad opens instead of nothing happening. Panels with a default code in Home Assistant still arm directly. Thanks to @ejetzass.
+- **Room temperature for the climate badge (#393):** the suggestion now goes by what Home Assistant says about a sensor, not by words in its name. Thanks to @ejetzass.
+- **Charging stations on the phone:** long text in the recommendation wraps, and the time of the data follows the time zone you chose for the dashboard.
+
+## 26.12.30 – 13.12.2026
+
+### New
+- **Games large in the media popup:** when a game with a picture is running on a PlayStation, Xbox or Nintendo, the picture now fills the whole width at the top of the popup, as it does for films and music. Until now it sat small inside an empty volume ring. Without a picture or when switched off, the quiet disc with the console's symbol stays.
+
+### Fixed
+- **One shared rule for 12 or 24 hours (#394):** the bell, the kitchen timer, the charts, the screensaver and media now decide in one place how the time is written, instead of each with its own copy. Nothing looks different, but future corrections apply everywhere. Thanks to @ejetzass.
+
+## 26.12.29 – 13.12.2026
+
+### New
+- **Media popup like in the cinema:** when a film, a series or music with a cover is playing, the cover fills the whole width at the top of the popup instead of sitting small and round in the disc. Below it are the title, the progress, the keys, a volume bar and the sources. Without a cover and for game consoles the round view stays. The view is chosen when the popup opens, so the keys do not move while it is open.
+
+### Fixed
+- **Alarm popup shows the panel you tapped (#391):** a tile for an alarm panel other than Alarmo still opened the popup for Alarmo, and without Alarmo it said "unavailable". The popup now shows the tile's own panel. If you want Alarmo there, choose it in the Studio in the field for the popup's alarm panel. Thanks to @ejetzass.
+- **Solar tip counts batteries correctly (#392):** when a battery without a power sensor fed the grid at night, the tip took that for surplus solar power. A tip also stayed on when the Energy settings no longer named a source. In return, the power sensor of the grid connection is now enough, the solar system itself no longer needs one. If a grid connection or battery has no power sensor in the Energy settings, the tip no longer appears in most homes; add the sensor there. Thanks to @ejetzass.
+
+## 26.12.28 – 13.12.2026
+
+### Fixed
+- **Only the kitchen timers you picked (#381):** if the Kitchen timer tile lists certain timers, the screensaver, the bell and the finished popup now follow that choice too. Until now the screensaver showed every visible timer, including those used by automations, and when one ran out it ended the screensaver, opened the popup and rang the bell. Without a choice everything stays as it was.
+- **Sidebar in phone browsers (#382):** in Safari and other browsers a swipe from the edge switches apps or pages, so Home Assistant's sidebar was out of reach. The "⋯" menu has the "Home Assistant" entry again there, and it opens the sidebar. It does not show in the Home Assistant app, in kiosk mode or while the sidebar is on screen.
+- **Calendar popup in the right time zone (#388):** the popup now requests events by the days of the time zone set in Home Assistant. With a browser in another time zone, events at the edge of the range could be missing. Thanks to @ejetzass.
+
 ## 26.12.27 – 12.12.2026
 
 ### Fixed

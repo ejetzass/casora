@@ -132,6 +132,7 @@
     }
     if (!window.casoraDayStart) window.casoraDayStart = (t, hass, n) => { const d = new Date(typeof t === 'string' ? t + 'T00:00:00' : t); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + (n || 0)).getTime(); };   // display-zone: fallback, degraded block when casora-time.js failed to load: device zone by design
     if (!window.casoraWall) window.casoraWall = (t) => { const d = new Date(t); return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), hour: d.getHours(), minute: d.getMinutes(), second: d.getSeconds() }; };   // display-zone: fallback, degraded block when casora-time.js failed to load: device zone by design
+    if (!window.casoraShortDate) window.casoraShortDate = (t) => new Intl.DateTimeFormat(window.casoraLocale ? window.casoraLocale() : 'de-DE', { day: 'numeric', month: 'short' }).format(new Date(t));   // display-zone: fallback, degraded block when casora-time.js failed to load: device zone by design
   }
 }
 // casora-time:end
@@ -1406,15 +1407,28 @@ window.casoraTap = window.casoraTap || function (root, match, fn, opts) {
       if (!msg || msg.type !== 'call_service' || msg.domain !== 'alarm_control_panel' || !ARM_SVC.test(String(msg.service || ''))) {
         return orig.apply(self, args);
       }
-      // Halten-Menü (22-halten.js) hat die Warnung schon in seiner einen Rückfrage gezeigt: nicht noch einmal fragen.
-      if (window._casoraArmAsked && Date.now() - window._casoraArmAsked < 1500) { window._casoraArmAsked = 0; return orig.apply(self, args); }
       var cfg = window._casoraLovelaceCfg ? window._casoraLovelaceCfg() : null;
       var ha = document.querySelector('home-assistant');
       // Nur auf einem Casora-Dashboard (Räume mit Sicherheits-Geräten); sonst wie bisher.
       if (!cfg || !ha || !ha.hass) return orig.apply(self, args);
+      // Home Assistant refuses a command without a code (code_arm_required): open the panel's popup with its code field
+      // instead of an error. Asked only after the answer: a panel with a default code (entity option) says it needs one
+      // and arms all the same, and the attributes are not exact everywhere.
+      var eid = [].concat((msg.target && msg.target.entity_id) || (msg.service_data && msg.service_data.entity_id))[0];
+      var send = function () {
+        var p = orig.apply(self, args);
+        if (!eid || !p || typeof p.catch !== 'function' || (msg.service_data && msg.service_data.code)) return p;
+        return p.catch(function (err) {
+          if (!err || err.translation_key !== 'code_arm_required' || !window.casoraPopup || !window.casoraPopup.moreInfo) throw err;
+          window.casoraPopup.moreInfo(eid);
+          return { context: null, casora_cancelled: true };
+        });
+      };
+      // Halten-Menü (22-halten.js) hat die Warnung schon in seiner einen Rückfrage gezeigt: nicht noch einmal fragen.
+      if (window._casoraArmAsked && Date.now() - window._casoraArmAsked < 1500) { window._casoraArmAsked = 0; return send(); }
       return window.casoraConfirmArm(ha.hass, cfg, msg.service).then(function (ok) {
         // Abbrechen: kein Fehler (sonst zeigte HA „Aktion fehlgeschlagen“ bzw. das Code-Feld „Code falsch“).
-        return ok ? orig.apply(self, args) : { context: null, casora_cancelled: true };
+        return ok ? send() : { context: null, casora_cancelled: true };
       });
     };
   };
@@ -4000,7 +4014,9 @@ window.casoraMenuGlass = {
           const f = this.querySelector('.sf-f'), s = this.querySelector('.sf-s');
           if (!f || !s) return;
           f.style.display = ''; s.style.display = 'none';
-          if (this.scrollWidth > this.clientWidth + 0.5) { f.style.display = 'none'; s.style.display = 'inline-flex'; }
+          // scrollWidth and clientWidth are whole pixels: a text a quarter pixel too wide would keep its "…" (phone, #383).
+          const part = f.getBoundingClientRect ? f.getBoundingClientRect().width - this.getBoundingClientRect().width : 0;
+          if (this.scrollWidth > this.clientWidth + 0.5 || part > 0.1) { f.style.display = 'none'; s.style.display = 'inline-flex'; }
         }
       });
     }
@@ -4186,6 +4202,7 @@ window.casoraMenuGlass = {
       casora_pet:           'unfiltered',
       casora_shopping:      'unfiltered',
       casora_kettle:        'unfiltered',
+      casora_weather_station: 'unfiltered',
       casora_co:            'security',
       casora_smart_meter:   'energy',
       casora_map:           'unfiltered',
@@ -8324,6 +8341,33 @@ window.casoraMenuGlass = {
       -webkit-backdrop-filter: var(--casora-soft-backdrop, none);
     }
     :host([soft]) .glass::before, :host([soft]) .glass::after { content: none; }
+    /* Cinema: the cover behind the head (_syncCinema). It fades out by a mask, so it runs into any
+       theme's surface; the shade at the top keeps the white head readable on a light cover. */
+    .cinema {
+      position: absolute; left: 0; right: 0; top: 0; overflow: hidden; pointer-events: none;
+      border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0;
+      -webkit-mask-image: linear-gradient(#000 58%, transparent);
+      mask-image: linear-gradient(#000 58%, transparent);
+      transition: opacity var(--casora-dur-fade, 200ms) ease;
+    }
+    .cinema[hidden] { display: none; }
+    .cinema img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 8%; display: block; }
+    .cinema .bg { display: none; }
+    .cinema.wide .bg { display: block; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); filter: blur(28px) saturate(1.2); }
+    .cinema.wide .fg { inset: 0 auto 0 50%; width: auto; max-width: none; transform: translateX(-50%);
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+      mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); }
+    .cinema::after { content: ""; position: absolute; inset: 0 0 auto; height: 170px;
+      background: linear-gradient(rgba(0, 0, 0, .68), rgba(0, 0, 0, .56) 55%, transparent); }
+    :host([cinema-past]) .cinema, :host([cinema-blank]) .cinema { opacity: 0; }
+    :host([cinema]:not([cinema-past]):not([cinema-blank])) .header-title,
+    :host([cinema]:not([cinema-past]):not([cinema-blank])) .header-eyebrow,
+    :host([cinema]:not([cinema-past]):not([cinema-blank])) .header-status,
+    :host([cinema]:not([cinema-past]):not([cinema-blank])) .header-status b { color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, .45); }
+    :host([cinema]:not([cinema-past]):not([cinema-blank])) .grab span { background: rgba(255, 255, 255, .7); }
+    :host([cinema]:not([cinema-past]):not([cinema-blank])) .header-close,
+    :host([cinema]:not([cinema-past]):not([cinema-blank])) .header-gear,
+    :host([cinema]:not([cinema-past]):not([cinema-blank])) .header-back { background: rgba(250, 246, 240, .88); color: #3A322B; }
     /* ── 1.3 Kopfzeile A: Kopf in EINER Zeile statt Ring-Bühne.
        Links die Symbol-Kachel (abgerundetes Quadrat in Gerätefarbe), daneben klein der Raum,
        der Titel und die Statuszeile (aus dem Inhalt gespiegelt, _syncHeadLine), rechts der
@@ -9368,6 +9412,7 @@ window.casoraMenuGlass = {
       if (pop && pop._syncHeadSwitch && pop.hasAttribute('open')) {
         pop._syncHeadSwitch(h);
         if (!pop._headLine || !pop._headLine.isConnected) setTimeout(function () { if (pop.hasAttribute('open')) pop._syncHeadLine(); }, 120);
+        else if (pop._syncCinema && !pop._cineT) pop._cineT = setTimeout(function () { pop._cineT = 0; if (pop.hasAttribute('open')) pop._syncCinema(); }, 120);
         // The stage may now read like the head (§3, _dedupeHead): compare again once the cards have redrawn.
         if (pop._dedupeHead) { clearTimeout(pop._ddT); pop._ddT = setTimeout(function () { if (pop.hasAttribute('open')) { pop._headHtml = null; if (pop._headLine) pop._mirrorHead(); else pop._headFallback(true); } }, 350); }
       }
@@ -9453,6 +9498,8 @@ window.casoraMenuGlass = {
         '<div class="layer">' +
           '<div class="surface" part="surface" role="dialog" aria-modal="true" aria-labelledby="casora-popup-title">' +
             '<div class="glass" part="glass"></div>' +
+            // Cinema (_syncCinema): the cover behind the head, up to the popup's edge.
+            '<div class="cinema" aria-hidden="true" hidden><img class="bg" alt=""><img class="fg" alt=""></div>' +
             '<div class="grab"><span></span></div>' +
             '<div class="header" hidden>' +
               '<div class="header-bar">' +
@@ -9615,6 +9662,8 @@ window.casoraMenuGlass = {
       };
       this._moreCheck = moreCheck;
       this.content.addEventListener('scroll', moreCheck, { passive: true });
+      this._cinema = root.querySelector('.cinema');
+      this.content.addEventListener('scroll', () => this._placeCinema(), { passive: true });
       // Only a real scroll of the content stamps the dial's scroll window (moreCheck also runs on open and resize).
       this.content.addEventListener('scroll', () => { window._casoraContentScrollTs = Date.now(); }, { passive: true });
       if (typeof ResizeObserver === 'function') {
@@ -9806,6 +9855,7 @@ window.casoraMenuGlass = {
 
       var nav = navDir === 'forward' || navDir === 'back' ? this._navBegin(navDir) : null;
       this.container.textContent = '';
+      this._syncCinema();   // the last popup's cover is not this one's
       // Every opening starts at the top (the content scroller is shared: a popup reopened showed its stage cut off).
       // The content arrives after this line and the browser's scroll anchoring moved it down again: anchoring off,
       // and the top once more when the cards have drawn – unless the user scrolled meanwhile.
@@ -10126,7 +10176,7 @@ window.casoraMenuGlass = {
       if (mins >= 0 && mins < 60) { var ago0 = mins < 1 ? 'Gerade eben' : 'Vor ' + mins + ' Min.'; return window.casoraTr ? window.casoraTr(ago0) : ago0; }
       var tz = window.casoraTimeZone();
       var since = 'Seit ' + (window.casoraDayKey(lc) === window.casoraDayKey(now) ? lc.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit', timeZone: tz })
-        : lc.toLocaleDateString(loc, { day: '2-digit', month: '2-digit', timeZone: tz }));
+        : window.casoraShortDate(lc));
       return window.casoraTr ? window.casoraTr(since) : since;
     }
     // §3 (owner, 01.11.2026): the status line never repeats the stage's value or sentence („Aus“ in the head and in the
@@ -10271,7 +10321,86 @@ window.casoraMenuGlass = {
         [0, 350, 900].forEach(function (ms) { setTimeout(function () { hs0._casoraSepSig = null; window._casoraSepScan(sr); headFit(hs0); }, ms); });
       }
     }
+    // Cinema stage (owner 13.12.2026): the content's marker (UI.cinema, .hui-cine) names the cover; the frame paints it
+    // behind the head, up to the popup's edge, and gives the marker the height the cover needs below the head.
+    _syncCinema() {
+      var box = this._cinema;
+      if (!box) return;
+      var mark = this._cineMark && this._cineMark.isConnected ? this._cineMark : null;
+      if (!mark && this.hasAttribute('open') && this.hasAttribute('soft') && this.getAttribute('data-casora-pv') === 'v3') {
+        (function walk(root, d) {
+          if (mark || !root || d > 12) return;
+          mark = root.querySelector('.hui-cine');
+          if (!mark) root.querySelectorAll('*').forEach(function (n) { if (!mark && n.shadowRoot) walk(n.shadowRoot, d + 1); });
+        })(this.container, 0);
+      }
+      var url = mark ? mark.getAttribute('data-src') : '';
+      this._cineMark = mark;
+      // A title without a cover (or the gap between two): the cover stays a moment, then a quiet sign takes its place.
+      if (mark && !url && this.hasAttribute('cinema')) {
+        if (this._cineUrl !== '-') {
+          this._cineUrl = '-';
+          setTimeout(() => { if (this._cineUrl === '-') { this.setAttribute('cinema-blank', ''); this.style.setProperty('--casora-cine-sign', '.5'); } }, 1500);
+        }
+        this._placeCinema();
+        return;
+      }
+      if (!url) {
+        this.removeAttribute('cinema-blank');
+        this.style.removeProperty('--casora-cine-sign');
+        this._cineUrl = '';
+        this._cineWait = false;
+        this.removeAttribute('cinema');
+        this.removeAttribute('cinema-past');
+        this.style.removeProperty('--casora-cine-h');
+        box.hidden = true;
+        return;
+      }
+      if (url !== this._cineUrl) {
+        // The old cover stays until the next one has loaded; one that does not load leaves the plain popup.
+        this._cineUrl = url;
+        this._cineWait = true;
+        var im = new Image();
+        im.onload = () => {
+          if (this._cineUrl !== url) return;
+          this._cineWait = false;
+          this._cineRatio = im.naturalWidth / (im.naturalHeight || 1);
+          this._cineW = im.naturalWidth;
+          box.querySelectorAll('img').forEach(function (n) { n.src = url; });
+          box.hidden = false;
+          this.removeAttribute('cinema-blank');
+          this.style.removeProperty('--casora-cine-sign');
+          this.setAttribute('cinema', '');
+          this._placeCinema();
+        };
+        im.onerror = () => { if (this._cineUrl === url) { this._cineWait = false; box.hidden = true; this.removeAttribute('cinema'); this._placeCinema(); } };
+        im.src = url;
+      }
+      this._placeCinema();
+    }
+    _placeCinema() {
+      var box = this._cinema, mark = this._cineMark;
+      if (!box || !mark) return;
+      if (!this.hasAttribute('cinema')) { this.style.removeProperty('--casora-cine-h'); return; }
+      var w = this.surface.clientWidth, r = this._cineRatio || 1;
+      // Wide covers (16:9) need less height than posters; never more than 46 % of the window.
+      var h = Math.round(Math.min(w * (r > 1.2 ? .76 : 1.02), w > 600 ? 400 : 420, window.innerHeight * .46));
+      box.style.height = h + 'px';
+      // A poster on a wide popup would be a blurred strip: it stands whole in front of its own blurred copy.
+      box.classList.toggle('wide', w / h > r * 1.5);
+      // The marker sits under the head: only what the cover shows below it.
+      var top = this.surface.getBoundingClientRect().top, y = this.content.scrollTop;
+      var z = parseFloat(getComputedStyle(this.container).zoom) || 1;
+      var markTop = mark.getBoundingClientRect().top - top + y;
+      this.style.setProperty('--casora-cine-h', Math.max(0, Math.round((h - markTop) / z)) + 'px');
+      box.style.transform = y ? 'translateY(' + -y + 'px)' : '';
+      // Scrolled: the cover leaves with the content, and the head goes back to the popup's own colours.
+      var head = this._header.getBoundingClientRect().bottom - top;
+      var gone = h - y < head + (h - head) * .55;
+      this.toggleAttribute('cinema-past', gone);
+    }
     _syncHeadLine() {
+      this._syncCinema();
       if (!this.hasAttribute('soft') || !this.hasAttribute('open') || this._header.hidden) return;
       var line = this._headLine;
       if (!line || !line.isConnected) {
@@ -10383,7 +10512,9 @@ window.casoraMenuGlass = {
         // least (the hero with the line can come one card after the first, phone blinds popup).
         var laid = !!this._findHeadLine() || (quiet >= 4 && Date.now() - t0 >= 150);
         // Forecast slots still waiting (weather, .hw-wait) are filled a moment later and changed the height.
-        if (laid && chartsDrawn() && !this._deepHas('.hw-wait')) return show();
+        // A cinema cover still loading would push the content down after the reveal.
+        this._syncCinema();
+        if (laid && !this._cineWait && chartsDrawn() && !this._deepHas('.hw-wait')) return show();
         requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
@@ -14952,8 +15083,8 @@ window.casoraMenuGlass = {
     // box ends at 88 % of its width and the square drawing hangs below it, clipped there – a negative margin let the
     // square (role slider) lie over the segment under it and swallow its taps (review 2, DD-06/DH-06).
     // Width: the moons reach 8.7 % beyond the square on each side (§4.8 positions), so the wheel is the column / 1.18.
-    + '.hui-stage.dial:not(.mb) > .hui-dl{aspect-ratio:1 / .88;}'
-    + '.hui-stage.dial:not(.mb) > .hui-dl > svg{clip-path:inset(-20% -20% 12% -20%);}'
+    + '.hui-stage.dial:not(.mb):not(.cmp) > .hui-dl{aspect-ratio:1 / .88;}'
+    + '.hui-stage.dial:not(.mb):not(.cmp) > .hui-dl > svg{clip-path:inset(-20% -20% 12% -20%);}'
     // Media (record + „Lautstärke“, title, progress and the playback keys under the wheel): on a short wide screen
     // (iPad landscape 1024×768) the keys fell below the edge (r64) – the wheel gives up height there, never below 240.
     + '@media (min-width:761px) and (max-height:900px){.hui-stage.dial:has(> .hui-dl-vol) > .hui-dl{width:min(400px, calc(100% / 1.18), max(240px, calc(100vh - 480px)));}}'
@@ -14968,6 +15099,9 @@ window.casoraMenuGlass = {
     + '.hui-dl[data-casora-slider]{cursor:grab;}.hui-dl.drag{cursor:grabbing;}'
     + '.hui-dl .tk{stroke:' + S.sub + ';opacity:.4;stroke-linecap:round;}'
     + '.hui-dl .tr{stroke:' + S.ctl + ';}'
+    // Compass (o.ring.compass): a closed ring, so the wheel keeps its full square (.cmp above).
+    + '.hui-dl .cl{fill:' + S.sub + ';font-size:18px;font-weight:700;text-anchor:middle;}.hui-dl .cl.n{fill:' + T.ink + ';font-weight:800;}'
+    + '.hui-dl .cn{fill:#3A322B;}'
     + '.hui-dl .fl{transition:d .18s cubic-bezier(.36,0,.16,1);}'
     + '.hui-dl.drag .fl,.hui-dl.drag .hui-dl-knob{transition:none;}'
     + '.hui-dl-knob{fill:var(--casora-lps-knob, #fff);stroke:rgba(0,0,0,.08);filter:drop-shadow(0 2px 5px rgba(0,0,0,.22));'
@@ -15366,7 +15500,37 @@ window.casoraMenuGlass = {
   }
   // The rings. ring = { kind: 'value'|'level'|'segs', pct, col, heat, marker, knob, segs: [{ ok, label, tone }] }
   // ring.moons: the moons' angles – the ticks under a side moon are left out (review 2, DH-23).
+  // Compass (weather station, card request 383): the closed ring with N at the top. ring.compass = { from, arc, letters }:
+  // from is the direction the wind comes from (null: no knob), the knob sits there and its arrow points inwards, the way
+  // the wind blows; arc = [from°, to°] clockwise, how far the direction moved; letters = the words for N, E, S, W.
+  function compassSvg(ring) {
+    var c = ring.compass, id = 'hui-dlg' + (++dialSeq), DEG0 = -90;
+    var svgHtml = '<defs><filter id="' + esc(id) + '" filterUnits="userSpaceOnUse" x="-60" y="-60" width="540" height="540"><feGaussianBlur stdDeviation="9"/></filter></defs>';
+    for (var i = 0; i < 72; i++) {
+      if (i % 18 === 0) continue;
+      var big = i % 9 === 0, p0 = dPt(DEG0 + i * 5, 174), p1 = dPt(DEG0 + i * 5, big ? 188 : 181);
+      svgHtml += '<line class="tk" x1="' + esc(p0[0]) + '" y1="' + esc(p0[1]) + '" x2="' + esc(p1[0]) + '" y2="' + esc(p1[1]) + '" stroke-width="' + (big ? 2.5 : 1.5) + '"/>';
+    }
+    (c.letters || []).slice(0, 4).forEach(function (w, k) {
+      var q = dPt(DEG0 + k * 90, 184);
+      svgHtml += '<text class="cl' + (k ? '' : ' n') + '" data-no-i18n="" x="' + esc(q[0]) + '" y="' + esc(dRound(q[1] + 6.5)) + '">' + esc(w) + '</text>';
+    });
+    svgHtml += '<circle class="tr" cx="210" cy="210" r="' + DIAL.r + '" fill="none" stroke-width="26"/>';
+    var a = Array.isArray(c.arc) && c.arc.length === 2 ? c.arc.map(Number) : null;
+    if (a && isFinite(a[0]) && isFinite(a[1]) && a[1] > a[0]) {
+      var d = dArc(DEG0 + a[0], DEG0 + Math.min(a[1], a[0] + 359), DIAL.r);
+      svgHtml += '<path class="gl" d="' + esc(d) + '" fill="none" stroke-width="26" stroke-linecap="round" opacity=".5" filter="url(#' + esc(id) + ')" style="stroke:' + esc(ring.col) + '"/>'
+        + '<path class="ln" d="' + esc(d) + '" fill="none" stroke-width="26" stroke-linecap="round" style="stroke:' + esc(ring.col) + '"/>';
+    }
+    if (c.from != null && isFinite(Number(c.from))) {
+      var f = Number(c.from), k = dPt(DEG0 + f, DIAL.r);
+      svgHtml += '<g data-from="' + esc(Math.round(f)) + '" transform="translate(' + esc(k[0]) + ' ' + esc(k[1]) + ') rotate(' + esc(dRound(f + 180)) + ')">'
+        + '<circle class="hui-dl-knob" r="21"/><path class="cn" d="M0 -10.5L7.6 8.2L0 4.2L-7.6 8.2Z"/></g>';
+    }
+    return '<svg viewBox="0 0 420 420" aria-hidden="true" focusable="false">' + svgHtml + '</svg>';
+  }
   function dialSvg(ring) {
+    if (ring.compass) return compassSvg(ring);
     // The glow's filter region is the whole drawing (user space), not the path's box: a short segment at the top has a
     // box only a few units high, and its glow was cut off straight along it (Updates popup, 01.11.2026).
     var id = 'hui-dlg' + (++dialSeq), svgHtml = '<defs><filter id="' + esc(id) + '" filterUnits="userSpaceOnUse" x="-60" y="-60" width="540" height="540"><feGaussianBlur stdDeviation="9"/></filter>';
@@ -15580,6 +15744,7 @@ window.casoraMenuGlass = {
       if (Array.isArray(r6.marks)) ring.marks = r6.marks.map(function (v) { return dialPct(v, mn6, mx6); });
       ring.heat = !!r6.heat;
       if (r6.color) ring.col = r6.color;
+      if (r6.compass) { ring.kind = 'compass'; ring.compass = r6.compass; cls += ' cmp'; }
       // r6.dot: a white dot at the end of the level (weather: where „now“ sits between the day's low and high).
       if (r6.dot) ring.knob = true;
       // r6.temp ('C'|'F'): a fixed temperature scale (min … max) coloured by the absolute temperature; r6.band: the day's
@@ -15692,6 +15857,31 @@ window.casoraMenuGlass = {
     if (app && VIDEO_APPS.test(app)) return true;
     if (a.device_class === 'tv') return true;
     return /^media_player\.[^.]*(apple_?tv|appletv|_tv$|_tv_|fernseh|fire_?tv|chromecast|shield|roku)/i.test(String(id || ''));
+  }
+  // Cinema stage (owner 13.12.2026): what plays shows its cover large behind the head – films, series, music and games – instead
+  // of small in the volume wheel; volume is a bar under the keys. A player without a cover keeps the wheel.
+  function cinemaOn(a, id, pic) {
+    return !!pic && soft();
+  }
+  function cinema(o) {
+    var src = o.image && window.casoraCoverTrim ? window.casoraCoverTrim.src(o.image) : o.image || '';
+    // The height is a variable of the popup's host: a redraw (every position update) must not close the gap for a frame.
+    return '<style>.hui-cine{height:var(--casora-cine-h,0px);display:grid;place-items:center;overflow:hidden;}'
+      // Shown by the frame when the next title has no cover (_syncCinema): the place stays, with a quiet sign.
+      + '.hui-cine ha-icon{--mdc-icon-size:72px;width:72px;height:72px;color:var(--casora-soft-sub, currentColor);opacity:var(--casora-cine-sign,0);}'
+      + '.hui-cine-in .hm-t{font-size:22px;letter-spacing:-.02em;line-height:1.2;margin-top:0;}'
+      /* The card's field clips at the bar's ends: the progress knob was cut in half at 0:00 and at the end (14.12.2026). */
+      + '#body:has(> .hui-cine-in){overflow:visible !important;}'
+      + '.hui-cine-in .hm-wrap{align-items:stretch;}'
+      // The speaker glyph fills a third of its file: at the size of the other keys' signs.
+      + '.hui-cine-in .hm-vol .hm-b > div{transform:scale(1.9);}'
+      + '.hui-cine-src{display:flex;flex-wrap:wrap;gap:7px;}.hui-cine-src .hui-sg{cursor:pointer;border-radius:999px;white-space:nowrap;}'
+      + '.hui-cine-in .hm-t,.hui-cine-in .hm-s{text-align:left;align-self:stretch;}</style>'
+      + '<div class="hui-cine" data-src="' + (window.casoraSafeUrl ? window.casoraSafeUrl(src) : esc(src)) + '" aria-hidden="true"><ha-icon icon="' + esc(o.console || (o.video ? 'mdi:television' : 'mdi:music-note')) + '"></ha-icon></div><div class="hui-cine-in">' + (o.html || '') + '</div>'
+      // Up to four sources are moons on the wheel; here they are the same pills as the longer list „Apps“.
+      + (o.sources && o.sources.length ? '<div class="hm-src-l" style="text-align:left">Quelle</div><div class="hm-src hui-cine-src">' + o.sources.map(function (x) {
+        return '<div class="hui-sg' + (x.active ? ' on' : '') + '" role="button" aria-pressed="' + (x.active ? 'true' : 'false') + '" data-casora-svc="' + esc(JSON.stringify(x.svc)) + '">' + esc(x.text) + '</div>';
+      }).join('') + '</div>' : '');
   }
   // A game console's media player (owner 05.11.2026: the PS5 showed a record): its symbol, else null. The integration
   // (registry platform) decides first, then the player's name, id or app.
@@ -15984,7 +16174,7 @@ window.casoraMenuGlass = {
   window._casoraUI.more = more;
   Object.assign(window._casoraUI, { section: section, row: row, settingsRow: settingsRow, settings: settings, actions: actions,
     empty: empty, width: width, switchHtml: switchHtml, page: page, SEC_ORDER: SEC_ORDER, WIDTH: WIDTH,
-    stage: stage, stageZoom: stageZoom, zoomCss: ZOOM_CSS, mediaVideo: mediaVideo, mediaConsole: mediaConsole, quick: quick, STAGE_TYPES: STAGE_TYPES, v3: v3, dialPaint: dialPaint, dialPct: dialPct, dialNum: dialNum });
+    stage: stage, stageZoom: stageZoom, zoomCss: ZOOM_CSS, mediaVideo: mediaVideo, mediaConsole: mediaConsole, cinemaOn: cinemaOn, cinema: cinema, quick: quick, STAGE_TYPES: STAGE_TYPES, v3: v3, dialPaint: dialPaint, dialPct: dialPct, dialNum: dialNum });
   window.casoraPopupWidth = width;
 
   // Symmetry (rule 12, owner 26.10.2026: „Symmetrie ist wichtig!“): in a two-column popup both columns
@@ -18945,6 +19135,33 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
   window.casoraUserGuard = userGuard;
   // The rule itself, for callers that must know before they move anything (doorbell moment, 52-klingel-moment.js).
   window.casoraHiddenForUser = hiddenForUser;
+  window.casoraHiddenNote = hiddenNote;
+  // One certain tile (#376): the Studio marks it with variables.casora_tile_ref, so it is found wherever it was moved to and
+  // whatever was changed on it. → {card, hidden} or null; hidden = this tile (not just its device) is withheld from this user.
+  window.casoraTileByRef = function (cfg, ref, uid) {
+    var hit = null;
+    var out = function (list) {
+      return Array.isArray(list) && list.some(function (v) {
+        return v && v.condition === 'user' && Array.isArray(v.users) && v.users.length > 0 && !(uid && v.users.indexOf(uid) !== -1);
+      });
+    };
+    ((ref && cfg && cfg.views) || []).forEach(function (view) {
+      (function walk(v, hid) {
+        if (hit || !v || typeof v !== 'object') return;
+        if (Array.isArray(v)) { v.forEach(function (x) { walk(x, hid); }); return; }
+        hid = hid || out(v.visibility) || (v.type === 'conditional' && out(v.conditions));
+        if (v.type && v.variables && v.variables.casora_tile_ref === ref) {
+          // A card hosted by Casora's tile brings its own popup.
+          var own = v.template === 'casora_custom' && v.custom_fields && v.custom_fields.card;
+          hit = { card: own && own.type === 'custom:button-card' ? own : v, hidden: !!hid };
+          return;
+        }
+        Object.keys(v).forEach(function (k) { if (k !== 'visibility' && k !== 'variables') walk(v[k], hid); });
+      })(view, !!view && Array.isArray(view.visible) && view.visible.length > 0
+        && !view.visible.some(function (u) { return u && uid && u.user === uid; }));
+    });
+    return hit;
+  };
 
   // 07.10.2026: „Wer sieht das?“ für Listen, die Casora selbst zusammenstellt („Alles aus“ im
   // Licht-Popup, Verbraucher im Energie-Popup). Die Dashboard-Konfiguration wird je Dashboard
@@ -20499,6 +20716,23 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
     var u = urlNow();
     if (!document.hidden && u && cache[u]) cache[u].at = 0;
   });
+
+  // Filter key of a phone room page from the room's name („room_…“). #396: letters of other scripts (Cyrillic, Greek,
+  // Hebrew, Chinese …) go in as their character code; without that every such room got the bare key "room_", the room
+  // page failed with a configuration error and no room opened. Names in Latin letters keep their key.
+  // The same rule: filter-overlay.js, roomKeyOf (Studio), room_key_of (phone_badges.py), casora_mobile_header.
+  var plainKey = function (name) { return 'room_' + String(name == null ? '' : name).trim().toLowerCase().replace(/[^a-z0-9]+/g, ''); };
+  window.casoraRoomKey = function (name) {
+    return plainKey(String(name == null ? '' : name).toLowerCase().replace(/[\u0370-\u1dff\u3040-\ud7ff]/g, function (c) { return c.charCodeAt(0).toString(16); }));
+  };
+  // Rooms of a saved bottom nav: a key written by the old rule becomes the new one, so nobody has to save again.
+  window.casoraNavRooms = function (rooms) {
+    return (Array.isArray(rooms) ? rooms : []).map(function (r) {
+      if (!r || !r.name || r.key !== plainKey(r.name)) return r;
+      var key = window.casoraRoomKey(r.name);
+      return key === r.key ? r : Object.assign({}, r, { key: key });
+    });
+  };
 
   window.casoraPhoneRoom = {
     OVERRIDE: OVERRIDE,

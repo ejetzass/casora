@@ -182,6 +182,15 @@
     }
     return out;
   };
+  // The same steps in the Display zone (a chart with display_zone: true, spans up to two days): whole hours of that
+  // zone's clock, so a wall tablet in another zone shows the times of the rest of its popup.
+  C.zoneTicks = function (t0, t1, w, hass) {
+    var out = [], st = [H, 2 * H, 3 * H, 6 * H, 12 * H], step = 12 * H, i;
+    for (i = 0; i < st.length; i++) if (w / ((t1 - t0) / st[i]) >= Math.max(60, w / 6)) { step = st[i]; break; }
+    var p = window.casoraWall(t0, hass), t = t0 - (p.minute * 60 + p.second) * 1000 - t0 % 1000;
+    for (; t < t1 - step * 0.3; t += H) if (t >= t0 && window.casoraWall(t, hass).hour % (step / H) === 0) out.push({ t: t });
+    return out;
+  };
   C.lang = function () { try { return (window.casoraLocale && window.casoraLocale()) || 'de'; } catch (e) { return 'de'; } };
   C.tr = function (s) { try { return window.casoraTr ? window.casoraTr(s) : s; } catch (e) { return s; } };
   // One formatter per language and options: toLocaleString with options builds a new one on every call (~10–80 µs),
@@ -211,6 +220,11 @@
   C.when = function (t, now, h12) {
     var a = new Date(t), b = new Date(now), same = a.toDateString() === b.toDateString();
     return C.uhr((same ? C.tr('Heute') : C.wd(t)) + ', ' + C.hm(t, h12));
+  };
+  // The same in the Display zone (a chart with display_zone: true).
+  C.zoneWhen = function (t, now, h12, hass) {
+    var tz = window.casoraTimeZone(hass), same = window.casoraDayKey(t, hass) === window.casoraDayKey(now, hass);
+    return C.uhr((same ? C.tr('Heute') : D(t, { weekday: 'short', timeZone: tz }).replace('.', '')) + ', ' + C.hm(t, h12, tz));
   };
   // Smallest scale: y.span, else 1° for a temperature.
   C.minSpan = function (y, u) { return y.span > 0 ? y.span : /°/.test(u || '') ? 1 : 0; };
@@ -266,6 +280,8 @@
     + '.sw{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;margin:2px var(--casora-chart-inset,6px) 10px}'
     // Four curves (room air quality): two rows of two – in one row the names were cut to „C…“ on the phone.
     + '.sw.g2{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}'
+    // tabs: 'fit' – every switch as wide as its name, so long names fit next to short ones on the phone.
+    + '.sw.fit{display:flex;gap:6px}.sw.fit button{flex:1 1 auto;padding:0 10px}'
     + '.sw button{all:unset;box-sizing:border-box;min-width:0;min-height:46px;border-radius:var(--casora-soft-seg-radius,18px);padding:0 12px;display:flex;align-items:center;justify-content:center;gap:6px;'
     + 'background:var(--casora-soft-control-fill,rgba(140,115,90,.10));font-size:13px;font-weight:600;color:var(--casora-soft-sub,var(--cink2));cursor:pointer;white-space:nowrap;overflow:hidden;-webkit-tap-highlight-color:transparent;transition:background-color .16s ease}'
     // Name centred if it fits, else "…" at the end (#58)
@@ -460,7 +476,7 @@
       if (c.title) box.appendChild(Object.assign(document.createElement('div'), { className: 'tt', textContent: C.tr(c.title) }));
       // The heatmap colours one sensor: several always get the switch.
       if (c.kind !== 'spark' && !c.mini && c.series.length > 1 && (c.switch !== false || c.kind === 'heat')) {
-        var sw = document.createElement('div'); sw.className = c.series.length > 3 ? 'sw g2' : 'sw'; sw.setAttribute('role', 'tablist');
+        var sw = document.createElement('div'); sw.className = c.series.length > 3 ? 'sw g2' : c.tabs === 'fit' ? 'sw fit' : 'sw'; sw.setAttribute('role', 'tablist');
         c.series.forEach(function (s, i) {
           var b = document.createElement('button');
           b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(i === me._sel));
@@ -622,23 +638,26 @@
       var X = function (t) { return padL + (t - t0) / span * (W - padL - padR); };
       var Y = function (v) { return padT + (1 - (v - sc.lo) / (sc.hi - sc.lo || 1)) * (Hh - padT - padB); };
       var cv = live(s0);
+      // An unavailable sensor has no value now: the number is the last recorded one (#383).
+      var gone = !!(me._h && s0.entity && !s0.map && !s0.attribute && /^(unavailable|unknown)$/.test((me._h.states[s0.entity] || {}).state));
       var lastV = isFinite(cv) ? cv : vals.length ? B[0][B[0].length - 1][1] : null;
       var spanTxt = C.tr(({ '2h': 'letzte 2 Stunden', '4h': 'letzte 4 Stunden', '6h': 'letzte 6 Stunden', '24h': 'letzte 24 Stunden', '48h': 'letzte 48 Stunden', '7d': 'letzte 7 Tage', '30d': 'letzte 30 Tage', '1y': 'letzte 12 Monate' })[c.span] || c.span);
       var svg = this._svg(box, W, Hh, vals.length ? name + ', ' + spanTxt + ', ' + C.nf(lo, dec) + ' ' + C.tr('bis') + ' ' + C.nf(hi, dec) + ' ' + unit
-        + ', ' + C.tr('jetzt') + ' ' + C.nf(lastV, dec) + ' ' + unit : name + ', ' + C.tr('Keine Daten'));
+        + ', ' + C.tr(gone ? 'zuletzt' : 'jetzt') + ' ' + C.nf(lastV, dec) + ' ' + unit : name + ', ' + C.tr('Keine Daten'));
       if (c.legend !== false && !multi && list.length > 1) {
         var lg = document.createElement('div'); lg.className = 'lg';
         // While pointing, each legend entry shows its curve's value there (#67).
         lg.innerHTML = list.map(function (s) { return '<span><i style="background:' + window.casoraEsc(C.color(s.color)) + '"></i>' + window.casoraEsc(C.tr(s.name || s.entity)) + '<b class="lv"></b></span>'; }).join('');
         box.insertBefore(lg, svg);
       }
-      this._def = C.tr('Jetzt');
+      this._def = C.tr(gone ? 'Zuletzt' : 'Jetzt');
       if (!vals.length) { if (!spark) this._empty(svg, W, Hh); this._say(ro, '–', unit, this._data ? C.tr('Keine Daten') : '', null); return; }
       if (!spark) {
         this._grid(svg, sc, Y, W, padR, fmt);
-        C.xTicks(t0, now, W - padL - padR).forEach(function (k) {
+        var dz = c.display_zone && span <= 2 * DAY && window.casoraWall ? me._h : null, dzT = dz ? window.casoraTimeZone(dz) : undefined;
+        (dz ? C.zoneTicks(t0, now, W - padL - padR, dz) : C.xTicks(t0, now, W - padL - padR)).forEach(function (k) {
           var x = X(k.t); if (x < 14 || x > W - padR - 14) return;
-          svg.appendChild(el('text', { x: x, y: Hh - 6, 'text-anchor': 'middle' }, k.mon ? C.mon(k.t) : k.day ? (span > 8 * DAY ? C.dm(k.t) : C.wd(k.t)) : C.hm(k.t, me._h12())));
+          svg.appendChild(el('text', { x: x, y: Hh - 6, 'text-anchor': 'middle' }, k.mon ? C.mon(k.t) : k.day ? (span > 8 * DAY ? C.dm(k.t) : C.wd(k.t)) : C.hm(k.t, me._h12(), dzT)));
         });
       }
       gd.forEach(function (g) {
@@ -681,7 +700,7 @@
         var p = P[0][i];
         g.style.opacity = 1; hair.setAttribute('x1', p[0]); hair.setAttribute('x2', p[0]);
         dots.forEach(function (d, j) { var k = at(j, B[0][i][0]), q = P[j][k]; if (q) { d.setAttribute('cx', q[0]); d.setAttribute('cy', q[1]); } if (lv[j]) lv[j].textContent = k > -1 ? txt(list[j], B[j][k][1]) : ''; });
-        var t = split(txt(s0, B[0][i][1])), w = i === P[0].length - 1 ? me._def : C.when(B[0][i][0], now, me._h12());
+        var t = split(txt(s0, B[0][i][1])), w = i === P[0].length - 1 ? me._def : (dz ? C.zoneWhen : C.when)(B[0][i][0], now, me._h12(), dz);
         me._say(ro, t[0], t[1], w, name, cur(i));
       }, function () { g.style.opacity = 0; lv.forEach(function (n) { n.textContent = ''; }); me._release(); dflt(); });
     }
@@ -876,7 +895,35 @@
        (no request here); empty buckets (still to come) stay empty, the running one is marked on the axis. A legend
        names the series (the reading shows each one's value), the Ø line is the caller's average (stack.avg).
        Reading: the popup's number with data-casora-read="<stack.read>" shows the bucket's total and the trend its time. */
+    /* Quiet columns (stack.quiet): small bars inside a plate with its own number – no grid, no scale, a short line for
+       an hour without anything, nothing for an hour nobody measured (null). stack = { quiet: true, vals, ticks:
+       [{ i, text, at: 'start'|'end' }], whens: [text per column], unit, decimals, color, read, label }. */
+    _quiet(box, W) {
+      var c = this._c, me = this, S = c.stack, vals = S.vals || [], n = vals.length, dec = S.decimals != null ? S.decimals : 1;
+      var ro = this._head(box, '', S.unit || ''), Hh = c.height || 66, base = Hh - 20, hi = Math.max.apply(null, [0].concat(vals.filter(isFinite)));
+      var sum = vals.reduce(function (a, v) { return a + (v || 0); }, 0), label = C.tr(S.label || '');
+      var svg = this._svg(box, W, Hh, label + ', ' + C.nf(sum, dec) + ' ' + (S.unit || ''));
+      var slot = W / Math.max(1, n), bw = Math.max(2, slot - 3), bars = [];
+      vals.forEach(function (v, i) {
+        if (v == null || !isFinite(v)) { bars.push(null); return; }
+        var h = v > 0 ? Math.max(6, v / (hi || 1) * (base - 2)) : 3;
+        var b = el('rect', { x: (i * slot + (slot - bw) / 2).toFixed(1), y: (base - h).toFixed(1), width: bw.toFixed(1), height: h.toFixed(1), rx: Math.min(3.5, h / 2, bw / 2),
+          style: v > 0 ? 'fill:' + C.color(S.color) : 'fill:var(--cink2);fill-opacity:.2' });
+        svg.appendChild(b); bars.push(b);
+      });
+      (S.ticks || []).forEach(function (t) {
+        var x = t.at === 'start' ? 2 : t.at === 'end' ? W - 2 : (t.i + 0.5) * slot;
+        svg.appendChild(el('text', { x: x, y: Hh - 4, 'text-anchor': t.at || 'middle' }, t.text));
+      });
+      this._near = function (x) { return Math.max(0, Math.min(n - 1, Math.floor(x / slot))); };
+      this._bind(svg, n, function (i) {
+        bars.forEach(function (b, k) { if (b) b.style.opacity = k === i ? 1 : 0.35; });
+        var v = vals[i], txt = v == null || !isFinite(v) ? '–' : C.nf(v, dec);
+        me._say(ro, txt, S.unit || '', (S.whens || [])[i] || '', label, [{ entity: S.read || '', text: txt + ' ' + (S.unit || ''), num: txt }]);
+      }, function () { bars.forEach(function (b) { if (b) b.style.opacity = 1; }); me._release(); });
+    }
     _stack(box, W) {
+      if (this._c.stack && this._c.stack.quiet) return this._quiet(box, W);
       var c = this._c, me = this, S = c.stack || {}, now = Date.now();
       var starts = S.starts || [], n = starts.length, per = S.per === 'hour' ? 'hour' : 'day';
       var list = (S.series || []).filter(function (x) { return x && Array.isArray(x.vals); });

@@ -53,6 +53,7 @@ const MIGRIERT = [
   { popup: 'Fahrzeug', vorlagen: ['casora_popup_car'], file: '03-popups.js', from: '  var C = window._casoraCar = {};', to: '  var B = window._casoraBike = {};', stages: 1 },
   // S2 on the cooling zone, S7 when no zone has a setpoint (or the fridge is unavailable).
   { popup: 'Kühlschrank', vorlagen: ['casora_popup_fridge'], file: '30-fridge.js', from: '  F.popup = function', to: null, stages: 2 },
+  { popup: 'Wetterstation', vorlagen: ['casora_popup_weather_station'], file: '56-weather-station.js', from: '  W.readings = function', to: '  // ── Popup ──', stages: 2 },
   { popup: 'Wärmepumpe', vorlagen: ['casora_popup_heat_pump'], file: '44-waermepumpe.js', from: '  H.sec = function', to: "  // The popup's cards", stages: 2 },
   { popup: 'Haustier', vorlagen: ['casora_popup_pet'], file: '26-haustier.js', from: '  P.popup = function', to: null, stages: 1 },
   { popup: 'Kaffeevollautomat', vorlagen: ['casora_popup_coffee'], file: '25-coffee.js', from: '  K.popup = function', to: null, stages: 2 },
@@ -142,6 +143,8 @@ const MIGRIERT = [
   // Built for v3 (card request 208): S6 with the range's cost or usage over stacked bars, Tag · Woche · Monat in the stage.
   // Tanken for one Home fuel type: the empty stage (no Home fuel type, no price source) here; the Tanken view is drawn into the popup.
   { popup: 'Tanken (Zuhause-Kraftstoff)', vorlagen: ['casora_popup_fuel_prices'], file: '12-tanken-zuhause.js', from: '  F.body = function', to: '  window._casoraFuelPrices = F;', stages: 1 },
+  // Chargers nearby (#375): the car popup's page around home; a stage only without a key, else the page built like the fuel view.
+  { popup: 'Ladesäulen', vorlagen: ['casora_popup_charging'], file: '45-charging.js', from: '  X.body = function', to: '  X.inner = function', stages: 1 },
   { popup: 'Smart Meter', vorlagen: ['casora_popup_smart_meter'], file: '50-smart-meter.js', from: '  SM.sec = function', to: '  // ── Popup ──', stages: 1 },
 ];
 

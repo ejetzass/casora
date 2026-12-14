@@ -66,7 +66,7 @@ const seit = (profile, iso) => {
 };
 assert.equal(seit('server', '2026-12-04T23:20:00Z'), 'Seit 00:20', 'server: 00:20 today in Amsterdam');
 assert.equal(seit('local', '2026-12-04T23:20:00Z'), 'Seit 18:20', 'local: 18:20 on the same day in New York');
-assert.equal(seit('server', '2026-12-04T22:10:00Z'), 'Seit 04.12.', 'server: 23:10 yesterday in Amsterdam, so the date');
+assert.equal(seit('server', '2026-12-04T22:10:00Z'), 'Seit 4. Dez.', 'server: 23:10 yesterday in Amsterdam, so the date');
 assert.equal(seit('local', '2026-12-04T22:10:00Z'), 'Seit 17:10', 'local: 17:10 today in New York, so the time');
 
 // A zone the browser does not know falls back to the device zone everywhere (saver and "Seit"), no throw.
@@ -83,4 +83,9 @@ assert.match(S.html('linie', ctx(bad, { events: [{ title: 'Nachtschicht', start:
   assert.equal(w.casoraUse12({ locale: { time_format: '24' } }), false, 'profile 24');
   assert.equal(w.casoraUse12({ locale: { time_format: 'language' } }), true, 'en-US by language');
   lang = 'de-DE'; assert.equal(w.casoraUse12(), false, 'de-DE by language, no hass'); }
+// Without casora-i18n.js (no casoraLocale) the HA user's language decides, not the device's: both ways, so one is red on any machine.
+{ const w = loadSaverClock({});
+  assert.equal(w.casoraUse12({ locale: { time_format: 'language', language: 'en' } }), true, 'no casoraLocale: English HA user');
+  assert.equal(w.casoraUse12({ locale: { time_format: 'language', language: 'de' } }), false, 'no casoraLocale: German HA user');
+  assert.equal(w.casoraUse12({ language: 'en' }), true, 'no casoraLocale: hass.language'); }
 console.log('saver_display_zone: ok');

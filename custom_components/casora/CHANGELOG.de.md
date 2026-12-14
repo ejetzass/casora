@@ -4,6 +4,56 @@ Casora ist aus [Hemma](https://github.com/willsanderson/Hemma) 2.1.2 (MIT) entst
 dem 26.09.2026 eigenständig weiterentwickelt. Hemmas frühere Einträge stehen in der Git-Historie.
 Die englische Fassung steht in [CHANGELOG.md](CHANGELOG.md).
 
+## 26.12.32 – 14.12.2026
+
+### Neu
+- **Wetterstation (#383):** Deine eigene Wetterstation bekommt eine Kachel und ein Popup, egal von welcher Marke. Die Kachel zeigt Temperatur und Wind mit einem Pfeil, der sich mit dem Wind dreht. Bei Regen steht der Regen vorn, bei starken Böen die Böen. Im Popup findest du einen Kompass, den Regen der letzten 24 Stunden Stunde für Stunde, Woche und Monat, die Messwerte und ihren Verlauf. Du fügst sie im Studio als „Wetterstation“ hinzu, die Sensoren findet Casora selbst. Was deine Station nicht misst, fehlt einfach.
+
+### Behoben
+- **Verlauf eines nicht verfügbaren Sensors:** Die Zahl über der Kurve hieß „Jetzt“, obwohl sie der letzte bekannte Wert war. Dort steht jetzt „Zuletzt“.
+- **Statuszeile auf Kacheln:** War eine Zeile nur ein kleines bisschen zu breit, endete sie mit „…“, statt ihre Kurzform zu nehmen.
+
+## 26.12.31 – 14.12.2026
+
+### Neu
+- **Ladesäulen auch ohne Auto (#375):** Die Liste der Ladesäulen hat jetzt eine eigene Kachel, zum Beispiel für Besuch. Du fügst sie im Studio als „Ladesäulen in der Nähe“ hinzu. Die Kachel zeigt, wie viele es rund um dein Zuhause gibt, ein Tipp öffnet dieselbe Liste wie im Auto-Popup. Wie bisher braucht sie deinen eigenen Schlüssel für Open Charge Map. Ob eine Säule gerade frei ist, steht nicht in diesen Daten.
+- **Badge öffnet das Popup einer Kachel (#376):** Eigene Badges haben unter „Beim Antippen“ die neue Wahl „Popup einer Kachel“. Du suchst die Kachel aus, und das Badge öffnet ihr Popup, auch mit eigenem Inhalt. Verschieben oder Bearbeiten der Kachel ändert daran nichts.
+- **Slowakisch (#395):** Casora spricht eine zehnte Sprache. Danke an @Hardo12.
+
+### Verbessert
+- **Verständlichere Wörter (#389):** Das Licht-Popup nennt den Weißton („Warm“) statt 3000 K, und Datumsangaben hinter „seit“ stehen mit kurzem Monatsnamen. Danke an @ejetzass.
+
+### Behoben
+- **Räume mit kyrillischen oder griechischen Namen auf dem Handy (#396):** Nur der erste Raum ging auf, und es erschienen Fehlerkarten. Jetzt öffnet sich wieder jeder Raum, Dashboards müssen nicht neu gespeichert werden.
+- **Punkt im Fortschrittsbalken des Medien-Popups:** In der großen Ansicht war der Punkt ganz am Anfang und am Ende des Balkens abgeschnitten.
+- **Scharf schalten ohne Code (#390):** Verlangt die Alarmanlage einen Code, öffnet sich jetzt das Popup mit dem Tastenfeld, statt dass nichts passiert. Anlagen mit Standard-Code in Home Assistant schalten weiter direkt scharf. Danke an @ejetzass.
+- **Raumtemperatur fürs Klima-Badge (#393):** Der Vorschlag richtet sich jetzt danach, was Home Assistant über einen Sensor weiß, nicht nach Wörtern im Namen. Danke an @ejetzass.
+- **Ladesäulen auf dem Handy:** Lange Texte in der Empfehlung brechen um, und die Uhrzeit der Daten folgt der Zeitzone, die du fürs Dashboard gewählt hast.
+
+## 26.12.30 – 13.12.2026
+
+### Neu
+- **Spiele im Medien-Popup groß:** Läuft auf einer PlayStation, Xbox oder Nintendo ein Spiel mit Bild, füllt es jetzt wie bei Filmen und Musik oben die ganze Breite des Popups. Bisher steckte es klein in einem leeren Lautstärkering. Ohne Bild oder ausgeschaltet bleibt die ruhige Scheibe mit dem Symbol der Konsole.
+
+### Behoben
+- **Eine gemeinsame Regel für 12 oder 24 Stunden (#394):** Glocke, Küchen-Timer, Diagramme, Bildschirmschoner und Medien entscheiden jetzt an einer Stelle, wie die Uhrzeit aussieht, statt jeweils mit einer eigenen Kopie. Zu sehen ist davon nichts, künftige Korrekturen wirken aber überall. Danke an @ejetzass.
+
+## 26.12.29 – 13.12.2026
+
+### Neu
+- **Medien-Popup wie im Kino:** Läuft ein Film, eine Serie oder Musik mit Cover, füllt das Cover oben die ganze Breite des Popups, statt klein und rund in der Scheibe zu stecken. Darunter stehen Titel, Fortschritt, Tasten, ein Lautstärkebalken und die Quellen. Ohne Cover und bei Spielekonsolen bleibt die runde Ansicht. Welche Ansicht erscheint, entscheidet sich beim Öffnen, damit die Tasten im offenen Popup nicht verrutschen.
+
+### Behoben
+- **Alarm-Popup zeigt die angetippte Anlage (#391):** Eine Kachel für eine andere Alarmanlage als Alarmo öffnete trotzdem das Popup von Alarmo, ohne Alarmo stand dort „nicht verfügbar“. Jetzt zeigt das Popup die Anlage der Kachel. Wer dort weiter Alarmo möchte, wählt es im Studio im Feld für die Alarmanlage des Popups. Danke an @ejetzass.
+- **Solar-Tipp rechnet richtig mit Akku (#392):** Speiste ein Akku ohne Leistungssensor nachts ins Netz ein, hielt der Tipp das für Solarüberschuss. Außerdem blieb ein Tipp stehen, wenn die Energie-Einstellungen keine Quelle mehr nannten. Dafür reicht jetzt der Leistungssensor am Netzanschluss, die Solaranlage selbst braucht keinen mehr. Hat ein Netzanschluss oder Akku in den Energie-Einstellungen keinen Leistungssensor, erscheint der Tipp in den meisten Häusern nicht mehr; trage den Sensor dort nach. Danke an @ejetzass.
+
+## 26.12.28 – 13.12.2026
+
+### Behoben
+- **Nur die ausgewählten Küchen-Timer (#381):** Sind in der Kachel Küchen-Timer bestimmte Timer ausgewählt, beachten auch Bildschirmschoner, Glocke und Fertig-Popup nur noch diese. Bisher zeigte der Bildschirmschoner jeden sichtbaren Timer, auch die von Automationen; lief so einer ab, beendete er den Bildschirmschoner, öffnete das Popup und meldete sich in der Glocke. Ohne Auswahl bleibt es wie bisher.
+- **Seitenleiste im Handy-Browser (#382):** In Safari und anderen Browsern wechselt das Wischen vom Rand die App oder die Seite, die Seitenleiste von Home Assistant war so nicht erreichbar. Das Menü „⋯“ hat dort wieder den Eintrag „Home Assistant“, der sie öffnet. In der Home-Assistant-App, im Kioskmodus und wenn die Seitenleiste schon zu sehen ist, erscheint er nicht.
+- **Kalender-Popup in der richtigen Zeitzone (#388):** Das Popup fragt Termine jetzt nach den Tagen der in Home Assistant eingestellten Zeitzone ab. War der Browser in einer anderen Zeitzone, konnten am Rand des Zeitraums Termine fehlen. Danke an @ejetzass.
+
 ## 26.12.27 – 12.12.2026
 
 ### Behoben
