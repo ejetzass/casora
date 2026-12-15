@@ -34,6 +34,7 @@ const sw = { matchMedia: () => ({ matches: false }) };
 loadSaverClock(sw);
 const box = { window: sw, console, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, Object, Array, setInterval: () => 0, clearInterval() {}, location: { search: '', pathname: '/' } };
 vm.createContext(box);
+loadDayWordIn(box);
 vm.runInContext(read('custom_components/casora/scripts/local/46-screensaver.js'), box);
 const S = sw._casoraSaver;
 const at = (h) => +new Date(2026, 10, 10, h);
