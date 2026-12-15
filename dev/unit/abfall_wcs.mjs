@@ -5,7 +5,7 @@
 //   - countdown from the date attributes / an ISO date state instead of "Keine Daten", the same in
 //     the popup; an overview sensor for every type gets no countdown from its dates
 //   - a configured calendar that is gone falls back to the detected one; a failed calendar fetch
-//     is not repeated on every render (the calendar store asks again when the calendar appears)
+//     is not repeated on every render (the calendar store retries a failed subscribe by timer)
 //   - Studio: a bin picked without a name keeps its name, a corrected pick takes the new name, an
 //     emptied name gets it back; the waste tile mirrors the global "Calendar in the waste popup" switch
 //   Also pins the finder contract (00-finder.js#waste) for the Studio's trash_calendar.
