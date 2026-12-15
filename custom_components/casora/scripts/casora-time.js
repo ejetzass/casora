@@ -12,12 +12,16 @@
     }
     return known[zone];
   }
+  // The hass to read: left out (undefined) gives the root hass, null means no hass.
+  function hassOf(hass) {
+    if (hass !== undefined) return hass;
+    try { return document.querySelector('home-assistant').hass; } catch (e) { return null; }
+  }
   // The IANA zone to hand to Intl / toLocale* ({ ...options, timeZone: casoraTimeZone(hass) }), or undefined for
   // the device's zone (also for a zone name the browser does not know). hass is optional: left out (undefined)
   // the root hass is read; null means no hass.
   window.casoraTimeZone = function (hass) {
-    var h = hass;
-    if (h === undefined) { try { h = document.querySelector('home-assistant').hass; } catch (e) { h = null; } }
+    var h = hassOf(hass);
     var zone = h && h.locale && h.locale.time_zone === 'server' && h.config && h.config.time_zone;
     return zone && isKnown(zone) ? zone : undefined;
   };
@@ -36,11 +40,34 @@
   // The wall clock of an instant (Date or ms) in the Display zone: { year, month (1-12), day, hour (0-23), minute, second }.
   // The one reader of the zone's clock: the day key, day starts and the screensaver's hours all come from here.
   window.casoraWall = function (t, hass) { return parts(t, window.casoraTimeZone(hass)); };
+  // The wall clock of an instant in the Home zone (hass.config.time_zone, whatever the profile says), same shape as
+  // casoraWall. The device's zone when there is no hass or the browser does not know the zone.
+  window.casoraHomeWall = function (t, hass) {
+    var h = hassOf(hass);
+    var zone = h && h.config && h.config.time_zone;
+    return parts(t, zone && isKnown(zone) ? zone : undefined);
+  };
   var two = function (n) { return (n < 10 ? '0' : '') + n; };
   // "YYYY-MM-DD" of an instant (Date or ms) in the Display zone, for "is it today?" checks.
   window.casoraDayKey = function (t, hass) {
     var o = window.casoraWall(t, hass);
     return o.year + '-' + two(o.month) + '-' + two(o.day);
+  };
+  // Resolve a wall time expressed as UTC (whole seconds) with the offsets on either side.
+  // Choose the earlier instant in an overlap, or advance by the gap when the clock skips the wall time.
+  function fromWall(w, tz) {
+    var wall = function (x) { var q = parts(x, tz); return Date.UTC(q.year, q.month - 1, q.day, q.hour, q.minute, q.second); };
+    var cand = [-1, 1].map(function (s) { var y = w + s * 86400000; return w - (wall(y) - y); });
+    if (cand[0] === cand[1]) return cand[0];
+    var ok = cand.filter(function (x) { return wall(x) >= w; });
+    return Math.min.apply(null, ok.length ? ok : cand);
+  }
+  // Tomorrow at the same wall time in the Display zone, including the source milliseconds.
+  window.casoraNextDay = function (t, hass) {
+    var d = new Date(t);
+    if (!isFinite(+d)) return NaN;
+    var tz = window.casoraTimeZone(hass), p = parts(d, tz);
+    return fromWall(Date.UTC(p.year, p.month - 1, p.day + 1, p.hour, p.minute, p.second), tz) + d.getUTCMilliseconds();
   };
   // Day starts already worked out, by zone and calendar date: a redraw asks for the same few days again and again.
   var starts = {}, nStarts = 0;
@@ -50,15 +77,9 @@
   // from 23:59 to 01:00) it is the first instant of that day; where it happens twice, the first.
   window.casoraDayStart = function (t, hass, n) {
     var tz = window.casoraTimeZone(hass), p = typeof t === 'string' ? { year: +t.slice(0, 4), month: +t.slice(5, 7), day: +t.slice(8, 10) } : parts(t, tz);
-    // The day's midnight read as if the zone were UTC, then shifted by the zone's offset a day before and a day after:
-    // the earlier of those two instants that is on that day (or later) is the start.
     var w = Date.UTC(p.year, p.month - 1, p.day + (n || 0)), key = (tz || '') + '|' + w;
     if (key in starts) return starts[key];
-    var wall = function (x) { var q = parts(x, tz); return Date.UTC(q.year, q.month - 1, q.day, q.hour, q.minute, q.second); };
-    var cand = [-1, 1].map(function (s) { var y = w + s * 86400000; return w - (wall(y) - y); });
-    var r;
-    if (cand[0] === cand[1]) r = cand[0];   // the same offset on both sides: no clock change near this day
-    else { var ok = cand.filter(function (x) { return wall(x) >= w; }); r = Math.min.apply(null, ok.length ? ok : cand); }
+    var r = fromWall(w, tz);
     if (nStarts++ > 500) { starts = {}; nStarts = 0; }
     starts[key] = r;
     return r;
@@ -93,6 +114,7 @@
   // The language is asked once, not on every call.
   var h12 = {};
   window.casoraUse12 = function (hass) {
+    if (hass === undefined) { try { hass = document.querySelector('home-assistant').hass; } catch (e) { hass = null; } }   // like casoraTimeZone: no argument reads the root hass
     var f = hass && hass.locale && hass.locale.time_format;
     if (f === '12') return true;
     if (f === '24') return false;
