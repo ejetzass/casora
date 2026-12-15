@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { loadCalendars } from './lib/calendars_block.mjs';
 import { loadDayWordIn } from './lib/day_word.mjs';
-import { loadCalendarWindowIn } from './lib/calendar_window.mjs';
+import { loadCalendarWindowIn, calendarConnectionFromApi } from './lib/calendar_window.mjs';
 
 const read = (p) => fs.readFileSync(new URL(`../../custom_components/casora/scripts/local/${p}`, import.meta.url), 'utf8');
 const settle = () => new Promise(resolve => setImmediate(resolve));
@@ -33,6 +33,7 @@ function popup(profile, now = NOW) {
     config: { time_zone: 'Europe/Amsterdam' },
     callApi: (method, path) => { requests.push(path); return Promise.resolve([]); },
   };
+  calendarConnectionFromApi(hass);
   const variables = { calendars: [{ entity: CALENDAR }] };
   const ha = { hass, shadowRoot: { querySelectorAll: () => [] } };
   const win = { casoraSettings: () => ({}), addEventListener() {} };
@@ -54,8 +55,10 @@ function popup(profile, now = NOW) {
   return { show, hass };
 }
 
-const DEC = new Date(2026, 11, 1), NOV = new Date(2026, 10, 1), OCT = new Date(2026, 9, 1), JAN = new Date(2027, 0, 1);
-const FEB = new Date(2027, 1, 1), MAR = new Date(2027, 2, 1);
+// Month cursors are wall dates: the first of the month at 00:00 UTC, whatever zone the browser is in.
+const month = (y, m) => new Date(Date.UTC(y, m, 1));
+const DEC = month(2026, 11), NOV = month(2026, 10), OCT = month(2026, 9), JAN = month(2027, 0);
+const FEB = month(2027, 1), MAR = month(2027, 2);
 const DEC_BOUNDS = ['2026-11-29T23:00:00.000Z', '2027-01-12T23:00:00.000Z'];
 
 // 1. Request bounds: the Display zone's days, a month edge (grid from the month before), both DST changes
@@ -82,14 +85,15 @@ const DEC_BOUNDS = ['2026-11-29T23:00:00.000Z', '2027-01-12T23:00:00.000Z'];
     [DEC, DEC_BOUNDS],
     [NOV, ['2026-10-25T23:00:00.000Z', '2027-01-12T23:00:00.000Z']],
     [JAN, ['2026-12-06T23:00:00.000Z', '2027-02-07T23:00:00.000Z']],
-    [DEC, DEC_BOUNDS],
   ];
   for (const [month, expected] of steps) {
     const [path] = await p.show(month);
     assert.ok(path, 'a step with new bounds issues a request: ' + month.toISOString());
     assert.deepEqual(bounds(path), expected, 'month ' + month.toISOString() + ' requests its own bounds');
   }
-  console.log('ok each month step requests its own bounds, back to December too');
+  // Back to December: the store still holds that window, so the step reads it instead of asking again.
+  assert.deepEqual(await p.show(DEC), [], 'back to December reads the stored answer');
+  console.log('ok each month step requests its own bounds, back to December reads the store');
 }
 
 // 3. Cached events are not reused for different instant bounds, but are for the same ones.
@@ -117,7 +121,7 @@ const DEC_BOUNDS = ['2026-11-29T23:00:00.000Z', '2027-01-12T23:00:00.000Z'];
 // 5. A window bound on each DST change day, with its exact instant. Midnight is CEST on 25 Oct 2026 (UTC+2) and CET on
 //    28 Mar 2027 (UTC+1); the clock changes later that morning. The lookahead ends on the change day.
 {
-  const SEP = new Date(2026, 8, 1), FEB = new Date(2027, 1, 1);
+  const SEP = month(2026, 8);
   const [autumn] = await popup('server', Date.UTC(2026, 8, 23, 12)).show(SEP);
   assert.deepEqual(bounds(autumn), ['2026-08-30T22:00:00.000Z', '2026-10-24T22:00:00.000Z'], 'bound on 25 Oct 2026 (CEST)');
   const [spring] = await popup('server', Date.UTC(2027, 1, 24, 12)).show(FEB);

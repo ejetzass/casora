@@ -616,6 +616,67 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
     return { s: new Date(s), e: new Date(e) };
   };
   // casora-calendar-window:end
+  // casora-calendar-store:start
+  // The one calendar store: Home Assistant's calendar subscription (calendar/event/subscribe) per calendar and window.
+  // It pushes the events at once and at every change; a push without a list is an error and keeps the last events (as the
+  // first push it answers with no events). A subscribe that fails is tried again after a short delay.
+  // A view reads the promise of the current events; every push fires casora-calendar-changed on window. A connection
+  // that came back lost its subscriptions: the store starts empty and the views read again. The window of the Display
+  // zone moves at midnight: the new subscription is open before the ones not read today are closed. Per calendar only the
+  // latest few windows stay subscribed (the popup browses months).
+  var calendarStore = {}, calendarConn = null, CALENDAR_KEEP = 4;
+  window.casoraCalendarRev = 0;
+  var calendarTell = function () { window.dispatchEvent(new CustomEvent('casora-calendar-changed')); };
+  var calendarOpen = function (hass, entity, span, e) {
+    e.events = null;
+    e.ask = new Promise(function (res, rej) { e.first = { res: res, rej: rej }; });
+    e.ask.catch(function () {});
+    Promise.resolve(hass.connection.subscribeMessage(function (msg) {
+      var list = msg && msg.events;
+      if (!Array.isArray(list)) { if (e.events) return; list = []; }
+      // The views read the REST shape ({ dateTime } or { date }); the subscription sends strings and all_day.
+      var rows = list.map(function (ev) {
+        var key = ev.all_day ? 'date' : 'dateTime', start = {}, end = {};
+        start[key] = ev.start; end[key] = ev.end;
+        return Object.assign({}, ev, { start: start, end: end });
+      });
+      // The first push answers the promise the views already hold; a later one is a new answer (rev: the views' key).
+      // After a failed subscribe the views hold the rejected promise: the rev makes them read again.
+      if (e.events) e.ask = Promise.resolve(rows); else e.first.res(rows);
+      if (e.events || e.fails) { e.fails = 0; window.casoraCalendarRev++; }
+      e.events = rows; calendarTell();
+    }, { type: 'calendar/event/subscribe', entity_id: entity, start: span.s.toISOString(), end: span.e.toISOString() }, { resubscribe: false })).then(function (unsub) {
+      if (calendarStore[e.key] !== e) return unsub();
+      e.unsub = unsub; calendarTrim(hass, entity);
+    }, function (err) {
+      e.first.rej(err); calendarTrim(hass, entity);
+      // The same steps as the old waste fetch: 5 s, 15 s, then every minute, while the window is still wanted.
+      e.fails = (e.fails || 0) + 1;
+      if (calendarStore[e.key] === e) setTimeout(function () { if (calendarStore[e.key] === e) calendarOpen(hass, entity, span, e); }, e.fails > 2 ? 60000 : e.fails > 1 ? 15000 : 5000);
+    });
+  };
+  // Closes the windows not read today and, per calendar, all but the latest few (a failed one has no subscription to close).
+  var calendarTrim = function (hass, entity) {
+    var today = window.casoraDayStart(Date.now(), hass, 0);
+    var mine = Object.keys(calendarStore).filter(function (k) { return calendarStore[k].entity === entity; })
+      .sort(function (a, b) { return calendarStore[b].seen - calendarStore[a].seen; });
+    Object.keys(calendarStore).forEach(function (k) {
+      var x = calendarStore[k];
+      if (x.seen >= today && (x.entity !== entity || mine.indexOf(k) < CALENDAR_KEEP)) return;
+      if (x.unsub) Promise.resolve(x.unsub()).catch(function () {});
+      delete calendarStore[k];
+    });
+  };
+  window.casoraCalendarEvents = function (hass, entity, span) {
+    var key = entity + '|' + +span.s + '|' + +span.e, e = calendarStore[key] || (calendarStore[key] = { key: key, entity: entity });
+    if (calendarConn !== hass.connection) hass.connection.addEventListener('ready', function () { calendarStore = {}; window.casoraCalendarRev++; calendarTell(); });
+    calendarConn = hass.connection;
+    // A calendar Home Assistant had not loaded yet (not found) heals through the retry in calendarOpen.
+    if (!e.ask) calendarOpen(hass, entity, span, e);
+    e.seen = Date.now();
+    return e.ask;
+  };
+  // casora-calendar-store:end
   function wasteWindowKey(span) { return span.s.toISOString() + '|' + span.e.toISOString(); }
   // The verdict is kept with the window it was judged for, and only the normal Display-zone window counts.
   window.casoraWasteJudge = function (hass, id, events, span) {
@@ -628,25 +689,17 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
     verdicts[id] = { key: key, waste: waste };
     return changed;
   };
-  // One request per calendar at a time: the greeting redraws often, so a pending fetch is reused, not repeated.
+  // The events come from the calendar store, so the greeting redrawing often asks Home Assistant once per window.
   window.casoraWasteScan = function (hass, ids) {
-    if (!hass || !hass.callApi) return Promise.resolve(false);
-    var span = window.casoraCalendarWindow(hass), key = wasteWindowKey(span);
-    var pending = window._casoraWasteCalendarScans = window._casoraWasteCalendarScans || {};
-    var verdicts = window._casoraWasteCals = window._casoraWasteCals || {};
-    var q = '?start=' + encodeURIComponent(span.s.toISOString()) + '&end=' + encodeURIComponent(span.e.toISOString());
+    if (!hass || !hass.connection) return Promise.resolve(false);
+    var span = window.casoraCalendarWindow(hass);
     var work = (ids || []).filter(Boolean).map(function (id) {
-      if (pending[id]) return pending[id];
-      if (verdicts[id] && verdicts[id].key === key) return null;
-      pending[id] = hass.callApi('GET', 'calendars/' + id + q).then(function (events) {
-        delete pending[id];
+      return window.casoraCalendarEvents(hass, id, span).then(function (events) {
         return window.casoraWasteJudge(hass, id, events || [], span);
       }, function () {
-        delete pending[id];
         return false; // Keep the last verdict after a failed fetch.
       });
-      return pending[id];
-    }).filter(Boolean);
+    });
     return Promise.all(work).then(function (results) {
       var changed = results.some(Boolean);
       if (changed && window.casoraKickAll) window.casoraKickAll('calendar');

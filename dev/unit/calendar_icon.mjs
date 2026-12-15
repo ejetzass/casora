@@ -6,7 +6,8 @@ process.env.TZ = 'Europe/Berlin';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-import { loadDayWord } from './lib/day_word.mjs';
+import { loadDayWordIn } from './lib/day_word.mjs';
+import { loadCalendarWindowIn } from './lib/calendar_window.mjs';
 import { loadCalendars } from './lib/calendars_block.mjs';
 import { loadSaverClock } from './lib/core_clock.mjs';
 
@@ -51,15 +52,14 @@ assert.equal(line(hassOf({ 'calendar.a': state(), 'calendar.b': state('mdi:calen
 assert.match(S.CSS, /\.cs-r span ha-icon\{[^}]*margin-left:calc/, 'the symbol is centered on the dot\'s place');
 
 // 3. The popup: legend and rows.
-globalThis.window = globalThis;
-loadDayWord(globalThis);
-loadCalendars(globalThis);
 const popHass = hassOf({ 'calendar.a': state('mdi:home'), 'calendar.b': state() });
-globalThis.document = { querySelector: (q) => (q === 'home-assistant' ? { hass: popHass } : null) };
-globalThis.addEventListener = () => {};
-globalThis.setTimeout = () => 0;
-new Function(read('custom_components/casora/scripts/local/06-kalender.js'))();
-const K = window._casoraCalendar;
+const pw = { addEventListener() {}, matchMedia: () => ({ matches: false }) };
+loadCalendars(pw);
+const pctx = vm.createContext({ window: pw, document: { querySelector: (q) => (q === 'home-assistant' ? { hass: popHass } : null) }, Date, setTimeout: () => 0, setInterval: () => 0, clearInterval() {}, console, Intl, location: { search: '', pathname: '/' } });
+loadDayWordIn(pctx);
+loadCalendarWindowIn(pctx);
+vm.runInContext(read('custom_components/casora/scripts/local/06-kalender.js'), pctx);
+const K = pw._casoraCalendar;
 const vars = { calendars: [{ entity: 'calendar.a', name: 'Alpha', color: '#112233' }, { entity: 'calendar.b', name: 'Beta', color: '#445566' }] };
 const d = new Date();
 const day = (h) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), h);
