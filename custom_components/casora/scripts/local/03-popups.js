@@ -1429,12 +1429,12 @@
     return R.short(s.state) + (m ? ' · ' + m : '');
   };
 
-  /* Speiseplan 7 Tage aus dem Kalender-Speicher; neu gelesen, wenn er sich ändert, dann Platzhalter im Popup ersetzen. */
+  /* Meal plan, 7 days from the calendar store; read again when the store changes, then replace the placeholders in the popup. */
   R.loadCal = function (hass) {
     var C = R.cal;
     if (C.busy || C.rev === window.casoraCalendarRev || !hass || !hass.connection || !cal()) return;
     C.busy = true; C.rev = window.casoraCalendarRev;
-    var s = dayStart(new Date()), e = new Date(s); e.setDate(s.getDate() + 7);
+    var s = new Date(window.casoraDayStart(Date.now(), hass, 0)), e = new Date(window.casoraDayStart(Date.now(), hass, 7));
     window.casoraCalendarEvents(hass, cal(), { s: s, e: e })
       .then(function (r) { C.list = (r || []).map(function (ev) {
         var st = ev.start && (ev.start.dateTime || ev.start.date);
@@ -2135,7 +2135,7 @@
       R.loadMealie(hass);
       return HHm.layout({ entity: entity.entity_id, watch: mwatch, fields: mf, top: ['mline'], stage: 'mstage', left: [], right: ['mweek', 'ming', 'msteps', 'todo'] });
     }
-    R.cal.rev = null; // beim Öffnen neu lesen
+    R.cal.rev = null; // read again on open
     var watch = [entity.entity_id, IDEA, cal(), todo(), extra()].filter(function (w, i, a) { return a.indexOf(w) === i && states[w]; });
     var fields = {}, fstyle = {};
     var add = function (k) { fields[k] = '[[[ return window._casoraRecipe ? window._casoraRecipe.sec(' + JSON.stringify(k) + ', states, hass) : ""; ]]]'; fstyle[k] = [{ 'justify-self': 'stretch' }]; };

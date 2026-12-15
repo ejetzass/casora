@@ -2,6 +2,7 @@
 // before they read the calendar store, and each asks Home Assistant once for its own window (400 days, 7 days).
 // @deckt: custom_components/casora/scripts/local/00-finder.js#casoraWasteScan,casoraWasteJudge,custom_components/casora/scripts/local/06-abfall-fetch.js,custom_components/casora/scripts/local/03-popups.js#R.loadCal
 //   node dev/unit/calendar_readers_golden.mjs
+process.env.TZ = 'Pacific/Auckland'; // the device zone is not the Display zone (Amsterdam below)
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -72,4 +73,7 @@ await settle();
 assert.deepEqual(R.cal.list.map((x) => [x.name, x.min, x.when.getHours()]), [['Kürbissuppe', 30, 12], ['Lasagne', 60, 12]], 'meal plan: rows');
 assert.equal(R.cal.err, false, 'meal plan: no error');
 assert.equal(askedFor(MEAL).filter((p) => days(p) === 7).length, 1, 'meal plan: one 7-day request, however often it renders');
+// The windows start at midnight of the Display zone, like the store's own day drops, not at the device's midnight.
+const dayStart = new Date(window.casoraDayStart(Date.now(), hass, 0)).toISOString();
+for (const [id, n] of [[WASTE, 400], [MEAL, 7]]) assert.equal(new URLSearchParams(askedFor(id).find((p) => days(p) === n).split('?')[1]).get('start'), dayStart, id + ': the window starts at the Display zone midnight');
 console.log('calendar_readers_golden: ok');

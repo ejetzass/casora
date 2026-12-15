@@ -259,17 +259,20 @@ window.CASORA_SETTINGS = {};
   assert.equal(D.waste(h2, {}).calendar, 'calendar.weg');
   assert.equal(tileOf(h2), 'Nicht erreichbar');
 
-  // A failed read is not repeated on every render; the calendar store asks again when the calendar shows up in the states.
+  // A failed read is not repeated on every render; the calendar store asks again after a short delay (5 s).
   window._casoraTrashCal = null;
   window.CASORA_SETTINGS = { waste: { calendar: LIVE } };
   let calls = 0, up = false;
   const hf = { states: {}, entities: {}, devices: {},
     connection: { addEventListener: noop, subscribeMessage: (cb) => { calls++; if (!up) return Promise.reject(new Error('Not found')); Promise.resolve().then(() => cb({ events: [{ summary: 'Grüne Tonne', start: '2054-01-01', end: '2054-01-02', all_day: true }] })); return Promise.resolve(noop); } } };
+  const realTimeout = globalThis.setTimeout, retries = [];
+  globalThis.setTimeout = (fn, ms) => { if (ms === 5000) { retries.push(fn); return 0; } return realTimeout(fn, ms); };
   for (let i = 0; i < 5; i++) { tileOf(hf); await flush(); }
   assert.equal(calls, 1, 'no new read on every render after a failure');
-  hf.states[LIVE] = h.states[LIVE]; up = true;
+  up = true; retries.splice(0).forEach((fn) => fn()); await flush();
+  globalThis.setTimeout = realTimeout;
   tileOf(hf); await flush();
-  assert.equal(calls, 2, 'the calendar shows up: read again');
+  assert.equal(calls, 2, 'the delay is over: read again');
   popOf(hf); await flush();
   assert.equal(calls, 2, 'loaded: no new read on open');
   assert.equal(window._casoraTrashCal.id, LIVE, 'answer stored');

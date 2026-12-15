@@ -91,7 +91,6 @@ custom_components/casora/scripts/local/03-popups.js | try { t = d.toLocaleDateSt
 custom_components/casora/scripts/local/03-popups.js | return (t || DAYS[d.getDay()]).toUpperCase();
 custom_components/casora/scripts/local/03-popups.js | var dayStart = function (d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
 custom_components/casora/scripts/local/03-popups.js | return window.casoraDayWord(d, { date: function (x) { return DAYL[x.getDay()]; } });
-custom_components/casora/scripts/local/03-popups.js | var s = dayStart(new Date()), e = new Date(s); e.setDate(s.getDate() + 7);
 custom_components/casora/scripts/local/03-popups.js | return row(dn === 'Heute' ? ' now' : '', '<div class="hrw-b"><b>' + esc(dayUp(x.when)) + '</b><span>' + x.when.getDate() + '</span></div>',
 custom_components/casora/scripts/local/03-popups.js | var d = new Date(t0); d.setDate(t0.getDate() + i);
 custom_components/casora/scripts/local/03-popups.js | strip += '<div class="hrk-d' + (i === 0 ? ' now' : '') + '"><div class="hrk-h"><b>' + esc(i === 0 ? todayUp() : dayUp(d)) + '</b><span>' + d.getDate() + '</span></div>'
@@ -113,7 +112,6 @@ custom_components/casora/scripts/local/03-popups.js | if (ymd) return new Date(+
 custom_components/casora/scripts/local/03-popups.js | var d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(s);
 custom_components/casora/scripts/local/04-navigation.js | var day = function (x) { var o = new Date(x); return new Date(o.getFullYear(), o.getMonth(), o.getDate()); };
 custom_components/casora/scripts/local/05-weich-mehr.js | var dd = Math.round((new Date(new Date().setHours(0, 0, 0, 0)) - new Date(new Date(t).setHours(0, 0, 0, 0))) / 86400000);
-custom_components/casora/scripts/local/06-abfall-fetch.js | const s = new Date(); s.setHours(0, 0, 0, 0);
 custom_components/casora/scripts/local/06a-kalender-filter.js | return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 custom_components/casora/scripts/local/11-fussball.js | var day0 = function (d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
 custom_components/casora/scripts/local/11-fussball.js | if (/^de/i.test(loc)) return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
