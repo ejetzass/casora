@@ -162,3 +162,4 @@ assert.equal(window.casoraWasteCalendar(hass, 'calendar.configured', 'calendar.c
 assert.equal(window.casoraWasteCalendar(hass, 'calendar.other', null), false, 'an unrelated calendar has no warning');
 
 console.log('waste calendar content detection ok');
+process.exit(0); // a failed subscribe leaves the store's retry timer pending
