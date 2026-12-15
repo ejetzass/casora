@@ -67,4 +67,13 @@ const other = { connection: { id: 'other' }, hassUrl: (u) => 'http://other' + u 
 const d = H.create({ hass: other, theme: 'auto', props: {}, style: '' });
 assert.equal(d.el._connection.connection, other.connection);
 assert.equal(d.el._connection.hassUrl('/x'), 'http://other/x');
+
+// The three places an engine can be (ADR 0018, #682): HA 2026.10 with WebGL2 (MapLibre in the engine), HA 2026.10
+// without WebGL2 (Leaflet in the engine, #253), before 2026.10 (Leaflet on the element). Never both; none: nulls.
+const place = (set) => { const x = H.create({ theme: 'auto', props: {}, style: '', ml: '', leaf: '' }); set(x.el); return x.hook(); };
+const mapl = { project() {} }, leaf = {};
+assert.deepEqual(place((el) => { el._engine = { _map: mapl }; }), { ml: mapl, lf: null }, 'MapLibre engine');
+assert.deepEqual(place((el) => { el._engine = { leafletMap: leaf }; }), { ml: null, lf: leaf }, 'Leaflet fallback in the engine');
+assert.deepEqual(place((el) => { el.leafletMap = leaf; }), { ml: null, lf: leaf }, 'pre-2026.10 Leaflet place');
+assert.deepEqual(place((el) => { el._engine = { _map: mapl, leafletMap: leaf }; }), { ml: null, lf: leaf }, 'Leaflet wins over a MapLibre beside it');
 console.log('ha_map_create: ok');

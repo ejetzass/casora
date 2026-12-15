@@ -55,6 +55,7 @@ class Element {
 const Panel = class {
   // The chips read the field's list: the real field of the Studio.
   _fieldFor() { return kindField; }
+  _selectChoices(f) { return { options: f.options, labels: f.optionLabels || {} }; }
 };
 const document = { createElement: (tag) => new Element(tag) };
 const window = { matchMedia: () => ({ matches: false }), document };
@@ -103,6 +104,7 @@ const makePreview = (variables = {}, states = {
     _imgs: [],
     _uxFold: Panel.prototype._uxFold,
     _fieldFor: Panel.prototype._fieldFor,
+    _selectChoices: Panel.prototype._selectChoices,
   };
   Panel.prototype._csSaverPreview.call(panel, box, card);
   return { box, variables: panel._state.compact.rooms[0].variables };

@@ -3347,7 +3347,14 @@
     "Air pressure": "Tlak vzduchu",
     "Sunlight": "Slnečné svetlo",
     "The direction the wind comes from, in degrees or as letters.": "Smer, z ktorého fúka vietor, v stupňoch alebo písmenami.",
-    "A sensor that counts up, per day, month, year or forever. Casora adds up the last 24 hours from it.": "Senzor, ktorý počíta nahor, za deň, mesiac, rok alebo bez konca. Casora z neho vypočíta posledných 24 hodín."
+    "A sensor that counts up, per day, month, year or forever. Casora adds up the last 24 hours from it.": "Senzor, ktorý počíta nahor, za deň, mesiac, rok alebo bez konca. Casora z neho vypočíta posledných 24 hodín.",
+    "Flights": "Lety",
+    "Manage flights": "Spravovať lety",
+    "Flight units": "Jednotky letov",
+    "Aviation (ft, kt)": "Letecké (ft, kt)",
+    "Metric (m, km/h)": "Metrické (m, km/h)",
+    "Imperial (ft, mph)": "Imperiálne (ft, mph)",
+    "How flights show speed and altitude on this dashboard.": "Ako lety zobrazujú rýchlosť a výšku na tomto dashboarde."
   },
   "patterns": [
     [
