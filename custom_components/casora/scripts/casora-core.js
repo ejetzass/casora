@@ -1998,11 +1998,54 @@ window.casoraTap = window.casoraTap || function (root, match, fn, opts) {
     return best || id;
   };
   // 0 = never (#261): one still when the tile appears, then the camera is left alone (battery cameras).
+  // „detect“ (#399, „Nur bei Erkennung“): no interval either – the tile keeps its picture like „Never“.
   window.casoraCamRefresh = function (vars) {
     var v = vars && vars.refresh_s;
+    if (v === 'detect') return 0;
     var n = Number(v);
     if (n === 0 && v !== '' && v != null) return 0;
     return n === 5 || n === 30 || n === 60 ? n : 10;
+  };
+  // 'interval' | 'never' | 'detect' (#399): how the tile keeps its still image.
+  window.casoraCamMode = function (vars) {
+    var v = vars && vars.refresh_s;
+    return v === 'detect' ? 'detect' : window.casoraCamRefresh(vars) === 0 ? 'never' : 'interval';
+  };
+  // The detection entities of a camera's device (#399): a Reolink doorbell's ring (visitor), motion and AI
+  // detections (24-klingel.js), else the camera timeline's motion, person and doorbell sources (47-media-extra.js).
+  window.casoraCamDetectIds = function (hass, camId) {
+    var K = window._casoraKlingel, out = [];
+    try {
+      if (K && K.is && K.is(hass, camId)) {
+        var c = K.find(hass, camId) || {};
+        out = [c.visitor, c.motion].concat(Object.keys(c.det || {}).map(function (k) { return c.det[k]; }));
+      } else if (window._casoraCamTimeline && window._casoraCamTimeline.sources) {
+        out = window._casoraCamTimeline.sources(hass, camId).map(function (s) { return s.id; });
+      }
+    } catch (e) { out = []; }
+    return out.filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+  };
+  // The newest detection moment among ids (ms, 0 = none): a binary sensor while on (its last_changed), an event
+  // entity by its timestamp.
+  window.casoraCamDetectAt = function (states, ids) {
+    var S = states || {}, at = 0;
+    (ids || []).forEach(function (id) {
+      var x = S[id];
+      if (!x) return;
+      var t = id.indexOf('event.') === 0 ? Date.parse(x.state) : x.state === 'on' ? Date.parse(x.last_changed || '') : NaN;
+      if (isFinite(t) && t > at) at = t;
+    });
+    return at;
+  };
+  // Fetch a still now? o: { hasPic, urlChanged, tick (the interval's turn), detAt, seenAt }. Without a picture always;
+  // „Never“ only then; „detect“ also when a detection newer than the one seen came in; the interval on its turn
+  // and on a new picture address.
+  window.casoraCamShouldFetch = function (mode, o) {
+    o = o || {};
+    if (!o.hasPic) return true;
+    if (mode === 'never') return false;
+    if (mode === 'detect') return !!(o.detAt && o.detAt > (o.seenAt || 0));
+    return !!(o.urlChanged || o.tick);
   };
   window.casoraCamFresh = function (ms, refreshS) {
     // Without refreshing the picture is as old as it is, never a warning (#261).
@@ -10613,7 +10656,8 @@ window.casoraMenuGlass = {
       b.setAttribute('aria-checked', on ? 'true' : 'false');
       b.disabled = dead || (!!this._hsOff && !on);
       var tr = window.casoraTr || function (x) { return x; };
-      var t = this._hsLabel ? tr(this._hsLabel) : (this._headerTitle.textContent || '');
+      // The header may still hold the German title until the page translator reaches it (#404): translate it here too.
+      var t = tr(this._hsLabel || this._headerTitle.textContent || '');
       b.setAttribute('aria-label', tr(on ? 'Ausschalten' : 'Einschalten') + (t ? ' – ' + t : ''));
       if (this._hsLabel) b.title = t; else b.removeAttribute('title');
       if (this._hsColor) b.style.setProperty('--casora-popup-accent', this._hsColor); else b.style.removeProperty('--casora-popup-accent');
@@ -11060,6 +11104,17 @@ window.casoraMenuGlass = {
       this._extraCards = [];
       var cards = (extra && Array.isArray(extra.cards) ? extra.cards : [])
         .filter(function (c) { return c && typeof c === 'object' && !Array.isArray(c) && c.type; });
+      // Rows of an entities card with a name of their own (#402): the page a row opens carries that name too
+      // (the hass-more-info route below reads it).
+      var named = {};
+      cards.forEach(function (c) {
+        if ((c.type === 'entities' || c.type === 'custom:casora-popup-entities') && Array.isArray(c.entities)) {
+          c.entities.forEach(function (e) {
+            if (e && typeof e.entity === 'string' && typeof e.name === 'string' && e.name.trim()) named[e.entity] = e.name.trim();
+          });
+        }
+      });
+      this._extraNames = named;
       if (!cards.length) { this._syncTargets(); return; }
       var helpers = await cardHelpers();
       if (!helpers || tok !== this._extraTok || !this.hasAttribute('open')) return;
@@ -11250,6 +11305,13 @@ window.casoraMenuGlass = {
     // Entities picked in the Studio (#32): one card of Casora rows, before the pasted cards. Until the popup
     // system draws its own rows (<casora-popup-entities>, popup v3), HA's entities card stands in.
     var ents = v && Array.isArray(v.popup_extra_entities) ? v.popup_extra_entities.filter(function (x) { return typeof x === 'string' && x.indexOf('.') > 0; }) : [];
+    // Own names set in the Studio (#402): variables.popup_extra_names { "<entity id>": "<name>" } beside the id list
+    // (older versions read the list alone). A row with an own name is { entity, name }, one without stays the id.
+    var names = v && v.popup_extra_names && typeof v.popup_extra_names === 'object' && !Array.isArray(v.popup_extra_names) ? v.popup_extra_names : {};
+    ents = ents.map(function (x) {
+      var n = Object.prototype.hasOwnProperty.call(names, x) && typeof names[x] === 'string' ? names[x].trim() : '';
+      return n ? { entity: x, name: n } : x;
+    });
     if (ents.length) {
       var own = !!(window.customElements && window.customElements.get && window.customElements.get('casora-popup-entities'));
       cards.unshift(own ? { type: 'custom:casora-popup-entities', entities: ents } : { type: 'entities', entities: ents });
@@ -11409,8 +11471,20 @@ window.casoraMenuGlass = {
     if (!flagOn() || d.casoraNative || !d.entityId || typeof window.casoraRoute !== 'function') return;
     if (!fromCasora(ev) && Date.now() - lastAct > 1500) return;
     lastAct = 0;
+    // A row of the popup's own entities with an own name (#402): the page it opens is titled with that name.
+    var own = null;
+    var path = (ev.composedPath && ev.composedPath()) || [];
+    for (var i = 0; i < path.length; i++) {
+      var n = path[i];
+      if (n && n.classList && n.classList.contains('extra-card')) {
+        var host = n.getRootNode && n.getRootNode().host;
+        var nm = host && host._extraNames;
+        if (nm && Object.prototype.hasOwnProperty.call(nm, d.entityId)) own = nm[d.entityId];
+        break;
+      }
+    }
     var ok = false;
-    try { ok = window.casoraRoute(d.entityId); } catch (e) { ok = false; }
+    try { ok = window.casoraRoute(d.entityId, own ? { name: own } : undefined); } catch (e) { ok = false; }
     if (ok) { ev.stopPropagation(); ev.stopImmediatePropagation(); }
   }, true);
   var noteTile = function (ev) {
