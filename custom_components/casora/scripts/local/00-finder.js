@@ -671,8 +671,8 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
     var key = entity + '|' + +span.s + '|' + +span.e, e = calendarStore[key] || (calendarStore[key] = { key: key, entity: entity });
     if (calendarConn !== hass.connection) hass.connection.addEventListener('ready', function () { calendarStore = {}; window.casoraCalendarRev++; calendarTell(); });
     calendarConn = hass.connection;
-    // A calendar Home Assistant had not loaded yet (not found) is asked for again when its entity shows up.
-    if (!e.ask || (e.retry && hass.states[entity])) calendarOpen(hass, entity, span, e);
+    // A calendar Home Assistant had not loaded yet (not found) heals through the retry in calendarOpen.
+    if (!e.ask) calendarOpen(hass, entity, span, e);
     e.seen = Date.now();
     return e.ask;
   };

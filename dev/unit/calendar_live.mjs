@@ -104,6 +104,25 @@ for (const listed of [false, true]) {
 }
 console.log('ok a failed subscribe is tried again after a short delay');
 
+// Not found at subscribe time: the calendar appears in the states later, and the timer retry subscribes it.
+{
+  const states = {};
+  let known = false;
+  const p = page({ now: Date.UTC(2054, 10, 13, 10), states, answer: () => (known ? [timed('Zahnarzt', '2054-11-13T15:00:00Z', '2054-11-13T16:00:00Z')] : Promise.reject({ code: 'not_found' })) });
+  p.line(); await settle(); p.tile(); await settle();
+  assert.equal(p.line(), '', 'the Day line has no events yet');
+  const before = p.fake.subs.length;
+  known = true;
+  states['calendar.mock_a'] = state('Zahnarzt', '2054-11-13 15:00:00', '2054-11-13 16:00:00');
+  p.line(); await settle();
+  assert.equal(p.fake.subs.length, before, 'the entity showing up alone does not subscribe again');
+  p.fire(5000); await settle(); p.line(); await settle(); p.tile(); await settle();
+  assert.ok(p.fake.subs.length > before, 'the retry subscribes the calendar');
+  assert.equal(p.line(), 'Zahnarzt', 'the Day line gets its events');
+  assert.equal(p.tile(), 'Zahnarzt', 'the tile too');
+}
+console.log('ok not found at subscribe time, the calendar appears later, the retry subscribes it and the views get its events');
+
 // An error push (no list) keeps the last events on screen.
 {
   const p = page({ now: Date.UTC(2054, 10, 13, 10), answer: () => [timed('Zahnarzt', '2054-11-13T15:00:00Z', '2054-11-13T16:00:00Z')] });
