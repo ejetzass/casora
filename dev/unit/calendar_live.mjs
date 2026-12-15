@@ -1,7 +1,7 @@
 // The calendar store follows Home Assistant's calendar subscription: a push reaches the Agenda tile and the Day line,
 // the window moves at midnight of the Display zone (also on a clock-change day) with the new subscription open before the
-// old one closes, a calendar not found asks again when its entity appears, an error push keeps the last events, and a
-// reconnect subscribes again. The seam is the fake hass with its websocket connection.
+// old one closes, a subscription that fails is tried again after a short delay, an error push keeps the last events (as
+// a first push: no events), only the latest few windows per calendar stay subscribed, and a reconnect subscribes again. The seam is the fake hass with its websocket connection.
 // @deckt: custom_components/casora/scripts/local/00-finder.js#casoraCalendarEvents,custom_components/casora/scripts/local/06-kalender.js#loadCache,K.next,custom_components/casora/scripts/local/46-screensaver.js#S.events
 //   node dev/unit/calendar_live.mjs
 process.env.TZ = 'UTC';
@@ -20,7 +20,7 @@ const state = (message, start, end) => ({ state: 'off', attributes: { message, s
 
 // One Casora page per case: the calendar popup/tile code and the screensaver on one window and one fake connection.
 function page({ now, zone = 'UTC', answer = () => [], states = { 'calendar.mock_a': state('Zahnarzt', '2054-11-13 15:00:00', '2054-11-13 16:00:00') } }) {
-  const clock = { now };
+  const clock = { now }, timers = [];
   class ClockDate extends Date {
     constructor(...args) { super(...(args.length ? args : [clock.now])); }
     static now() { return clock.now; }
@@ -31,7 +31,7 @@ function page({ now, zone = 'UTC', answer = () => [], states = { 'calendar.mock_
   const win = { casoraSettings: () => ({}), matchMedia: () => ({ matches: false }), casoraLocale: () => 'de-DE' };
   loadSaverClock(win);
   loadCalendars(win);
-  const ctx = vm.createContext({ window: win, document: { querySelector: () => ha, getElementById: () => ({}), head: { appendChild() {} }, createElement: () => ({ style: {} }) }, Date: ClockDate, setTimeout: () => 0, setInterval: () => 0, clearInterval() {}, console, Intl, location: { search: '', pathname: '/' } });
+  const ctx = vm.createContext({ window: win, document: { querySelector: () => ha, getElementById: () => ({}), head: { appendChild() {} }, createElement: () => ({ style: {} }) }, Date: ClockDate, setTimeout: (fn, ms) => timers.push({ fn, ms }), setInterval: () => 0, clearInterval() {}, console, Intl, location: { search: '', pathname: '/' } });
   loadDayWordIn(ctx);
   loadCalendarWindowIn(ctx);
   vm.runInContext(read('06a-kalender-filter.js'), ctx);
@@ -44,7 +44,9 @@ function page({ now, zone = 'UTC', answer = () => [], states = { 'calendar.mock_
   const line = () => S.events(hass, ids, 8).map((e) => e.title).join(',');
   // A mounted screensaver (its context asks S.events at every redraw) repaints when the store tells it of a push.
   S.mount({ isConnected: true, innerHTML: '', firstElementChild: null, getRootNode() { return null; } }, 'wort', { context: () => { line(); return { now: new ClockDate(clock.now), vars: {} }; } });
-  return { clock, fake, hass, win, K, S, ids, tile, line };
+  // The timers the page set: fire(ms) runs the ones set for that delay (the store's retry after a failed subscribe).
+  const fire = (ms) => timers.filter((t) => t.ms === ms).splice(0).forEach((t) => { timers.splice(timers.indexOf(t), 1); t.fn(); });
+  return { clock, fire, fake, hass, win, K, S, ids, tile, line };
 }
 
 // A push reaches the Agenda tile and the Day line together; nothing asks Home Assistant by REST any more.
@@ -87,20 +89,20 @@ for (const [name, before, after] of [
 }
 console.log('ok the window moves at midnight, also on a clock-change day');
 
-// A calendar Home Assistant has not loaded yet: not found at subscribe time, asked again when the entity shows up.
-{
-  const states = {};
-  const answers = { 'calendar.mock_a': () => Promise.reject({ code: 'not_found' }) };
-  const p = page({ now: Date.UTC(2054, 10, 13, 10), states, answer: (e) => answers[e]() });
+// A subscribe that fails, whether the calendar is listed yet or not (Home Assistant's restart window), is tried again after a
+// short delay, and the views show what the second try gets.
+for (const listed of [false, true]) {
+  const states = listed ? undefined : {};
+  let fail = true;
+  const p = page({ now: Date.UTC(2054, 10, 13, 10), states, answer: () => (fail ? Promise.reject({ code: 'not_found' }) : [timed('Zahnarzt', '2054-11-13T15:00:00Z', '2054-11-13T16:00:00Z')]) });
   p.line(); await settle(); p.line(); await settle();
-  assert.equal(p.fake.subs.length, 1, 'not listed: it is not asked again and again');
-  states['calendar.mock_a'] = state('Zahnarzt', '2054-11-13 15:00:00', '2054-11-13 16:00:00');
-  answers['calendar.mock_a'] = () => [timed('Zahnarzt', '2054-11-13T15:00:00Z', '2054-11-13T16:00:00Z')];
-  p.line(); await settle(); p.line();
-  assert.equal(p.fake.subs.length, 2, 'the entity appeared: subscribed again');
-  assert.equal(p.line(), 'Zahnarzt', 'and its events show');
+  assert.equal(p.fake.subs.length, 1, 'listed ' + listed + ': not asked again and again');
+  fail = false;
+  p.fire(5000); await settle(); p.line(); await settle();
+  assert.equal(p.fake.subs.length, 2, 'listed ' + listed + ': subscribed again after the delay');
+  assert.equal(p.line(), 'Zahnarzt', 'listed ' + listed + ': and its events show');
 }
-console.log('ok a calendar not found subscribes again when its entity appears');
+console.log('ok a failed subscribe is tried again after a short delay');
 
 // An error push (no list) keeps the last events on screen.
 {
@@ -111,6 +113,17 @@ console.log('ok a calendar not found subscribes again when its entity appears');
   assert.equal(p.line(), 'Zahnarzt', 'the Day line keeps the last events');
   assert.equal(p.tile(), 'Zahnarzt', 'the tile keeps them too');
   assert.equal(p.K.err, false, 'and the popup shows no error');
+}
+// ... and a first push that is an error answers with no events: the views do not wait for it for ever.
+{
+  const p = page({ now: Date.UTC(2054, 10, 13, 10), answer: () => null });
+  p.tile(); p.line(); await settle(); p.tile(); await settle();
+  assert.equal(p.line(), '', 'the Day line shows no events');
+  assert.equal(p.K.busy, false, 'the popup is not waiting');
+  assert.equal(p.K.ev && p.K.ev.length, 0, 'it has an empty list');
+  p.fake.push('calendar.mock_a', [timed('Zahnarzt', '2054-11-13T15:00:00Z', '2054-11-13T16:00:00Z')]);
+  await settle(); p.tile(); await settle();
+  assert.equal(p.line(), 'Zahnarzt', 'the next push with a list shows');
 }
 console.log('ok an error push keeps the last events');
 
@@ -144,3 +157,18 @@ console.log('ok a reconnect subscribes again');
   assert.equal(p.fake.subs.length, 3, 'and nothing was opened again');
 }
 console.log('ok two views on two windows keep both');
+
+// Browsing months in the popup does not keep every month subscribed: the latest few windows per calendar stay, the rest are
+// closed; a window that failed is dropped with them, so it is not tried again.
+{
+  const p = page({ now: Date.UTC(2054, 10, 13, 10), answer: (e, s) => (s.startsWith('2054-03') ? Promise.reject({ code: 'not_found' }) : []) });
+  const ask = (m) => { p.clock.now += 1000; return p.win.casoraCalendarEvents(p.hass, 'calendar.mock_a', { s: new Date(Date.UTC(2054, m, 1)), e: new Date(Date.UTC(2054, m + 1, 1)) }); };
+  for (let m = 0; m < 12; m++) { ask(m); await settle(); }
+  const open = p.fake.subs.filter((s) => s.openedAt && !s.closed);
+  assert.equal(open.length, 4, 'four windows stay open after twelve months');
+  assert.deepEqual(open.map((s) => s.start.slice(0, 10)), ['2054-11-13', '2054-10-01', '2054-11-01', '2054-12-01'], 'the Day line (it asks at every redraw) and the last three months browsed');
+  const n = p.fake.subs.length;
+  p.fire(5000); await settle();
+  assert.equal(p.fake.subs.length, n, 'the failed March window is gone, not tried again');
+}
+console.log('ok only the latest windows per calendar stay subscribed');

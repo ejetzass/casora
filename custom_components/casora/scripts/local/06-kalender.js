@@ -5,7 +5,7 @@
 // Tile: next event from the shared event cache when it is ready for a calendar, else from the calendar states.
 // Popup (info style): hero with today's date, left the month with dots and the
 // calendar legend (tap = show/hide), right the chosen day and
-// „Demnächst“. Events via REST calendars/…, kept for 5 min.
+// „Demnächst“. Events from the calendar store (00-finder.js), live from Home Assistant.
 (function () {
   if (window._casoraCalendar) return;
   var K = window._casoraCalendar = { ev: null, key: '', busy: false, hide: {}, sel: null, month: null };
@@ -174,7 +174,7 @@
   /* Termine laden: sichtbarer Monat (6 Wochen) plus 31 Tage ab heute. */
   var weekStart = function (d) { return addD(d, -((d.getUTCDay() + 6) % 7)); };
   var gridStart = function (m) { return weekStart(monthOf(m)); };
-  // One slot per calendar configuration (the rows made from the store's answers), with a five-minute TTL.
+  // One slot per calendar configuration (the rows made from the store's answers).
   // State changes replace a slot's data; an older completion cannot replace its newer request.
   var caches = new Map(), popupCache = null;
   var showCache = function (cache) {
@@ -191,7 +191,7 @@
     var key = s.toISOString() + '|' + e.toISOString() + '|' + window.casoraCalendarRev;
     var id = JSON.stringify(cals.map(function (c) { return c.entity; }));
     var cache = caches.get(id);
-    if (!cache) caches.set(id, cache = { ev: null, key: '', ts: 0, busy: false });
+    if (!cache) caches.set(id, cache = { ev: null, key: '', busy: false });
     cache.requestedKey = key;
     if (popup || !popupCache) popupCache = cache;
     if (popupCache === cache) showCache(cache);
@@ -199,7 +199,7 @@
       cache.pending = cache.loadingKey !== key ? [hass, variables, force, popup] : null;
       return cache;
     }
-    if (!force && cache.key === key && Date.now() - cache.ts < 300000) return cache;
+    if (!force && cache.key === key) return cache;
     cache.busy = true;
     cache.loadingKey = key;
     if (popupCache === cache) showCache(cache);
@@ -218,7 +218,7 @@
       }).catch(function () { failed[c.entity] = true; return []; });
     })).then(function (lists) {
       cache.ev = [].concat.apply([], lists).sort(function (a, b) { return (a.start - b.start) || (b.allDay - a.allDay); });
-      cache.key = key; cache.ts = Date.now(); cache.failed = failed; cache.err = Object.keys(failed).length > 0;
+      cache.key = key; cache.failed = failed; cache.err = Object.keys(failed).length > 0;
       cache.start = s; cache.end = e;
     }).catch(function () { cache.err = true; })
       .then(function () {
