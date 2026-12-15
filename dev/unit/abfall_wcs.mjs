@@ -5,7 +5,7 @@
 //   - countdown from the date attributes / an ISO date state instead of "Keine Daten", the same in
 //     the popup; an overview sensor for every type gets no countdown from its dates
 //   - a configured calendar that is gone falls back to the detected one; a failed calendar fetch
-//     is not repeated on every render (5 s, 15 s, then every minute; opening the popup tries at once)
+//     is not repeated on every render (the calendar store asks again when the calendar appears)
 //   - Studio: a bin picked without a name keeps its name, a corrected pick takes the new name, an
 //     emptied name gets it back; the waste tile mirrors the global "Calendar in the waste popup" switch
 //   Also pins the finder contract (00-finder.js#waste) for the Studio's trash_calendar.
@@ -41,6 +41,8 @@ globalThis.requestAnimationFrame = () => 0;
 globalThis.fetch = () => Promise.reject(new Error('offline'));
 window.casoraStateFit = (t) => t;
 
+new Function(read('custom_components/casora/scripts/casora-time.js'))(window);
+globalThis.dispatchEvent = noop;
 new Function(read('custom_components/casora/scripts/local/00-finder.js'))();
 new Function(read('custom_components/casora/scripts/local/06-abfall-fetch.js'))();
 const D = window.casoraDevice;
@@ -257,37 +259,20 @@ window.CASORA_SETTINGS = {};
   assert.equal(D.waste(h2, {}).calendar, 'calendar.weg');
   assert.equal(tileOf(h2), 'Nicht erreichbar');
 
-  // A failed fetch is not repeated on every render: again after 5 s, 15 s, then every minute.
-  // Opening the popup tries at once (a short outage must not leave it loading).
-  window._casoraTrashCal = null; window._casoraTrashBusy = false; window._casoraTrashFail = null;
+  // A failed read is not repeated on every render; the calendar store asks again when the calendar shows up in the states.
+  window._casoraTrashCal = null;
   window.CASORA_SETTINGS = { waste: { calendar: LIVE } };
   let calls = 0, up = false;
-  const hf = { states: { [LIVE]: h.states[LIVE] }, entities: {}, devices: {},
-    callApi: () => { calls++; return up ? Promise.resolve([{ summary: 'Grüne Tonne', start: { date: ymd(day(2)) } }]) : Promise.reject(new Error('Bad Request')); } };
-  const now = Date.now, t0 = now();
-  const at = async (s) => { Date.now = () => t0 + s * 1000; tileOf(hf); await flush(); return calls; };
-  try {
-    for (let i = 0; i < 5; i++) await at(0);
-    assert.equal(calls, 1, 'no new fetch on every render after a failure');
-    assert.equal(await at(4), 1);
-    assert.equal(await at(6), 2, 'again after 5 s');
-    assert.equal(await at(20), 2);
-    assert.equal(await at(22), 3, 'then after 15 s');
-    assert.equal(await at(80), 3);
-    assert.equal(await at(83), 4, 'then every minute');
-    assert.equal(await at(140), 4);
-    popOf(hf); await flush();
-    assert.equal(calls, 5, 'popup opened: tried at once');
-    up = true;
-    assert.equal(await at(150), 5, 'the tile still waits');
-    popOf(hf); await flush();
-    assert.equal(calls, 6);
-    popOf(hf); await flush();
-    assert.equal(calls, 6, 'loaded: no new fetch on open');
-  } finally { Date.now = now; }
+  const hf = { states: {}, entities: {}, devices: {},
+    connection: { addEventListener: noop, subscribeMessage: (cb) => { calls++; if (!up) return Promise.reject(new Error('Not found')); Promise.resolve().then(() => cb({ events: [{ summary: 'Grüne Tonne', start: '2054-01-01', end: '2054-01-02', all_day: true }] })); return Promise.resolve(noop); } } };
+  for (let i = 0; i < 5; i++) { tileOf(hf); await flush(); }
+  assert.equal(calls, 1, 'no new read on every render after a failure');
+  hf.states[LIVE] = h.states[LIVE]; up = true;
+  tileOf(hf); await flush();
+  assert.equal(calls, 2, 'the calendar shows up: read again');
+  popOf(hf); await flush();
+  assert.equal(calls, 2, 'loaded: no new read on open');
   assert.equal(window._casoraTrashCal.id, LIVE, 'answer stored');
-  assert.equal(window._casoraTrashFail, null, 'failure forgotten');
-  assert.equal(tileOf(hf), '2 Tage · Grüne Tonne');
   window._casoraTrashCal = null;
   console.log('abfall_wcs: calendar ok');
 }

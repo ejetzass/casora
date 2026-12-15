@@ -1429,19 +1429,19 @@
     return R.short(s.state) + (m ? ' · ' + m : '');
   };
 
-  /* Speiseplan 7 Tage (REST calendars/…), 5 Min. gemerkt, dann Platzhalter im Popup ersetzen. */
+  /* Speiseplan 7 Tage aus dem Kalender-Speicher; neu gelesen, wenn er sich ändert, dann Platzhalter im Popup ersetzen. */
   R.loadCal = function (hass) {
     var C = R.cal;
-    if (C.busy || (C.ts && Date.now() - C.ts < 300000) || !hass || !hass.callApi || !cal()) return;
-    C.busy = true;
+    if (C.busy || C.rev === window.casoraCalendarRev || !hass || !hass.connection || !cal()) return;
+    C.busy = true; C.rev = window.casoraCalendarRev;
     var s = dayStart(new Date()), e = new Date(s); e.setDate(s.getDate() + 7);
-    hass.callApi('GET', 'calendars/' + cal() + '?start=' + encodeURIComponent(s.toISOString()) + '&end=' + encodeURIComponent(e.toISOString()))
+    window.casoraCalendarEvents(hass, cal(), { s: s, e: e })
       .then(function (r) { C.list = (r || []).map(function (ev) {
         var st = ev.start && (ev.start.dateTime || ev.start.date);
         return { name: ev.summary, when: new Date(String(st).length === 10 ? st + 'T12:00:00' : st), min: parseMin(ev.description) };
       }).sort(function (a, b) { return a.when - b.when; }); C.err = false; })
       .catch(function () { C.err = true; })
-      .then(function () { C.busy = false; C.ts = Date.now(); repaint('hr-cal', R.calHtml); repaint('hr-week', R.weekHtml); repaint('hr-hero', function () { return R.heroHtml(); }); repaint('hr-stage', function () { return R.stageHtml(); }); repaint('hr-line', function () { return R.lineHtml(); }); });
+      .then(function () { C.busy = false; repaint('hr-cal', R.calHtml); repaint('hr-week', R.weekHtml); repaint('hr-hero', function () { return R.heroHtml(); }); repaint('hr-stage', function () { return R.stageHtml(); }); repaint('hr-line', function () { return R.lineHtml(); }); });
   };
   R.heroHtml = function (states) {
     var UI = window._casoraUI; if (!UI) return '';
@@ -2135,7 +2135,7 @@
       R.loadMealie(hass);
       return HHm.layout({ entity: entity.entity_id, watch: mwatch, fields: mf, top: ['mline'], stage: 'mstage', left: [], right: ['mweek', 'ming', 'msteps', 'todo'] });
     }
-    R.cal.ts = 0; // beim Öffnen frisch laden
+    R.cal.rev = null; // beim Öffnen neu lesen
     var watch = [entity.entity_id, IDEA, cal(), todo(), extra()].filter(function (w, i, a) { return a.indexOf(w) === i && states[w]; });
     var fields = {}, fstyle = {};
     var add = function (k) { fields[k] = '[[[ return window._casoraRecipe ? window._casoraRecipe.sec(' + JSON.stringify(k) + ', states, hass) : ""; ]]]'; fstyle[k] = [{ 'justify-self': 'stretch' }]; };
