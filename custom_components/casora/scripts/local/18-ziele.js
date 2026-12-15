@@ -344,14 +344,33 @@
     if (/^(voltage|current|frequency|signal_strength)$/.test(dc)) return 'var(--casora-color-neutral, var(--secondary-text-color))';
     return '';
   };
+  // Motion-class binary sensors (the ones m_stage shows as „Erkannt“ / „Zuletzt vor …“) on the device of id, id
+  // included; 0 when id is not one of them. Hidden or stateless entities do not count.
+  var MOTION_DC = /^(motion|occupancy|presence)$/;
+  var isMotion = function (h, eid) {
+    var s = h.states[eid];
+    return /^binary_sensor\./.test(eid) && !!s && MOTION_DC.test(String((s.attributes || {}).device_class || ''));
+  };
+  Z.motionSiblings = function (h, id) {
+    var e = reg(h, id);
+    if (!h || !isMotion(h, id) || !e.device_id) return 0;
+    var R = h.entities || {};
+    return Object.keys(R).filter(function (eid) {
+      var x = R[eid];
+      return x && x.device_id === e.device_id && !x.hidden_by && !x.hidden && isMotion(h, eid);
+    }).length;
+  };
   // Messwert-Seite (Baustein 1, Entwurf A; Zwei-Zustands-Sensoren als Entwurf D).
-  Z.openMeasure = function (id, span, back) {
+  // own: a name of its own for the title (a popup row the Studio named, #402); kept for the period switch (Z._own).
+  Z.openMeasure = function (id, span, back, own) {
     var P = window.casoraPopup, K = window._casoraSoftKit, h = hassNow();
     if (!P || !K || !h || !h.states[id]) return false;
     span = SPANS[span] ? span : '24h';
     var st = h.states[id], num = Z.isNumeric(st);
     if (back === undefined) back = backTo();
     Z._back = back;
+    own = typeof own === 'string' ? own.trim() : '';
+    Z._own = own ? { id: id, name: own } : null;
     var watch = [id];
     // Popup v3 (richtlinien §4, §8): numbers get the chart stage S6 (value, chart, range), two-state and text sensors
     // the status stage S7 with the band; right the values of the range (text sensors also the timeline). No device row,
@@ -381,6 +400,13 @@
       Z._kind = Z._kind || {};
       delete Z._kind[id];
       var devT = dv ? stripRoomWord(devName(dv), roomV) : '';
+      // #399: the motion stage shows no kind (m_stage, owner 13.11.2026). On a device with more than one motion-class
+      // sensor (a doorbell's motion and person) the device's name alone said nothing: the title keeps the sensor's name.
+      // The name as the popup's list shows it („Doorbell Bewegung“), without the room.
+      if (devT && Z.motionSiblings(h, id) > 1) {
+        devT = '';
+        shortV = stripRoomWord(window.casoraCleanName ? window.casoraCleanName(fullV, true) : fullV, roomV) || shortV;
+      }
       if (devT && shortV && String(shortV).trim().toLowerCase() !== devT.toLowerCase() && String(fullV).trim() !== String(shortV).trim()) {
         Z._kind[id] = shortV;
         shortV = devT;
@@ -388,6 +414,7 @@
       // The same name as the page before (a switch's „Zuletzt eingeschaltet ›“): the page is its history.
       var prevT = back && P._headerTitle ? String(P._headerTitle.textContent || '').replace(/\u200B/g, '').trim() : '';
       if (prevT && prevT === String(shortV || fullV).trim()) shortV = Z._kind[id] || T('Verlauf');
+      if (own) shortV = own;
       // issue 106: the head speaks for this entity (its „Seit …“ is the stage's), and the label is its room also when the
       // page is reached with ‹ – „FENSTER“ (the group's title) over „Fenster“ said nothing. Without a room the label
       // of the page before stays; casora-core drops a label equal to the title.
@@ -420,6 +447,7 @@
     // Short title („Temperatur“, not „AirCube Wohnzimmer Temperatur“) with the device (else the room) as the label.
     var full = Z.nameOf(h, id), short = shortName(h, id, d);
     if (window.casoraCleanName) short = window.casoraCleanName(short, true);
+    if (own) full = short = own;
     P.open(pageCfg(short || full, lay, back, short && short !== full ? devName(d) : (areaOf(h, id) || '')));
     return true;
   };
@@ -515,7 +543,7 @@
     var dom = id.split('.')[0];
     // Picture tapped in an open camera popup → full screen; otherwise (holding the tile) the camera popup.
     if (dom === 'camera' && window.casoraPopup && window.casoraPopup.current) return Z.openCamera(id);
-    if (MEAS.test(dom) || catOf(h, id)) return Z.openMeasure(id);
+    if (MEAS.test(dom) || catOf(h, id)) return Z.openMeasure(id, undefined, undefined, o && o.name);
     // A device whose popup is already open: not the same popup again but its device page
     // (settings row in the air purifier, lock row …); only the marker on the person card does nothing.
     // A group tile naming this device only as its first member is the group's popup, not the device's (#37).
@@ -543,7 +571,7 @@
         ev.preventDefault(); ev.stopPropagation();
         var v = n.getAttribute('data-casora-zspan').split('|');
         if (window.casoraHaptic) window.casoraHaptic('selection');
-        Z.openMeasure(v[0], v[1], Z._back);
+        Z.openMeasure(v[0], v[1], Z._back, Z._own && Z._own.id === v[0] ? Z._own.name : undefined);
         return;
       }
       if (n.hasAttribute('data-casora-native')) {
