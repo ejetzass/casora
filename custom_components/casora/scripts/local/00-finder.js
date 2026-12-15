@@ -1836,6 +1836,7 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
     var cand = [reg && reg.icon, st && st.attributes && st.attributes.icon];
     for (var i = 0; i < cand.length; i++) {
       var c = typeof cand[i] === 'string' ? cand[i].trim() : '', m = /^([a-z0-9_-]+):[\w-]+$/i.exec(c);
+      // mdi:calendar is HA's default calendar icon: a calendar that shows it has no icon of its own.
       if (m && c !== 'mdi:calendar' && (m[1] === 'mdi' || (window.customIcons || {})[m[1]] || (window.customIconsets || {})[m[1]])) return c;
     }
     return '';
