@@ -617,19 +617,45 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
   };
   // casora-calendar-window:end
   // casora-calendar-store:start
-  // The one calendar store: Home Assistant's raw answer per calendar and window, asked by REST once and kept 5 minutes
-  // (a state change of the calendar asks again). The views read it and keep their own rules. Same promise = same answer.
-  var calendarStore = {};
-  window.casoraCalendarStamp = function (hass, entity) {
-    var st = hass && hass.states && hass.states[entity];
-    return entity + ':' + (st ? JSON.stringify([st.state, st.last_updated, st.attributes]) : '');
+  // The one calendar store: Home Assistant's calendar subscription (calendar/event/subscribe) per calendar and window.
+  // It pushes the events at once and at every change; a push without a list is an error and keeps the last events.
+  // A view reads the promise of the current events; every push fires casora-calendar-changed on window. A connection
+  // that came back lost its subscriptions: the store starts empty and the views read again. The window of the Display
+  // zone moves at midnight: the new subscription is open before the ones not read today are closed.
+  var calendarStore = {}, calendarConn = null;
+  window.casoraCalendarRev = 0;
+  var calendarTell = function () { window.dispatchEvent(new CustomEvent('casora-calendar-changed')); };
+  var calendarOpen = function (hass, entity, span, e) {
+    e.listed = !!(hass.states && hass.states[entity]); e.retry = false; e.events = null;
+    e.ask = new Promise(function (res, rej) { e.first = { res: res, rej: rej }; });
+    e.ask.catch(function () {});
+    Promise.resolve(hass.connection.subscribeMessage(function (msg) {
+      if (!msg || !Array.isArray(msg.events)) return;
+      // The views read the REST shape ({ dateTime } or { date }); the subscription sends strings and all_day.
+      var rows = msg.events.map(function (ev) {
+        var key = ev.all_day ? 'date' : 'dateTime', start = {}, end = {};
+        start[key] = ev.start; end[key] = ev.end;
+        return Object.assign({}, ev, { start: start, end: end });
+      });
+      // The first push answers the promise the views already hold; a later one is a new answer (rev: the views' key).
+      if (e.events) { e.ask = Promise.resolve(rows); window.casoraCalendarRev++; } else e.first.res(rows);
+      e.events = rows; calendarTell();
+    }, { type: 'calendar/event/subscribe', entity_id: entity, start: span.s.toISOString(), end: span.e.toISOString() }, { resubscribe: false })).then(function (unsub) {
+      e.unsub = unsub;
+      var today = window.casoraDayStart(Date.now(), hass, 0);
+      Object.keys(calendarStore).forEach(function (k) {
+        if (calendarStore[k].seen < today && calendarStore[k].unsub) { Promise.resolve(calendarStore[k].unsub()).catch(function () {}); delete calendarStore[k]; }
+      });
+    }, function (err) { e.retry = !e.listed; e.first.rej(err); });
   };
-  window.casoraCalendarEvents = function (hass, entity, span, force) {
-    var t = Date.now(), stamp = window.casoraCalendarStamp(hass, entity), key = entity + '|' + +span.s + '|' + +span.e, hit = calendarStore[key];
-    if (hit && !force && hit.stamp === stamp && t - hit.ts < 300000) return hit.ask;
-    Object.keys(calendarStore).forEach(function (k) { if (t - calendarStore[k].ts >= 300000) delete calendarStore[k]; });
-    var path = 'calendars/' + entity + '?start=' + encodeURIComponent(span.s.toISOString()) + '&end=' + encodeURIComponent(span.e.toISOString());
-    return (calendarStore[key] = { stamp: stamp, ts: t, ask: hass.callApi('GET', path).then(function (r) { return r || []; }) }).ask;
+  window.casoraCalendarEvents = function (hass, entity, span) {
+    var key = entity + '|' + +span.s + '|' + +span.e, e = calendarStore[key] || (calendarStore[key] = {});
+    if (calendarConn !== hass.connection) hass.connection.addEventListener('ready', function () { calendarStore = {}; window.casoraCalendarRev++; calendarTell(); });
+    calendarConn = hass.connection;
+    // A calendar Home Assistant had not loaded yet (not found) is asked for again when its entity shows up.
+    if (!e.ask || (e.retry && hass.states[entity])) calendarOpen(hass, entity, span, e);
+    e.seen = Date.now();
+    return e.ask;
   };
   // casora-calendar-store:end
   function wasteWindowKey(span) { return span.s.toISOString() + '|' + span.e.toISOString(); }
