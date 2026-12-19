@@ -11,6 +11,8 @@ const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf
 const SOURCE = 'sensor.flight_tracker_one_tracked';
 
 let lastCtx = null;
+// The stored choice sits in the dashboard's config (a room's card variable), as 53-flights.js reads it.
+const setUnits = (v) => { lastCtx._casoraLovelaceCfg = () => ({ views: [{ path: 'home', cards: [{ variables: { flight_units: v } }] }] }); };
 const runtime = () => {
   const ctx = { console, document: { querySelector: () => null, querySelectorAll: () => [] },
     setTimeout: () => ({}), clearTimeout: () => {}, casoraKickAll: () => {}, casoraLocale: () => 'en-US' };
@@ -42,18 +44,18 @@ const NB = '\u00a0';
 // ── A stored choice wins over the house; an unknown stored value is ignored ──
 {
   const F = runtime();
-  lastCtx._casoraFlightUnits = 'aviation';
+  setUnits('aviation');
   assert.deepEqual(motion(F, house('km')), ['450' + NB + 'kn', '31,000' + NB + 'ft'], 'a stored Aviation wins in a metric house');
-  lastCtx._casoraFlightUnits = 'nonsense';
+  setUnits('nonsense');
   assert.deepEqual(motion(F, house('mi')), ['518' + NB + 'mph', '31,000' + NB + 'ft'], 'an unknown value falls back to the default');
-  lastCtx._casoraFlightUnits = '';
+  setUnits('');
   assert.deepEqual(motion(F, house('mi')), ['518' + NB + 'mph', '31,000' + NB + 'ft'], 'empty means no stored value');
 }
 
 // ── Readings: zero is a value, a missing or non-numeric reading leaves its row out ──
 {
   const F = runtime();
-  lastCtx._casoraFlightUnits = 'metric';
+  setUnits('metric');
   assert.deepEqual(motion(F, house(), { ...flight, altitude: 0 }), ['833' + NB + 'km/h', '0' + NB + 'm'], 'zero is a value');
   assert.deepEqual(motion(F, house(), { ...flight, altitude: null }), ['833' + NB + 'km/h'], 'a missing reading shows nothing');
   assert.deepEqual(motion(F, house(), { ...flight, ground_speed: 'x' }), ['9,449' + NB + 'm'], 'a reading that is not a number shows nothing');
@@ -67,7 +69,7 @@ const NB = '\u00a0';
   const m = JSON.parse(JSON.stringify(F.model(h, f, Date.UTC(2026, 11, 1, 9))));
   assert.deepEqual(m.motion.map((r) => r.label), ['Kurs über Grund', 'Geschwindigkeit', 'Höhe'], 'the block: track, speed, altitude');
   assert.deepEqual(m.motion.map((r) => r.value), ['90°', '833 km/h', '9,449 m'], 'values in the house units');
-  lastCtx._casoraFlightUnits = 'aviation';
+  setUnits('aviation');
   const a = JSON.parse(JSON.stringify(F.model(h, f, Date.UTC(2026, 11, 1, 9))));
   assert.deepEqual(a.motion.map((r) => r.value), ['90°', '450 kn', '31,000 ft'], 'the choice changes the units');
   const none = JSON.parse(JSON.stringify(F.model(h, { id: 'a2', flight_number: 'KL1', tracked_type: 'live' }, Date.UTC(2026, 11, 1, 9))));
@@ -91,14 +93,9 @@ const NB = '\u00a0';
   assert.deepEqual(rows.map((r) => [r.label, r.value]), [['Kurs über Grund', '90\u00b0'], ['Geschwindigkeit', '833\u00a0km/h'], ['Höhe', '9,449\u00a0m']]);
 }
 
-// ── Saved and read: casora-core.js reads flight_units from the room views (desktop) or casora_mobile_bg (phone) ──
+// ── Saved and read: 53-flights.js reads flight_units from the room views (desktop) or casora_mobile_bg (phone) ──
 {
-  const core = read('custom_components/casora/scripts/casora-core.js');
-  const start = core.indexOf('(function () {\n  if (window._casoraHoldWatch) return;');
-  const block = core.slice(start, core.indexOf('})();\n', start) + 6);
-  const w = { addEventListener() {} };
-  new Function('window', 'document', 'setTimeout', block)(w, { querySelector: () => null, querySelectorAll: () => [] }, () => {});
-  const of = w._casoraFlightUnitsOf;
+  const of = runtime().unitsOf;
   assert.equal(typeof of, 'function', 'the reader is there');
   const view = (v) => ({ views: [{ path: 'home', cards: [{ type: 'custom:button-card', variables: v }] }] });
   assert.equal(of(view({ flight_units: 'aviation' })), 'aviation', 'desktop: the room card');

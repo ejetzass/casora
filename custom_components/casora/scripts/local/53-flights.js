@@ -257,7 +257,7 @@
   };
 
   // ── Flight units (#688): one Studio setting (Dashboard scope, a draft) sets every speed and altitude ─────────────
-  // The stored choice is read by casora-core.js (window._casoraFlightUnits: aviation | metric | imperial, or '' when none).
+  // The stored choice (variable flight_units: aviation | metric | imperial, or none) is read from the dashboard's config below.
   // With none, HA's unit system decides: metric gives Metric, US gives Imperial. FlightRadar24 reports feet and knots;
   // fmt() turns one reading and the choice into text with units. Knots are "kn" here, the phrase table
   // writes "kt" where that is the word (and km/u in Dutch).
@@ -267,10 +267,36 @@
     altitude: { aviation: [1, 0, 'ft'], metric: [0.3048, 0, 'm'], imperial: [1, 0, 'ft'] },
     speed: { aviation: [1, 0, 'kn'], metric: [1.852, 0, 'km/h'], imperial: [1.150779, 0, 'mph'] },
   };
+  // The saved choice: the first room's card variable (desktop), else the phone's casora_mobile_bg card; read from the
+  // dashboard's config, kept until the config object changes.
+  const unitsOf = (cfg) => {
+    const set = (v) => v !== undefined && v !== null && v !== '';
+    const views = (cfg && cfg.views) || [];
+    let v = '';
+    for (const view of views) {
+      const hero = ((view || {}).cards || [])[0], x = hero && hero.variables && hero.variables.flight_units;
+      if (set(x)) { v = x; break; }
+    }
+    if (!set(v)) {
+      const walk = (o, d) => {
+        if (!o || typeof o !== 'object' || d > 14) return undefined;
+        if (Array.isArray(o)) { for (const k of o) { const r = walk(k, d + 1); if (r !== undefined) return r; } return undefined; }
+        if ([].concat(o.template || []).indexOf('casora_mobile_bg') >= 0) return o.variables && o.variables.flight_units;
+        for (const key in o) { if (key !== 'variables' && Object.prototype.hasOwnProperty.call(o, key)) { const r = walk(o[key], d + 1); if (r !== undefined) return r; } }
+        return undefined;
+      };
+      v = walk(views, 0);
+    }
+    return UNIT_CHOICES.indexOf(v) >= 0 ? v : '';
+  };
+  let unitsMemo = null;
   const units = (hass) => {
-    try { if (typeof window._casoraHoldModeRefresh === 'function') window._casoraHoldModeRefresh(); } catch (e) { /* the last value stands */ }
-    const stored = window._casoraFlightUnits;
-    if (UNIT_CHOICES.indexOf(stored) >= 0) return stored;
+    let stored = '';
+    try {
+      const cfg = typeof window._casoraLovelaceCfg === 'function' ? window._casoraLovelaceCfg() : null;
+      if (cfg) { if (!unitsMemo || unitsMemo.cfg !== cfg) unitsMemo = { cfg, v: unitsOf(cfg) }; stored = unitsMemo.v; }
+    } catch (e) { /* no choice read: HA's unit system decides */ }
+    if (stored) return stored;
     const us = hass && hass.config && hass.config.unit_system;
     return us && us.length === 'mi' ? 'imperial' : 'metric';
   };
@@ -757,5 +783,5 @@
 
   window._casoraFlights = { present, airborne, tile, hidden, watch,
     model, stand, photoHtml, photoFailed, title, sec, popup, openRow, mapFlight: flightFor, mapLabel: label, redraw: redrawFlights, width,
-    manageTile, manageWatch, manageSec, managePopup };
+    manageTile, manageWatch, manageSec, managePopup, unitsOf };
 })();

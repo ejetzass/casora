@@ -2803,7 +2803,7 @@ const SECTIONS = [
         options: ["", "toggle"],
         optionLabels: { "": "Open popup", toggle: "Switch the light" },
         hint: "What tapping the Lighting badge and its lamps does. Holding does the other. With several lamps, the badge shows them." },
-      // Flight units (scripts/local/53-flights.js): casora-core.js reads it into window._casoraFlightUnits, the phone takes it
+      // Flight units (scripts/local/53-flights.js): it is read from the dashboard config, the phone takes it
       // from the desktop through casora_mobile_bg. Empty = HA's unit system decides. Only where FlightRadar24 is.
       { key: "flight_units", sub: "chrome", label: "Flight units", type: "select", auto: true, scope: "dashboard",
         options: ["", "aviation", "metric", "imperial"],
