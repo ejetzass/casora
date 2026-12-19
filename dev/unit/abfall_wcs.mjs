@@ -259,11 +259,14 @@ window.CASORA_SETTINGS = {};
   assert.equal(D.waste(h2, {}).calendar, 'calendar.weg');
   assert.equal(tileOf(h2), 'Nicht erreichbar');
 
-  // A failed read is not repeated on every render; the calendar store asks again after a short delay (5 s).
-  window._casoraTrashCal = null;
+  // A failed read is not repeated on every render; it is asked again after a short delay (5 s), by the calendar store's
+  // timer or, on the REST route, by the clock (so the test moves the clock past the delay).
+  window._casoraTrashCal = null; window._casoraTrashFail = null; window._casoraTrashBusy = false;
   window.CASORA_SETTINGS = { waste: { calendar: LIVE } };
   let calls = 0, up = false;
+  const row = { summary: 'Grüne Tonne', start: '2054-01-01', end: '2054-01-02', all_day: true };
   const hf = { states: {}, entities: {}, devices: {},
+    callApi: () => { calls++; return up ? Promise.resolve([{ summary: row.summary, start: { date: row.start }, end: { date: row.end } }]) : Promise.reject(new Error('Not found')); },
     connection: { addEventListener: noop, subscribeMessage: (cb) => { calls++; if (!up) return Promise.reject(new Error('Not found')); Promise.resolve().then(() => cb({ events: [{ summary: 'Grüne Tonne', start: '2054-01-01', end: '2054-01-02', all_day: true }] })); return Promise.resolve(noop); } } };
   const realTimeout = globalThis.setTimeout, retries = [];
   globalThis.setTimeout = (fn, ms) => { if (ms === 5000) { retries.push(fn); return 0; } return realTimeout(fn, ms); };
@@ -271,10 +274,12 @@ window.CASORA_SETTINGS = {};
   assert.equal(calls, 1, 'no new read on every render after a failure');
   up = true; retries.splice(0).forEach((fn) => fn()); await flush();
   globalThis.setTimeout = realTimeout;
+  const realNow = Date.now; Date.now = () => realNow() + 6000;   // the 5 s of a REST retry are over
   tileOf(hf); await flush();
   assert.equal(calls, 2, 'the delay is over: read again');
   popOf(hf); await flush();
   assert.equal(calls, 2, 'loaded: no new read on open');
+  Date.now = realNow;
   assert.equal(window._casoraTrashCal.id, LIVE, 'answer stored');
   window._casoraTrashCal = null;
   console.log('abfall_wcs: calendar ok');
