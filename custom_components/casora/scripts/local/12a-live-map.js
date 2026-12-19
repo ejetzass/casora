@@ -22,6 +22,26 @@
   const TICK_MS = 5000;
   const painters = {};         // name -> paint function for elements made by markup
   const down = {};             // user -> true after a failure
+  // The live-map budget (#712) sits on the shared loader (12-tanken.js) and is added here: WebGL contexts are few, so a
+  // map user (the map tile, the flights map, this element) takes a place before it builds a map. Over the limit it waits
+  // (stays plain) and is told by onFree when a place opens. The fuel map stays outside it.
+  const MAX_LIVE = 4, live = new Set(), waiting = new Map();
+  if (window._casoraHaMap) Object.assign(window._casoraHaMap, {
+    MAX_LIVE,
+    take(user, onFree) {
+      if (live.has(user)) return true;
+      if (live.size >= MAX_LIVE) { waiting.set(user, onFree); return false; }
+      waiting.delete(user);
+      live.add(user);
+      return true;
+    },
+    free(user) {
+      waiting.delete(user);
+      if (!live.delete(user)) return;
+      Array.from(waiting.values()).forEach((f) => { if (f) f(); });
+    },
+    liveCount: () => live.size,
+  });
   const hassNow = () => { const ha = document.querySelector('home-assistant'); return ha && ha.hass; };
   const usable = (user) => { const H = window._casoraHaMap; return !!(H && H.ok() && !down[user || 'popup']); };
   const reset = (user) => { down[user || 'popup'] = false; };

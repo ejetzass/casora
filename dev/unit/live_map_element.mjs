@@ -37,8 +37,6 @@ const page = (opt = {}) => {
     ok: () => opt.ok !== false,
     defined: () => Promise.resolve(opt.defined !== false),
     MAX_LIVE: 4,
-    take: (own, onFree) => { log.takes.push(1); log.free.push(onFree); return opt.full ? false : true; },
-    free: () => { log.frees++; },
     create: (o) => {
       const el = { style: {}, removed: 0, themeMode: o.theme, remove() { this.removed++; } };
       log.created.push({ el, o });
@@ -46,6 +44,11 @@ const page = (opt = {}) => {
     },
   };
   vm.runInNewContext(src, w);
+  // The module adds the real budget to the loader; the test swaps in its recording one.
+  if (w._casoraHaMap) Object.assign(w._casoraHaMap, {
+    take: (own, onFree) => { log.takes.push(1); log.free.push(onFree); return opt.full ? false : true; },
+    free: () => { log.frees++; },
+  });
   const Cls = defs['casora-live-map'];
   const make = (attrs = {}) => {
     const e = new Cls();

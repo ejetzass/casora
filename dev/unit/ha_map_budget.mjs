@@ -1,5 +1,5 @@
-// @deckt: custom_components/casora/scripts/local/12-tanken.js#_casoraHaMap
-// Shared map loader (window._casoraHaMap): it owns the live-map budget (#712): at most MAX_LIVE WebGL maps live at once,
+// @deckt: custom_components/casora/scripts/local/12a-live-map.js#_casoraHaMap
+// Shared map loader (window._casoraHaMap, 12-tanken.js) with the live-map budget that 12a-live-map.js adds (#712): at most MAX_LIVE WebGL maps live at once,
 // whoever asks. (Where HA's map engine sits is covered by ha_map_create.mjs, through create().hook().)
 //   node dev/unit/ha_map_budget.mjs
 import fs from 'node:fs';
@@ -19,9 +19,10 @@ const ctx = {
 ctx.window = ctx;
 vm.createContext(ctx);
 vm.runInContext(src, ctx);
+vm.runInContext(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/12a-live-map.js', import.meta.url), 'utf8'), ctx);
 
 const H = ctx._casoraHaMap;
-assert.ok(H, 'the shared loader is set up by 12-tanken.js');
+assert.ok(H, 'the shared loader is set up by 12-tanken.js, its budget by 12a-live-map.js');
 
 // Live-map budget: every map user takes a place; with 4 live the 5th stays plain until one stops, then goes live.
 assert.equal(H.MAX_LIVE, 4, 'four maps at once');
