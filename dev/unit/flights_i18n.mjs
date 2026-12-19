@@ -1,5 +1,5 @@
 // Flight texts in the dashboard translations (casora-i18n.js, built from translations/dashboard/phrases): every text the
-// flights module shows is run through casoraTr in all eight translated languages, and the words are pinned. Synthetic only.
+// flights module shows is run through casoraTr in all nine translated languages, and the words are pinned. Synthetic only.
 //   node dev/unit/flights_i18n.mjs
 // @deckt: custom_components/casora/scripts/casora-i18n.js#tr
 import fs from 'node:fs';
@@ -7,7 +7,7 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const LANGS = ['en', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'nb'];
+const LANGS = ['en', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'nb', 'sk'];
 // The runtime fetches a language's table on first use; here all tables are put in place up front, as the files hold them.
 const tableOf = (l) => JSON.stringify(read('custom_components/casora/scripts/i18n/' + l + '.json'));
 const I18N_SRC = read('custom_components/casora/scripts/casora-i18n.js');
@@ -55,6 +55,10 @@ const EXPECT = {
     '5 min forsinket', '6 min tidlig', 'avgått 09:12', 'landet 14:02',
     'lander om 1 h 20 min', 'lander om 2 h', 'lander om 20 min', '1:40 av 3:35',
     'I morgen', 'I går', 'Lisbon LIS · I morgen', 'Amsterdam AMS · I går', 'Søn 11.10.', 'Lisbon LIS · Søn 11.10.'],
+  sk: ['Odlet', 'Prílet', '2 vo vzduchu', 'Lety', 'Žiadny let vo vzduchu',
+    '5 min meškanie', '6 min skôr', 'odletel 09:12', 'pristál 14:02',
+    'pristane o 1 h 20 min', 'pristane o 2 hod.', 'pristane o 20 min', '1:40 z 3:35',
+    'Zajtra', 'Včera', 'Lisbon LIS · Zajtra', 'Amsterdam AMS · Včera', 'Ne 11.10.', 'Lisbon LIS · Ne 11.10.'],
 };
 
 // ── Manage flights (#685): the tile count, the popup's field, list and feedback texts ──
@@ -86,6 +90,7 @@ const MANAGE_PLURAL = {
   pl: '3 śledzone loty',
   pt: '3 voos acompanhados',
   nb: '3 fly som følges',
+  sk: '3 sledované lety',
 };
 const MANAGE_EXPECT = {
   en: [
@@ -239,6 +244,24 @@ const MANAGE_EXPECT = {
     'Avslutning ikke bekreftet. Sjekk sporingen før du prøver igjen.',
     'Avslutning mislyktes. Sjekk tilkoblingen til FlightRadar24 og prøv igjen.',
     'Ingen tilgang til å avslutte sporingen. Be en administrator om å gi deg tilgang.',
+  ],  sk: [
+    'Spravovať lety',
+    '1 sledovaný let',
+    'Žiadne sledované lety',
+    'Číslo letu, volací znak alebo registrácia',
+    'Pridáva sa…',
+    'Let sa sleduje',
+    'Let sa už sleduje',
+    'Zadaj identifikátor letu.',
+    'Pridanie nebolo potvrdené. Skontroluj sledovanie a až potom to skús znova.',
+    'Pridanie zlyhalo. Skontroluj identifikátor letu a spojenie s FlightRadar24 a skús to znova.',
+    'Nemáš oprávnenie pridať let. Požiadaj správcu, aby ti ho udelil.',
+    'Ukončiť sledovanie',
+    'Sledovanie sa ukončuje…',
+    'Sledovanie ukončené',
+    'Ukončenie nebolo potvrdené. Skontroluj sledovanie a až potom to skús znova.',
+    'Ukončenie zlyhalo. Skontroluj spojenie s FlightRadar24 a skús to znova.',
+    'Nemáš oprávnenie ukončiť sledovanie. Požiadaj správcu, aby ti ho udelil.',
   ],
 };
 
@@ -296,6 +319,7 @@ const CONFIRM = {
   pl: 'Kończy śledzenie w FlightRadar24 i może zatrzymać powiązane powiadomienia. Automatyzacje mogą ponownie dodać lot.',
   pt: 'Interrompe o acompanhamento no FlightRadar24 e pode parar as notificações associadas. As automações podem adicionar o voo novamente.',
   nb: 'Avslutter sporingen i FlightRadar24 og kan stoppe tilknyttede varsler. Automasjoner kan legge til flyet igjen.',
+  sk: 'Ukončí sledovanie vo FlightRadar24 a môže zastaviť súvisiace upozornenia. Automatizácie môžu let pridať znova.',
 };
 for (const lang of LANGS) assert.equal(load(lang)(CONFIRM_DE), CONFIRM[lang], `${lang}: the stop question`);
 {
@@ -310,13 +334,13 @@ for (const lang of LANGS) assert.equal(load(lang)(CONFIRM_DE), CONFIRM[lang], `$
 const MAP_LABEL = {
   en: 'Map of the route from Amsterdam to Lisbon', es: 'Mapa de la ruta de Amsterdam a Lisbon', fr: 'Carte de l\'itinéraire de Amsterdam à Lisbon',
   it: 'Mappa del percorso da Amsterdam a Lisbon', nl: 'Kaart met de route van Amsterdam naar Lisbon', pl: 'Mapa trasy z Amsterdam do Lisbon',
-  pt: 'Mapa da rota de Amsterdam para Lisbon', nb: 'Kart over ruten fra Amsterdam til Lisbon',
+  pt: 'Mapa da rota de Amsterdam para Lisbon', nb: 'Kart over ruten fra Amsterdam til Lisbon', sk: 'Mapa trasy z Amsterdam do Lisbon',
 };
 for (const lang of LANGS) assert.equal(load(lang)('Karte mit der Route von Amsterdam nach Lisbon'), MAP_LABEL[lang], `${lang}: the map label`);
 
 // The photo label for screen readers (confirmed text: de, en, nl; the other six follow the German).
 const PHOTO_LABEL = { en: 'Photo of the aircraft', es: 'Foto de la aeronave', fr: 'Photo de l\'avion', it: 'Foto dell\'aereo', nl: 'Foto van het vliegtuig',
-  pl: 'Zdjęcie samolotu', pt: 'Foto da aeronave', nb: 'Bilde av flyet' };
+  pl: 'Zdjęcie samolotu', pt: 'Foto da aeronave', nb: 'Bilde av flyet', sk: 'Fotka lietadla' };
 for (const lang of LANGS) assert.equal(load(lang)('Foto des Flugzeugs'), PHOTO_LABEL[lang], `${lang}: the photo label`);
 
 console.log(`flights_i18n: ok (${TEXTS.length} texts in ${LANGS.length} languages)`);
