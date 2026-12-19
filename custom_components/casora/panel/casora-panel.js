@@ -726,8 +726,9 @@ const PHONE_FILTERS = ["climate", "lights", "people", "media", "security", "ener
 // vorn, Szenen (nur Home, als Badge) hinten. Gespeicherte Listen gehen vor, was darin fehlt,
 // folgt in dieser Reihenfolge – ältere Listen ohne „scenes“ behalten Szenen also am Ende.
 // Wie im Hemma-Original: Medien zuletzt (erscheint nur bei Wiedergabe und verschiebt so nichts).
-// The Updates badge (#167) shows only while updates wait: last, after media, so it never shifts the others.
-const BADGE_ORDER_IDS = ["security", "climate", "lights", "people", "energy", "scenes", "media", "updates"];
+// The Updates badge (#167) shows only while updates wait: last, after media, so it never shifts the others. The System
+// badge (problems and updates, 57-system.js) likewise, after it.
+const BADGE_ORDER_IDS = ["security", "climate", "lights", "people", "energy", "scenes", "media", "updates", "system"];
 
 const BADGE_SWITCH_KEYS = ["climate", "lights", "people", "media", "security", "energy"].map((id) => "show_" + id);
 
@@ -813,6 +814,7 @@ const FILTER_CATEGORIES = {
   casora_shopping: "unfiltered",
   casora_tasks: "unfiltered",
   casora_kitchen_timer: "unfiltered",
+  casora_system: "unfiltered",
   casora_kettle: "unfiltered",
   casora_weather_station: "unfiltered",
   casora_co: "security",
@@ -1032,6 +1034,9 @@ function markPhoneManaged(cfg, showBell, showAssist, rooms) {
         // Issue 114: swipe between rooms (scripts/local/40-swipe-rooms.js reads it from this card).
         if (home && home.variables && home.variables.swipe_rooms === true) c.swipe_rooms = true;
         else delete c.swipe_rooms;
+        // #410: the rooms instead of the favourites on the phone's Home (04-navigation.js _slimHome reads it here).
+        if (home && home.variables && home.variables.phone_home_rooms === true) c.home_rooms = true;
+        else delete c.home_rooms;
       }
       if (c.template === "casora_mobile_weather") {
         c.variables = { ...(c.variables || {}), casora_ui_managed: true };
@@ -2787,6 +2792,11 @@ const SECTIONS = [
         options: ["", "popup", "ha"],
         optionLabels: { "": "Quick menu", popup: "Open popup", ha: "Home Assistant dialog" },
         hint: "What holding a tile does. A single tile can do something else – set it on the tile under Visibility, ask first & hold." },
+      // Issue 411: the timer lengths in the quick menu (casora-core.js window._casoraHoldTimers); the phone gets them
+      // through casora_mobile_bg. Empty = 15, 30, 60 and 120 minutes.
+      { key: "hold_timers", sub: "hold", label: "Timer lengths", type: "text", auto: true, scope: "dashboard",
+        placeholder: "15, 30, 1h, 2h",
+        hint: "Up to four lengths for the timer in the quick menu, separated by commas. Minutes as a number, hours with h, for example 30, 1h, 4h, 8h." },
       // Issue 119: what a tap on the light badge and its lamps does (casora-core.js window._casoraBadgeTap, the phone
       // gets it through casora_mobile_bg). Empty = open the popup, holding switches (as before); toggle = the other way.
       { key: "badge_tap", sub: "hold", label: "Tap on badges", type: "select", auto: true, scope: "dashboard",
@@ -2841,6 +2851,11 @@ const SECTIONS = [
         hint: "Tiles get large on the phone while something is going on and small again afterwards. You can still set single tiles to Small or Large." },
       // Search field on the phone's Home (38-search.js, casora_mobile_weather): markPhoneManaged writes it to the
       // phone's header, casoraPhoneRoom.home() carries it before the next save. Empty = on.
+      // #410: Home on the phone lists every room with its tiles, in the order of the room menu, instead of the
+      // favourites (like Apple Home). Stored on Home, the bottom bar card gets it on save (markPhoneManaged).
+      { key: "phone_home_rooms", sub: "phone", label: "Rooms instead of favorites", type: "bool",
+        boolDefault: false, auto: true, scope: "dashboard",
+        hint: "Home on the phone shows every room with its tiles, in the order of the room menu. Tap a room's name to open it." },
       { key: "show_search", sub: "phone", label: "Show search", type: "bool",
         boolDefault: true, auto: true, scope: "dashboard",
         hint: "Pull down at the top of the phone's Home to show a search field: rooms, devices and scenes. On a computer, Cmd+K or Ctrl+K opens the same search." },
@@ -3217,6 +3232,16 @@ const SECTIONS = [
     blurb: "Shows only while updates are waiting, with their number by kind. A tap opens the list of updates.",
     fields: [
       { ...T("updates_title", "Name on the badge"), always: true, ord: -1, placeholder: "Updates" },
+    ],
+  },
+  {
+    // System badge: HA's repairs and the updates in one (57-system.js), only on Home, off by default, shown only while
+    // one of them waits; a tap opens the System popup (casora_badge_system).
+    label: "System badge", title: "System", bid: "system", icon: "attention2", iconColor: "var(--casora-color-orange, #FF9F0A)",
+    group: "badges", homeOnly: true, toggleFn: "systemBadge",
+    blurb: "Shows only while a problem or an update is waiting, the most important first. A tap opens the System popup.",
+    fields: [
+      { ...T("system_title", "Name on the badge"), always: true, ord: -1, placeholder: "System" },
     ],
   },
 ];
@@ -4338,7 +4363,7 @@ const autoRoomGlyph = (name) => {
 // kitchen) is no reason to offer them as "Fits <room>".
 const HOUSE_WIDE_TILES = new Set(["energy_tile", "network", "battery", "updates", "casora_alarm", "casora_flights", "casora_manage_flights",
   "casora_weather_warning", "casora_solar_tip", "casora_trash", "casora_recipe", "casora_pulse", "casora_calendar", "casora_tasks", "casora_kitchen_timer",
-  "casora_entity_list", "casora_more", "casora_map", "casora_fuel_prices", "casora_charging"]);
+  "casora_entity_list", "casora_more", "casora_map", "casora_fuel_prices", "casora_charging", "casora_system"]);
 
 // The automatic icon follows the name. A new name it doesn't know ("Küche" →
 // "Kochecke") would fall back to the house - keep the icon the room had instead.
@@ -6960,6 +6985,11 @@ const tileStateWord = (kind, tile, ent, states, hass, settings) => {
     const C = typeof window !== "undefined" && window._casoraCharge;
     return C && C.tile ? C.tile() : "Chargers nearby";
   }
+  // System: „1 Problem · 4 Updates“ or „Alles in Ordnung“ with the draft's sections (57-system.js, loaded with the modules).
+  if (kind === "casora_system") {
+    const S = typeof window !== "undefined" && window._casoraSystem;
+    return S && S.tileState ? S.tileState(S.scan(hass, states || {}, V)) : "All good";
+  }
   // Weather station: the tile's text (56-weather-station.js, loaded with the modules).
   if (kind === "casora_weather_station" && ent && typeof window !== "undefined" && window._casoraWeatherStation) {
     return window._casoraWeatherStation.tileState(ent, hass, states, V);
@@ -7518,6 +7548,19 @@ class CasoraPanel extends HTMLElement {
       window.history.replaceState(window.history.state, "", u.pathname + u.search + u.hash);
       this._tileRouteUsed = "";
     } catch (e) { /* Adresse bleibt */ }
+  }
+  // The gear of a popup that belongs to a badge (?badge=<bid>, #399): opens that badge's editor in the room, once.
+  _badgeFromRoute() {
+    let want = "";
+    try {
+      const u = new URL(window.location.href);
+      want = u.searchParams.get("badge") || "";
+      if (!want) return;
+      u.searchParams.delete("badge");
+      window.history.replaceState(window.history.state, "", u.pathname + u.search + u.hash);
+    } catch (e) { if (!want) return; }
+    const sec = SECTIONS.find((x) => x.group === "badges" && x.bid === want);
+    if (sec) this._select({ group: "badges", key: sec.label, label: sec.label });
   }
   // Nach „Kachel bearbeiten“: Vorschau zur Kachel blättern und sie kurz aufleuchten lassen – wie beim
   // Auswählen aus der Suche (_bFlash, auch waagerecht scrollende Reihen). Die Vorschau entsteht erst nach
@@ -17105,6 +17148,7 @@ class CasoraPanel extends HTMLElement {
       this._renderForm();
       requestAnimationFrame(() => this._playEntrance());
       this._tileFromRoute();
+      this._badgeFromRoute();
       if (this._settingsFromRoute) this._settingsFromRoute();
       if (!this._saveBlocked) setTimeout(() => this._offerDraft(), 400);
       if (this._sizeNote) {
@@ -19539,6 +19583,12 @@ class CasoraPanel extends HTMLElement {
           if (room.variables.show_updates === true) delete room.variables.show_updates;
           else room.variables.show_updates = true;
         },
+      } : (sec.toggleFn === "systemBadge" ? {
+        get: () => room.variables.show_system === true,
+        set: () => {
+          if (room.variables.show_system === true) delete room.variables.show_system;
+          else room.variables.show_system = true;
+        },
       } : (sec.toggleFn === "roomScenes" ? {
         get: () => room.variables.show_scenes === true,
         set: () => {
@@ -19557,7 +19607,7 @@ class CasoraPanel extends HTMLElement {
             if (room.variables.show_media === false) delete room.variables.show_media;
           }
         },
-      } : null))));
+      } : null)))));
 
       if (toggle) {
         const on = toggle.get();
@@ -25944,6 +25994,14 @@ class CasoraPanel extends HTMLElement {
         && !(st[id].attributes || {}).in_progress).length;
       out.push({ id: "updates", label: "Updates", icon: "updates", color: "var(--casora-color-teal, #00C3D0)",
         dim: !n, text: n ? n + " available" : "None waiting", subs: [] });
+    }
+    // System badge on Home: problems and updates (57-system.js when loaded); dimmed while nothing waits, like Updates.
+    if (V.show_system === true) {
+      const S = typeof window !== "undefined" && window._casoraSystem;
+      const sc = S ? S.scan(this._hass, (this._hass && this._hass.states) || {}, {}) : null;
+      const word = sc ? S.badgeText(sc) : "";
+      out.push({ id: "system", label: "System", icon: "attention2", color: "var(--casora-color-orange, #FF9F0A)",
+        dim: !word, text: word || "None waiting", raw: !!word, subs: [] });
     }
     // „Name auf dem Badge“: eigener Name statt des Standardnamens, unübersetzt (wie im Dashboard).
     out.forEach((b) => {
