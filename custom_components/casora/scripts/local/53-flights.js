@@ -267,21 +267,22 @@
     altitude: { aviation: [1, 0, 'ft'], metric: [0.3048, 0, 'm'], imperial: [1, 0, 'ft'] },
     speed: { aviation: [1, 0, 'kn'], metric: [1.852, 0, 'km/h'], imperial: [1.150779, 0, 'mph'] },
   };
-  // The saved choice: the first room's card variable (desktop), else the phone's casora_mobile_bg card; read from the
-  // dashboard's config, kept until the config object changes.
+  // The saved choice (room card, else the phone's casora_mobile_bg card). On purpose a copy of the settings finder in
+  // casora-core.js (pick, deep, refresh: the hold_timers block), so that casora-core.js stays equal to Upstream; keep them alike.
   const unitsOf = (cfg) => {
     const set = (v) => v !== undefined && v !== null && v !== '';
     const views = (cfg && cfg.views) || [];
-    let v = '';
+    let v;
     for (const view of views) {
       const hero = ((view || {}).cards || [])[0], x = hero && hero.variables && hero.variables.flight_units;
       if (set(x)) { v = x; break; }
     }
-    if (!set(v)) {
+    if (v === undefined) {
       const walk = (o, d) => {
         if (!o || typeof o !== 'object' || d > 14) return undefined;
         if (Array.isArray(o)) { for (const k of o) { const r = walk(k, d + 1); if (r !== undefined) return r; } return undefined; }
-        if ([].concat(o.template || []).indexOf('casora_mobile_bg') >= 0) return o.variables && o.variables.flight_units;
+        // The first shell card decides, also when it has no choice (as core does).
+        if ([].concat(o.template || []).indexOf('casora_mobile_bg') >= 0) return (o.variables && o.variables.flight_units) || '';
         for (const key in o) { if (key !== 'variables' && Object.prototype.hasOwnProperty.call(o, key)) { const r = walk(o[key], d + 1); if (r !== undefined) return r; } }
         return undefined;
       };
@@ -289,14 +290,36 @@
     }
     return UNIT_CHOICES.indexOf(v) >= 0 ? v : '';
   };
-  let unitsMemo = null;
+  const deep = (root, tag, depth) => {
+    if (!root || depth > 10 || !root.querySelector) return null;
+    const hit = root.querySelector(tag);
+    if (hit) return hit;
+    const kids = root.querySelectorAll('*');
+    for (let i = 0; i < kids.length; i++) {
+      if (kids[i].shadowRoot) { const f = deep(kids[i].shadowRoot, tag, depth + 1); if (f) return f; }
+    }
+    return null;
+  };
+  // The dashboard's config as core looks for it: not on Studio, settings or HA pages; the dashboard element is searched
+  // at most every 5 s while none is known. Without a config the last choice stands.
+  let huiRoot = null, huiLooked = 0, unitsMemo = null, unitsLast = '';
+  const configNow = () => {
+    const lp = typeof location !== 'undefined' ? location.pathname : '';
+    if (/^\/(casora-studio|config|developer-tools|profile|hassio|history|logbook|energy|map|media-browser|todo|calendar)(\/|$)/.test(lp)) return null;
+    if (!huiRoot || !huiRoot.isConnected) {
+      huiRoot = null;
+      if (Date.now() - huiLooked < 5000) return null;
+      huiLooked = Date.now();
+      huiRoot = deep(document, 'hui-root', 0);
+    }
+    return (huiRoot && huiRoot.lovelace && huiRoot.lovelace.config) || null;
+  };
   const units = (hass) => {
-    let stored = '';
     try {
-      const cfg = typeof window._casoraLovelaceCfg === 'function' ? window._casoraLovelaceCfg() : null;
-      if (cfg) { if (!unitsMemo || unitsMemo.cfg !== cfg) unitsMemo = { cfg, v: unitsOf(cfg) }; stored = unitsMemo.v; }
-    } catch (e) { /* no choice read: HA's unit system decides */ }
-    if (stored) return stored;
+      const cfg = configNow();
+      if (cfg) { if (!unitsMemo || unitsMemo.cfg !== cfg) unitsMemo = { cfg, v: unitsOf(cfg) }; unitsLast = unitsMemo.v; }
+    } catch (e) { /* the last choice stands */ }
+    if (unitsLast) return unitsLast;
     const us = hass && hass.config && hass.config.unit_system;
     return us && us.length === 'mi' ? 'imperial' : 'metric';
   };

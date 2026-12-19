@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/12a-live-map.js#_casoraHaMap
+// @deckt: custom_components/casora/scripts/local/12-tanken.js#_casoraHaMap custom_components/casora/scripts/local/12a-live-map.js#_casoraHaMap
 // Shared map loader (window._casoraHaMap, 12-tanken.js) with the live-map budget that 12a-live-map.js adds (#712): at most MAX_LIVE WebGL maps live at once,
 // whoever asks. (Where HA's map engine sits is covered by ha_map_create.mjs, through create().hook().)
 //   node dev/unit/ha_map_budget.mjs

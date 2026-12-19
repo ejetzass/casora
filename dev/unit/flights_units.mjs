@@ -11,10 +11,12 @@ const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf
 const SOURCE = 'sensor.flight_tracker_one_tracked';
 
 let lastCtx = null;
+const hui = { isConnected: true, lovelace: { config: null } };
 // The stored choice sits in the dashboard's config (a room's card variable), as 53-flights.js reads it.
-const setUnits = (v) => { lastCtx._casoraLovelaceCfg = () => ({ views: [{ path: 'home', cards: [{ variables: { flight_units: v } }] }] }); };
+const setUnits = (v) => { hui.lovelace = { config: { views: [{ path: 'home', cards: [{ variables: { flight_units: v } }] }] } }; };
 const runtime = () => {
-  const ctx = { console, document: { querySelector: () => null, querySelectorAll: () => [] },
+  hui.lovelace = { config: null };
+  const ctx = { console, document: { querySelector: (t) => (t === 'hui-root' ? hui : null), querySelectorAll: () => [] },
     setTimeout: () => ({}), clearTimeout: () => {}, casoraKickAll: () => {}, casoraLocale: () => 'en-US' };
   ctx.window = ctx;
   vm.createContext(ctx);
@@ -50,6 +52,17 @@ const NB = '\u00a0';
   assert.deepEqual(motion(F, house('mi')), ['518' + NB + 'mph', '31,000' + NB + 'ft'], 'an unknown value falls back to the default');
   setUnits('');
   assert.deepEqual(motion(F, house('mi')), ['518' + NB + 'mph', '31,000' + NB + 'ft'], 'empty means no stored value');
+}
+
+// ── Like core's old finder: a config that is gone keeps the last choice; the first phone shell card ends the walk ──
+{
+  const F = runtime();
+  setUnits('aviation');
+  assert.deepEqual(motion(F, house('km')), ['450' + NB + 'kn', '31,000' + NB + 'ft']);
+  hui.lovelace = null;
+  assert.deepEqual(motion(F, house('km')), ['450' + NB + 'kn', '31,000' + NB + 'ft'], 'no config now: the last choice stands');
+  const shells = (a, b) => ({ views: [{ path: 'home', cards: [{ template: 'casora_mobile_bg', variables: a }, { template: 'casora_mobile_bg', variables: b }] }] });
+  assert.equal(F.unitsOf(shells({}, { flight_units: 'imperial' })), '', 'the first shell card ends the walk, also without the variable');
 }
 
 // ── Readings: zero is a value, a missing or non-numeric reading leaves its row out ──
