@@ -1998,11 +1998,54 @@ window.casoraTap = window.casoraTap || function (root, match, fn, opts) {
     return best || id;
   };
   // 0 = never (#261): one still when the tile appears, then the camera is left alone (battery cameras).
+  // „detect“ (#399, „Nur bei Erkennung“): no interval either – the tile keeps its picture like „Never“.
   window.casoraCamRefresh = function (vars) {
     var v = vars && vars.refresh_s;
+    if (v === 'detect') return 0;
     var n = Number(v);
     if (n === 0 && v !== '' && v != null) return 0;
     return n === 5 || n === 30 || n === 60 ? n : 10;
+  };
+  // 'interval' | 'never' | 'detect' (#399): how the tile keeps its still image.
+  window.casoraCamMode = function (vars) {
+    var v = vars && vars.refresh_s;
+    return v === 'detect' ? 'detect' : window.casoraCamRefresh(vars) === 0 ? 'never' : 'interval';
+  };
+  // The detection entities of a camera's device (#399): a Reolink doorbell's ring (visitor), motion and AI
+  // detections (24-klingel.js), else the camera timeline's motion, person and doorbell sources (47-media-extra.js).
+  window.casoraCamDetectIds = function (hass, camId) {
+    var K = window._casoraKlingel, out = [];
+    try {
+      if (K && K.is && K.is(hass, camId)) {
+        var c = K.find(hass, camId) || {};
+        out = [c.visitor, c.motion].concat(Object.keys(c.det || {}).map(function (k) { return c.det[k]; }));
+      } else if (window._casoraCamTimeline && window._casoraCamTimeline.sources) {
+        out = window._casoraCamTimeline.sources(hass, camId).map(function (s) { return s.id; });
+      }
+    } catch (e) { out = []; }
+    return out.filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+  };
+  // The newest detection moment among ids (ms, 0 = none): a binary sensor while on (its last_changed), an event
+  // entity by its timestamp.
+  window.casoraCamDetectAt = function (states, ids) {
+    var S = states || {}, at = 0;
+    (ids || []).forEach(function (id) {
+      var x = S[id];
+      if (!x) return;
+      var t = id.indexOf('event.') === 0 ? Date.parse(x.state) : x.state === 'on' ? Date.parse(x.last_changed || '') : NaN;
+      if (isFinite(t) && t > at) at = t;
+    });
+    return at;
+  };
+  // Fetch a still now? o: { hasPic, urlChanged, tick (the interval's turn), detAt, seenAt }. Without a picture always;
+  // „Never“ only then; „detect“ also when a detection newer than the one seen came in; the interval on its turn
+  // and on a new picture address.
+  window.casoraCamShouldFetch = function (mode, o) {
+    o = o || {};
+    if (!o.hasPic) return true;
+    if (mode === 'never') return false;
+    if (mode === 'detect') return !!(o.detAt && o.detAt > (o.seenAt || 0));
+    return !!(o.urlChanged || o.tick);
   };
   window.casoraCamFresh = function (ms, refreshS) {
     // Without refreshing the picture is as old as it is, never a warning (#261).
@@ -2877,26 +2920,13 @@ window.casoraMenuGlass = {
   var NOT_POWER = /solar|pv\d?\b|photovolt|akku|batter|einspeis|netz|grid|smart.?meter|stromz(ä|ae)hler|z(ä|ae)hler|meter|phase|wechselrichter|inverter/i;
   var NOT_ELECTRIC = /rider|fahrer|trett?leistung|cadence|trittfrequenz|drive.?unit|watt.?bike|ergometer/i;
   var HOUSE = /gesamt|total|summe|(^|_)sum(_|$)|haus.?(leistung|verbrauch|last|bedarf)|(^|_)(bedarf|demand)(_|$)|house.?(power|load|consumption)|home.?(power|load|consumption)|wohnung.?(leistung|verbrauch)|raum.?(leistung|verbrauch)|room.?(power|consumption)|zimmer.?(leistung|verbrauch)|(^|_)(bezug|import|export)(_|$)/i;
-  var POWER_STAT = /mittel|durchschnitt|average|\bavg|_avg|mean|maxim|minim|(^|[_\s.])(max|min)([_\s]|$)|peak|spitze/i;
   var DEVICE_TOTAL = /device.?power|total.?power|power.?total|ger(ä|ae)t.?(leistung|gesamt)|gesamt.?leistung/i;
   window._casoraAutoConsumers = function (hass, states, o) {
     o = o || {}; states = states || {};
     var R = (hass && hass.entities) || {}, D = (hass && hass.devices) || {};
     var ex = (o.exclude || []).filter(Boolean);
-    var srcIds = {}, srcDevs = {};
-    var source = function (id, device) {
-      if (typeof id !== 'string' || !id) return;
-      srcIds[id] = 1;
-      if (device && R[id] && R[id].device_id) srcDevs[R[id].device_id] = 1;
-    };
-    (o.sources || []).forEach(function (id) { source(id, true); });
-    var prefs = window.casoraEnergyPrefs ? window.casoraEnergyPrefs(hass) : null;
-    ((prefs && prefs.energy_sources) || []).forEach(function (x) {
-      if (!x || ['grid', 'solar', 'battery'].indexOf(x.type) < 0) return;
-      var device = x.type !== 'grid';
-      [x.stat_rate, x.power_config && x.power_config.stat_rate].concat((Array.isArray(x.power) ? x.power : []).map(function (y) { return y && y.stat_rate; }),
-        device ? [x.stat_energy_from, x.stat_energy_to] : []).forEach(function (id) { source(id, device); });
-    });
+    var isSource = window.casoraEnergySourceTest ? window.casoraEnergySourceTest(hass, o.sources) : function () { return false; };
+    var isStat = function (id) { return window.casoraPowerStat && window.casoraPowerStat(hass, id, states); };
     var areaOf = function (e, a) {
       var own = e.area_id || (e.device_id && D[e.device_id] && D[e.device_id].area_id) || null;
       if (own || e.platform !== 'powercalc' || !a || !a.source_entity || !R[a.source_entity]) return own;
@@ -2920,7 +2950,7 @@ window.casoraMenuGlass = {
       if (a.device_class && a.device_class !== 'power') return;
       var e = R[id];
       if (!e || e.hidden || e.entity_category) return;
-      if (srcIds[id] || (e.device_id && srcDevs[e.device_id])) return;
+      if (isSource(id)) return;
       if (Array.isArray(a.entity_id) || e.platform === 'group' || e.platform === 'min_max') return;
       var dv = (e.device_id && D[e.device_id]) || {};
       var own = id + ' ' + (a.friendly_name || '');
@@ -2937,7 +2967,7 @@ window.casoraMenuGlass = {
     var picks = order.map(function (k) {
       var list = groups[k];
       ids = ids.concat(list);
-      var base = list.filter(function (id) { return !POWER_STAT.test(id + ' ' + ((states[id].attributes || {}).friendly_name || '')); });
+      var base = list.filter(function (id) { return !isStat(id); });
       if (!base.length) return null;
       var load = base.filter(function (id) { return (R[id] || {}).platform !== 'powercalc'; });
       var c = load.length ? load : base;
@@ -10120,8 +10150,12 @@ window.casoraMenuGlass = {
       if (!cur) { var tw = this._tileWord(); if (tw) put(tw); return; }
       // u07-04: a camera says what its tile says („Kein Bild“, „Aktuell“, „Zeichnet auf“) – the tile knows whether a
       // picture comes, HA's state („Bereit“) does not. The popup's own „Kein Bild“ (no picture there) wins (_camWord).
+      // The tile's word speaks for the tile's entity: a page with its own head entity (a plug's energy sensor) never
+      // borrows the „Aus“ of the tile that opened the popup.
+      var so0 = this._ringSrc && this._ringSrc._stateObj;
+      var tileWord = (!this._cfgHeadEntity || (so0 && so0.entity_id) === this._cfgHeadEntity) ? this._tileWord.bind(this) : function () { return ''; };
       if (String(cur.entity_id || '').indexOf('camera.') === 0) {
-        var cw = this._camWord || this._tileWord();
+        var cw = this._camWord || tileWord();
         if (cw) { put(cw); return; }
       }
       // A lamp's popup: its dial already says „An“/„Aus“ and the brightness, and the lamp is marked in its room's list
@@ -10140,7 +10174,7 @@ window.casoraMenuGlass = {
       // The word as in the word list (window.casoraStateWord, also the search rows); null = says since when instead.
       var txt = window.casoraStateWord(h, cur);
       if (txt === '') return;
-      if (txt === null) { txt = this._sinceText(cur) || this._tileWord(); if (!txt) return; put(txt); return; }
+      if (txt === null) { txt = this._sinceText(cur) || tileWord(); if (!txt) return; put(txt); return; }
       this._headerStatus.innerHTML = '<b>' + window.casoraEsc(txt) + '</b>';
       this._headerStatus.hidden = false;
       if (again) this._dedupeHead();
@@ -10613,7 +10647,8 @@ window.casoraMenuGlass = {
       b.setAttribute('aria-checked', on ? 'true' : 'false');
       b.disabled = dead || (!!this._hsOff && !on);
       var tr = window.casoraTr || function (x) { return x; };
-      var t = this._hsLabel ? tr(this._hsLabel) : (this._headerTitle.textContent || '');
+      // The header may still hold the German title until the page translator reaches it (#404): translate it here too.
+      var t = tr(this._hsLabel || this._headerTitle.textContent || '');
       b.setAttribute('aria-label', tr(on ? 'Ausschalten' : 'Einschalten') + (t ? ' – ' + t : ''));
       if (this._hsLabel) b.title = t; else b.removeAttribute('title');
       if (this._hsColor) b.style.setProperty('--casora-popup-accent', this._hsColor); else b.style.removeProperty('--casora-popup-accent');
@@ -11060,6 +11095,17 @@ window.casoraMenuGlass = {
       this._extraCards = [];
       var cards = (extra && Array.isArray(extra.cards) ? extra.cards : [])
         .filter(function (c) { return c && typeof c === 'object' && !Array.isArray(c) && c.type; });
+      // Rows of an entities card with a name of their own (#402): the page a row opens carries that name too
+      // (the hass-more-info route below reads it).
+      var named = {};
+      cards.forEach(function (c) {
+        if ((c.type === 'entities' || c.type === 'custom:casora-popup-entities') && Array.isArray(c.entities)) {
+          c.entities.forEach(function (e) {
+            if (e && typeof e.entity === 'string' && typeof e.name === 'string' && e.name.trim()) named[e.entity] = e.name.trim();
+          });
+        }
+      });
+      this._extraNames = named;
       if (!cards.length) { this._syncTargets(); return; }
       var helpers = await cardHelpers();
       if (!helpers || tok !== this._extraTok || !this.hasAttribute('open')) return;
@@ -11250,6 +11296,13 @@ window.casoraMenuGlass = {
     // Entities picked in the Studio (#32): one card of Casora rows, before the pasted cards. Until the popup
     // system draws its own rows (<casora-popup-entities>, popup v3), HA's entities card stands in.
     var ents = v && Array.isArray(v.popup_extra_entities) ? v.popup_extra_entities.filter(function (x) { return typeof x === 'string' && x.indexOf('.') > 0; }) : [];
+    // Own names set in the Studio (#402): variables.popup_extra_names { "<entity id>": "<name>" } beside the id list
+    // (older versions read the list alone). A row with an own name is { entity, name }, one without stays the id.
+    var names = v && v.popup_extra_names && typeof v.popup_extra_names === 'object' && !Array.isArray(v.popup_extra_names) ? v.popup_extra_names : {};
+    ents = ents.map(function (x) {
+      var n = Object.prototype.hasOwnProperty.call(names, x) && typeof names[x] === 'string' ? names[x].trim() : '';
+      return n ? { entity: x, name: n } : x;
+    });
     if (ents.length) {
       var own = !!(window.customElements && window.customElements.get && window.customElements.get('casora-popup-entities'));
       cards.unshift(own ? { type: 'custom:casora-popup-entities', entities: ents } : { type: 'entities', entities: ents });
@@ -11262,6 +11315,7 @@ window.casoraMenuGlass = {
 
   // The popup's gear (settings rework): a popup opened from a tile goes to that tile's Popup tab in the Studio, the way
   // the hold menu's "Edit tile" does (?tile=); one without a tile goes to its section of the settings, else their start.
+  // gear: 'badge:<id>' in the popup's config goes to that badge's editor (?badge=, #399: the cameras of the security badge).
   var GEAR_BLOCK = [[/casora_popup_(cover|security_covers)/, 'security'], [/casora_popup_contacts/, 'contacts'], [/casora_popup_battery/, 'battery'],
     [/casora_popup_scenes/, 'scenes'], [/casora_popup_media/, 'media'], [/casora_popup_calendar/, 'calendars'], [/casora_popup_trash/, 'waste']];
   window.casoraPopupGear = function (el) {
@@ -11275,7 +11329,7 @@ window.casoraMenuGlass = {
       GEAR_BLOCK.some(function (g) { if (g[0].test(text)) { kind = g[1]; return true; } return false; });
     }
     var url = '/casora-studio' + (seg[1] && !phone ? '/' + encodeURIComponent(seg[1]) : '') + '?dash=' + encodeURIComponent(dash)
-      + (id ? '&tile=' + encodeURIComponent(id) + '&tab=popup' : '&settings=' + kind);
+      + (id ? '&tile=' + encodeURIComponent(id) + '&tab=popup' : kind.indexOf('badge:') === 0 ? '&badge=' + encodeURIComponent(kind.slice(6)) : '&settings=' + kind);
     if (window.casoraPopup) window.casoraPopup.close();
     window.history.pushState(null, '', url);
     window.dispatchEvent(new CustomEvent('location-changed', { bubbles: true, composed: true }));
@@ -11409,8 +11463,20 @@ window.casoraMenuGlass = {
     if (!flagOn() || d.casoraNative || !d.entityId || typeof window.casoraRoute !== 'function') return;
     if (!fromCasora(ev) && Date.now() - lastAct > 1500) return;
     lastAct = 0;
+    // A row of the popup's own entities with an own name (#402): the page it opens is titled with that name.
+    var own = null;
+    var path = (ev.composedPath && ev.composedPath()) || [];
+    for (var i = 0; i < path.length; i++) {
+      var n = path[i];
+      if (n && n.classList && n.classList.contains('extra-card')) {
+        var host = n.getRootNode && n.getRootNode().host;
+        var nm = host && host._extraNames;
+        if (nm && Object.prototype.hasOwnProperty.call(nm, d.entityId)) own = nm[d.entityId];
+        break;
+      }
+    }
     var ok = false;
-    try { ok = window.casoraRoute(d.entityId); } catch (e) { ok = false; }
+    try { ok = window.casoraRoute(d.entityId, own ? { name: own } : undefined); } catch (e) { ok = false; }
     if (ok) { ev.stopPropagation(); ev.stopImmediatePropagation(); }
   }, true);
   var noteTile = function (ev) {
@@ -15283,7 +15349,7 @@ window.casoraMenuGlass = {
       + (cls ? '' : ' aria-pressed="' + (it.active ? 'true' : 'false') + '"')
       + (spec ? ' data-casora-svc="' + esc(JSON.stringify(spec)) + '"' : '')
       + (it.page ? ' data-casora-page="' + esc(it.page) + '"' : '') + (it.value != null ? ' data-v="' + esc(it.value) + '"' : '')
-      + stAttrs(it.attrs) + ' style="' + esc(moonAt(deg)) + '">'
+      + stAttrs(it.attrs) + ' style="' + esc(moonAt(deg) + (it.col ? '--dl-col:' + it.col + ';' : '')) + '">'
       + stGlyph(moonIcon(it.icon), 'ic') + '<span' + moonWordFit(shown) + '>' + esc(shown) + '</span></div>';
   }
   // „Mehr (n)“ with its menu: the rows are shown by moonMenuOpen; each row clicks its hidden proxy here (same attributes
@@ -15491,7 +15557,10 @@ window.casoraMenuGlass = {
       var aDeg = list.length === 1 || list.length === 3 ? 25 : 90;
       degs.push(aDeg);
       // act.short: a short word on the moon, the full text stays its name and tooltip („Alle“ for „Alle aktualisieren“).
-      out += moonHtml({ icon: act.icon || (act.danger ? 'mdi:alert-outline' : 'mdi:play'), text: act.text, short: act.short || null, svc: aSpec, confirm: act.danger ? null : act.confirm, attrs: act.attrs, busy: act.busy },
+      // act.tone: the action's own colour where it acts on one part of a stage of another tone (System: „Alle“ installs
+      // updates, orange, also when a problem makes the ring red).
+      out += moonHtml({ icon: act.icon || (act.danger ? 'mdi:alert-outline' : 'mdi:play'), text: act.text, short: act.short || null, svc: aSpec, confirm: act.danger ? null : act.confirm, attrs: act.attrs, busy: act.busy,
+        col: act.tone && TONE[act.tone] ? TONE[act.tone] : null },
         aDeg, act.danger ? 'dng' : act.primary === false ? '' : 'go');
     }
     var lv = o.live && o.live.entities && o.live.entities.length ? o.live : null;
@@ -16684,6 +16753,29 @@ window.casoraMenuGlass = {
       });
     });
     if (listed) expiry = Math.min(expiry, listed.at + span + 1);
+    /* Without listed triggers the camera's own detection sensors count (#399): motion, person, pet … on its device, e.g.
+       Reolink, which has no event entities. Shown while on and for the window after; the newest one names the alert. */
+    let found = null;
+    if (!ringOnly && typeof window.casoraCamDetectIds === 'function') cams.forEach(function (cam) {
+      const own = cameras.some(function (c) { return c && (c.detection_triggers || []).length && (c.entity_id === cam || (c.device_id && reg[cam] && reg[cam].device_id === c.device_id)); });
+      if (own) return;
+      window.casoraCamDetectIds(hass, cam).forEach(function (id) {
+        if (id.indexOf('binary_sensor.') !== 0) return;
+        const st = states[id], value = st && st.state;
+        const item = cache[id] || (cache[id] = {});
+        const on = value === 'on' ? Date.parse(st.last_changed || '') : NaN;
+        if (isFinite(on)) item.at = Math.min(on, now);
+        item.previous = value;
+        if (!item.at || (value !== 'on' && now - item.at > span)) return;
+        const ring = typeof window.casoraIsDoorbell === 'function' && window.casoraIsDoorbell(hass, id);
+        if (value !== 'on') expiry = Math.min(expiry, item.at + span + 1);
+        if (ring) { ding = true; return; }
+        const K = window._casoraKlingel, kind = String((reg[id] || {}).translation_key || '');
+        const named = kind && K && K.kindOf ? K.kindOf(kind) : null;
+        /* The same moment: a named detection (person) says more than motion. */
+        if (!found || item.at > found.at + 5000 || (named && !found.named && item.at > found.at - 60000)) found = { at: item.at, named: !!named, name: named ? K.label(named) + ' erkannt' : 'Bewegung erkannt' };
+      });
+    });
     /* One scan of the registry. A press that is only a binary_sensor on the camera's device (Reolink style) counts
        when the shared doorbell rule says so (window.casoraIsDoorbell); the sensor going off is no new ring. */
     Object.keys(reg).forEach(function (id) {
@@ -16752,7 +16844,7 @@ window.casoraMenuGlass = {
         }, Math.max(1, Math.min(expiry - now, 60000)));
       }
     }
-    return ding ? 'Hat geklingelt' : listed ? listed.name : motion ? 'Bewegung erkannt' : '';
+    return ding ? 'Hat geklingelt' : listed ? listed.name : found ? found.name : motion ? 'Bewegung erkannt' : '';
   };
 })();
 /* Sicherheits-Symbole an einer Stelle (03.10.2026): Kontakt-/Schloss-/Alarm-Unter-Badges
@@ -17331,7 +17423,7 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
     });
   };
 
-  /* HA's open repair issues (#379) for the Updates badge, tile and popup: casora/updates/repairs (updates.py), live,
+  /* HA's open repair issues (#379) for the System tile, badge and popup (57-system.js, „Probleme“) and the bell: casora/updates/repairs (updates.py), live,
      admins only like HA's own repairs and the page a row leads to (/config/repairs). Ignored and inactive issues and
      restart issues already shown on an update's row are left out by the backend.
        casoraRepairs.watch(hass)   subscribe (cheap to call on every render; non-admins and older backends: nothing)
@@ -17339,8 +17431,9 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
                                    most urgent first; title as HA's repairs dashboard writes it
                                    (component.<domain>.issues.<translation_key>.title with the placeholders, loaded with
                                    hass.loadBackendTranslation('issues')), source = the integration that filed it
-       casoraRepairs.count(hass)   how many are open: they count on the badge and the tile
-       casoraRepairs.urgent(hass)  how many are critical or error: those turn the popup's status red
+       casoraRepairs.count(hass)   how many are open (no longer in the Updates popup: they are no updates and stand in
+                                   the System popup, maintainer 16.12.2026)
+       casoraRepairs.urgent(hass)  how many are critical or error
      Data changes redraw the cards that read them (casoraKickAll, filter below), the open popup's live rows and the
      bell (event casora-repairs, one entry per repair). */
   (function () {
@@ -17353,7 +17446,7 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
       return (ha && ha.hass) || h || null;
     };
     var admin = function (h) { return !(h && h.user && h.user.is_admin === false); };
-    // Cards whose templates read the repairs: the Updates badge, tile and the popup's sections. Only the card's own
+    // Cards whose templates read the repairs: the System tile, badge and popup sections. Only the card's own
     // templates count, not the cards nested in it: redrawing the popup's outer layout card would rebuild (and empty)
     // the open popup instead of its sections.
     var own = function (k, v) { return k && v && typeof v === 'object' && typeof v.type === 'string' ? undefined : v; };
@@ -17362,7 +17455,7 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
       if (!c) return false;
       var s;
       try { s = JSON.stringify(c, own); } catch (e) { return false; }
-      return /casoraRepairs|_casoraUpdX|_casoraSoftUpd/.test(s);
+      return /casoraRepairs|_casoraUpdX|_casoraSoftUpd|_casoraSystem/.test(s);
     };
     var repaint = function () {
       if (typeof window._casoraLiveRepaint === 'function') window._casoraLiveRepaint();
@@ -18628,7 +18721,8 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
     loadHidden(hass);
     watchPn(hass);
     window.casoraWatchRestarts(hass, restartsChanged);
-    // The Updates badge and tile count urgent repairs (#379): start the list with the bell, which every dashboard has.
+    // HA's repairs (#379), one entry each in the bell and a group in the Updates popup: start the list with the bell,
+    // which every dashboard has.
     if (window.casoraRepairs) window.casoraRepairs.watch(hass);
 
     var live = standing(hass);
@@ -20197,6 +20291,8 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
 // And for "Tap on badges" (issue 119, variable badge_tap): window._casoraBadgeTap = 'popup' (default: a tap opens the
 // light popup, holding switches) | 'toggle' (a tap switches, holding opens the popup); the light badges ask
 // window.casoraBadgeTapToggle() when they are tapped or held.
+// And for "Timer lengths" (issue 411, variable hold_timers): window._casoraHoldTimers = up to four lengths in minutes, or
+// null for the default of the quick menu (22-halten.js).
 // And for "Flight units" (variable flight_units): window._casoraFlightUnits, read by scripts/local/53-flights.js.
 // And for "Swipe between rooms" (issue 114, variable swipe_rooms): window._casoraSwipeRooms = true | false for
 // scripts/local/40-swipe-rooms.js on tablets (the phone reads swipe_rooms from its bottom bar card).
@@ -20211,6 +20307,16 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
   var norm = function (v) { return typeof v === 'string' && MODES.test(v) ? v : 'menu'; };
   var normSort = function (v) { return v === 'open' || v === 'calm' ? v : 'now'; };
   var normTap = function (v) { return v === 'toggle' ? 'toggle' : 'popup'; };
+  // "30, 60, 4h" → [30, 60, 240]: whole minutes, or hours with h / Std; 1 to 1440, each once, at most four, short to long.
+  var normTimers = function (v) {
+    var out = [];
+    String(v == null ? '' : v).split(/[,;\n]+/).forEach(function (x) {
+      var m = /^\s*(\d{1,4})\s*(h|std\.?|min\.?|m)?\s*$/i.exec(x);
+      var n = m ? +m[1] * (/^(h|std)/i.test(m[2] || '') ? 60 : 1) : 0;
+      if (n >= 1 && n <= 1440 && out.indexOf(n) === -1 && out.length < 4) out.push(n);
+    });
+    return out.length ? out.sort(function (a, b) { return a - b; }) : null;
+  };
   var isSet = function (v) { return v !== undefined && v !== null && v !== ''; };
   var isShell = function (c) { return [].concat((c && c.template) || []).indexOf('casora_mobile_bg') !== -1; };
 
@@ -20242,6 +20348,8 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
   // none (scripts/local/53-flights.js then takes HA's unit system).
   var unitsOf = function (cfg) { return pick(cfg, 'flight_units', function (v) { return /^(aviation|metric|imperial)$/.test(v) ? v : ''; }); };
 
+  var timersOf = function (cfg) { return pick(cfg, 'hold_timers', normTimers); };
+
   var deep = function (root, tag, depth) {
     if (!root || depth > 10 || !root.querySelector) return null;
     var hit = root.querySelector(tag);
@@ -20271,15 +20379,17 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
     var cfg = root && root.lovelace && root.lovelace.config;
     if (!cfg) return window._casoraHoldMode;
     var m = memo && memo.get(cfg);
-    if (!m) { m = { hold: fromConfig(cfg), sort: sortOf(cfg), tap: tapOf(cfg), swipe: swipeOf(cfg), units: unitsOf(cfg) }; if (memo) memo.set(cfg, m); }
+    if (!m) { m = { hold: fromConfig(cfg), sort: sortOf(cfg), tap: tapOf(cfg), swipe: swipeOf(cfg), timers: timersOf(cfg), units: unitsOf(cfg) }; if (memo) memo.set(cfg, m); }
     window._casoraHoldMode = m.hold;
     window._casoraSortMode = m.sort;
     window._casoraBadgeTap = m.tap;
     window._casoraSwipeRooms = m.swipe;
+    window._casoraHoldTimers = m.timers;
     window._casoraFlightUnits = m.units;
     return m.hold;
   };
   window._casoraHoldModeOf = fromConfig;
+  window._casoraHoldTimersOf = timersOf;
   window._casoraHoldModeRefresh = refresh;
   window._casoraSortModeOf = sortOf;
   window._casoraSortModeRefresh = function () { refresh(); return window._casoraSortMode; };

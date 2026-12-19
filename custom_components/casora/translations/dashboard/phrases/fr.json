@@ -1000,6 +1000,7 @@
     "Alarm deaktiviert": "Alarme désarmée",
     "Alles aktuell": "Tout est à jour",
     "Alles eingekauft": "Tout acheté",
+    "Einkaufsliste ist leer": "La liste de courses est vide",
     "Alles gelesen": "Tout lu",
     "Als beendet markieren": "Marquer comme terminé",
     "Amtliche Warnung": "Alerte officielle",
@@ -3196,7 +3197,17 @@
     "Es regnet": "Il pleut",
     "Diese Stunde": "Cette heure",
     "Verlauf · 24 Std.": "Historique · 24 h",
-    "Verlauf Druck": "Pression"
+    "Verlauf Druck": "Pression",
+    "Automatisch leeren": "Vider automatiquement",
+    "Überschuss geht ins Netz": "Le surplus va au réseau",
+    "1 Tankstelle": "1 station",
+    "Probleme": "Problèmes",
+    "1 Update": "1 mise à jour",
+    "1 Hinweis": "1 alerte",
+    "1 Gerät offline": "1 appareil hors ligne",
+    "Speicherplatz": "Espace disque",
+    "Prozessor": "Processeur",
+    "Update": "Mise à jour"
   },
   "patterns": [
     [
@@ -5052,6 +5063,22 @@
       "1 station à {1} km"
     ],
     [
+      "^Angefordert (\\d{1,2}:\\d{2}(?: [AP]M)?)(?: …)?$",
+      "Demandé {1} …"
+    ],
+    [
+      "^Abgerufen (\\d{1,2}:\\d{2}(?: [AP]M)?)$",
+      "Récupéré {1}"
+    ],
+    [
+      "^([\\d.,]+) Std\\. geheizt \\(7 T\\.\\)$",
+      "{1} h de chauffage (7 j)"
+    ],
+    [
+      "^(\\d+) Tankstellen$",
+      "{1} stations"
+    ],
+    [
       "^(\\d[\\d.,]*) km · offen$",
       "{1} km · ouverte"
     ],
@@ -5770,6 +5797,22 @@
     [
       "^(.+), (\\d{1,2}:\\d{2}(?: [AP]M)?) bis (\\d{1,2}:\\d{2}(?: [AP]M)?)$",
       "{1}, de {=2} à {=3}"
+    ],
+    [
+      "^(\\d+) Updates$",
+      "{1} mises à jour"
+    ],
+    [
+      "^(\\d+) Hinweise$",
+      "{1} alertes"
+    ],
+    [
+      "^(\\d+) Geräte offline$",
+      "{1} appareils hors ligne"
+    ],
+    [
+      "^Batterien unter (.+)$",
+      "Piles sous {1}"
     ]
   ]
 }

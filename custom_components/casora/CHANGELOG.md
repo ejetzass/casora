@@ -4,6 +4,46 @@ Casora grew out of [Hemma](https://github.com/willsanderson/Hemma) 2.1.2 (MIT) a
 developed independently since 26.09.2026. Hemma's earlier entries are in the Git history.
 The German version is in [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## 26.12.35 – 18.12.2026
+
+### New
+- **Rooms instead of favorites on the phone (#410):** a switch in the Studio under Phone. Home then lists every room with up to four tiles, in the order of the room menu, like Apple Home. A tap on the name opens the room.
+- **Own timer lengths in the quick menu (#411):** in the Studio under "Hold and sort tiles" you set up to four lengths, e.g. 1h, 2h, 4h, 8h. Empty keeps 15 and 30 minutes, 1 and 2 hours.
+
+## 26.12.34 – 17.12.2026
+
+### New
+- **System tile, popup and badge:** one tile for the health of your Home Assistant: open updates, repairs (admins only), low batteries, devices offline for more than an hour and the last backup, plus disk, processor and memory if you use System Monitor. Every section can be switched off in the Studio. The badge counts repairs and updates and hides when there is nothing to do.
+- **"Only on detection" for every camera (#399):** the choice under "Refresh image" is now there for camera and Frigate tiles too, not only for the doorbell.
+
+### Changed
+- **Updates (#379):** the Updates tile, badge and popup show updates only. Home Assistant's repairs are in the new System tile.
+- **Doorbell tile (#399):** two minutes after a ring the tile says again who is at the door, instead of the ring for ten minutes.
+
+### Fixed
+- **Cameras in the security badge (#399):** the line stayed "Quiet" although the camera detected a person, a pet or motion. It now shows what the camera's own sensors detect, e.g. for Reolink. The same goes for the "Cameras" tile on the phone.
+- **Gear in the cameras popup (#399):** opened from the security badge, it always led to the first camera. It now opens the security badge in the Studio.
+- **Calendar popup (#405):** days and all-day appointments follow the time zone set in the profile. Thanks to @ejetzass.
+- **Energy badge of a room (#408):** solar, battery and grid sources and statistic values such as peak or average no longer count as consumers. Thanks to @ejetzass.
+- **Day line (#401):** the bands of all-day appointments keep their distance from the heading and the plates. Thanks to @ejetzass.
+- **Translations (#406, #407):** the empty shopping list in the recipe popup and seven more lines appeared in German in every language. Thanks to @ejetzass.
+- **Popup head:** the energy popup could say "Off" because it took the word of the tile that opened it.
+
+## 26.12.33 – 15.12.2026
+
+### New
+- **Own names for entities in popups (#402):** every entity you add under "Entities in popup" gets a name field in the Studio. The popup row and the page it opens show that name, empty keeps the name from Home Assistant. Own badges now show the entities added to their popup too.
+- **Doorbell picture "Only on detection" (#399):** a new choice under "Refresh image" on the doorbell tile. Like "Never" it does not fetch pictures on a timer, but it fetches one new picture when someone rings or the doorbell detects a person or motion. Good for battery doorbells.
+- **Day line: all-day and multi-day appointments (#401):** the Day line screensaver shows them as bands above the line. Thanks to @ejetzass.
+
+### Fixed
+- **Camera popup on the phone (#399):** "Recordings" ran past the edge of the events plate and the page could be pushed sideways. The time is shortened now, the link stays whole.
+- **Doorbell motion and person (#399):** the pages of a device with several motion sensors were all titled with the device name. They name the sensor now, e.g. "Doorbell person".
+- **Light popup main switch (#403):** in a room without a light group it turned on only the first lamp. It turns on all lamps of the room. Thanks to @ejetzass.
+- **Heating schedule (#400):** "today", "now" and the active slot follow Home Assistant's time zone. Thanks to @ejetzass.
+- **12/24-hour clock (#397):** Tanken, the lock popup and the hours in charts follow the profile's setting. Thanks to @ejetzass.
+- **Screen readers (#404):** the label of the popup's header switch is translated.
+
 ## 26.12.32 – 14.12.2026
 
 ### New

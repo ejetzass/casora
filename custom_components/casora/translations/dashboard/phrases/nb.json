@@ -1003,6 +1003,7 @@
     "Alarm deaktiviert": "Alarm deaktivert",
     "Alles aktuell": "Alt oppdatert",
     "Alles eingekauft": "Alt handlet",
+    "Einkaufsliste ist leer": "Handlelisten er tom",
     "Alles gelesen": "Alt lest",
     "Als beendet markieren": "Merk som avsluttet",
     "Amtliche Warnung": "Offisielt varsel",
@@ -3189,7 +3190,17 @@
     "Es regnet": "Det regner",
     "Diese Stunde": "Denne timen",
     "Verlauf · 24 Std.": "Historikk · 24 t",
-    "Verlauf Druck": "Trykk"
+    "Verlauf Druck": "Trykk",
+    "Automatisch leeren": "Tøm automatisk",
+    "Überschuss geht ins Netz": "Overskuddet går til nettet",
+    "1 Tankstelle": "1 stasjon",
+    "Probleme": "Problemer",
+    "1 Update": "1 oppdatering",
+    "1 Hinweis": "1 merknad",
+    "1 Gerät offline": "1 enhet frakoblet",
+    "Speicherplatz": "Lagringsplass",
+    "Prozessor": "Prosessor",
+    "Update": "Oppdatering"
   },
   "patterns": [
     [
@@ -5045,6 +5056,22 @@
       "1 stasjon innen {1} km"
     ],
     [
+      "^Angefordert (\\d{1,2}:\\d{2}(?: [AP]M)?)(?: …)?$",
+      "Forespurt {1} …"
+    ],
+    [
+      "^Abgerufen (\\d{1,2}:\\d{2}(?: [AP]M)?)$",
+      "Hentet {1}"
+    ],
+    [
+      "^([\\d.,]+) Std\\. geheizt \\(7 T\\.\\)$",
+      "{1} t oppvarmet (7 d)"
+    ],
+    [
+      "^(\\d+) Tankstellen$",
+      "{1} stasjoner"
+    ],
+    [
       "^(\\d[\\d.,]*) km · offen$",
       "{1} km · åpen"
     ],
@@ -5763,6 +5790,22 @@
     [
       "^(.+), (\\d{1,2}:\\d{2}(?: [AP]M)?) bis (\\d{1,2}:\\d{2}(?: [AP]M)?)$",
       "{1}, {=2} til {=3}"
+    ],
+    [
+      "^(\\d+) Updates$",
+      "{1} oppdateringer"
+    ],
+    [
+      "^(\\d+) Hinweise$",
+      "{1} merknader"
+    ],
+    [
+      "^(\\d+) Geräte offline$",
+      "{1} enheter frakoblet"
+    ],
+    [
+      "^Batterien unter (.+)$",
+      "Batterier under {1}"
     ]
   ]
 }

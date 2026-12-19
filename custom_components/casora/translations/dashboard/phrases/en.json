@@ -1000,6 +1000,7 @@
     "Alarm deaktiviert": "Alarm disarmed",
     "Alles aktuell": "All up to date",
     "Alles eingekauft": "All bought",
+    "Einkaufsliste ist leer": "Shopping list is empty",
     "Alles gelesen": "All read",
     "Als beendet markieren": "Mark as finished",
     "Amtliche Warnung": "Official warning",
@@ -3178,7 +3179,17 @@
     "Es regnet": "It's raining",
     "Diese Stunde": "This hour",
     "Verlauf · 24 Std.": "History · 24 h",
-    "Verlauf Druck": "Pressure"
+    "Verlauf Druck": "Pressure",
+    "Automatisch leeren": "Empty automatically",
+    "Überschuss geht ins Netz": "Surplus goes to the grid",
+    "1 Tankstelle": "1 station",
+    "Probleme": "Problems",
+    "1 Update": "1 update",
+    "1 Hinweis": "1 notice",
+    "1 Gerät offline": "1 device offline",
+    "Speicherplatz": "Disk space",
+    "Prozessor": "Processor",
+    "Update": "Update"
   },
   "patterns": [
     [
@@ -5034,6 +5045,22 @@
       "1 station within {1} km"
     ],
     [
+      "^Angefordert (\\d{1,2}:\\d{2}(?: [AP]M)?)(?: …)?$",
+      "Requested {1} …"
+    ],
+    [
+      "^Abgerufen (\\d{1,2}:\\d{2}(?: [AP]M)?)$",
+      "Fetched {1}"
+    ],
+    [
+      "^([\\d.,]+) Std\\. geheizt \\(7 T\\.\\)$",
+      "{1} h heated (7 d)"
+    ],
+    [
+      "^(\\d+) Tankstellen$",
+      "{1} stations"
+    ],
+    [
       "^(\\d[\\d.,]*) km · offen$",
       "{1} km · open"
     ],
@@ -5752,6 +5779,22 @@
     [
       "^(.+), (\\d{1,2}:\\d{2}(?: [AP]M)?) bis (\\d{1,2}:\\d{2}(?: [AP]M)?)$",
       "{1}, {=2} to {=3}"
+    ],
+    [
+      "^(\\d+) Updates$",
+      "{1} updates"
+    ],
+    [
+      "^(\\d+) Hinweise$",
+      "{1} notices"
+    ],
+    [
+      "^(\\d+) Geräte offline$",
+      "{1} devices offline"
+    ],
+    [
+      "^Batterien unter (.+)$",
+      "Batteries under {1}"
     ]
   ]
 }

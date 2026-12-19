@@ -1000,6 +1000,7 @@
     "Alarm deaktiviert": "Alarme desarmado",
     "Alles aktuell": "Tudo atualizado",
     "Alles eingekauft": "Tudo comprado",
+    "Einkaufsliste ist leer": "A lista de compras está vazia",
     "Alles gelesen": "Tudo lido",
     "Als beendet markieren": "Marcar como terminado",
     "Amtliche Warnung": "Aviso oficial",
@@ -3196,7 +3197,17 @@
     "Es regnet": "Está a chover",
     "Diese Stunde": "Esta hora",
     "Verlauf · 24 Std.": "Histórico · 24 h",
-    "Verlauf Druck": "Pressão"
+    "Verlauf Druck": "Pressão",
+    "Automatisch leeren": "Esvaziar automaticamente",
+    "Überschuss geht ins Netz": "O excedente vai para a rede",
+    "1 Tankstelle": "1 posto",
+    "Probleme": "Problemas",
+    "1 Update": "1 atualização",
+    "1 Hinweis": "1 aviso",
+    "1 Gerät offline": "1 dispositivo offline",
+    "Speicherplatz": "Espaço em disco",
+    "Prozessor": "Processador",
+    "Update": "Atualização"
   },
   "patterns": [
     [
@@ -5052,6 +5063,22 @@
       "1 posto em {1} km"
     ],
     [
+      "^Angefordert (\\d{1,2}:\\d{2}(?: [AP]M)?)(?: …)?$",
+      "Pedido {1} …"
+    ],
+    [
+      "^Abgerufen (\\d{1,2}:\\d{2}(?: [AP]M)?)$",
+      "Obtido {1}"
+    ],
+    [
+      "^([\\d.,]+) Std\\. geheizt \\(7 T\\.\\)$",
+      "{1} h de aquecimento (7 d)"
+    ],
+    [
+      "^(\\d+) Tankstellen$",
+      "{1} postos"
+    ],
+    [
       "^(\\d[\\d.,]*) km · offen$",
       "{1} km · aberto"
     ],
@@ -5770,6 +5797,22 @@
     [
       "^(.+), (\\d{1,2}:\\d{2}(?: [AP]M)?) bis (\\d{1,2}:\\d{2}(?: [AP]M)?)$",
       "{1}, das {=2} às {=3}"
+    ],
+    [
+      "^(\\d+) Updates$",
+      "{1} atualizações"
+    ],
+    [
+      "^(\\d+) Hinweise$",
+      "{1} avisos"
+    ],
+    [
+      "^(\\d+) Geräte offline$",
+      "{1} dispositivos offline"
+    ],
+    [
+      "^Batterien unter (.+)$",
+      "Baterias abaixo de {1}"
     ]
   ]
 }

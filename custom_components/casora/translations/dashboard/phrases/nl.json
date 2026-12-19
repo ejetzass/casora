@@ -1000,6 +1000,7 @@
     "Alarm deaktiviert": "Alarm uitgeschakeld",
     "Alles aktuell": "Alles actueel",
     "Alles eingekauft": "Alles gekocht",
+    "Einkaufsliste ist leer": "Boodschappenlijst is leeg",
     "Alles gelesen": "Alles gelezen",
     "Als beendet markieren": "Markeren als beëindigd",
     "Amtliche Warnung": "Officiële waarschuwing",
@@ -3196,7 +3197,17 @@
     "Es regnet": "Het regent",
     "Diese Stunde": "Dit uur",
     "Verlauf · 24 Std.": "Verloop · 24 uur",
-    "Verlauf Druck": "Druk"
+    "Verlauf Druck": "Druk",
+    "Automatisch leeren": "Automatisch legen",
+    "Überschuss geht ins Netz": "Overschot gaat naar het net",
+    "1 Tankstelle": "1 tankstation",
+    "Probleme": "Problemen",
+    "1 Update": "1 update",
+    "1 Hinweis": "1 melding",
+    "1 Gerät offline": "1 apparaat offline",
+    "Speicherplatz": "Schijfruimte",
+    "Prozessor": "Processor",
+    "Update": "Update"
   },
   "patterns": [
     [
@@ -5052,6 +5063,22 @@
       "1 tankstation binnen {1} km"
     ],
     [
+      "^Angefordert (\\d{1,2}:\\d{2}(?: [AP]M)?)(?: …)?$",
+      "Aangevraagd {1} …"
+    ],
+    [
+      "^Abgerufen (\\d{1,2}:\\d{2}(?: [AP]M)?)$",
+      "Opgehaald {1}"
+    ],
+    [
+      "^([\\d.,]+) Std\\. geheizt \\(7 T\\.\\)$",
+      "{1} u gestookt (7 d)"
+    ],
+    [
+      "^(\\d+) Tankstellen$",
+      "{1} tankstations"
+    ],
+    [
       "^(\\d[\\d.,]*) km · offen$",
       "{1} km · open"
     ],
@@ -5770,6 +5797,22 @@
     [
       "^(.+), (\\d{1,2}:\\d{2}(?: [AP]M)?) bis (\\d{1,2}:\\d{2}(?: [AP]M)?)$",
       "{1}, {=2} tot {=3}"
+    ],
+    [
+      "^(\\d+) Updates$",
+      "{1} updates"
+    ],
+    [
+      "^(\\d+) Hinweise$",
+      "{1} meldingen"
+    ],
+    [
+      "^(\\d+) Geräte offline$",
+      "{1} apparaten offline"
+    ],
+    [
+      "^Batterien unter (.+)$",
+      "Batterijen onder {1}"
     ]
   ]
 }

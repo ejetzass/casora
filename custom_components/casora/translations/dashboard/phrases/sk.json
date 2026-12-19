@@ -1000,6 +1000,7 @@
     "Alarm deaktiviert": "Strážanie vypnuté",
     "Alles aktuell": "Všetko aktuálne",
     "Alles eingekauft": "Všetko kúpené",
+    "Einkaufsliste ist leer": "Nákupný zoznam je prázdny",
     "Alles gelesen": "Všetko prečítané",
     "Als beendet markieren": "Označiť ako dokončené",
     "Amtliche Warnung": "Úradné varovanie",
@@ -3170,6 +3171,16 @@
     "Diese Stunde": "Táto hodina",
     "Verlauf · 24 Std.": "Priebeh · 24 hod.",
     "Verlauf Druck": "Tlak",
+    "Automatisch leeren": "Automaticky vyprázdniť",
+    "Überschuss geht ins Netz": "Prebytok ide do siete",
+    "1 Tankstelle": "1 stanica",
+    "Probleme": "Problémy",
+    "1 Update": "1 aktualizácia",
+    "1 Hinweis": "1 upozornenie",
+    "1 Gerät offline": "1 zariadenie offline",
+    "Speicherplatz": "Miesto na disku",
+    "Prozessor": "Procesor",
+    "Update": "Aktualizácia",
     "Flüge": "Lety",
     "Kein Flug in der Luft": "Žiadny let vo vzduchu",
     "Foto des Flugzeugs": "Fotka lietadla",
@@ -5052,6 +5063,22 @@
       "1 stanica v okruhu {1} km"
     ],
     [
+      "^Angefordert (\\d{1,2}:\\d{2}(?: [AP]M)?)(?: …)?$",
+      "Vyžiadané {1} …"
+    ],
+    [
+      "^Abgerufen (\\d{1,2}:\\d{2}(?: [AP]M)?)$",
+      "Načítané {1}"
+    ],
+    [
+      "^([\\d.,]+) Std\\. geheizt \\(7 T\\.\\)$",
+      "{1} h kúrenia (7 d)"
+    ],
+    [
+      "^(\\d+) Tankstellen$",
+      "Stanice: {1}"
+    ],
+    [
       "^(\\d[\\d.,]*) km · offen$",
       "{1} km · otvorené"
     ],
@@ -5770,6 +5797,22 @@
     [
       "^(.+), (\\d{1,2}:\\d{2}(?: [AP]M)?) bis (\\d{1,2}:\\d{2}(?: [AP]M)?)$",
       "{1}, {=2} až {=3}"
+    ],
+    [
+      "^(\\d+) Updates$",
+      "Aktualizácie: {1}"
+    ],
+    [
+      "^(\\d+) Hinweise$",
+      "Upozornenia: {1}"
+    ],
+    [
+      "^(\\d+) Geräte offline$",
+      "Zariadenia offline: {1}"
+    ],
+    [
+      "^Batterien unter (.+)$",
+      "Batérie pod {1}"
     ]
   ]
 }

@@ -138,8 +138,10 @@
   C.sources = function (hass, camId) {
     if (!hass || !hass.states || !hass.entities) return [];
     var ce = reg(hass, camId), ents = hass.entities;
+    // The registry first: through button-card's state proxy every read subscribes the card, and reading the state of
+    // every entity made the camera badge watch the whole house (#399).
     var pick = function (match) {
-      return Object.keys(ents).filter(function (id) { return hass.states[id] && match(ents[id]) && kindOf(hass, id); })
+      return Object.keys(ents).filter(function (id) { return match(ents[id]) && hass.states[id] && kindOf(hass, id); })
         .map(function (id) { return { id: id, kind: kindOf(hass, id) }; });
     };
     // Only the camera's own device (maintainer, 13.11.2026): a room's motion sensor says nothing about this picture.
@@ -237,9 +239,12 @@
       + '.ctl-ax{position:relative;height:16px;margin-top:2px;font-size:12px;font-weight:600;color:var(--casora-soft-sub, rgba(58,50,43,.6));font-variant-numeric:tabular-nums;}'
       + '.ctl-ax span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;}'
       + '.ctl-ax span:first-child{transform:none;}.ctl-ax span:last-child{transform:translateX(-100%);}'
-      + '.ctl-r{display:flex;align-items:baseline;gap:8px;margin-top:12px;min-height:20px;}'
-      + '.ctl-w{font-size:15px;font-weight:700;}.ctl-t{font-size:13px;font-weight:500;color:var(--casora-soft-sub, rgba(58,50,43,.6));font-variant-numeric:tabular-nums;}'
-      + '.ctl-go{margin-left:auto;font-size:13px;font-weight:600;color:var(--casora-soft-sub, rgba(58,50,43,.6));}'
+      // One line that fits the plate (#399): the time gives way (ellipsis), the word only past 55 % of the row, the
+      // link stays whole. A word that shrank by a fraction of a pixel would already show „…“: it does not shrink.
+      + '.ctl-r{display:flex;align-items:baseline;gap:8px;margin-top:12px;min-height:20px;min-width:0;}'
+      + '.ctl-w,.ctl-t{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
+      + '.ctl-w{flex:none;max-width:55%;font-size:15px;font-weight:700;}.ctl-t{flex:0 1 auto;font-size:13px;font-weight:500;color:var(--casora-soft-sub, rgba(58,50,43,.6));font-variant-numeric:tabular-nums;}'
+      + '.ctl-go{flex:none;white-space:nowrap;margin-left:auto;font-size:13px;font-weight:600;color:var(--casora-soft-sub, rgba(58,50,43,.6));}'
       + '</style>';
   };
   C.render = function (job, camId, hass, now) {

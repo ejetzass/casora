@@ -31,7 +31,11 @@
   // Spalten. Antippen einer Zeile schaltet das Diagramm um.
   // Stufen, Wörter und Farben aus window.casoraBattery (casora-core.js, 05.10.2026).
   var BAT = function () { return window.casoraBattery; };
-  var lvOf = function (v) { return BAT() ? BAT().level(v) : v <= 10 ? 'crit' : v <= 20 ? 'low' : 'ok'; };
+  // low: another limit than the house's (the System tile's own, 57-system.js); without it the notification limit.
+  var lvOf = function (v, low) {
+    var L = low != null && isFinite(Number(low)) ? Number(low) : null;
+    return BAT() ? BAT().level(v, L != null ? { low: L } : undefined) : v <= Math.min(10, L != null ? L : 20) ? 'crit' : v <= (L != null ? L : 20) ? 'low' : 'ok';
+  };
   var B = window._casoraSoftBat = {};
   /* DP-15 (1.3): Kopf-Kachel der Batterien in der Farbe des Zustands – alle OK grün, schwach orange, fast leer rot
      (vorher die Farbe der Kachel: am Handy rot bei „Alle Batterien OK“). */
@@ -104,14 +108,14 @@
     var a = e.area_id || (e.device_id && (h.devices || {})[e.device_id] && h.devices[e.device_id].area_id);
     return a && h.areas && h.areas[a] ? h.areas[a].name : null;
   };
-  var rowOf = function (states, r) {
+  var rowOf = function (states, r, low) {
     var c = charging(states, r.ch), room = roomOf(r.id);
     // Raum nicht doppelt, wenn er schon im Namen steht („Lecksensor Büro“).
     if (room && String(r.name || '').toLowerCase().indexOf(room.toLowerCase()) >= 0) room = null;
     var sub = [c ? 'Lädt' : null, room].filter(Boolean);
     // Fast leer (≤ 10 %): Symbol + Zahl rot; Schwach (≤ 20 %): orange; lädt: Blitz in Ton wie „Lädt“.
     // OK bleibt ruhig – Zahl ohne Farbe, Gerätesymbol wie gehabt.
-    var lv = c ? 'charging' : lvOf(r.v);
+    var lv = c ? 'charging' : lvOf(r.v, low);
     var tone = BAT() ? BAT().tone(lv) : null;
     return { entity: r.id, icon: lv === 'ok' ? (r.icon || 'battery') : BAT() ? BAT().icon(lv, r.v) : 'mdi:battery-low',
       iconTone: lv === 'ok' ? undefined : tone,
@@ -119,6 +123,12 @@
       valueTone: lv === 'charging' ? null : tone, noChev: !noPick };
   };
   var noPick = false;
+  // One battery's row as this popup draws it (symbol and number in the level's colour, room below), for the System
+  // popup's „Batterien“ (57-system.js): id, name, low = that tile's limit. A tap opens the battery's details.
+  B.row = function (states, id, name, low) {
+    var v = pctOf(states, id);
+    return v == null ? null : rowOf(states, { id: id, name: name, icon: null, ch: [], v: v }, low);
+  };
   // Zeilen schalten das Diagramm um statt More-Info (data-hp-metric wie im Pflanzen-Popup);
   // die gezeigte Batterie (B.cur) bleibt auch nach dem Neuzeichnen der Liste hinterlegt.
   var tapWrap = function (html) {
@@ -271,10 +281,9 @@
       // The search is a moon of the dial (stage), not a row of its own (maintainer review 31.10.2026).
       if (U.hasWarn(states) && fl.ai) f.ai = fl.ai;
       // Nothing to install and no restart owed: the dial alone in one column (the popup is 552 then, its style).
-      // HA's repairs (#379) stand in the list column too.
+      // HA's repairs (#379) are not here: they stand in the System popup (57-system.js), maintainer 16.12.2026.
       var busyU = Object.keys(states).some(function (id) { return id.indexOf('update.') === 0 && states[id]
-        && (states[id].state === 'on' || (window.casoraNeedsRestart && window.casoraNeedsRestart(states[id]))); })
-        || !!(window.casoraRepairs && window.casoraRepairs.count(ctx.hass) > 0);
+        && (states[id].state === 'on' || (window.casoraNeedsRestart && window.casoraNeedsRestart(states[id]))); });
       var lay = K.layout({ fields: f, top: [], stage: 'stage', left: [], right: busyU || f.ai ? ['upd', 'ai'] : [] });
       // Laid out without the list: an update found while the popup is open (the search moon, HA's own check) would
       // only show its rows after reopening (reported 11.10.2026, r253). The stage notices it and lays out again.
@@ -367,6 +376,33 @@
         style: window.casoraPopupWidth ? window.casoraPopupWidth('two') : '' }));
     }, 0);
   };
+  // The stage's actions, shared with the System popup (57-system.js): install all that can („Alle“), else restart once
+  // owed; „Suchen“ (window._casoraUpdCheck, 03-popups.js) as a moon beside it, or the action itself when nothing else is
+  // to do. Its last result stands under the wheel (extra). While it searches the moon's arrow turns (busy, drawn with
+  // the moon so the next render keeps it) – no „Suche …“ text (maintainer review 02.11.2026).
+  U.stageActs = function (states) {
+    var pend = pending(states), X = window._casoraUpdX;
+    var busy = pend.filter(function (id) { return states[id].attributes.in_progress; }).length;
+    var rest = !pend.length && X && X.restartIds ? X.restartIds(states).length : 0;
+    var inst = pend.filter(function (id) {
+      var a = states[id].attributes || {};
+      return !a.in_progress && (Number(a.supported_features || 0) & 1) && !(window._casoraUpdAiBlocked && window._casoraUpdAiBlocked(id, states));
+    });
+    // Same services and questions as the list head's button.
+    var act = inst.length > 1 ? { text: 'Alle aktualisieren', short: 'Alle', icon: 'mdi:download', primary: true,
+        svc: { domain: 'update', service: 'install', target: { entity_id: inst }, data: {} }, confirm: 'Alle ' + inst.length + ' Updates jetzt installieren?' }
+      : rest && !busy ? { text: 'Jetzt neu starten', icon: 'mdi:restart', svc: { domain: 'homeassistant', service: 'restart', data: {} },
+        confirm: 'Home Assistant jetzt neu starten?' } : null;
+    var UC = window._casoraUpdCheck;
+    var srch = UC ? { icon: 'mdi:refresh', text: 'Suchen', primary: false, busy: !!UC.busy, attrs: { 'data-huc': '' } } : null;
+    return { act: act, srch: srch, moons: srch && act ? [srch] : null, action: act || srch, extra: UC && UC.v3Status ? UC.v3Status() : '' };
+  };
+  // The backup as a fact under the wheel: „Backup Läuft“ while one runs, else „Backup vor 16 Std.“; null without one.
+  U.backupFact = function (C, states) {
+    var lb = raw(states, C && C.backupLast), bs = raw(states, C && C.backupState);
+    if (bs && ok(bs) && bs !== 'idle') return { label: 'Backup', value: 'Läuft' };
+    return ok(lb) ? { label: 'Backup', value: ago(lb) } : null;
+  };
   U.sec = function (part, C, states, hass) {
     var UI = window._casoraUI; if (!UI) return '';
     var pend = pending(states);
@@ -398,49 +434,28 @@
       // „Jetzt nach Updates suchen“ is the action row at the end of the list (part 'chk', blueprint v2).
       var chk = '';
       return UI.line(head, [busy ? (busy === 1 ? 'Wird installiert' : busy + ' werden installiert') : null, ki, backup],
-        { tone: n ? null : restartOnly ? 'warn' : 'good' }) + chk + (rest ? '<div style="text-align:left;">' + rest + '</div>' : '')
-        // HA's repairs (#379) under the status line, above the updates.
-        + (function () { var rpHtml = X0 && X0.repairs ? X0.repairs(UI, hass, false) : '';
-          return rpHtml ? '<div style="text-align:left;padding-top:var(--casora-popup-sec-gap, 22px)">' + rpHtml + '</div>' : ''; })();
+        { tone: n ? null : restartOnly ? 'warn' : 'good' }) + chk + (rest ? '<div style="text-align:left;">' + rest + '</div>' : '');
     }
     if (part === 'stage') {
       var n7 = pend.length, X7 = window._casoraUpdX;
       var rest7 = !n7 && X7 && X7.restartIds ? X7.restartIds(states).length : 0;
-      // HA's repairs (#379): a fact on the stage; with nothing to install they are the status (red with an urgent one:
-      // critical, error).
-      var RP7 = window.casoraRepairs, rep7 = RP7 ? RP7.count(hass) : 0, urg7 = RP7 ? RP7.urgent(hass) : 0;
-      if ((n7 || rest7 || rep7) && U._oneCol) U.relayout(states, hass);
+      if ((n7 || rest7) && U._oneCol) U.relayout(states, hass);
       var busy7 = pend.filter(function (id) { return states[id].attributes.in_progress; }).length;
-      var inst7 = pend.filter(function (id) {
-        var a = states[id].attributes || {};
-        return !a.in_progress && (Number(a.supported_features || 0) & 1) && !(window._casoraUpdAiBlocked && window._casoraUpdAiBlocked(id, states));
-      });
-      var lb7 = raw(states, C.backupLast), bs7 = raw(states, C.backupState);
       var warn7 = warnCount(states);
       var facts7 = [];
-      if (rep7) facts7.push({ label: rep7 === 1 ? 'Reparatur' : 'Reparaturen', value: String(rep7) });
       if (busy7) facts7.push({ label: 'Wird installiert', value: String(busy7) });
       if (warn7) facts7.push({ label: 'KI-Warnung', value: String(warn7) });
-      if (bs7 && ok(bs7) && bs7 !== 'idle') facts7.push({ label: 'Backup', value: 'Läuft' });
-      else if (ok(lb7)) facts7.push({ label: 'Backup', value: ago(lb7) });
-      // Same services and questions as the list head's button: install all that can, else restart once owed.
-      var act7 = inst7.length > 1 ? { text: 'Alle aktualisieren', short: 'Alle', icon: 'mdi:download', primary: true,
-          svc: { domain: 'update', service: 'install', target: { entity_id: inst7 }, data: {} }, confirm: 'Alle ' + inst7.length + ' Updates jetzt installieren?' }
-        : rest7 && !busy7 ? { text: 'Jetzt neu starten', icon: 'mdi:restart', svc: { domain: 'homeassistant', service: 'restart', data: {} },
-          confirm: 'Home Assistant jetzt neu starten?' } : null;
-      // „Suchen“ (window._casoraUpdCheck, 03-popups.js) as a moon: the bottom one when nothing else is to do, else beside
-      // the main action; its last result stands under the wheel. While it searches the moon's arrow turns (busy, drawn
-      // with the moon so the next render keeps it) – no „Suche …“ text (maintainer review 02.11.2026).
-      var UC = window._casoraUpdCheck;
-      var srch7 = UC ? { icon: 'mdi:refresh', text: 'Suchen', primary: false, busy: !!UC.busy, attrs: { 'data-huc': '' } } : null;
+      var bf7 = U.backupFact(C, states);
+      if (bf7) facts7.push(bf7);
+      var A7 = U.stageActs(states);
       return UI.stage('status', {
-        moons: srch7 && act7 ? [srch7] : null,
-        extra: UC && UC.v3Status ? UC.v3Status() : '',
-        tone: n7 ? (warn7 ? 'bad' : 'warn') : rep7 ? (urg7 ? 'bad' : 'warn') : rest7 ? 'warn' : 'good',
-        icon: n7 ? 'updates' : rep7 ? 'mdi:wrench-outline' : rest7 ? 'updates-restart' : 'mdi:check-circle-outline',
-        text: n7 === 0 ? (rep7 ? (rep7 === 1 ? '1 Reparatur offen' : rep7 + ' Reparaturen offen') : rest7 ? 'Neustart ausstehend' : 'Alles aktuell')
+        moons: A7.moons,
+        extra: A7.extra,
+        tone: n7 ? (warn7 ? 'bad' : 'warn') : rest7 ? 'warn' : 'good',
+        icon: n7 ? 'updates' : rest7 ? 'updates-restart' : 'mdi:check-circle-outline',
+        text: n7 === 0 ? (rest7 ? 'Neustart ausstehend' : 'Alles aktuell')
           : n7 === 1 ? '1 Update verfügbar' : n7 + ' Updates verfügbar',
-        facts: facts7, action: act7 || srch7,
+        facts: facts7, action: A7.action,
         // Dial: one segment per pending update (red with an AI warning, orange otherwise), all green when up to date.
         segs: n7 ? pend.map(function (id) {
           var a = states[id].attributes || {};
@@ -450,12 +465,9 @@
     }
     if (part === 'list') {
       var Xl = window._casoraUpdX;
-      // HA's repairs first, as their own group (#379): an alert such as "update Core, it has a security hole" is
-      // more urgent than any single update.
-      var repH = Xl && Xl.repairs ? Xl.repairs(UI, hass, true) : '';
       if (!pend.length) {
         var rr = Xl && Xl.restartRows ? Xl.restartRows(states, { UI: UI, logoOf: function (id) { return logoOf(states, id); } }) : [];
-        return rr.length ? repH + UI.group(rr, 'Wartet auf Neustart') : (Xl && Xl.repairs ? Xl.repairs(UI, hass, false) : '');
+        return rr.length ? UI.group(rr, 'Wartet auf Neustart') : '';
       }
       if (window._casoraUpdAiSweep) window._casoraUpdAiSweep();
       var ids = pend.slice().sort(function (a, b) { return nameOf(states, a).localeCompare(nameOf(states, b)); });
@@ -480,7 +492,7 @@
         return Xl && Xl.groupedHtml ? Xl.groupedHtml(UI, gs, mk, first, U.tint)
           : U.tint(UI.group(mk(gs[0].ids), first), mk(gs[0].ids));
       };
-      var out = repH + grouped(part(0, 12), lbl);
+      var out = grouped(part(0, 12), lbl);
       if (ids.length > 12) {
         out += '<div style="height:8px"></div>' + UI.more('upd-all', grouped(part(12, ids.length), null),
           { keep: true, label: 'Alle ' + ids.length + ' anzeigen', less: 'Weniger anzeigen' });
@@ -494,9 +506,10 @@
     }
     if (part === 'chk') {
       var none = !pend.length && !(window._casoraUpdX && window._casoraUpdX.restartIds && window._casoraUpdX.restartIds(states).length);
+      var chkRow = window._casoraUpdCheck ? window._casoraUpdCheck.html('row') : '';
       return (none && UI.empty ? UI.empty({ icon: 'mdi:check-circle-outline', text: 'Keine offenen Updates', sub: 'Neue Versionen erscheinen hier' })
         + '<div style="height:8px"></div>' : '')
-        + (window._casoraUpdCheck ? window._casoraUpdCheck.html('row') : '');
+        + chkRow;
     }
     if (part === 'more') {
       var X = window._casoraUpdX, secs = [];

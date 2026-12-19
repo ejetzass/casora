@@ -304,9 +304,9 @@ window.CASORA_TILE_TYPES = [
         hint: "Optional. Another camera or image entity whose picture the tile shows. Without it, Casora uses a snapshot entity of the same camera if there is one (e.g. Reolink snapshots), otherwise this camera. The popup always shows this camera live." },
       // "Refresh image" (1.2.1): polling interval of the still image as a tile setting (casora-core.js casoraCamRefresh).
       { key: "refresh_s", label: "Refresh image", type: "select", advanced: true, tileLevel: true,
-        options: ["5", "", "30", "60", "0"],
-        optionLabels: { "5": "Every 5 seconds", "": "Every 10 seconds", "30": "Every 30 seconds", "60": "Every 60 seconds", "0": "Never" },
-        hint: "How often the tile fetches a new still image while it is visible. The tile says \"Up to date\" while the picture is fresh and shows its age in the warning color when the camera stops delivering. “Never” fetches one picture when the tile appears and then leaves the camera alone, for battery cameras." },
+        options: ["5", "", "30", "60", "0", "detect"],
+        optionLabels: { "5": "Every 5 seconds", "": "Every 10 seconds", "30": "Every 30 seconds", "60": "Every 60 seconds", "0": "Never", "detect": "Only on detection" },
+        hint: "How often the tile fetches a new still image while it is visible. The tile says \"Up to date\" while the picture is fresh and shows its age in the warning color when the camera stops delivering. “Never” fetches one picture when the tile appears and then leaves the camera alone, for battery cameras. “Only on detection” does the same and fetches one new picture when the camera detects a person or motion." },
       { key: "alert_window_minutes", label: "Recent activity (minutes)", type: "number", advanced: true, group: "Popup",
         placeholder: "5", hint: "A dot marks a camera with activity in this window." },
       { key: "show_stream_variants", label: "Show stream variants", type: "bool", advanced: true, group: "Popup",
@@ -508,6 +508,25 @@ window.CASORA_TILE_TYPES = [
   // (scripts/local/45-charging.js). Without an Open Charge Map key the tile and its popup say where to set it.
   { id: "casora_charging", label: "Chargers nearby", addDesc: "Public chargers around your home", template: "casora_charging", domains: [], noEntity: true,
     icon: "ev-charger", color: "var(--casora-color-teal, #00C3D0)", fields: [ICON, TITLE_NAME] },
+  // System (maintainer 16.12.2026): the house's own health on one tile, no entity (scripts/local/57-system.js). Tile:
+  // „1 Problem · 4 Updates“ or „Alles in Ordnung“; popup: one ring over HA's repairs, the updates, weak batteries,
+  // devices offline for over an hour and the backup, versions and System Monitor. Each section can be switched off; all
+  // are on by default (stored only when off).
+  { id: "casora_system", label: "System", addDesc: "Problems, updates, batteries and backup", template: "casora_system", domains: [], noEntity: true,
+    icon: "attention2", color: "var(--casora-color-orange, #FF9F0A)",
+    fields: [ICON, TITLE_NAME,
+      { key: "system_problems", label: "Problems", type: "bool", boolDefault: true, section: "Popup sections",
+        hint: "Home Assistant's repairs (admins only, like in Home Assistant)." },
+      { key: "system_updates", label: "Updates", type: "bool", boolDefault: true, section: "Popup sections",
+        hint: "The list of the Updates popup, with install and All." },
+      { key: "system_batteries", label: "Batteries", type: "bool", boolDefault: true, section: "Popup sections",
+        hint: "Batteries under the limit below." },
+      { key: "battery_limit", label: "Battery limit (%)", type: "number", placeholder: "20", section: "Popup sections",
+        hint: "Batteries at or under this level are listed. Empty: 20 %." },
+      { key: "system_offline", label: "Offline", type: "bool", boolDefault: true, section: "Popup sections",
+        hint: "Devices unavailable for more than an hour. Hidden and disabled ones are left out." },
+      { key: "system_info", label: "System values", type: "bool", boolDefault: true, section: "Popup sections",
+        hint: "Backup, Home Assistant versions, and disk, processor and memory with System Monitor." }] },
   // CO detector (community card, card request 124): a sensor with device_class carbon_monoxide (Matter's CO concentration
   // in ppm). Tile: the reading, the symbol in the color of its level (green, from 30 ppm yellow, from 50 orange, from 100
   // red); popup: the reading on a dial with the levels, Verlauf 24 h / 7 days, what to do, battery, self-test and alarm of
@@ -672,9 +691,9 @@ window.CASORA_TILE_TYPES = [
         classes: { binary_sensor: ["connectivity"] }, advanced: true, placeholder: "This camera",
         hint: "Optional. Another camera or a connection sensor that tells whether the camera is reachable, e.g. when the picture comes through a proxy (go2rtc, Frigate, Scrypted) that stays ready although the camera is gone. Picture and popup stay with this camera." },
       { key: "refresh_s", label: "Refresh image", type: "select", advanced: true, tileLevel: true,
-        options: ["5", "", "30", "60", "0"],
-        optionLabels: { "5": "Every 5 seconds", "": "Every 10 seconds", "30": "Every 30 seconds", "60": "Every 60 seconds", "0": "Never" },
-        hint: "How often the tile fetches a new still image while it is visible. The tile says \"Up to date\" while the picture is fresh and shows its age in the warning color when the camera stops delivering. “Never” fetches one picture when the tile appears and then leaves the camera alone, for battery cameras." },
+        options: ["5", "", "30", "60", "0", "detect"],
+        optionLabels: { "5": "Every 5 seconds", "": "Every 10 seconds", "30": "Every 30 seconds", "60": "Every 60 seconds", "0": "Never", "detect": "Only on detection" },
+        hint: "How often the tile fetches a new still image while it is visible. The tile says \"Up to date\" while the picture is fresh and shows its age in the warning color when the camera stops delivering. “Never” fetches one picture when the tile appears and then leaves the camera alone, for battery cameras. “Only on detection” does the same and fetches one new picture when the camera detects a person or motion." },
       // Frigate 2: live image instead of a still (23-frigate.js tileWatch) – only while visible and in front, else torn down.
       { key: "live_tile", label: "Live on the tile", type: "bool", boolDefault: false, advanced: true, tileLevel: true,
         hint: "Plays the muted live stream on the tile instead of the still image – only while the tile is visible and the page is open, so it uses more data only then. Without a stream (or if it fails) the tile keeps the still image." },
@@ -708,9 +727,10 @@ window.CASORA_TILE_TYPES = [
         placeholder: "Automatic",
         hint: "Optional. Another camera or image entity whose picture the tile shows. Without it, Casora uses a snapshot entity of the same camera if there is one (e.g. Reolink snapshots), otherwise this camera. The popup always shows this camera live." },
       { key: "refresh_s", label: "Refresh image", type: "select", advanced: true, tileLevel: true,
-        options: ["5", "", "30", "60", "0"],
-        optionLabels: { "5": "Every 5 seconds", "": "Every 10 seconds", "30": "Every 30 seconds", "60": "Every 60 seconds", "0": "Never" },
-        hint: "How often the tile fetches a new still image while it is visible. The tile says \"Ready\" while the picture is fresh and shows its age in the warning color when the doorbell stops delivering. “Never” fetches one picture when the tile appears and then leaves the camera alone, for battery cameras." },
+        // "Only on detection" (#399): like "Never", plus one picture per ring or detection (casora-core.js casoraCamMode).
+        options: ["5", "", "30", "60", "0", "detect"],
+        optionLabels: { "5": "Every 5 seconds", "": "Every 10 seconds", "30": "Every 30 seconds", "60": "Every 60 seconds", "0": "Never", "detect": "Only on detection" },
+        hint: "How often the tile fetches a new still image while it is visible. The tile says \"Ready\" while the picture is fresh and shows its age in the warning color when the doorbell stops delivering. “Never” fetches one picture when the tile appears and then leaves the camera alone, for battery cameras. “Only on detection” does the same and fetches one new picture when someone rings or the doorbell detects a person or motion." },
       { key: "talk", label: "Talk (experiment)", type: "bool", advanced: true, group: "Popup",
         hint: "Adds a Talk button under the live picture: your microphone goes to the doorbell through Home Assistant's own WebRTC connection. Only works over HTTPS, with the doorbell connected in your network (RTSP), and only if the doorbell accepts it – many Reolink doorbells don't. If it doesn't, the popup says so and listening keeps working." },
       // Second camera (#23): switcher on the live image in the popup; large image while listening/talking (tablet request).
