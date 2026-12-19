@@ -19,13 +19,17 @@ new Function(read('custom_components/casora/scripts/local/00-finder.js'))();
 new Function(read('custom_components/casora/scripts/local/06-abfall-fetch.js'))();
 assert.equal(typeof window._casoraTrashFetch, 'function');
 const hass = calendarConnectionFromApi({ states: { 'calendar.a': {} }, callApi: () => Promise.resolve([{ summary: 'x', start: { date: '2054-01-01' }, end: { date: '2054-01-02' } }]) });
+// The request, whichever way the fetch asks Home Assistant: the calendar store's subscription or a REST call.
 let asked = null;
-const subscribe = hass.connection.subscribeMessage;
-hass.connection.subscribeMessage = (cb, msg, o) => { asked = msg; return subscribe(cb, msg, o); };
+const subscribe = hass.connection.subscribeMessage, callApi = hass.callApi;
+hass.connection.subscribeMessage = (cb, msg, o) => { asked = { entity: msg.entity_id, start: msg.start, end: msg.end }; return subscribe(cb, msg, o); };
+hass.callApi = (m, path) => { const q = new URLSearchParams(path.split('?')[1]); asked = asked || { entity: path.split('?')[0].replace('calendars/', ''), start: q.get('start'), end: q.get('end') }; return callApi(m, path); };
 window._casoraTrashFetch(hass, 'calendar.a');
 await new Promise((r) => setImmediate(r));
-assert.equal(asked.entity_id, 'calendar.a', 'reads the calendar from the store');
+assert.equal(asked.entity, 'calendar.a', 'reads the calendar');
 assert.equal(Math.round((Date.parse(asked.end) - Date.parse(asked.start)) / 86400000), 400, '400 days ahead');
+// From today's midnight or up to a day before now, so the Home zone's today is in the window.
+assert.ok(Date.parse(asked.start) <= Date.now() && Date.parse(asked.start) >= Date.now() - 86400000 - 5000, 'starts within the last 24 h');
 assert.equal(window._casoraTrashCal.id, 'calendar.a');
 assert.equal(window._casoraTrashCal.ev[0].summary, 'x');
 console.log('waste_fetch_module: ok');

@@ -53,7 +53,7 @@ await settle();
 assert.equal(window._casoraTrashCal.id, WASTE, 'waste tile: stored for the calendar');
 assert.deepEqual(window._casoraTrashCal.ev.map((e) => e.summary), ['GFT', 'PMD', 'Restafval'], 'waste tile: events');
 const bin = (label, re) => ({ id: 'sensor.none_' + label, label, re });
-const dates = window.casoraDevice.wasteDates(hass, { calendar: WASTE, bins: [bin('GFT', /GFT/), bin('Rest', /Restafval/)] });
+const dates = window.casoraDevice.wasteDates(hass, { calendar: WASTE, today: iso(0), bins: [bin('GFT', /GFT/), bin('Rest', /Restafval/)] });
 assert.deepEqual(dates.map((x) => x.dates.map((d) => d.getDate() + '.' + d.getMonth())), [[iso(1)], [iso(300)]].map((a) => a.map((s) => { const d = new Date(s + 'T00:00:00'); return d.getDate() + '.' + d.getMonth(); })), 'waste tile: pickup dates');
 assert.equal(askedFor(WASTE).filter((p) => days(p) === 400).length, 1, 'waste tile: one 400-day request, however often it renders');
 
@@ -73,7 +73,11 @@ await settle();
 assert.deepEqual(R.cal.list.map((x) => [x.name, x.min, x.when.getHours()]), [['Kürbissuppe', 30, 12], ['Lasagne', 60, 12]], 'meal plan: rows');
 assert.equal(R.cal.err, false, 'meal plan: no error');
 assert.equal(askedFor(MEAL).filter((p) => days(p) === 7).length, 1, 'meal plan: one 7-day request, however often it renders');
-// The windows start at midnight of the Display zone, like the store's own day drops, not at the device's midnight.
+// The meal plan window starts at midnight of the Display zone, like the store's own day drops, not at the device's midnight.
+// The waste window starts there or up to a day earlier (the Home zone's today must be inside it, whatever the device's zone).
+const startOf = (id, n) => new URLSearchParams(askedFor(id).find((p) => days(p) === n).split('?')[1]).get('start');
 const dayStart = new Date(window.casoraDayStart(Date.now(), hass, 0)).toISOString();
-for (const [id, n] of [[WASTE, 400], [MEAL, 7]]) assert.equal(new URLSearchParams(askedFor(id).find((p) => days(p) === n).split('?')[1]).get('start'), dayStart, id + ': the window starts at the Display zone midnight');
+assert.equal(startOf(MEAL, 7), dayStart, 'meal plan: the window starts at the Display zone midnight');
+const wasteStart = Date.parse(startOf(WASTE, 400));
+assert.ok(wasteStart <= Date.parse(dayStart) && wasteStart >= Date.parse(dayStart) - 86400000, 'waste tile: the window starts at the Display zone midnight or up to a day before');
 console.log('calendar_readers_golden: ok');
