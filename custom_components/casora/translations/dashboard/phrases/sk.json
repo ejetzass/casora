@@ -5766,7 +5766,7 @@
     ],
     [
       "^(\\d+) Min\\. später$",
-      "{1} min meškanie"
+      "{1} min neskôr"
     ],
     [
       "^(\\d+) Min\\. früher$",
@@ -5774,11 +5774,11 @@
     ],
     [
       "^landet in (\\d+) Std\\.$",
-      "pristane o {1} hod."
+      "pristane za {1} hod."
     ],
     [
       "^landet in (.+)$",
-      "pristane o {1}"
+      "pristane za {1}"
     ],
     [
       "^(\\d+:\\d\\d) von (\\d+:\\d\\d)$",
