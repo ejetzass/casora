@@ -3207,7 +3207,9 @@
     "1 Gerät offline": "1 dispositivo sin conexión",
     "Speicherplatz": "Espacio en disco",
     "Prozessor": "Procesador",
-    "Update": "Actualización"
+    "Update": "Actualización",
+    "Deine Integrationen": "Tus integraciones",
+    "Weitere Änderungen": "Otros cambios"
   },
   "patterns": [
     [
@@ -3769,6 +3771,14 @@
     [
       "^(.+) entriegelt$",
       "{=1} desbloqueada"
+    ],
+    [
+      "^(.+) verriegelt$",
+      "{=1} bloqueada"
+    ],
+    [
+      "^(.+) klemmt$",
+      "{=1} atascada"
     ],
     [
       "^Gestern, (.+)$",
@@ -5736,6 +5746,10 @@
     ],
     [
       "^(.+) ist fertig$",
+      "{=1} ha terminado"
+    ],
+    [
+      "^(.+) fertig$",
       "{=1} ha terminado"
     ],
     [

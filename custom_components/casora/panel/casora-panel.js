@@ -2703,6 +2703,12 @@ const SECTIONS = [
       // on every touch device (owner, 03.11.2026: one setting). Under Screen, not Phone (issue 186: read as phone only).
       // The tablet reads swipe_rooms from the room views (casora-core.js, window._casoraSwipeRooms), the phone's bottom
       // bar card gets it on save (markPhoneManaged). Never with a mouse (owner, 12.11.2026).
+      // Laundry still inside (02-devices.js L.state, casora-core.js window._casoraLaundryInside): "" = until someone
+      // presses "Unloaded" or the door opens, 2h/4h/8h = then like a plain "Done", "off" = never a reminder.
+      { key: "laundry_inside", sub: "chrome", label: "Laundry still inside", type: "select", auto: true, scope: "dashboard",
+        options: ["", "2h", "4h", "8h", "off"],
+        optionLabels: { "": "Until unloaded", "2h": "Hide after 2 hours", "4h": "Hide after 4 hours", "8h": "Hide after 8 hours", off: "Never show" },
+        hint: "After a cycle the washer or dryer tile reminds you that laundry is still inside, until you press Unloaded. Here it can also go away on its own, or never show." },
       { key: "swipe_rooms", sub: "chrome", label: "Swipe between rooms", type: "bool",
         boolDefault: false, auto: true, scope: "dashboard",
         hint: "On a phone or tablet, swipe left or right on Home or an open room to get to the next or previous room, in the order of the room menu." },
@@ -2783,6 +2789,20 @@ const SECTIONS = [
       { ...E("casora_screensaver_wake", "Wake on", ["binary_sensor"]), sub: "chrome", auto: true, scope: "dashboard",
         classes: ["motion", "occupancy", "presence"], rank: tabletRoomFirst, placeholder: "Off",
         hint: "Tablets only. When this sensor sees someone, the screensaver ends and Home shows. At night only a dimmed clock appears." },
+      // In the room (46-screensaver.js S.presenceOn/Off): '' = the sensor wakes the dashboard (above); 'saver' = while
+      // someone is in the room the screensaver shows, nobody there: the display goes dark. A touch or „Wake when
+      // someone comes close“ shows the dashboard.
+      { key: "casora_screensaver_presence", sub: "chrome", label: "When someone is in the room", type: "select", auto: true, scope: "dashboard",
+        when: (v) => !!v.casora_screensaver_wake, options: ["", "saver"],
+        optionLabels: { "": "Show the dashboard", saver: "Show the screensaver" },
+        hint: "Show the screensaver: while someone is in the room, the screensaver stays until a touch. When nobody is in the room, the display goes dark. Fully Kiosk turns the screen off, an iPad only shows black." },
+      { ...E("casora_screensaver_near", "Wake when someone comes close", ["binary_sensor"]), sub: "chrome", auto: true, scope: "dashboard",
+        when: (v) => !!v.casora_screensaver_wake && v.casora_screensaver_presence === "saver", placeholder: "Only by touch",
+        hint: "This sensor shows the dashboard, for example the camera motion sensor of the Home Assistant app on the tablet." },
+      // „Not when“ (46-screensaver.js S.wakeExcept): a player or switch that holds the wake back, e.g. during a film.
+      { ...E("casora_screensaver_wake_except", "Not when", ["media_player", "input_boolean", "switch"]), sub: "chrome", auto: true, scope: "dashboard",
+        when: (v) => !!v.casora_screensaver_wake, placeholder: "Always wake",
+        hint: "While this player plays or this switch is on, the sensor does not wake the tablet, for example during a film. A touch still wakes it." },
       { key: "casora_screensaver_wake_screen", sub: "chrome", label: "Turn the screen on", type: "bool", boolDefault: true, auto: true, scope: "dashboard",
         when: (v) => !!v.casora_screensaver_wake,
         hint: "With Fully Kiosk Browser: also switches the tablet's screen on. At night only dimmed, or not at all." },
@@ -31501,6 +31521,7 @@ function previewHasError(doc) {
 
 // Casora: Bausteine des Panels für Casora-Erweiterungen (Import-Assistent, Geräte-Assistent).
 window.__casoraPanelInternals = {
+  dashScopedKeys,
   setupStep, hiddenFromAs,
   blankRoom, roomPhoto, slug, translit, expandConfig, expandAny, extractAny, retargetRoutes, mobileFromRooms,
   applyScenePick, confirmEntities, confirmNames, entityUsers, wrapCustomCard, hostCard, FINGERPRINT_KEY, fingerprintOf, refreshTemplates, templatePrint, TILE_TYPES, USER_TILE_TYPES,

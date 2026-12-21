@@ -8,7 +8,7 @@
 // „Demnächst“. Events via REST calendars/…, kept for 5 min.
 (function () {
   if (window._casoraCalendar) return;
-  var K = window._casoraCalendar = { ev: null, key: '', ts: 0, busy: false, hide: {}, sel: null, month: null };
+  var K = window._casoraCalendar = { ev: null, key: '', busy: false, hide: {}, sel: null, month: null };
   // Calendars: variables.calendars (the tile's own list), else the calendars picked in the Studio, else all that count
   // (window.casoraCalendars, 00-finder.js: one rule for the tile, the greeting and the screensaver, V26).
   var hassNow = function () { var ha = document.querySelector('home-assistant'); return ha && ha.hass; };
@@ -49,11 +49,21 @@
   var evStart = function (e) { return wall(e.start); };
   var evEnd = function (e) { return wall(e.end); };
   var diffDays = function (d) { return Math.round((day0(d) - today0()) / 86400000); };
-  var deviceDay = function (d) { return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); };   // display-zone: device, 00-finder.js hands over waste dates as device-local midnights
+  // Day word in the dashboard language (Display zone): weekday, short date ("4. Jan." / "Jan 4") and, for a heading, the
+  // long date, from Intl like longDate; German keeps the lists. A heading starts with a capital letter ("Maandag").
+  var weekday = function (d, long) {
+    var l = dateLoc();
+    if (l) { try { return d.toLocaleDateString(l, { weekday: long ? 'long' : 'short', timeZone: 'UTC' }); } catch (e) { /* old browser */ } }
+    return (long ? DAYL : DAYS)[d.getUTCDay()];
+  };
+  var shortDate = function (d) {
+    if (dateLoc()) { try { return window.casoraShortDate(window.casoraDayStart(ymd(d))); } catch (e) { /* old browser */ } }
+    return d.getUTCDate() + '. ' + MONS[d.getUTCMonth()];
+  };
+  var cap = function (w) { return w.charAt(0).toUpperCase() + w.slice(1); };
   var dayWord = function (d, long) {
-    var n = diffDays(d);
-    return window.casoraDayWord(n) || (n > 1 && n < 7 ? (long ? DAYL : DAYS)[d.getUTCDay()]
-      : (long ? DAYL[d.getUTCDay()] + ', ' : '') + d.getUTCDate() + '. ' + (long ? MON : MONS)[d.getUTCMonth()]);
+    var n = diffDays(d), w = window.casoraDayWord(n) || (n > 1 && n < 7 ? weekday(d, long) : long ? longDate(d) : shortDate(d));
+    return long ? cap(w) : w;
   };
   /* Weich: die iOS-Standardfarben (automatische Palette, Studio-Vorgabe, übernommene Hemma-Werte)
      in Theme-Farben statt greller Systemtöne; Lila ist in Weich Alarm-Rot, deshalb Petrol.
@@ -126,13 +136,18 @@
     // Startup gap: until the shared rule file has loaded, the tile shows no event rather than throwing.
     return window.casoraCalendarBest ? window.casoraCalendarBest(events, now, timedFirst) : null;
   };
-  K.tile = function (states, variables) {
+  // The tile's text in two forms: full, and short (the countdown alone, for a tile too narrow for the title; '' when none).
+  K.tileForms = function (states, variables) {
     var n = K.next(states, variables, null, null, window.casoraCalendarTimedFirst ? window.casoraCalendarTimedFirst() : false);
-    if (!n) return 'Keine Termine';
-    if (n.on && !n.allDay) return 'Jetzt · ' + n.name;
+    if (!n) return { full: 'Keine Termine', short: '' };
+    var cd = n.allDay ? '' : window.casoraCountdown(n.on, n.on ? n.end : n.start, Date.now());
     var st = evStart(n), w = n.on ? 'Heute' : dayWord(st, false);
-    return w + (n.allDay ? '' : ' ' + hm(st)) + ' · ' + n.name;
+    return {
+      full: n.on && !n.allDay ? 'Jetzt · ' + n.name + (cd ? ' · ' + cd : '') : (cd || w + (n.allDay ? '' : ' ' + hm(st))) + ' · ' + n.name,
+      short: cd && (n.on ? 'Jetzt · ' + cd : cd)
+    };
   };
+  K.tile = function (states, variables) { return K.tileForms(states, variables).full; };
 
   /* Kachel-Symbol: Kalenderrahmen (calendar-day.svg) mit heutiger Tageszahl, als Maske. */
   var FRAME = 'M3.06359 17.999L16.3971 17.999C18.4456 17.999 19.4607 16.9776 19.4607 14.9665L19.4607 3.04922C19.4607 1.03808 18.4456 0.0166814 16.3971 0.0166814L3.06359 0.0166814C1.02753 0.0166814 0 1.03386 0 3.04922L0 14.9665C0 16.9819 1.02753 17.999 3.06359 17.999ZM2.9229 16.418C2.05114 16.418 1.57069 15.9582 1.57069 15.0554L1.57069 5.85362C1.57069 4.95081 2.05114 4.48896 2.9229 4.48896L16.5274 4.48896C17.3907 4.48896 17.8921 4.95081 17.8921 5.85362L17.8921 15.0554C17.8921 15.9582 17.3907 16.418 16.5274 16.418Z';
@@ -155,9 +170,9 @@
     if (/\bcasora_(popup_)?calendar\b/.test(key)) return K.iconUrl();
     return typeof ringPrev === 'function' ? ringPrev(src, key) : null;
   };
-  /* Um Mitternacht Kalender-Kacheln neu zeichnen (Tageszahl, „Heute“/„Morgen“). */
-  var midnight = function () {
-    var n = new Date(), m = window.casoraDayStart(n, undefined, 1) + 5000;
+  /* Jede Minute Kalender-Kacheln neu zeichnen (Countdown, Tageszahl, „Heute“/„Morgen“). */
+  var everyMinute = function () {
+    var n = new Date(), m = (Math.floor(+n / 60000) + 1) * 60000 + 1000;
     setTimeout(function () {
       var out = [];
       var ha = document.querySelector('home-assistant');
@@ -166,28 +181,21 @@
         var c = el._config;
         if (c && typeof c.state_display === 'string' && c.state_display.indexOf('_casoraCalendar') !== -1 && window.casoraKick) window.casoraKick(el);
       });
-      midnight();
+      everyMinute();
     }, m - n);
   };
-  setTimeout(midnight, 0);
+  setTimeout(everyMinute, 0);
 
   /* Termine laden: sichtbarer Monat (6 Wochen) plus 31 Tage ab heute. */
   var weekStart = function (d) { return addD(d, -((d.getUTCDay() + 6) % 7)); };
   var gridStart = function (m) { return weekStart(monthOf(m)); };
-  // One slot per calendar configuration, with a five-minute TTL; expire inactive slots.
+  // One slot per calendar configuration (the rows made from the store's answers), with a five-minute TTL.
   // State changes replace a slot's data; an older completion cannot replace its newer request.
   var caches = new Map(), popupCache = null;
   var showCache = function (cache) {
     // The popup keeps the last events on screen while a new fetch runs; only the tile's pick checks the key.
     K.ev = cache.ev;
-    K.key = cache.key; K.ts = cache.ts; K.err = cache.err; K.busy = cache.busy;
-  };
-  // Cache key part: each calendar's entity id plus its current state, so a state change refetches.
-  var stamp = function (hass, cals) {
-    return cals.map(function (c) {
-      var state = hass && hass.states && hass.states[c.entity];
-      return c.entity + ':' + (state ? JSON.stringify([state.state, state.last_updated, state.attributes]) : '');
-    }).join(',');
+    K.key = cache.key; K.err = cache.err; K.busy = cache.busy;
   };
   var loadCache = function (hass, variables, force, popup) {
     if (!K.month) K.month = monthOf(today0());
@@ -195,17 +203,10 @@
     if (!hass || !hass.callApi) return;
     // The request bounds are the Display zone's, from the one helper the Waste verdict uses too (00-finder.js).
     var span = window.casoraCalendarWindow(hass, null, K.month), s = span.s, e = span.e;
-    var key = s.toISOString() + '|' + e.toISOString() + '|' + stamp(hass, cals);
+    var key = s.toISOString() + '|' + e.toISOString() + '|' + cals.map(function (c) { return window.casoraCalendarStamp(hass, c.entity); }).join(',');
     var id = JSON.stringify(cals.map(function (c) { return c.entity; }));
     var cache = caches.get(id);
-    if (!cache) {
-      caches.forEach(function (c, k) {
-        if (!c.busy && c !== popupCache && Date.now() - c.used >= 300000) caches.delete(k);
-      });
-      cache = { ev: null, key: '', ts: 0, busy: false };
-      caches.set(id, cache);
-    }
-    cache.used = Date.now();
+    if (!cache) caches.set(id, cache = { ev: null, key: '', ts: 0, busy: false });
     cache.requestedKey = key;
     if (popup || !popupCache) popupCache = cache;
     if (popupCache === cache) showCache(cache);
@@ -218,10 +219,9 @@
     cache.loadingKey = key;
     if (popupCache === cache) showCache(cache);
     var failed = {};
-    var q = '?start=' + encodeURIComponent(s.toISOString()) + '&end=' + encodeURIComponent(e.toISOString());
     Promise.all(cals.map(function (c) {
-      return hass.callApi('GET', 'calendars/' + c.entity + q).then(function (r) {
-        return (r || []).map(function (ev) {
+      return window.casoraCalendarEvents(hass, c.entity, span, force).then(function (r) {
+        return r.map(function (ev) {
           var sd = ev.start && (ev.start.dateTime || ev.start.date), ed = ev.end && (ev.end.dateTime || ev.end.date);
           var all = !(ev.start && ev.start.dateTime);
           // An all-day event runs from midnight to midnight of the Display zone, like the screensavers read it.
@@ -245,9 +245,7 @@
       });
     return cache;
   };
-  K.load = function (hass, variables, force) {
-    loadCache(hass, variables, force, true);
-  };
+  K.load = function (hass, variables, force) { loadCache(hass, variables, force, true); };
   /* Termine eines Tages (mehrtägige ganztägige auf jedem Tag). */
   var onDay = function (d) {
     var a = day0(d), b = addD(a, 1);
@@ -418,8 +416,8 @@
   /* Monat mit Punkten, Blättern und Legende: gemeinsam für das Kalender- und das Abfall-Popup.
      pre: Vorsilbe der Tipp-Aktionen ('' Kalender, 'w' Abfall), dots(d) → Farben des Tages,
      legend: [{ key, color, name, off }]. */
-  var monthHtml = function (m, sel, pre, dots, legend, selAuto) {
-    var today = today0(), gs = gridStart(m);
+  var monthHtml = function (m, sel, pre, dots, legend, selAuto, todayIn) {
+    var today = todayIn || today0(), gs = gridStart(m);
     var isCur = +monthOf(m) === +monthOf(today);
     /* Abfall (05.10.2026): die Blätter-Knöpfe machen die Überschrift nicht höher als „Heute“
        rechts daneben, sonst beginnt die Monatsplatte tiefer als die rechte Spalte. */
@@ -455,15 +453,17 @@
     if (W.calendar && window._casoraTrashFetch) window._casoraTrashFetch(hass, W.calendar);
     var tone = SOFT() && window._casoraSoftColor ? window._casoraSoftColor : function (c) { return c; };
     var list = (D.wasteDates ? D.wasteDates(hass, W) : []).filter(function (x) { return x.dates.length; }).map(function (x) {
-      var keys = {}, dates = x.dates.map(deviceDay);
+      var keys = {}, dates = x.dates;
       dates.forEach(function (d) { keys[ymd(d)] = 1; });
       return { id: x.bin.id, label: x.bin.label, color: tone(x.bin.color), dates: dates, keys: keys };
     });
     var TC = window._casoraTrashCal;
-    return { list: list, loading: !!(W.calendar && !(TC && TC.id === W.calendar)) };
+    return { list: list, today: W.today, loading: !!(W.calendar && !(TC && TC.id === W.calendar)) };
   };
   var wasteHtml = function (k) {
-    var data = wasteData(), today = today0();
+    var data = wasteData(), today = data.today ? parseYmd(data.today) : today0();   // the waste tile's day (W.today), the Home zone
+    K.w.today = today;   // the waste handlers below count from it too
+    var diffDays = function (d) { return Math.round((day0(d) - today) / 86400000); };
     var on = function (d) { return data.list.filter(function (b) { return !K.w.hide[b.id] && b.keys[ymd(d)]; }); };
     var sel = K.w.sel ? parseYmd(K.w.sel) : null;
     if (!sel) {
@@ -475,7 +475,7 @@
       // pickAuto: the day is not picked but the next pickup (desktop day card); the phone does not mark it (issue 117).
       return monthHtml(K.w.month || monthOf(sel), sel, 'w',
         function (d) { return on(d).map(function (b) { return b.color; }); },
-        data.list.map(function (b) { return { key: 'wbin:' + b.id, color: b.color, name: b.label, off: !!K.w.hide[b.id] }; }), !K.w.sel);
+        data.list.map(function (b) { return { key: 'wbin:' + b.id, color: b.color, name: b.label, off: !!K.w.hide[b.id] }; }), !K.w.sel, today);
     }
     var subOf = function (n) { return n === 0 ? 'Abholung heute' : n === 1 ? 'Abholung morgen · heute Abend raus' : n > 1 ? 'Abholung in ' + n + ' Tagen' : 'Abholung'; };
     var dayCardHtml = function (t, rows, empty) {
@@ -485,7 +485,7 @@
       }).join('') : '<div class="hcal-e">' + (data.loading && !data.list.length ? 'Wird geladen …' : esc(empty)) + '</div>';
       return CSS() + (SOFT() ? '<div class="hcal hs">' + sHead(esc(t)) : '<div class="hcal">' + head(esc(t))) + body + '</div>';
     };
-    var dayTitle = function (d, n) { return window.casoraDayWord(n) || longDate(d); };
+    var dayTitle = function (d, n) { return window.casoraDayWord(n) || cap(longDate(d)); };
     var rowsOf = function (d, n) { var s = subOf(n); return on(d).map(function (b) { return { b: b, sub: s }; }); };
     if (k === 'wtoday') {
       /* Phone (issue 117): a fixed card for today on top – today's pickups, else tomorrow's bins to put out tonight. */
@@ -604,7 +604,7 @@
     if (k === 'day') {
       var list = K.ev ? onDay(sel) : [];
       var body = wait || (list.length ? list.map(function (e) { return row(e, cals); }).join('') : '<div class="hcal-e">Keine Termine</div>');
-      var t = window.casoraDayWord(diffDays(sel)) || longDate(sel);
+      var t = window.casoraDayWord(diffDays(sel)) || cap(longDate(sel));
       // Issue 146: only where a calendar takes new events.
       var haNow = document.querySelector('home-assistant');
       var addHtml = haNow && haNow.hass && K.writable(variables, haNow.hass.states).length
@@ -680,7 +680,7 @@
     var eid = entity && entity.entity_id;
     if (!eid) eid = (K.cals(variables).filter(function (c) { return c && states[c.entity]; })[0] || {}).entity;
     if (!eid) return { type: 'vertical-stack', cards: [] };
-    K.sel = null; K.month = null; K.ts = 0; K.load(hass, variables, true);
+    K.sel = null; K.month = null; K.load(hass, variables, true);
     var watch = [eid].concat(K.cals(variables).map(function (c) { return c.entity; }))
       .filter(function (w, i, a) { return a.indexOf(w) === i && states[w]; });
     var fld = function (k) { return '[[[ return window._casoraCalendar ? window._casoraCalendar.sec(' + JSON.stringify(k) + ', states, hass, variables) : ""; ]]]'; };
@@ -845,7 +845,7 @@
         return Promise.resolve(hass.callService('calendar', 'create_event', r.data, { entity_id: cal })).then(function () {
           if (window.casoraHaptic) window.casoraHaptic('success');
           var d = parseYmd(day0);
-          K.sel = day0; K.month = monthOf(d); K.hide[cal] = false; K.ts = 0;
+          K.sel = day0; K.month = monthOf(d); K.hide[cal] = false;
           K.load(hass, K._vars, true);
           // Cloud calendars can answer a moment later, and a load already running ignores this one.
           setTimeout(function () { K.load(hass, K._vars, true); }, 1500);
@@ -887,11 +887,11 @@
     } else if (p[0] === 'cal') { K.hide[v] = !K.hide[v]; }
     else if (p[0] === 'wday') {
       // Phone with the picked-day card (issue 117): tapping the picked day again or today closes it (today is on top).
-      if (wpickEl() && (v === K.w.sel || v === ymd(today0()))) { K.w.sel = null; K.repaint(); return; }
+      if (wpickEl() && (v === K.w.sel || v === ymd(K.w.today || today0()))) { K.w.sel = null; K.repaint(); return; }
       K.w.sel = v; var wd = parseYmd(v), wm = K.w.month;
       if (!wm || +monthOf(wd) !== +wm) K.w.month = monthOf(wd);
     } else if (p[0] === 'wnav') {
-      var wt = today0();
+      var wt = K.w.today || today0();
       if (v === '0') { K.w.month = monthOf(wt); K.w.sel = null; }
       else K.w.month = monthOf(K.w.month || (K.w.sel ? parseYmd(K.w.sel) : wt), Number(v));
     } else if (p[0] === 'wbin') { K.w.hide[v] = !K.w.hide[v]; }

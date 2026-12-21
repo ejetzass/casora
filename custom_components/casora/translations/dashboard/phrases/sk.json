@@ -3181,6 +3181,8 @@
     "Speicherplatz": "Miesto na disku",
     "Prozessor": "Procesor",
     "Update": "Aktualizácia",
+    "Deine Integrationen": "Tvoje integrácie",
+    "Weitere Änderungen": "Ďalšie zmeny",
     "Flüge": "Lety",
     "Kein Flug in der Luft": "Žiadny let vo vzduchu",
     "Foto des Flugzeugs": "Fotka lietadla",
@@ -3769,6 +3771,14 @@
     [
       "^(.+) entriegelt$",
       "{=1} odomknuté"
+    ],
+    [
+      "^(.+) verriegelt$",
+      "{=1} zamknuté"
+    ],
+    [
+      "^(.+) klemmt$",
+      "{=1} zaseknuté"
     ],
     [
       "^Gestern, (.+)$",
@@ -5736,6 +5746,10 @@
     ],
     [
       "^(.+) ist fertig$",
+      "{=1} je hotové"
+    ],
+    [
+      "^(.+) fertig$",
       "{=1} je hotové"
     ],
     [

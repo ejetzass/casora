@@ -3207,7 +3207,9 @@
     "1 Gerät offline": "1 apparaat offline",
     "Speicherplatz": "Schijfruimte",
     "Prozessor": "Processor",
-    "Update": "Update"
+    "Update": "Update",
+    "Deine Integrationen": "Jouw integraties",
+    "Weitere Änderungen": "Andere wijzigingen"
   },
   "patterns": [
     [
@@ -3769,6 +3771,14 @@
     [
       "^(.+) entriegelt$",
       "{=1} ontgrendeld"
+    ],
+    [
+      "^(.+) verriegelt$",
+      "{=1} vergrendeld"
+    ],
+    [
+      "^(.+) klemmt$",
+      "{=1} klemt"
     ],
     [
       "^Gestern, (.+)$",
@@ -5736,6 +5746,10 @@
     ],
     [
       "^(.+) ist fertig$",
+      "{=1} is klaar"
+    ],
+    [
+      "^(.+) fertig$",
       "{=1} is klaar"
     ],
     [

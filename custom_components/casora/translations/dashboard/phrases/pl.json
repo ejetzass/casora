@@ -3207,7 +3207,9 @@
     "1 Gerät offline": "1 urządzenie offline",
     "Speicherplatz": "Miejsce na dysku",
     "Prozessor": "Procesor",
-    "Update": "Aktualizacja"
+    "Update": "Aktualizacja",
+    "Deine Integrationen": "Twoje integracje",
+    "Weitere Änderungen": "Inne zmiany"
   },
   "patterns": [
     [
@@ -3769,6 +3771,14 @@
     [
       "^(.+) entriegelt$",
       "{=1} odblokowane"
+    ],
+    [
+      "^(.+) verriegelt$",
+      "{=1} zamknięte"
+    ],
+    [
+      "^(.+) klemmt$",
+      "{=1} zacięte"
     ],
     [
       "^Gestern, (.+)$",
@@ -5736,6 +5746,10 @@
     ],
     [
       "^(.+) ist fertig$",
+      "{=1} – gotowe"
+    ],
+    [
+      "^(.+) fertig$",
       "{=1} – gotowe"
     ],
     [

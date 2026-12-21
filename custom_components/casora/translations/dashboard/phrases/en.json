@@ -3189,7 +3189,9 @@
     "1 Gerät offline": "1 device offline",
     "Speicherplatz": "Disk space",
     "Prozessor": "Processor",
-    "Update": "Update"
+    "Update": "Update",
+    "Deine Integrationen": "Your integrations",
+    "Weitere Änderungen": "Other changes"
   },
   "patterns": [
     [
@@ -3751,6 +3753,14 @@
     [
       "^(.+) entriegelt$",
       "{=1} unlocked"
+    ],
+    [
+      "^(.+) verriegelt$",
+      "{=1} locked"
+    ],
+    [
+      "^(.+) klemmt$",
+      "{=1} jammed"
     ],
     [
       "^Gestern, (.+)$",
@@ -5718,6 +5728,10 @@
     ],
     [
       "^(.+) ist fertig$",
+      "{=1} is done"
+    ],
+    [
+      "^(.+) fertig$",
       "{=1} is done"
     ],
     [

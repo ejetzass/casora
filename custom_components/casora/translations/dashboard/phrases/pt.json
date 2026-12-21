@@ -3207,7 +3207,9 @@
     "1 Gerät offline": "1 dispositivo offline",
     "Speicherplatz": "Espaço em disco",
     "Prozessor": "Processador",
-    "Update": "Atualização"
+    "Update": "Atualização",
+    "Deine Integrationen": "As tuas integrações",
+    "Weitere Änderungen": "Outras alterações"
   },
   "patterns": [
     [
@@ -3769,6 +3771,14 @@
     [
       "^(.+) entriegelt$",
       "{=1} destrancada"
+    ],
+    [
+      "^(.+) verriegelt$",
+      "{=1} trancada"
+    ],
+    [
+      "^(.+) klemmt$",
+      "{=1} encravada"
     ],
     [
       "^Gestern, (.+)$",
@@ -5736,6 +5746,10 @@
     ],
     [
       "^(.+) ist fertig$",
+      "{=1} terminou"
+    ],
+    [
+      "^(.+) fertig$",
       "{=1} terminou"
     ],
     [

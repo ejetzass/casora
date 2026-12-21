@@ -55,6 +55,15 @@ assert.match(s.month, /^december 2026 /i, s.month);
 assert.match(s.month, / ma di wo do vr za zo /);
 assert.match(s.day, /^vrijdag 4 december /i, s.day);
 
+// The month grid marks the Home zone's today (W.today), not the device's: 12:00 UTC on the 19th is already the 20th in Auckland.
+{
+  const home = { ...hass, config: { time_zone: 'Pacific/Auckland' } };
+  K.wsec('wmonth', states, home, vars);
+  K.w.month = new Date(Date.UTC(2026, 10, 1)); K.w.sel = '2026-11-20';
+  const marked = [...K.html('wmonth').matchAll(/class="hcal-d[^"]* t[ "][^>]*><div class="hcal-n">(\d+)</g)].map((m) => m[1]);
+  assert.deepEqual(marked, ['20'], 'the waste grid marks the Home zone day');
+}
+
 // Every further language: no German month or weekday word left, and the translator leaves the date as built.
 const GERMAN = /Dezember|Freitag/;
 for (const lang of ['en', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'nb']) {
@@ -62,7 +71,8 @@ for (const lang of ['en', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'nb']) {
   const d = new Date(2026, 11, 4);
   assert.ok(!GERMAN.test(s.month + ' ' + s.day), `${lang}: ${s.month.slice(0, 30)} | ${s.day.slice(0, 40)}`);
   assert.ok(s.month.startsWith(d.toLocaleDateString(lang, { month: 'long', year: 'numeric' }) + ' '), `${lang}: month title ${s.month.slice(0, 30)}`);
-  assert.ok(s.day.startsWith(d.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' }) + ' '), `${lang}: day title ${s.day.slice(0, 40)}`);
+  const long = d.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' });   // a day heading starts with a capital letter
+  assert.ok(s.day.startsWith(long.charAt(0).toUpperCase() + long.slice(1) + ' '), `${lang}: day title ${s.day.slice(0, 40)}`);
 }
 // The calendar popup shares the month and builds its day title the same way.
 state.lang = 'nl';

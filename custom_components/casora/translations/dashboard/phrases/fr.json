@@ -3207,7 +3207,9 @@
     "1 Gerät offline": "1 appareil hors ligne",
     "Speicherplatz": "Espace disque",
     "Prozessor": "Processeur",
-    "Update": "Mise à jour"
+    "Update": "Mise à jour",
+    "Deine Integrationen": "Tes intégrations",
+    "Weitere Änderungen": "Autres changements"
   },
   "patterns": [
     [
@@ -3769,6 +3771,14 @@
     [
       "^(.+) entriegelt$",
       "{=1} déverrouillée"
+    ],
+    [
+      "^(.+) verriegelt$",
+      "{=1} verrouillée"
+    ],
+    [
+      "^(.+) klemmt$",
+      "{=1} bloquée"
     ],
     [
       "^Gestern, (.+)$",
@@ -5736,6 +5746,10 @@
     ],
     [
       "^(.+) ist fertig$",
+      "{=1} est terminé"
+    ],
+    [
+      "^(.+) fertig$",
       "{=1} est terminé"
     ],
     [

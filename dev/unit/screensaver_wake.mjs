@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#wakeEntity,wakeScreen,wakePhase,wakeMsg,wakeEdge,screenSwitch,_screenOn,hide,nightSpot,nightHtml,wake,wakeNow,_wakeSync,vars
+// @deckt: custom_components/casora/scripts/local/46-screensaver.js#wakeEntity,wakeExcept,wakeHeld,presenceMode,nearEntity,presenceOn,presenceOff,_screenOff,_roomEmpty,show,wakeScreen,wakePhase,wakeMsg,wakeEdge,screenSwitch,_screenOn,hide,nightSpot,nightHtml,wake,wakeNow,_wakeSync,vars
 // Wake on presence (46-screensaver.js): a binary_sensor picked in the Studio (casora_screensaver_wake) ends the
 // screensaver when it turns on. By day Home shows, at night (22–5) only a dimmed clock. One subscribe_entities
 // subscription for that sensor, none while nothing is picked or on a phone; the outside API is
@@ -235,5 +235,97 @@ const tick = () => new Promise((ok) => setImmediate(ok));
   assert.equal(r.calls.length, 0, 'night: switch left off');
   r.S._screenOn(r.hass, 'binary_sensor.hall_motion', false);
   assert.deepEqual(JSON.parse(JSON.stringify(r.calls)), [['switch', 'turn_on', { entity_id: 'switch.tab_screen' }]], 'day: switch on');
+}
+// „Not when“ (casora_screensaver_wake_except): while the picked player plays or the switch is on, the sensor wakes
+// nothing (a film in the living room); once it stops, the sensor wakes again.
+{
+  const { S } = boot({ search: '?casora_saver=0' });
+  assert.equal(S.wakeExcept({}), '', 'nothing picked: always wake');
+  assert.equal(S.wakeExcept({ casora_screensaver_wake_except: 'media_player.living_tv' }), 'media_player.living_tv');
+  assert.equal(S.wakeExcept({ casora_screensaver_wake_except: 'input_boolean.cinema' }), 'input_boolean.cinema');
+  assert.equal(S.wakeExcept({ casora_screensaver_wake_except: 'light.hall' }), '', 'only players and switches');
+  assert.deepEqual(['playing', 'paused', 'buffering', 'on', 'idle', 'standby', 'off', 'unavailable'].map((s) => S.wakeHeld('media_player.tv', { state: s })),
+    [true, true, true, true, false, false, false, false]);
+  assert.deepEqual(['on', 'off', 'unavailable'].map((s) => S.wakeHeld('switch.cinema', { state: s })), [true, false, false]);
+  assert.equal(S.wakeHeld('switch.cinema', undefined), false, 'entity gone: wake as usual');
+  assert.equal(S.vars({ views: [{ cards: [{ variables: { casora_screensaver_wake_except: 'media_player.living_tv' } }] }] }).casora_screensaver_wake_except, 'media_player.living_tv');
+}
+{
+  clock = Date.parse('2026-11-22T20:30:00');
+  const p = boot({ search: '', tablet: true, vars: { casora_screensaver_wake: 'binary_sensor.hall_motion', casora_screensaver_wake_except: 'media_player.living_tv' } });
+  p.hass.states['media_player.living_tv'] = { state: 'playing', attributes: {} };
+  p.loop();
+  await tick();
+  const fire = (s) => p.subs[0].cb({ c: { 'binary_sensor.hall_motion': { '+': { s } } } });
+  p.subs[0].cb({ a: { 'binary_sensor.hall_motion': { s: 'off' } } });
+  p.S.show(p.cfg);
+  fire('on');
+  assert.equal(p.S.shown(), true, 'the film plays: the screensaver stays');
+  assert.equal(p.calls.length, 0, 'and the screen is not switched on');
+  assert.equal(p.pushed.length, 0, 'no jump to Home');
+  p.hass.states['media_player.living_tv'] = { state: 'off', attributes: {} };
+  clock += 10 * 60000;
+  fire('off'); fire('on');
+  assert.equal(p.S.shown(), false, 'TV off: the sensor wakes again');
+}
+// „When someone is in the room“ = „Show the screensaver“ (casora_screensaver_presence 'saver'): the room sensor brings
+// the screensaver instead of the dashboard, nobody in the room makes the display dark (Fully: screen off), the near
+// sensor (or a touch) shows the dashboard, and when the time is up in an empty room the display goes dark, not the saver.
+{
+  const { S } = boot({ search: '?casora_saver=0' });
+  const W = 'binary_sensor.hall_motion';
+  assert.equal(S.presenceMode({ casora_screensaver_wake: W }), false, 'default: the sensor wakes the dashboard');
+  assert.equal(S.presenceMode({ casora_screensaver_presence: 'saver' }), false, 'no room sensor: off');
+  assert.equal(S.presenceMode({ casora_screensaver_wake: W, casora_screensaver_presence: 'saver' }), true);
+  assert.equal(S.nearEntity({ casora_screensaver_wake: W, casora_screensaver_near: 'binary_sensor.tab_cam' }), '', 'near only in that mode');
+  assert.equal(S.nearEntity({ casora_screensaver_wake: W, casora_screensaver_presence: 'saver', casora_screensaver_near: 'binary_sensor.tab_cam' }), 'binary_sensor.tab_cam');
+  assert.equal(S.nearEntity({ casora_screensaver_wake: W, casora_screensaver_presence: 'saver', casora_screensaver_near: 'camera.x' }), '');
+}
+{
+  clock = Date.parse('2026-11-24T10:00:00');
+  const screen = [];
+  const fully = { turnScreenOn: () => screen.push('on'), turnScreenOff: (keep) => screen.push('off:' + keep) };
+  const W = 'binary_sensor.hall_motion', N = 'binary_sensor.tab_cam';
+  const p = boot({ search: '', tablet: true, fully, vars: { casora_screensaver: '5', casora_screensaver_wake: W, casora_screensaver_presence: 'saver', casora_screensaver_near: N } });
+  const top = () => p.doc.body.children.filter((c) => !c.removed).slice(-1)[0];
+  p.loop();
+  await tick();
+  assert.deepEqual(JSON.parse(JSON.stringify(p.subs[0].msg)), { type: 'subscribe_entities', entity_ids: [W, N] }, 'one subscription for both');
+  const fire = (id, s) => p.subs[0].cb({ c: { [id]: { '+': { s } } } });
+  p.subs[0].cb({ a: { [W]: { s: 'off' }, [N]: { s: 'off' } } });
+  assert.equal(p.S.shown(), false, 'the first message changes nothing');
+  clock += 10 * 60000; // nobody touched it for longer than the screensaver time
+  fire(W, 'on');
+  assert.equal(p.S.shown(), true, 'someone in the room: the screensaver');
+  assert.notEqual(top()._dark, true, 'not the dark display');
+  assert.equal(p.pushed.length, 0, 'no jump to the dashboard');
+  assert.deepEqual(screen, ['on'], 'screen on');
+  fire(N, 'on');
+  assert.equal(p.S.shown(), false, 'close to the tablet: the screensaver ends');
+  assert.deepEqual([...p.pushed], ['/casora-dash/home'], 'and Home shows');
+  p.S.hide(); // the fade is over
+  fire(W, 'off');
+  assert.equal(p.S.shown(), true, 'nobody in the room: dark');
+  assert.equal(top()._dark, true, 'the black layer');
+  assert.deepEqual(screen, ['on', 'on', 'off:true'], 'Fully: screen off, kept running');
+  clock += 60000;
+  fire(W, 'on');
+  assert.equal(p.S.shown(), true);
+  assert.notEqual(top()._dark, true, 'back in the room: the screensaver again, not black');
+  // The time is up while the dashboard shows: room empty → dark, someone there → the screensaver.
+  p.S.hide();
+  fire(W, 'off');
+  p.S.hide();
+  clock += 6 * 60000;
+  p.loop();
+  assert.equal(top()._dark, true, 'time up in an empty room: dark');
+  p.S.hide();
+  clock += 60000;
+  fire(W, 'on');
+  p.S.hide();
+  clock += 6 * 60000;
+  p.loop();
+  assert.equal(p.S.shown(), true);
+  assert.notEqual(top()._dark, true, 'time up with someone there: the screensaver');
 }
 console.log('screensaver_wake: ok');
