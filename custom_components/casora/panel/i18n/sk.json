@@ -3385,7 +3385,14 @@
 "Show the screensaver: while someone is in the room, the screensaver stays until a touch. When nobody is in the room, the display goes dark. Fully Kiosk turns the screen off, an iPad only shows black.":"Zobraziť šetrič obrazovky: kým je niekto v miestnosti, šetrič obrazovky zostane až do dotyku. Keď v miestnosti nikto nie je, displej stmavne. Fully Kiosk vypne obrazovku, iPad zobrazí len čiernu.",
 "Wake when someone comes close":"Prebudiť pri priblížení",
 "Only by touch":"Len dotykom",
-"This sensor shows the dashboard, for example the camera motion sensor of the Home Assistant app on the tablet.":"Tento senzor zobrazí dashboard, napríklad senzor pohybu kamery aplikácie Home Assistant na tablete."
+"This sensor shows the dashboard, for example the camera motion sensor of the Home Assistant app on the tablet.":"Tento senzor zobrazí dashboard, napríklad senzor pohybu kamery aplikácie Home Assistant na tablete.",
+"Flights":"Lety",
+"Manage flights":"Spravovať lety",
+"Flight units":"Jednotky letov",
+"Aviation (ft, kt)":"Letecké (ft, kt)",
+"Metric (m, km/h)":"Metrické (m, km/h)",
+"Imperial (ft, mph)":"Imperiálne (ft, mph)",
+"How flights show speed and altitude on this dashboard.":"Ako lety zobrazujú rýchlosť a výšku na tomto dashboarde."
 },
 "patterns":[
 ["^Phone differs in (\\d+) settings$","Telefón sa líši v nastaveniach: {1}"],

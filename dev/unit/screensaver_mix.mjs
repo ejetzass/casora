@@ -37,6 +37,14 @@ assert.deepEqual(J(S.selected({ casora_screensaver_mix: ['ruhe', 'wort', 'quatsc
 assert.deepEqual(J(S.selected({ casora_screensaver_mix: ['quatsch'] })), ALL, 'nothing valid: all');
 assert.deepEqual(J(S.selected({ casora_screensaver_mix: 'wort' })), ALL, 'not a list: all');
 
+// A kind that is gone (the removed fuel-price saver, stored as 'tanken') falls back without an error:
+// on its own it is the first kind, in „mix“ it drops out of the pick.
+assert.equal(S.kindAt('tanken', new Date()), ALL[0], 'a gone kind on its own: the first kind');
+assert.deepEqual(J(S.selected({ casora_screensaver_mix: ['tanken', 'wort', 'ruhe'] })), ['wort', 'ruhe'], 'a gone kind in mix: dropped');
+assert.deepEqual(J(S.selected({ casora_screensaver_mix: ['tanken'] })), ALL, 'only a gone kind in mix: all');
+assert.deepEqual([0, 1].map((i) => S.kindAt('mix', slot(i), S.pool({ casora_screensaver_mix: ['tanken', 'wort'] }))), ['wort', 'wort'], 'mix with a gone kind never shows it');
+assert.doesNotThrow(() => S.html('tanken', S.context({ hass: { states: {} }, now: new Date(), kind: 'tanken', vars: {}, sun: null, rooms: [], cals: [], events: [], bell: [], people: [] })), 'drawing a gone kind does not throw');
+
 // has: kinds without data. A house without weather, energy, cameras, photos and with nothing playing.
 const bare = { states: { 'media_player.tv': { state: 'paused', attributes: { media_title: 'X' } } } };
 const has = (h, v = {}, rooms = []) => (id) => S.has(id, { hass: h, vars: v, rooms });

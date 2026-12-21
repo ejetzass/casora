@@ -1,5 +1,6 @@
 {
 "exact":{
+"Flights":"Vluchten",
 "Words, comma-separated":"Woorden, gescheiden door komma's",
 "Hide when the title contains":"Verbergen als de titel bevat",
 "Separate entries with commas. An entry is a word or a phrase and matches whole words only; capitals do not matter. The calendar popup still shows them.":"Scheid items met een komma. Een item is een woord of een woordgroep en past alleen op hele woorden; hoofdletters tellen niet. Het agendavenster toont ze nog steeds.",
@@ -3321,6 +3322,12 @@
 "Xiaomi":"Xiaomi",
 "Homatics":"Homatics",
 "Amazon Fire":"Amazon Fire",
+"Manage flights":"Vluchten beheren",
+"Flight units":"Vluchteenheden",
+"Aviation (ft, kt)":"Luchtvaart (ft, kn)",
+"Metric (m, km/h)":"Metriek (m, km/h)",
+"Imperial (ft, mph)":"Imperiaal (ft, mph)",
+"How flights show speed and altitude on this dashboard.":"Hoe vluchten snelheid en hoogte op dit dashboard tonen.",
 "Google TV":"Google TV",
 "Usually empty: the batteries from Home Assistant's energy settings are added up. A sensor here replaces them all with this one. It measures charging and discharging in one value: positive while charging, negative while discharging (a sensor that is also in the energy settings keeps its sign from there). A storage with only separate charge and discharge sensors: leave this empty and pick two sensors (discharge and charge) for the battery in Home Assistant's energy settings.":"Meestal leeg: de accu's uit de energie-instellingen van Home Assistant worden bij elkaar opgeteld. Een sensor hier vervangt ze allemaal door deze ene. Hij meet laden en ontladen in één waarde: positief bij laden, negatief bij ontladen (een sensor die ook in de energie-instellingen staat, houdt het teken van daar). Een opslag met alleen aparte sensoren voor laden en ontladen: laat dit leeg en kies twee sensoren (ontladen en laden) voor de accu in de energie-instellingen van Home Assistant.",
 "Kitchen timer":"Keukentimer",

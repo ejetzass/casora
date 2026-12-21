@@ -42,6 +42,7 @@ const read = (path) => fs.readFileSync(new URL('../../custom_components/casora/'
 class Panel {
   // The chips read the field's list: the real field of the Studio.
   _fieldFor() { return kindField; }
+  _selectChoices(f) { return { options: f.options, labels: f.optionLabels || {} }; }
 }
 // The Studio's fold code remembers an open row here (like the browser does).
 const memory = new Map();

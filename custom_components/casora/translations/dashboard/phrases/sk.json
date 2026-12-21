@@ -3182,7 +3182,34 @@
     "Prozessor": "Procesor",
     "Update": "Aktualizácia",
     "Deine Integrationen": "Tvoje integrácie",
-    "Weitere Änderungen": "Ďalšie zmeny"
+    "Weitere Änderungen": "Ďalšie zmeny",
+    "Flüge": "Lety",
+    "Kein Flug in der Luft": "Žiadny let vo vzduchu",
+    "Foto des Flugzeugs": "Fotka lietadla",
+    "Abflug": "Odlet",
+    "Ankunft": "Prílet",
+    "abgeflogen": "odletel",
+    "gelandet": "pristál",
+    "Flüge verwalten": "Spravovať lety",
+    "1 verfolgter Flug": "1 sledovaný let",
+    "Keine verfolgten Flüge": "Žiadne sledované lety",
+    "Flugnummer, Rufzeichen oder Registrierung": "Číslo letu, volací znak alebo registrácia",
+    "Wird hinzugefügt …": "Pridáva sa…",
+    "Flug wird verfolgt": "Let sa sleduje",
+    "Flug wird bereits verfolgt": "Let sa už sleduje",
+    "Bitte eine Flugkennung eingeben.": "Zadaj identifikátor letu.",
+    "Hinzufügen nicht bestätigt. Prüfe die Verfolgung, bevor du es erneut versuchst.": "Pridanie nebolo potvrdené. Skontroluj sledovanie a až potom to skús znova.",
+    "Hinzufügen fehlgeschlagen. Prüfe die Flugkennung und die Verbindung zu FlightRadar24, dann versuche es erneut.": "Pridanie zlyhalo. Skontroluj identifikátor letu a spojenie s FlightRadar24 a skús to znova.",
+    "Keine Berechtigung, den Flug hinzuzufügen. Bitte einen Administrator, dir die Berechtigung zu geben.": "Nemáš oprávnenie pridať let. Požiadaj správcu, aby ti ho udelil.",
+    "Verfolgung beenden": "Ukončiť sledovanie",
+    "Verfolgung wird beendet …": "Sledovanie sa ukončuje…",
+    "Verfolgung beendet": "Sledovanie ukončené",
+    "Beenden nicht bestätigt. Prüfe die Verfolgung, bevor du es erneut versuchst.": "Ukončenie nebolo potvrdené. Skontroluj sledovanie a až potom to skús znova.",
+    "Beenden fehlgeschlagen. Prüfe die Verbindung zu FlightRadar24, dann versuche es erneut.": "Ukončenie zlyhalo. Skontroluj spojenie s FlightRadar24 a skús to znova.",
+    "Keine Berechtigung, die Verfolgung zu beenden. Bitte einen Administrator, dir die Berechtigung zu geben.": "Nemáš oprávnenie ukončiť sledovanie. Požiadaj správcu, aby ti ho udelil.",
+    "Beendet die Verfolgung in FlightRadar24 und kann zugehörige Benachrichtigungen stoppen. Automationen können den Flug erneut hinzufügen.": "Ukončí sledovanie vo FlightRadar24 a môže zastaviť súvisiace upozornenia. Automatizácie môžu let pridať znova.",
+    "Kurs über Grund": "Kurz nad zemou",
+    "Höhe": "Výška"
   },
   "patterns": [
     [
@@ -5728,6 +5755,58 @@
     [
       "^\\+(\\d+) Min\\.$",
       "+{1} min"
+    ],
+    [
+      "^abgeflogen (.+)$",
+      "odletel {1}"
+    ],
+    [
+      "^gelandet (.+)$",
+      "pristál {1}"
+    ],
+    [
+      "^(\\d+) Min\\. später$",
+      "{1} min meškanie"
+    ],
+    [
+      "^(\\d+) Min\\. früher$",
+      "{1} min skôr"
+    ],
+    [
+      "^landet in (\\d+) Std\\.$",
+      "pristane o {1} hod."
+    ],
+    [
+      "^landet in (.+)$",
+      "pristane o {1}"
+    ],
+    [
+      "^(\\d+:\\d\\d) von (\\d+:\\d\\d)$",
+      "{1} z {2}"
+    ],
+    [
+      "^(\\d+) in der Luft$",
+      "{1} vo vzduchu"
+    ],
+    [
+      "^((?:\\d*[02-9])?[234]) verfolgte Flüge$",
+      "{1} sledované lety"
+    ],
+    [
+      "^(\\d+) verfolgte Flüge$",
+      "{1} sledovaných letov"
+    ],
+    [
+      "^(-?[\\d.,   ]+) kn$",
+      "{1} kn"
+    ],
+    [
+      "^(-?[\\d.,   ]+) km/h$",
+      "{1} km/h"
+    ],
+    [
+      "^Karte mit der Route von (.+) nach (.+)$",
+      "Mapa trasy z {1} do {2}"
     ],
     [
       "^(.+), (\\d{1,2}:\\d{2}(?: [AP]M)?) bis (\\d{1,2}:\\d{2}(?: [AP]M)?)$",
