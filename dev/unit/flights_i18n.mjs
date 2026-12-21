@@ -56,8 +56,8 @@ const EXPECT = {
     'lander om 1 h 20 min', 'lander om 2 h', 'lander om 20 min', '1:40 av 3:35',
     'I morgen', 'I går', 'Lisbon LIS · I morgen', 'Amsterdam AMS · I går', 'Søn 11.10.', 'Lisbon LIS · Søn 11.10.'],
   sk: ['Odlet', 'Prílet', '2 vo vzduchu', 'Lety', 'Žiadny let vo vzduchu',
-    '5 min meškanie', '6 min skôr', 'odletel 09:12', 'pristál 14:02',
-    'pristane o 1 h 20 min', 'pristane o 2 hod.', 'pristane o 20 min', '1:40 z 3:35',
+    '5 min neskôr', '6 min skôr', 'odletel 09:12', 'pristál 14:02',
+    'pristane za 1 h 20 min', 'pristane za 2 hod.', 'pristane za 20 min', '1:40 z 3:35',
     'Zajtra', 'Včera', 'Lisbon LIS · Zajtra', 'Amsterdam AMS · Včera', 'Ne 11.10.', 'Lisbon LIS · Ne 11.10.'],
 };
 
