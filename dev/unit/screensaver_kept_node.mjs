@@ -31,10 +31,13 @@ class Node_ {
   fire(t) { (this.ls || []).filter((x) => x[0] === t).forEach((x) => x[1]()); }
   get firstChild() { return this.childNodes[0] || null; }
   querySelector(sel) {
-    const m = /^\[([\w-]+)\]$/.exec(sel);
+    // [attribute] or .class: the two forms the screensaver core asks for.
+    const m = /^(?:\[([\w-]+)\]|\.([\w-]+))$/.exec(sel);
+    if (!m) throw new Error('fake querySelector: ' + sel + ' is not supported');
+    const hit = (c) => m[1] ? c.getAttribute(m[1]) != null : (c.getAttribute('class') || '').split(/\s+/).includes(m[2]);
     for (const c of this.childNodes) {
       if (!c.tagName) continue;
-      if (c.getAttribute(m[1]) != null) return c;
+      if (hit(c)) return c;
       const r = c.querySelector(sel); if (r) return r;
     }
     return null;
