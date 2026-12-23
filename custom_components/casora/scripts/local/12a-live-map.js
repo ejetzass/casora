@@ -12,6 +12,7 @@
 //               that draws the user (the screensaver core) listens for it and redraws at once
 //   plain       without a free place, without a map service, on a failed load or without an engine in time the element
 //               sets data-state="plain", frees its place and calls onplain: the user draws without the map. Else data-state="ok"
+//               (a screensaver update drops the attribute: read it for the first load only)
 //   usable(user)  the map can be tried: loader and map service are there and this user has not failed
 //   reset(user)   a fresh try for this user; the other user's failure stays
 // The element needs no take-over between hosts: the screensaver updates the same picture in place, so its node stays.

@@ -98,8 +98,8 @@ const S = win._casoraSaver;
 const page = new Node_('BODY'); page.root = true;
 const host = new Node_('DIV'); page.appendChild(host);
 host.getRootNode = () => doc;
-let now = Date.parse('2026-11-14T11:00:05Z'), alert = null;
-const live = S.mount(host, 'fluege', { context: () => ({ hass: { states: {} }, vars: {}, now: new Date(now), alert }) });
+let now = Date.parse('2026-11-14T11:00:05Z'), alert = null, darkMode = false;
+const live = S.mount(host, 'fluege', { context: () => ({ hass: { states: {}, themes: { darkMode } }, vars: {}, now: new Date(now), alert }) });
 // The map of the picture on top (a picture fading out stands after it).
 const find = (n) => (n.tagName === 'CASORA-FLIGHT-MAP' ? n : n.children.map(find).find(Boolean) || null);
 const mapOnShow = () => find(host.firstElementChild);
@@ -124,6 +124,9 @@ fl.photo = true; now += 60000; same('the photo appearing');
 assert.ok(host.querySelector('[data-casora-photo]'), 'the photo is there');
 alert = { text: 'Rain', hue: '#f00' }; same('an alert', /Rain/);
 alert = null; fl.photo = false; same('photo and alert gone');
+assert.equal(map.getAttribute('data-theme'), 'light');
+darkMode = true; now += 60000; same('dark mode');
+assert.equal(map.getAttribute('data-theme'), 'dark', 'the same map goes dark');
 // The event of a live map on the host redraws at once.
 fl.alt = 3; host.fire('casora-live-map');
 assert.match(host.textContent, /Alt3/, 'the event updates the mount');
