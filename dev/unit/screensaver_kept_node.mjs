@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#mount
+// @deckt: custom_components/casora/scripts/local/46-screensaver.js#mount custom_components/casora/scripts/local/12a-live-map.js#_casoraLiveMap
 // Screensaver mount (46-screensaver.js): a kind marks a live node (a map) with data-keep="<key>". Every update of the
 // markup (the clock changes it each minute) leaves that node alone: same object, never disconnected. A key that is
 // gone from the new markup is removed. Kinds without a kept node are drawn as before.
@@ -79,6 +79,7 @@ vm.createContext(box);
 // Stable that has no casora-time.js yet.
 const TIME = new URL('../../custom_components/casora/scripts/casora-time.js', import.meta.url);
 if (fs.existsSync(TIME)) new Function('window', 'document', fs.readFileSync(TIME, 'utf8'))(win, { querySelector: () => null });
+vm.runInContext(read('custom_components/casora/scripts/local/12a-live-map.js'), box); // keeps the marked node
 vm.runInContext(read('custom_components/casora/scripts/local/46-screensaver.js'), box);
 const S = win._casoraSaver;
 
