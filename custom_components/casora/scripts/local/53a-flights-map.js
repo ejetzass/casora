@@ -187,7 +187,7 @@
     else if (engine.lf) { host._layer = drawLeaflet(engine.L, engine.lf, route, look, host._layer); if (fit) fitLeaflet(engine.lf, route.bounds); }
   };
   // A popup map that cannot be there, or that gets a place: the popup's stage is drawn again (F.redraw kicks the casora_flights
-  // cards). The saver needs none: the screensaver core listens for the element's casora-live-map event.
+  // cards). The saver needs none: a refused map starts itself, a failed one goes at the next screensaver update.
   const redraw = () => { try { const F = window._casoraFlights; if (F && F.redraw) F.redraw(); } catch (e) { /* the next state push redraws */ } };
   const hassNow = () => { const ha = document.querySelector('home-assistant'); return ha && ha.hass; };
   const defineElement = () => {

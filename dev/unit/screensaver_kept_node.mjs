@@ -34,10 +34,6 @@ class Node_ {
   }
   appendChild(c) { return this.insertBefore(c, null); }
   removeChild(c) { this.childNodes.splice(this.childNodes.indexOf(c), 1); c.parentNode = null; return c; }
-  addEventListener(t, f) { (this.ls = this.ls || []).push([t, f]); }
-  removeEventListener(t, f) { this.ls = (this.ls || []).filter((x) => x[0] !== t || x[1] !== f); }
-  fire(t) { (this.ls || []).filter((x) => x[0] === t).forEach((x) => x[1]()); }
-  get firstChild() { return this.childNodes[0] || null; }
   querySelector(sel) {
     // [attribute] or .class: the two forms the screensaver core asks for.
     const m = /^(?:\[([\w-]+)\]|\.([\w-]+))$/.exec(sel);
@@ -127,9 +123,6 @@ alert = null; fl.photo = false; same('photo and alert gone');
 assert.equal(map.getAttribute('data-theme'), 'light');
 darkMode = true; now += 60000; same('dark mode');
 assert.equal(map.getAttribute('data-theme'), 'dark', 'the same map goes dark');
-// The event of a live map on the host redraws at once.
-fl.alt = 3; host.fire('casora-live-map');
-assert.match(host.textContent, /Alt3/, 'the event updates the mount');
 
 // Another flight: a new map element.
 fl.key = 'B';
@@ -157,11 +150,6 @@ let clock = '10:04';
 S.html = () => '<div class="cs-sv"><b>' + clock + '</b></div>';
 live.update();
 assert.equal(host.textContent, '10:04');
-live.destroy();
-clock = '10:07';
-host.fire('casora-live-map');
-assert.equal(host.textContent, '', 'no listener left after destroy');
-assert.equal((host.ls || []).length, 0);
 // The night rule is the core's.
 assert.equal(S.isNight({ now: new Date('2026-11-14T23:00:00') }), true);
 assert.equal(S.isNight({ now: new Date('2026-11-14T12:00:00') }), false);

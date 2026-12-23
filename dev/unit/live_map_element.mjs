@@ -12,11 +12,11 @@ const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/loca
 
 // A fresh page: fake clock, fake element base class, fake loader (ok/defined/create/take/free) that records what it is asked.
 const page = (opt = {}) => {
-  const log = { takes: [], frees: 0, created: [], plain: [], free: [], events: [], warns: [] };
+  const log = { takes: [], frees: 0, created: [], plain: [], free: [], warns: [] };
   let now = 0, timers = [];
   const hass = { themes: { darkMode: false } };
   const w = {
-    console: { warn: (...a) => log.warns.push(a.join(' ')), error() {} }, CustomEvent: class { constructor(type, init) { this.type = type; Object.assign(this, init); } }, Object, Array, String, Promise, Date: { now: () => now },
+    console: { warn: (...a) => log.warns.push(a.join(' ')), error() {} }, Object, Array, String, Promise, Date: { now: () => now },
     setInterval: (f, ms) => { const t = { f, ms }; timers.push(t); return t; },
     clearInterval: (t) => { timers = timers.filter((x) => x !== t); },
     getComputedStyle: () => ({ getPropertyValue: () => '' }),
@@ -25,7 +25,6 @@ const page = (opt = {}) => {
       setAttribute(k, v) { this.attrs[k] = String(v); if (this.constructor.observedAttributes.includes(k)) this.attributeChangedCallback(k); }
       getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
       appendChild(k) { this.kids.push(k); }
-      dispatchEvent(ev) { log.events.push(ev); return true; }
     },
   };
   w.window = w;
@@ -167,21 +166,34 @@ const ML = { loaded: () => true };
   assert.equal(q.log.created[0].el.themeMode, 'dark', 'HA\'s mode changes the map on the next tick');
 }
 
-// A place opens for a refused element: its failure is cleared, its user is told (onplain, and the event on the element).
+// A place opens for a refused element: its failure is cleared, and it starts its map again itself. A user that set
+// onplain is told instead and draws again itself.
 {
-  const p = page({ full: true });
+  const opt = { full: true }; const p = page(opt);
   const e = p.make({ 'data-user': 'saver' });
+  delete e.onplain;
   await p.tick(300);
   assert.equal(p.M.usable('saver'), false);
-  assert.equal(p.log.events.length, 1, 'plain is announced by the event');
-  assert.deepEqual([p.log.events[0].type, p.log.events[0].bubbles, p.log.events[0].composed], ['casora-live-map', true, true]);
   assert.equal(p.log.frees, 0, 'a refused element keeps its place on the waiting list');
   assert.equal(typeof p.log.free[0], 'function', 'it asks the budget to tell it');
+  opt.full = false; p.engine.ml = ML;
   p.log.free[0]();
+  await p.tick(300);
+  assert.equal(p.log.created.length, 1, 'the element starts its map');
+  assert.equal(e.getAttribute('data-state'), 'ok');
   assert.equal(p.M.usable('saver'), true, 'the failure is cleared');
-  assert.deepEqual(p.log.plain, ['saver', 'saver'], 'the user is told again');
-  assert.equal(p.log.events.length, 2, 'and the event comes again');
   e.disconnectedCallback();
+
+  const told = { full: true }; const q = page(told);
+  const f = q.make({ 'data-user': 'popup' });
+  await q.tick(300);
+  told.full = false;
+  q.log.free[0]();
+  await q.tick(300);
+  assert.equal(q.M.usable('popup'), true);
+  assert.deepEqual(q.log.plain, ['popup', 'popup'], 'the user is told again');
+  assert.equal(q.log.created.length, 0, 'and the element does not start itself');
+  f.disconnectedCallback();
 }
 
 // Disconnect and connect again before the loader answers: the first connect's promise builds nothing.

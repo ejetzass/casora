@@ -1830,7 +1830,7 @@
     // Nothing to show (no weather entity, nothing playing, energy not set up, no camera): the sky, with its own look.
     if ((listed(k) && !ctx.sample && !S.has(k,{ hass: ctx.hass, vars: ctx.vars, rooms: ctx.rooms, now: +ctx.now })) || (k === 'wetter' && !ctx.wx) || (k === 'musik' && !ctx.media) || (k === 'energie' && !ctx.energy) || (k === 'kameras' && !(ctx.cams && ctx.cams.length))) k = 'himmel';
     // The screensavers with a ground of their own are light by day and deep by night (and with a dark theme).
-    var dark = ctx.dark || (NIGHT_KINDS.indexOf(k) > -1 && S.isNight(ctx));
+    var dark = ctx.dark || (NIGHT_KINDS.indexOf(k) > -1 && isNight(ctx));
     var cls = (dark ? ' cs-dark' : '') + (!dark && LIGHT_KINDS.indexOf(k) > -1 ? ' cs-light' : '');
     // Weather under clouds: a greyer sky. The house at rest: in the middle while nothing asks for anyone.
     if (k === 'wetter' && !dark && /rain|thunder|snow|fog|mixed|cloudy-fill|lightning/.test(String((ctx.wx || {}).icon || ''))) cls += ' cs-grey';
@@ -1988,8 +1988,6 @@
     timer = setInterval(update, o.every || 20000);
     // Data that arrives later (forecast, calendar) repaints at once.
     listeners.push(update);
-    // A live map that went plain, or got its place, says so on its host (12a-live-map.js): draw again at once.
-    if (host.addEventListener) host.addEventListener('casora-live-map', update);
     api.update = update;
     // Once only: a second call must not take another mount's listener (indexOf -1 would splice the last one).
     api.destroy = function () {
@@ -1998,7 +1996,6 @@
       clearInterval(timer);
       var i = listeners.indexOf(update);
       if (i > -1) listeners.splice(i, 1);
-      if (host.removeEventListener) host.removeEventListener('casora-live-map', update);
       host.innerHTML = '';
     };
     return api;
