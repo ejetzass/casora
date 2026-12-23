@@ -10,7 +10,7 @@
 //     .parse(raw, sources, start) → [{ kind, at, id }] newest first (history/history_during_period answer)
 //     .media(hass, camId)       → media browser path with the camera's recordings, or null
 //     .mount(img)               fills the placeholder before the <img> (asks the history sparingly)
-//   window._casoraMediaExtra.sec(entity, hass) → the speaker section for the popup's right column
+//   window._casoraMediaExtra.sec(entity, hass) → the library row (59-media-library.js) and the speaker section for the popup's right column
 //   window._casoraMediaExtraHtml / window._casoraCamTimelineHtml – the same for the card templates
 (function () {
   if (window._casoraMediaExtra && window._casoraMediaExtra.v === 1) return;
@@ -108,7 +108,8 @@
   X.sec = function (entity, hass) {
     var id = entity && entity.entity_id;
     if (!id || !hass) return '';
-    var parts = [G.html(hass, id)].filter(Boolean);
+    var ML = window._casoraMediaLibrary;
+    var parts = [ML && ML.can(hass.states[id]) ? ML.rowHtml(id) : '', G.html(hass, id)].filter(Boolean);
     // ha-card.disabled: the card has no tap action of its own; without this rule nothing inside could be tapped.
     // Desktop, two columns (§2 symmetry, maintainer 13.11.2026): the card fills the row the wheel sets and the list's
     // plate grows into it, its rows at their usual height with room below, so the right column does not end far above
@@ -124,7 +125,10 @@
   };
   // Global markup builders for the templates (tools/html-escape-check.mjs counts window._casora…Html as markup).
   window._casoraMediaExtraHtml = function (entity, hass) { return X.sec(entity, hass); };
-  X.has = function (hass, id) { return G.list(hass, id).length > 0; };
+  X.has = function (hass, id) {
+    var ML = window._casoraMediaLibrary;
+    return G.list(hass, id).length > 0 || !!(ML && ML.can(((hass && hass.states) || {})[id]));
+  };
 
   // ── Camera timeline ─────────────────────────────────────────────────────────────────────────────────────
   var C = window._casoraCamTimeline = {};
@@ -190,11 +194,11 @@
     return src && comp.indexOf(src) > -1 && comp.indexOf('media_source') > -1
       ? '/media-browser/browser/' + encodeURIComponent('app,media-source://' + src) : null;
   };
-  C.dayStart = function (now) { var d = new Date(now || Date.now()); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  C.dayStart = function (now) { return window.casoraDayStart(now || Date.now()); };
   var WORD = { motion: 'Bewegung', person: 'Person erkannt', ring: 'Hat geklingelt' };
   C.word = function (kind) { return WORD[kind] || WORD.motion; };
   var clock = function (ms, hass) {
-    var d = new Date(ms), h = d.getHours(), mm = String(d.getMinutes()).padStart(2, '0');
+    var w = window.casoraWall(ms, hass), h = w.hour, mm = String(w.minute).padStart(2, '0');
     if (window.casoraUse12(hass)) return ((h % 12) || 12) + ':' + mm + ' ' + (h >= 12 ? 'PM' : 'AM');
     return String(h).padStart(2, '0') + ':' + mm;
   };

@@ -23,7 +23,6 @@ const NOT_DRIVEN = {
     'repaint after a change: started by a calendar event',
     'popup watch: started when the calendar popup opens (popup DOM)',
     'popup focus: started when the calendar popup opens (popup DOM)',
-    'reload after an edit: started by a save in the popup',
     'second kick when the local scripts are loaded: only after another script set the flag',
   ],
   '23-frigate.js': [
@@ -53,6 +52,7 @@ const NOT_DRIVEN = {
   ],
   '46-screensaver.js': [
     'camera picture refresh: builds only a URL, no Intl',
+    'cross-fade between two pictures: only removes the old one',
     'fade-out after a touch: only hides the layer',
     'fade-out after a wake: only hides the layer',
     'redraw after a music button: started by a tap, runs the redraw the driven timers cover',

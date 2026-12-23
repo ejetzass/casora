@@ -85,6 +85,23 @@ assert.equal(w2.casoraClockDate, undefined, 'no stand-in for the clock date');
   assert.equal(ticks.length, 0, 'and does not tick');
 }
 const NOW = Date.UTC(2026, 10, 11, 13, 5);
+// The energy page still draws after a failed load: today's hours in the device zone, named under the bars.
+{
+  const src = (f) => fs.readFileSync(new URL('../../custom_components/casora/scripts/' + f, import.meta.url), 'utf8');
+  const node = (tag) => ({ tag, kids: [], style: {}, appendChild(k) { this.kids.push(k); }, setAttribute() {} });
+  const doc = { querySelector: () => null, createElement: node, createElementNS: (ns, tag) => node(tag) };
+  let Chart = null;
+  new Function('window', 'customElements', 'HTMLElement', 'document', src('casora-chart.js'))(w2, { get: () => null, define: (n, c) => { Chart = c; } }, class {}, doc);
+  new Function('window', 'document', src('local/48-energie-verlauf.js'))(w2, doc);
+  const plan = w2._casoraEnergyHistory.plan('day', NOW, 1, hass);
+  assert.equal(plan.starts[0], Date.UTC(2026, 10, 11, 5), 'the day starts at New York midnight');
+  const svg = node('svg');
+  const me = Object.assign(Object.create(Chart.prototype), { _c: { legend: false, stack: { per: plan.per, starts: plan.starts, cur: plan.cur, series: [{ vals: plan.starts.map(() => 1) }] } },
+    _head: () => ({}), _svg: () => svg, _grid: () => [], _bind() {}, _h12: () => false });
+  me._stack(node('div'), 1100);
+  const names = svg.kids.filter((k) => k.tag === 'text').map((k) => k.textContent);
+  assert.deepEqual([names.length, names[0], names[23]], [24, '00:00', '23:00'], 'every hour has its bar name');
+}
 const RealDate = Date;
 class FakeDate extends RealDate { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } }
 const since = loadCoreSince(w2, document, { time: false });
@@ -140,4 +157,8 @@ const w4 = { casoraTimeZone: () => 'Asia/Tokyo' };
 new Function('window', 'document', timeSource)(w4, document);
 assert.equal(typeof w4.casoraClockText, 'function', 'the clock text is defined although casoraTimeZone was already there');
 assert.equal(typeof w4.casoraClockDate, 'function', 'and the clock date');
+// A clock time of a day (dishwasher start, chart hours, calendar states): the device's clock too, across the clock change.
+assert.equal(w2.casoraDayTime(NOW, 90, hass), Date.UTC(2026, 10, 11, 6, 30), 'degraded day time: 01:30 in New York');
+assert.equal(w2.casoraDayTime('2026-03-08', 1440 + 60, hass), Date.UTC(2026, 2, 9, 5), 'degraded day time: past midnight of the 23-hour day');
+assert.equal(w2.casoraHomeDayTime(NOW, 90, hass), w2.casoraDayTime(NOW, 90, hass), 'and the Home zone one');
 console.log('core_time_late: ok');

@@ -389,7 +389,7 @@
     .uxkeys { display:grid; grid-template-columns:auto 1fr; gap:8px 14px; margin:2px 4px 6px; font-size:14px; align-items:center; }
     .uxkeys kbd { font:inherit; font-size:12.5px; font-weight:650; padding:2px 7px; border-radius:7px; white-space:nowrap; justify-self:start;
       background:var(--wash-fill, rgba(118,118,128,.14)); }
-    :host(.bmode.phone) .inspector .uxwhat { color:color-mix(in srgb, var(--ink) 55%, transparent) !important; }
+    :host(.bmode.phone) .inspector .uxwhat { color:color-mix(in srgb, var(--ink) 68%, transparent) !important; }
   `;
 
   customElements.whenDefined("casora-panel").then(() => {
@@ -743,8 +743,8 @@
           words: (WORDS[type] || "") + " " + ((S[id].attributes || {}).friendly_name || "") });
       };
       // Coffee machine: one tile per device on its status sensor (else power/drinks, a named plug's switch); the power
-      // switch is then not offered again as a switch.
-      if (typeIds.has("casora_coffee")) coffeeAnchors(h).forEach((x) => { push(x.anchor, x.name, "casora_coffee"); x.also.forEach((id) => seen.add(id)); });
+      // switch is then not offered again as a switch. Named like the machine: the sensor is called "Operation state" on each.
+      if (typeIds.has("casora_coffee")) coffeeAnchors(h).forEach((x) => { push(x.anchor, x.name, "casora_coffee", true); x.also.forEach((id) => seen.add(id)); });
       // Pet tracker (community card, when added): one tile per Tractive device_tracker, named like the pet - HA names
       // the tracker after its hardware ("Tracker 1A2B3C4D"), the pet's name is on the device behind it (issue #25).
       if (typeIds.has("casora_pet") && I.isPetTracker) Object.keys(S).forEach((id) => {

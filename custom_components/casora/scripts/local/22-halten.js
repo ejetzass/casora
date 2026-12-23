@@ -236,7 +236,7 @@
         var at = new Date(run.at);
         if (!isNaN(at)) m.timer = { active: true, at: at.getTime(), action: run.action || 'turn_off',
           word: run.action === 'turn_on' ? 'An um' : 'Aus um',
-          time: at.toLocaleTimeString(window.casoraLocale ? window.casoraLocale() : undefined, { hour: 'numeric', minute: '2-digit' }) };
+          time: at.toLocaleTimeString(window.casoraLocale ? window.casoraLocale() : undefined, { hour: 'numeric', minute: '2-digit', timeZone: window.casoraTimeZone() }) };
       }
       if (m.timer && m.timer.active) { m.timer.mode = 'off'; m.timer.items = timerItems(); }
       if (!m.timer && (on || dom !== 'media_player')) {
@@ -605,7 +605,7 @@
       // Reolink-Türklingel: Ton hören (Popup mit Ton), Schnellantworten mit Rückfrage (24-klingel.js).
       if (has(/\bcasora_reolink_doorbell\b/) && window._casoraKlingel && window._casoraKlingel.hold) out = out.concat(window._casoraKlingel.hold(h, id));
       // Kaffeevollautomat: An/Aus, zwei Getränke direkt starten (Rückfrage), Abbrechen beim Bezug (25-coffee.js).
-      if (has(/\bcasora_coffee\b/) && window._casoraCoffee && window._casoraCoffee.hold) out = out.concat(window._casoraCoffee.hold(h, id));
+      if (has(/\bcasora_coffee\b/) && window._casoraCoffee && window._casoraCoffee.hold) out = out.concat(window._casoraCoffee.hold(h, id, V.plug_entity));
       // Netzwerk: Gäste-WLAN (genau ein Schalter), Speedtest-Taste der Kachel.
       if (has(/\bcasora_network\b/)) {
         var CD = window.casoraDevice;
@@ -664,7 +664,7 @@
   };
   // Programm-Geräte: „Fertig um 14:20 · noch 35 Min.“ bzw. „Fertig seit 13:05“ oben im Menü.
   var progInfo = function (h, id, tpl, V) {
-    var S = h.states || {}, clock = function (ms) { return new Date(ms).toLocaleTimeString(window.casoraLocale ? window.casoraLocale() : undefined, { hour: 'numeric', minute: '2-digit' }); };
+    var S = h.states || {}, clock = function (ms) { return new Date(ms).toLocaleTimeString(window.casoraLocale ? window.casoraLocale() : undefined, { hour: 'numeric', minute: '2-digit', timeZone: window.casoraTimeZone() }); };
     var line = function (rem, doneSince) {
       if (rem != null && rem > 0.5) return { t: T('Fertig um') + ' ' + clock(Date.now() + rem * 60000), sub: T('noch') + ' ' + H.dur(rem), ic: 'mdi:timer-sand' };
       if (doneSince) return { t: T('Fertig seit') + ' ' + clock(doneSince), ic: 'mdi:check-circle-outline' };
@@ -818,7 +818,7 @@
         call('casora.set_timer', { entity_id: id, minutes: mins, action: 'turn_off' }).then(function () {
           // Bestätigung (Nutzerrunde: ohne Hinweis war unklar, ob es geklappt hat).
           var at = new Date(Date.now() + mins * 60000);
-          notice((lastName ? lastName + ': ' : '') + T('Aus um') + ' ' + at.toLocaleTimeString(window.casoraLocale ? window.casoraLocale() : undefined, { hour: 'numeric', minute: '2-digit' }));
+          notice((lastName ? lastName + ': ' : '') + T('Aus um') + ' ' + at.toLocaleTimeString(window.casoraLocale ? window.casoraLocale() : undefined, { hour: 'numeric', minute: '2-digit', timeZone: window.casoraTimeZone() }));
         }, failed);
       });
       return;
@@ -1023,6 +1023,8 @@
   // Ohne Menü: Raum, Szenenzeile, eigene Karte, Kachel mit eigenen Knöpfen (Halten würde gegen die Kachel arbeiten).
   // Kein Menü: Raum-Hintergrund, Szenenleiste, Badges und Bedienleisten (Uhr, Wetter im Kopf, Knöpfe oben) – keine Kacheln.
   var NO_MENU = /^casora_(room|scene_row|badge_.*|mobile_.*|menu_icon|settings_button|assist_button|notifications_button|now_playing.*|time|weather)$/;
+  // No menu, but a control: badges and the buttons at the top are reachable by keyboard like tiles.
+  var BAR = /^casora_(badge_(?!base$).*|menu_icon|settings_button|assist_button|notifications_button|now_playing_button)$/;
   // Halten auf einer eingebetteten Karte (eigene Karte, HA-Karte im Kachelinhalt) gehört dieser Karte.
   var innerCard = function (path, tile) {
     for (var i = 0; i < path.length && path[i] !== tile; i++) {
@@ -1091,23 +1093,43 @@
   // Tastatur: Kacheln fokussierbar machen (erst wenn jemand Tab nutzt), Kontextmenü-Taste bzw. Umschalt+F10 öffnet das Menü.
   var kbd = false;
   var lastTab = 0, kbdTimer = 0;
+  // The text as shown: a state carries a long and a short version, one of them hidden by the tile's width.
+  var shownText = function (el) { return el ? (typeof el.innerText === 'string' ? el.innerText : el.textContent) : ''; };
+  // Names for the round buttons at the top, which show only a symbol.
+  var BAR_NAME = { casora_notifications_button: 'Benachrichtigungen', casora_settings_button: 'Mehr', casora_menu_icon: 'Seitenleiste', casora_assist_button: 'Assist' };
+  var unseen = function (el) { var s = getComputedStyle(el); return s.opacity === '0' || s.visibility === 'hidden' || s.pointerEvents === 'none'; };
   var focusable = function () {
     if (/^\/(casora-studio|config|developer-tools|profile|hassio)(\/|$)/.test(location.pathname)) return;
     var walk = function (root) {
       [].forEach.call(root.querySelectorAll('*'), function (n) {
-        if (n.tagName === 'BUTTON-CARD' && n._config && [].concat(n._config.template || []).some(function (x) { return /^casora_/.test(String(x)) && !NO_MENU.test(String(x)); })) {
+        if (n.tagName === 'BUTTON-CARD' && n._config && [].concat(n._config.template || []).some(function (x) { return /^casora_/.test(String(x)) && (!NO_MENU.test(String(x)) || BAR.test(String(x))); })) {
+          var bar = [].concat(n._config.template || []).some(function (x) { return BAR.test(String(x)); });
           var c = n.shadowRoot && n.shadowRoot.querySelector('ha-card');
           if (c && !c.hasAttribute('tabindex')) {
-            c.setAttribute('tabindex', '0'); c.setAttribute('aria-haspopup', 'menu'); c.setAttribute('role', 'button');
+            c.setAttribute('tabindex', '0'); if (!bar) c.setAttribute('aria-haspopup', 'menu'); c.setAttribute('role', 'button');
             // Enter/Leertaste = Tippen (button-card reagiert ohne eigenen Fokus nicht auf Tasten).
-            c.addEventListener('keydown', function (ev) {
-              if ((ev.key === 'Enter' || ev.key === ' ') && !ev.shiftKey && !cur) { ev.preventDefault(); ev.stopPropagation(); tapLike(n, c); }
-            });
+          }
+          // On the button-card itself and before its content: button-card listens for Enter on the same ha-card, so one key
+          // tapped twice and a row or menu closed again at once.
+          if (c && !n.__casoraKeys) {
+            n.__casoraKeys = true;
+            var keys = function (ev) {
+              if ((ev.key !== 'Enter' && ev.key !== ' ') || ev.shiftKey || cur) return;
+              var at = ev.composedPath && ev.composedPath()[0];
+              if (!at || at.tagName !== 'HA-CARD' || at.getRootNode() !== n.shadowRoot) return;
+              ev.preventDefault(); ev.stopPropagation();
+              if (ev.type === 'keydown' && !ev.repeat) tapLike(n, at);
+            };
+            n.addEventListener('keydown', keys, true);
+            n.addEventListener('keyup', keys, true);
           }
           if (c) {
             var nm = n.shadowRoot.querySelector('#name'), stt = n.shadowRoot.querySelector('#state');
-            var lab = [nm && nm.textContent, stt && stt.textContent].filter(Boolean).join(', ').replace(/\s+/g, ' ').trim();
+            var lab = [shownText(nm), shownText(stt) || shownText(n.shadowRoot.querySelector('#label'))].filter(Boolean).join(', ').replace(/\s+/g, ' ').trim();
+            if (!lab && bar) [].concat(n._config.template || []).forEach(function (x) { if (BAR_NAME[x]) lab = window.casoraTr ? window.casoraTr(BAR_NAME[x]) : BAR_NAME[x]; });
             if (lab && c.getAttribute('aria-label') !== lab) c.setAttribute('aria-label', lab);
+            // The menu icon stays in the page, invisible, while Home Assistant's sidebar is docked: no Tab stop there.
+            if (bar) c.setAttribute('tabindex', unseen(n) || unseen(c) ? '-1' : '0');
           }
         }
         if (n.shadowRoot) walk(n.shadowRoot);

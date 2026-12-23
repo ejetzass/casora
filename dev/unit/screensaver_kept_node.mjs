@@ -15,6 +15,15 @@ class Node_ {
   constructor(tag, text) { this.tagName = tag; this.text = text; this.attributes = []; this.childNodes = []; this.parentNode = null; this.style = { setProperty() {}, removeProperty() {} }; }
   get isConnected() { let n = this; while (n.parentNode) n = n.parentNode; return !!n.root; }
   get firstElementChild() { return this.childNodes.find((c) => c.tagName) || null; }
+  get children() { return this.childNodes.filter((c) => c.tagName); }
+  get nodeType() { return this.tagName ? 1 : 3; }
+  get nodeName() { return this.tagName || '#text'; }
+  get nodeValue() { return this.text; }
+  set nodeValue(v) { this.text = v; }
+  get classList() { return { contains: (n) => (this.getAttribute('class') || '').split(/\s+/).includes(n) }; }
+  hasAttribute(n) { return this.getAttribute(n) != null; }
+  replaceWith(c) { this.parentNode.insertBefore(c, this); this.remove(); }
+  remove() { if (this.parentNode) this.parentNode.removeChild(this); }
   get textContent() { return this.text != null ? this.text : this.childNodes.map((c) => c.textContent).join(''); }
   getAttribute(n) { const a = this.attributes.find((x) => x.name === n); return a ? a.value : null; }
   setAttribute(n, v) { const a = this.attributes.find((x) => x.name === n); if (a) a.value = String(v); else this.attributes.push({ name: n, value: String(v) }); }
@@ -63,7 +72,7 @@ const doc = {
 const win = { matchMedia: () => ({ matches: false }) };
 const box = {
   window: win, document: doc, console: { error: (...a) => errors.push(a) }, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, Object, Array,
-  setInterval: () => 1, clearInterval() {}, location: { search: '?casora_saver=0', pathname: '/' },
+  setInterval: () => 1, clearInterval() {}, setTimeout: () => 1, location: { search: '?casora_saver=0', pathname: '/' },
 };
 vm.createContext(box);
 // The Display zone helpers (casora-time.js): the dashboard core loads them before any local module. Skipped on a
@@ -152,6 +161,38 @@ clock = '10:07';
 host.fire('casora-live-map');
 assert.equal(host.textContent, '', 'no listener left after destroy');
 assert.equal((host.ls || []).length, 0);
+// Another key is another map: a fresh node, not the old one with new contents.
+const host2 = new Node_('DIV'); page.appendChild(host2);
+host2.getRootNode = () => doc;
+let kind = 'a', key = 'one';
+S.html = () => '<div class="cs-sv" data-kind="' + kind + '">' + (key ? '<div data-keep="' + key + '"></div>' : '<b>none</b>') + '</div>';
+const live2 = S.mount(host2, 'wort', { context: () => ({ now: new Date('2026-11-14T10:00:00'), vars: {} }) });
+const first = host2.querySelector('[data-keep]');
+key = 'two';
+live2.update();
+assert.notEqual(host2.querySelector('[data-keep]'), first, 'a new key is a new node');
+assert.ok(!first.isConnected);
+// While a picture fades out, its map is not taken over, and a kept update ends the fade.
+Node_.prototype.animate = () => {};
+const fading = host2.querySelector('[data-keep]');
+kind = 'b'; key = '';
+live2.update();
+assert.equal(host2.children.length, 2, 'the old picture is still fading');
+kind = 'a'; key = 'two';
+live2.update();
+const fresh = host2.firstElementChild.querySelector('[data-keep]');
+assert.notEqual(fresh, fading, 'the map of a fading picture is not taken over');
+kind = 'b'; key = '';
+live2.update();
+kind = 'a'; key = 'three';
+live2.update();
+const third = host2.querySelector('[data-keep]');
+kind = 'c';
+live2.update();
+assert.equal(host2.firstElementChild.getAttribute('data-kind'), 'c');
+assert.equal(host2.querySelector('[data-keep]'), third, 'the same map through a kept update');
+assert.equal(host2.children.length, 1, 'the fading picture goes at once');
+live2.destroy();
 // The night rule is the core's.
 assert.equal(S.isNight({ now: new Date('2026-11-14T23:00:00') }), true);
 assert.equal(S.isNight({ now: new Date('2026-11-14T12:00:00') }), false);

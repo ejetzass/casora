@@ -207,7 +207,8 @@ window.CASORA_TILE_TYPES = [
   { id: "casora_coffee", label: "Coffee machine", template: "casora_coffee", domains: ["sensor", "switch", "select"],
     icon: "coffee-maker", color: "var(--casora-color-teal, #00C3D0)", entityLabel: "Coffee machine",
     entityPlaceholder: "State or power of the machine (e.g. Home Connect, Miele, De'Longhi or Jura)",
-    fields: [ICON, TITLE_NAME] },
+    // Picked by hand only: no find, so the Studio neither suggests nor fills a plug.
+    fields: [ICON, TITLE_NAME, { ...PLUG, find: undefined, hint: "The tile's on/off switches this plug instead of the machine." }] },
   { id: "casora_aquarium", label: "Aquarium", template: "casora_aquarium_tank", domains: ["sensor"], classes: ["temperature"],
     entityLabel: "Water temperature", icon: "fish", fields: [
       ICON,
@@ -778,6 +779,10 @@ window.CASORA_TILE_TYPES = [
         placeholder: "This tile's entity", when: (v) => !!v.free_chart },
       { key: "free_controls", label: "Controls", type: "bool", boolDefault: true,
         hint: "The device's own controls in the popup: on/off, brightness, cover buttons, lock, media keys, target temperature." },
+      { key: "free_status", label: "Large status", type: "bool", boolDefault: true,
+        hint: "The device's symbol and state at the top of the popup. Off: the state stays in the popup's head." },
+      { key: "free_since", label: "Text under the status", type: "text", placeholder: "Since 8 min",
+        hint: "Your own words instead of the time since the last change. {time} inserts that time." },
     ] },
   // Entity list (card request #59): settings from a group (in the group's order), a hand-picked list or everything with an
   // HA label, as popup rows with their own control – switch, time, − / +, choice – in one or two columns (Auto: one on the

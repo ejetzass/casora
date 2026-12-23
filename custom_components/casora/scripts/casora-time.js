@@ -40,13 +40,15 @@
   // The wall clock of an instant (Date or ms) in the Display zone: { year, month (1-12), day, hour (0-23), minute, second }.
   // The one reader of the zone's clock: the day key, day starts and the screensaver's hours all come from here.
   window.casoraWall = function (t, hass) { return parts(t, window.casoraTimeZone(hass)); };
-  // The wall clock of an instant in the Home zone (hass.config.time_zone, whatever the profile says), same shape as
-  // casoraWall. The device's zone when there is no hass or the browser does not know the zone.
-  window.casoraHomeWall = function (t, hass) {
+  // The Home zone (hass.config.time_zone, whatever the profile says), or undefined for the device's zone when there is
+  // no hass or the browser does not know the zone.
+  function homeZone(hass) {
     var h = hassOf(hass);
     var zone = h && h.config && h.config.time_zone;
-    return parts(t, zone && isKnown(zone) ? zone : undefined);
-  };
+    return zone && isKnown(zone) ? zone : undefined;
+  }
+  // The wall clock of an instant in the Home zone, same shape as casoraWall.
+  window.casoraHomeWall = function (t, hass) { return parts(t, homeZone(hass)); };
   var two = function (n) { return (n < 10 ? '0' : '') + n; };
   // "YYYY-MM-DD" of an instant (Date or ms) in the Display zone, for "is it today?" checks.
   window.casoraDayKey = function (t, hass) {
@@ -75,15 +77,27 @@
   // (negative: earlier; default 0). t may also be a date key "YYYY-MM-DD" (an all-day event): that date itself.
   // Never t + n * 86400000: a clock-change day has 23 or 25 hours. Where midnight does not exist (the clock jumps
   // from 23:59 to 01:00) it is the first instant of that day; where it happens twice, the first.
-  window.casoraDayStart = function (t, hass, n) {
-    var tz = window.casoraTimeZone(hass), p = typeof t === 'string' ? { year: +t.slice(0, 4), month: +t.slice(5, 7), day: +t.slice(8, 10) } : parts(t, tz);
+  function dayStart(t, tz, n) {
+    var p = typeof t === 'string' ? { year: +t.slice(0, 4), month: +t.slice(5, 7), day: +t.slice(8, 10) } : parts(t, tz);
     var w = Date.UTC(p.year, p.month - 1, p.day + (n || 0)), key = (tz || '') + '|' + w;
     if (key in starts) return starts[key];
     var r = fromWall(w, tz);
     if (nStarts++ > 500) { starts = {}; nStarts = 0; }
     starts[key] = r;
     return r;
-  };
+  }
+  window.casoraDayStart = function (t, hass, n) { return dayStart(t, window.casoraTimeZone(hass), n); };
+  // Epoch ms of a wall clock time in the Display zone: `minutes` after midnight on the day of t (instant or date key).
+  // Below 0 or from 1440 on it runs into the days around. Read off the clock, so 23- and 25-hour days come out right: a
+  // time the clock skips moves on by the gap, a doubled one is its first instant.
+  function dayTime(t, minutes, tz) {
+    var p = typeof t === 'string' ? { year: +t.slice(0, 4), month: +t.slice(5, 7), day: +t.slice(8, 10) } : parts(t, tz);
+    return fromWall(Date.UTC(p.year, p.month - 1, p.day, 0, minutes), tz);
+  }
+  window.casoraDayTime = function (t, minutes, hass) { return dayTime(t, minutes, window.casoraTimeZone(hass)); };
+  // The same in the Home zone: where Home Assistant cuts its daily statistics. A month starts at n = 1 - day.
+  window.casoraHomeDayStart = function (t, hass, n) { return dayStart(t, homeZone(hass), n); };
+  window.casoraHomeDayTime = function (t, minutes, hass) { return dayTime(t, minutes, homeZone(hass)); };
   // One formatter per locale, zone and options: a new one per call (the clock ticks, popups redraw) holds native memory.
   var clockFmts = {};
   function clockFmt(loc, o) { var k = loc + JSON.stringify(o); return clockFmts[k] || (clockFmts[k] = new Intl.DateTimeFormat(loc, o)); }   // display-zone: device, o carries the zone the caller chose; without one the device zone is meant
@@ -118,10 +132,11 @@
     var f = hass && hass.locale && hass.locale.time_format;
     if (f === '12') return true;
     if (f === '24') return false;
-    // casoraLocale is the HA user's language; without it (casora-i18n.js not loaded) ask hass, not the device.
+    // casoraLocale is the HA user's language; without it (casora-i18n.js not loaded) ask hass, not the device; none at
+    // all: casoraLocale's own default.
     var lang = window.casoraLocale ? window.casoraLocale() : (hass && ((hass.locale && hass.locale.language) || hass.language)) || '';
     if (h12[lang] == null) {
-      try { h12[lang] = !!new Intl.DateTimeFormat(lang || undefined, { hour: 'numeric' }).resolvedOptions().hour12; } catch (e) { h12[lang] = false; }   // display-zone: fallback, asks the language for 12 or 24 hours only; the time goes through casoraClockText
+      try { h12[lang] = !!new Intl.DateTimeFormat(lang || 'de-DE', { hour: 'numeric' }).resolvedOptions().hour12; } catch (e) { h12[lang] = false; }   // display-zone: fallback, asks the language for 12 or 24 hours only; the time goes through casoraClockText
     }
     return h12[lang];
   };

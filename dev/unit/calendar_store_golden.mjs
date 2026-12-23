@@ -9,7 +9,7 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { loadCalendars, finderSrc } from './lib/calendars_block.mjs';
 import { loadDayWordIn } from './lib/day_word.mjs';
-import { loadCalendarWindowIn } from './lib/calendar_window.mjs';
+import { loadCalendarWindowIn, calendarConnectionFromApi } from './lib/calendar_window.mjs';
 import { loadSaverClock } from './lib/core_clock.mjs';
 
 const read = (p) => fs.readFileSync(new URL(`../../custom_components/casora/scripts/local/${p}`, import.meta.url), 'utf8');
@@ -38,6 +38,7 @@ const states = {
 };
 const requests = [];
 const hass = { states, locale: { language: 'de', time_format: '24' }, callApi: (m, path) => { requests.push(path); return Promise.resolve(answer[path.split('?')[0].replace('calendars/', '')] || []); } };
+calendarConnectionFromApi(hass);
 const variables = { calendars: [{ entity: 'calendar.mock_a' }, { entity: 'calendar.mock_b' }] };
 const ha = { hass, shadowRoot: { querySelectorAll: () => [] } };
 const win = { casoraSettings: () => ({}), addEventListener() {}, matchMedia: () => ({ matches: false }), casoraLocale: () => 'de-DE' };
@@ -72,7 +73,10 @@ assert.equal(win.casoraHomeNext({ states }, { casora_greeting_next: true }, new 
 // Screensavers merge the same appointment of two calendars once. The Day line draws the all-day event as a Band, once.
 assert.equal(seen(view('linie', S.events(hass, ids, 8))), 'Zahnarzt,Feiertag,Zahnarzt,Familie,Zahnarzt,Familie', 'Day line');
 assert.equal(seen(view('woche', S.events(hass, ids, 8))), 'Feiertag,Zahnarzt,Familie,Sport', 'Week');
-assert.equal(seen(view('kalender', S.events(hass, ids, 35, grid.start))), 'Feiertag,Sport', 'Calendar');
+// The month's cells, and under them the list of the coming appointments (tall tablets only).
+const [cells, agenda] = view('kalender', S.events(hass, ids, 35, grid.start)).split('<div class="cs-kag">');
+assert.equal(seen(cells), 'Feiertag,Sport', 'Calendar');
+assert.equal(seen(agenda), 'Feiertag,Zahnarzt,Familie,Sport', 'Calendar: coming appointments');
 console.log('ok golden rows per view');
 
 // One request per calendar and window since the start: a slot that asks for one of the calendars alone reuses the answer.

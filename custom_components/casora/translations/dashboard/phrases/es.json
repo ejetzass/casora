@@ -757,6 +757,7 @@
     "Bedeckt": "Cubierto",
     "Beenden": "Detener",
     "Beendet": "Terminado",
+    "Seitenleiste": "Barra lateral",
     "Benachrichtigungen": "Avisos",
     "Beobachten": "Vigilar",
     "Bereitschaft": "En espera",
@@ -3209,7 +3210,23 @@
     "Prozessor": "Procesador",
     "Update": "Actualización",
     "Deine Integrationen": "Tus integraciones",
-    "Weitere Änderungen": "Otros cambios"
+    "Weitere Änderungen": "Otros cambios",
+    "Mediathek": "Biblioteca multimedia",
+    "Playlists, Alben und Radio": "Listas, álbumes y radio",
+    "Zur Warteschlange": "Añadir a la cola",
+    "Zur Warteschlange hinzugefügt": "Añadido a la cola",
+    "Konnte nicht abgespielt werden": "No se pudo reproducir",
+    "Nochmal versuchen": "Intentar de nuevo",
+    "Die Mediathek antwortet nicht.": "La biblioteca multimedia no responde.",
+    "Dieser Player bietet gerade keine Mediathek an.": "Este reproductor no ofrece ahora ninguna biblioteca multimedia.",
+    "Hier ist nichts zum Abspielen.": "Aquí no hay nada que reproducir.",
+    "In dieser Liste suchen": "Buscar en esta lista",
+    "Titel, Alben, Playlists suchen": "Buscar canciones, álbumes, listas",
+    "Home Assistant startet": "Home Assistant se está iniciando",
+    "Manipulation erkannt": "Manipulación detectada",
+    "Erschütterung": "Vibración",
+    "Erschütterung erkannt": "Vibración detectada",
+    "Manipulation": "Manipulación"
   },
   "patterns": [
     [

@@ -18,6 +18,7 @@ assert.ok([tz, 'Asia/Calcutta'].includes(Intl.DateTimeFormat().resolvedOptions()
 const { loadDayWord } = await import('./lib/day_word.mjs');
 const { loadSaverClock, loadCoreSince } = await import('./lib/core_clock.mjs');
 const { loadSaver } = await import('./lib/saver_box.mjs');
+const { calendarConnectionFromApi } = await import('./lib/calendar_window.mjs');
 
 let locale = 'de-DE', h12 = false;
 // ---- the old functions, verbatim (46-screensaver.js and casora-core.js before the Display zone) ----
@@ -52,7 +53,7 @@ const REF_WEEK = (now, events, daily) => { const d0 = new Date(now); d0.setHours
     cols.push({ today: !i, cap: i ? REF_DAYNAME(day, true) : 'Heute', n: new Date(day).getDate(), items, temp: f ? Math.round(f.temperature) : null }); }
   return cols; };
 // The month grid's cells: [{ cls, n, titles }] and its weekday names.
-const shown = (list, g) => { const room = g.two ? 3 : g.weeks >= 6 ? 1 : 2; let show = list.length === room + 1 ? room + 1 : room; if (show > room && room === 1) show = 1; return list.slice(0, show); };
+const shown = (list, g) => { const room = g.two ? 3 : g.weeks >= 6 ? 1 : g.weeks === 5 ? 2 : 3; const show = g.two && list.length === room + 1 ? room + 1 : room; return list.slice(0, show); };
 const REF_CELLS = (g, now, events) => { const y = g.start.getFullYear(), m = g.start.getMonth(), d = g.start.getDate(), cells = [];
   for (let i = 0; i < g.weeks * 7; i++) { const day = new Date(y, m, d + i), a = +day, b = +new Date(y, m, d + i + 1);
     cells.push({ cls: 'cs-kd' + (!g.two && day.getMonth() !== g.month ? ' cs-kout' : '') + (REF_SAMEDAY(a, now) ? ' cs-ktoday' : b <= +now ? ' cs-kpast' : ''), n: day.getDate(),
@@ -94,6 +95,7 @@ for (const t of sampleInstants()) {
     // Calendar rows as Home Assistant sends them: the all-day event of the day after tomorrow, as dates.
     const allDayRows = [{ summary: 'E4', start: { date: dateKey(new RealDate(now.getFullYear(), now.getMonth(), now.getDate() + 2)) }, end: { date: dateKey(new RealDate(now.getFullYear(), now.getMonth(), now.getDate() + 3)) } }];
     const hass = { states: {}, locale: { language: 'de', time_zone: profile }, config: { time_zone: tz }, callApi: (m, path) => { if (path.includes('calendar.ad')) return Promise.resolve(allDayRows); calls.push(path); return Promise.resolve([]); } };
+    calendarConnectionFromApi(hass);
     rootHass = hass;
     {
       locale = loc;
