@@ -2,7 +2,7 @@
 // Lives entirely here; the screensaver file knows nothing of flights. It reads the flights module's interface only
 // (window._casoraFlights: airborne, model, mapLabel) and the map's (the live map's: usable), so the text column shows the popup's values from the same source.
 // Layout S1: the text column beside a map area (60 % map, in a portrait box the map on top). One row stands at the top of the text column (portrait: across the top, the map under it):
-// Upstream's own head (S.head, no title, as Energy flow draws it) at its left and the aircraft photo at its right, the flight text under it. The map area holds the route on HA's own map (53a-flights-map.js, the popup's map: same route data and drawers; the shared live map element, kept by the screensaver core), with the cities on the line. Without a map that can be tried it stays plain and the text stays.
+// Upstream's own head (S.head, no title, as Energy flow draws it) at its left and the aircraft photo at its right, the flight text under it. The map area holds the route on HA's own map (53a-flights-map.js, the popup's map: same route data and drawers; the shared live map element), with the cities on the line. Without a map that can be tried it stays plain and the text stays.
 // One flight in the air per turn: a turn is one five-minute slot (the length of a turn in „mix“), and the next turn
 // that draws takes the next flight. With no flight in the air the kind has nothing to show and is left out.
 (() => {
@@ -56,11 +56,12 @@
       + (p ? '<div class="fl-bar"><i style="width:' + esc(p.pct) + '%"></i></div><div class="fl-prog">' + esc(tr(p.text)) + '</div>' : '');
   };
 
-  // The route map for this flight: the shared live map element, kept by the screensaver core (data-keep: a page write never
-  // touches it), its colour the bar's, its mode the page's (a night page is dark whatever HA's mode is). A new flight is a new key.
+  // The route map for this flight: the shared live map element, which the screensaver core leaves standing while it updates the
+  // page, its colour the bar's, its mode the page's (a night page is dark whatever HA's mode is). A new flight is another
+  // data-scene: another picture for the core, so a new map that fades in.
   const mapOf = (row, f, dark) => {
     const L = window._casoraLiveMap;
-    return L && window._casoraFlightsMap && L.usable('saver') ? '<casora-flight-map data-keep="' + esc(row.key) + '" data-user="saver" data-key="' + esc(row.key) + '" data-names="city" data-theme="'
+    return L && window._casoraFlightsMap && L.usable('saver') ? '<casora-flight-map data-scene="' + esc(row.key) + '" data-user="saver" data-key="' + esc(row.key) + '" data-names="city" data-theme="'
       + (dark ? 'dark' : 'light') + '" role="img" aria-label="' + esc(F.mapLabel(f)) + '" style="--casora-popup-accent:#E08A5C;height:100%"></casora-flight-map>' : '';
   };
 

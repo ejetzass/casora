@@ -1888,8 +1888,6 @@
     if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
     // The hands are drawn anew (S.syncHands sets a fresh animation to the time); a photo keeps its pan.
     if (a.hasAttribute('data-turn')) { a.replaceWith(b); return; }
-    // Another key is another map: a fresh node, never the old element with emptied contents.
-    if (a.hasAttribute('data-keep') || b.hasAttribute('data-keep')) { a.replaceWith(b); return; }
     if (!a.classList.contains('cs-photo')) {
       [].slice.call(a.attributes).forEach(function (x) { if (!b.hasAttribute(x.name)) a.removeAttribute(x.name); });
       [].slice.call(b.attributes).forEach(function (x) { if (a.getAttribute(x.name) !== x.value) a.setAttribute(x.name, x.value); });
@@ -1900,7 +1898,6 @@
     ka.slice(kb.length).forEach(function (n) { n.remove(); });
   };
   S.paint = function (host, html) {
-    if (window._casoraLiveMap && window._casoraLiveMap.keep(host, html)) return;
     var tpl = document.createElement('template'), old = host.firstElementChild, neu = null;
     if (tpl && tpl.content && old && old.classList && old.classList.contains('cs-sv')) { tpl.innerHTML = html; neu = tpl.content.firstElementChild; }
     if (!neu) { host.innerHTML = html; return; }
@@ -1918,7 +1915,7 @@
   };
   S.mount = function (host, kind, o) {
     o = o || {};
-    var last = '', paintWarned = false, timer = 0, step = null, minute = null, moved = false;
+    var last = '', timer = 0, step = null, minute = null, moved = false;
     if (!document.getElementById('cs-sv-css')) {
       var st = document.createElement('style');
       st.id = 'cs-sv-css';
@@ -1970,10 +1967,7 @@
       if (o.sample) ctx = S.sample(ctx);
       var html = S.html(k, ctx);
       api.kind = k;
-      // `last` is set after a good paint: a failed one is tried again. The error shows once in the console, the page stays.
-      if (html !== last) {
-        try { S.paint(host, html); S.syncHands(host.children && host.children.length > 1 ? host.firstElementChild : host, ctx.now, ctx.hass); last = html; } catch (e) { if (!paintWarned) { paintWarned = true; console.error(e); } }
-      }
+      if (html !== last) { last = html; S.paint(host, html); S.syncHands(host.children && host.children.length > 1 ? host.firstElementChild : host, ctx.now, ctx.hass); }
       if (k === 'fotos') nextPhoto(ctx);
       // Wander a few pixels so nothing burns in (not in a preview). o.drift: true, or a function asked every time
       // (the Studio switch). A call that sees a new minute (the one that changes the digits) keeps the step it had,
