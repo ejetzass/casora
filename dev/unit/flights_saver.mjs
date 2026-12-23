@@ -33,7 +33,8 @@ const page = (tr, locale = 'de-DE') => {
   const builtin = box._casoraSaver.KINDS.map((k) => k.id);
   vm.runInContext(read(LOCAL + '53-flights.js'), box);
   // The shared live map element is faked to the one answer the saver asks of it: can a map be tried (down after a failure until a reset).
-  box._casoraLiveMap = { usable: (who) => who === 'saver' && box.mapOk !== false && !box.mapDown, reset: (who) => { if (who === 'saver') box.mapDown = false; } };
+  // Its keep (the core's paint asks it first) finds no kept node on this page.
+  box._casoraLiveMap = { keep: () => false, usable: (who) => who === 'saver' && box.mapOk !== false && !box.mapDown, reset: (who) => { if (who === 'saver') box.mapDown = false; } };
   vm.runInContext(read(LOCAL + '53a-flights-map.js'), box);
   vm.runInContext(read(LOCAL + '53b-flights-saver.js'), box);
   return { box, S: box._casoraSaver, F: box._casoraFlights, builtin };

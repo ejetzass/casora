@@ -14,6 +14,7 @@
 //               sets data-state="plain", frees its place and calls onplain: the user draws without the map. Else data-state="ok"
 //   usable(user)  the map can be tried: loader and map service are there and this user has not failed
 //   reset(user)   a fresh try for this user; the other user's failure stays
+//   keep(host, html)  paints html into host around its data-keep node, which stays connected; false when it did not paint
 // The element needs no take-over between hosts: the screensaver keeps its node connected (#781).
 (() => {
   if (window._casoraLiveMap) return;
@@ -139,5 +140,34 @@
     });
   };
   define();
-  window._casoraLiveMap = { TAG, usable, reset, painters };
+
+  // A kept node (#781): a kind marks a live node (a map) with data-keep="<key>". An update with the same key leaves it
+  // in place: same object, never detached; it only takes the new values of its placeholder's attributes. Around it the
+  // ancestors take the new attributes and every sibling along the path is replaced; a picture still fading out goes at
+  // once. The new markup must hold the key under the same tags, else nothing is touched and it throws (a bug of the
+  // kind). False, nothing touched: no kept node on show or in the new markup, or another key.
+  const KEEP = '[data-keep]';
+  const pathOf = function (el, top) { var p = []; for (; el !== top; el = el.parentNode) p.unshift(el); return p; };
+  const keep = function (host, html) {
+    var cur = host.firstElementChild;
+    if (html.indexOf('data-keep=') < 0 || !cur) return false;
+    var t = document.createElement('template');
+    t.innerHTML = html;
+    var was = cur.querySelector(KEEP), now = t.content.querySelector(KEEP);
+    if (!was || !now || was.getAttribute('data-keep') !== now.getAttribute('data-keep')) return false;
+    var a = pathOf(was, host), b = pathOf(now, t.content);
+    if (a.length !== b.length || a.some(function (el, i) { return el.tagName !== b[i].tagName; })) throw new Error('kept node ' + now.getAttribute('data-keep') + ': markup has another structure around it');
+    var up = host, nu = t.content;
+    a.forEach(function (el, i) {
+      var mid = b[i], kids = [].slice.call(nu.childNodes), at = kids.indexOf(mid);
+      [].slice.call(up.childNodes).forEach(function (c) { if (c !== el) up.removeChild(c); });
+      kids.forEach(function (c, n) { if (n !== at) up.insertBefore(c, n < at ? el : null); });
+      // Ancestors take exactly the new attributes; the kept node only takes new values (its own, like data-state, stay).
+      if (i < a.length - 1) [].slice.call(el.attributes).forEach(function (x) { if (mid.getAttribute(x.name) == null) el.removeAttribute(x.name); });
+      [].slice.call(mid.attributes).forEach(function (x) { if (el.getAttribute(x.name) !== x.value) el.setAttribute(x.name, x.value); });
+      up = el; nu = mid;
+    });
+    return true;
+  };
+  window._casoraLiveMap = { TAG, usable, reset, painters, keep };
 })();
