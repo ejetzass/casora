@@ -8,7 +8,7 @@
 //   data-painter  for an element made by markup, instead of el.paint: a name in _casoraLiveMap.painters (runs with
 //               the element as this)
 //   el.onplain  optional function(user), called when the map cannot be there, and when a refused place opens (redraw);
-//               without it a refused element that gets a place starts its map again itself
+//               without it a failed element leaves the page, and a refused one still in the page starts itself when a place opens
 //   plain       without a free place, without a map service, on a failed load or without an engine in time the element
 //               sets data-state="plain", frees its place and calls onplain: the user draws without the map. Else data-state="ok"
 //               (a screensaver update drops the attribute: read it for the first load only)
@@ -71,7 +71,7 @@
         const gen = this._gen = (this._gen || 0) + 1;
         const H = window._casoraHaMap, hass = hassNow();
         if (!H || !hass || !H.ok()) return this._fail();
-        // Refused: plain, but the place on the waiting list stays; onFree tells the user when one opens.
+        // Refused: plain, but the place on the waiting list stays; onFree (_opened) comes when one opens.
         if (!H.take(this._own, () => this._opened(gen))) return this._fail(null, true);
         H.defined().then((ok) => {
           if (this._stopped || gen !== this._gen) return;
@@ -98,7 +98,8 @@
         this._stop(keepWait); down[user] = true;
         if (err) console.warn('casora-live-map: plain, ' + (err && err.message || err));
         this.setAttribute('data-state', 'plain');
-        if (typeof this.onplain === 'function') this.onplain(user);
+        // Nobody to tell: a failed element leaves the page, a refused one waits in it for its place.
+        if (typeof this.onplain === 'function') this.onplain(user); else if (!keepWait) this.remove();
       }
       // A place opened for a refused element: its user draws again (onplain), else the element starts again itself.
       _opened(gen) {

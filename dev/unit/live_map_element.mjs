@@ -25,6 +25,7 @@ const page = (opt = {}) => {
       setAttribute(k, v) { this.attrs[k] = String(v); if (this.constructor.observedAttributes.includes(k)) this.attributeChangedCallback(k); }
       getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
       appendChild(k) { this.kids.push(k); }
+      remove() { this.isConnected = false; }
     },
   };
   w.window = w;
@@ -174,6 +175,7 @@ const ML = { loaded: () => true };
   delete e.onplain;
   await p.tick(300);
   assert.equal(p.M.usable('saver'), false);
+  assert.ok(e.isConnected, 'a refused element stays in the page');
   assert.equal(p.log.frees, 0, 'a refused element keeps its place on the waiting list');
   assert.equal(typeof p.log.free[0], 'function', 'it asks the budget to tell it');
   opt.full = false; p.engine.ml = ML;
@@ -218,5 +220,11 @@ const ML = { loaded: () => true };
   assert.equal(e.getAttribute('data-state'), 'plain');
   assert.equal(p.log.warns.length, 1, 'logged once');
   assert.match(p.log.warns[0], /boom/);
+  assert.ok(e.isConnected, 'a user that is told draws again itself');
+  // Without onplain nobody draws at once: the failed element leaves the page.
+  const q = page(); const f = q.make();
+  delete f.onplain; f.paint = e.paint; q.engine.ml = ML;
+  await q.tick(300);
+  assert.ok(!f.isConnected, 'the failed element is gone');
 }
 console.log('live_map_element: ok');

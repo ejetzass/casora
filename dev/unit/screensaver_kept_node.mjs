@@ -132,6 +132,11 @@ assert.ok(mapOnShow() && mapOnShow() !== map, 'another flight is a new map eleme
 assert.ok(!map.isConnected, 'the old one is gone');
 map = mapOnShow();
 
+// A failed map leaves the page by itself (12a-live-map.js): the next update that can try a map draws a new one.
+map.remove(); now += 60000;
+live.update();
+assert.ok(mapOnShow() && mapOnShow() !== map, 'a new map after a failed one');
+
 // No usable map: no map element, the text stays.
 mapOk = false; now += 60000;
 live.update();
@@ -145,9 +150,8 @@ fl.air = false;
 live.update();
 assert.equal(mapOnShow(), null, 'no flight, no map element');
 
-// A kind without a map: the markup is drawn as before.
-let clock = '10:04';
-S.html = () => '<div class="cs-sv"><b>' + clock + '</b></div>';
+// A kind without a map.
+S.html = () => '<div class="cs-sv"><b>10:04</b></div>';
 live.update();
 assert.equal(host.textContent, '10:04');
 // The night rule is the core's.
