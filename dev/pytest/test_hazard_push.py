@@ -222,6 +222,21 @@ async def test_other_device_classes(hass: HomeAssistant) -> None:
     p.stop()
 
 
+async def test_tamper_is_an_ordinary_message(hass: HomeAssistant) -> None:
+    """#369: a doorbell or sensor somebody opens is reported, but never with the critical alarm sound."""
+    hass.config.language = "en"
+    calls = _notify(hass)
+    eid = "binary_sensor.doorbell_tamper"
+    hass.states.async_set(eid, "off", {"device_class": "tamper", "friendly_name": "Doorbell"})
+    p = await _start(hass, _entry(hass, [PHONE]))
+    hass.states.async_set(eid, "on", {"device_class": "tamper", "friendly_name": "Doorbell"})
+    await hass.async_block_till_done()
+    assert [c.data["title"] for c in calls] == ["Tampering detected: Doorbell"]
+    d = calls[0].data["data"]
+    assert d["push"] == {"interruption-level": "time-sensitive"} and "channel" not in d
+    p.stop()
+
+
 async def test_alarm_panel_triggered(hass: HomeAssistant) -> None:
     hass.config.language = "en"
     calls = _notify(hass)
@@ -242,6 +257,61 @@ async def test_alarm_panel_triggered(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
     assert len(calls) == 2 and calls[1].data["title"] == "Alarm over: House alarm"
     assert calls[1].data["message"].startswith("House alarm, ") and " to " in calls[1].data["message"]
+    p.stop()
+
+
+async def test_past_alarms_kept_for_the_bell(hass: HomeAssistant, hass_ws_client, hass_storage) -> None:
+    """No recipients, no browser open: the alarm of the night is still known in the morning, also after a restart."""
+    from homeassistant.setup import async_setup_component  # noqa: PLC0415
+
+    from custom_components.casora import hazard_push as hp  # noqa: PLC0415
+
+    assert await async_setup_component(hass, "websocket_api", {})
+    entry = _entry(hass)
+    _smoke(hass, "off")
+    p = await hp.async_start(hass, entry)
+    hass.data[DOMAIN]["hazard_push"] = p
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "casora/past_alarms/subscribe"})
+    assert (await client.receive_json())["success"]
+    assert (await client.receive_json())["event"] == {"alarms": []}
+    _smoke(hass, "on")
+    await hass.async_block_till_done()
+    on = hass.states.get(SMOKE).last_changed.isoformat()
+    _smoke(hass, "off")
+    await hass.async_block_till_done()
+    off = hass.states.get(SMOKE).last_changed.isoformat()
+    _later(hass, 61)
+    await hass.async_block_till_done()
+    want = [{"entity": SMOKE, "kind": "smoke", "start": on, "end": off}]
+    assert (await client.receive_json())["event"] == {"alarms": want}
+    hass.bus.async_fire("homeassistant_final_write")
+    await hass.async_block_till_done()
+    p.stop()
+    again = await _start(hass, entry)
+    assert again.past() == want
+    # Older than 30 days: gone; never more than 20.
+    again.ended = [{**want[0], "end": (dt_util.utcnow() - timedelta(days=31)).isoformat()}] + want * 25
+    assert len(again.past()) == hp.ENDED_MAX and all(x == want[0] for x in again.past())
+    again.stop()
+
+
+async def test_past_alarms_only_of_readable_entities(hass: HomeAssistant, hass_ws_client, hass_read_only_access_token,
+                                                     hass_read_only_user) -> None:
+    from homeassistant.setup import async_setup_component  # noqa: PLC0415
+
+    from custom_components.casora import hazard_push as hp  # noqa: PLC0415
+
+    assert await async_setup_component(hass, "websocket_api", {})
+    p = await hp.async_start(hass, _entry(hass))
+    hass.data[DOMAIN]["hazard_push"] = p
+    now = dt_util.utcnow().isoformat()
+    p.ended = [{"entity": SMOKE, "kind": "smoke", "start": now, "end": now}]
+    hass_read_only_user.mock_policy({"entities": {"domains": {"light": True}}})
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    await client.send_json_auto_id({"type": "casora/past_alarms/subscribe"})
+    assert (await client.receive_json())["success"]
+    assert (await client.receive_json())["event"] == {"alarms": []}
     p.stop()
 
 

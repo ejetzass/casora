@@ -53,7 +53,7 @@
         { k: "design", page: "design", title: "Design", plain: "Pick how all Casora dashboards look.",
           kw: "design theme thema farben farbe hintergrund dunkel hell glas nebel aussehen look colors" },
         // The room bar at the top (desktop and tablet): one field of Controls › Screen, shown as a block of its own.
-        { k: "navbar", sec: "General", sub: "chrome", keys: ["nav_names"], title: "Room bar",
+        { k: "navbar", sec: "General", sub: "chrome", keys: ["show_room_bar", "nav_names"], title: "Room bar",
           plain: "The bar at the top with Home and your rooms, on desktop and tablet.",
           kw: "raumleiste leiste navigation räume namen zuhause haus symbol text room bar names home icon" },
         // Living photo (52-photo-weather.js): one field of Controls › Screen, shown as a block of its own.
@@ -861,11 +861,12 @@
       const m = /^(?:(mon|tue|wed|thu|fri|sat|sun)\s+)?(\d{1,2}):(\d{2})$/.exec(String(v || "").trim().toLowerCase());
       return m ? { day: m[1] || null, time: m[2].padStart(2, "0") + ":" + m[3] } : null;
     };
-    const dayName = (self, d) => new Intl.DateTimeFormat(planLang(self), { weekday: "long" })
-      .format(new Date(2026, 0, 5 + PLAN_DAYS.indexOf(d)));  // 05.01.2026 was a Monday
+    // A weekday and a clock value, no instants: written and read in UTC.
+    const dayName = (self, d) => new Intl.DateTimeFormat(planLang(self), { weekday: "long", timeZone: "UTC" })
+      .format(new Date(Date.UTC(2026, 0, 5 + PLAN_DAYS.indexOf(d))));  // 05.01.2026 was a Monday
     const timeName = (self, hm) => {
       const [h, m] = hm.split(":").map(Number);
-      return new Intl.DateTimeFormat(planLang(self), { hour: "numeric", minute: "2-digit" }).format(new Date(2026, 0, 5, h, m));
+      return new Intl.DateTimeFormat(planLang(self), { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 0, 5, h, m)));
     };
     const planText = (self, v) => {
       const p = planParse(v);
@@ -1052,7 +1053,8 @@
         const known = (cs.opt.notify_services || []).filter((x) => /^notify\.mobile_app_/.test(x));
         (O.gefahr_push || []).forEach((x) => { if (!known.includes(x)) known.push(x); });
         const g = this._flowGroup(host, { header: t("Smoke, gas, CO and water"),
-          footer: t("Right away as a critical alert that sounds even in Do Not Disturb, once per alarm. When it is over, an all-clear replaces it. An alarm panel that triggers counts too. None selected: no push notifications.") });
+          footer: t("Right away as a critical alert that sounds even in Do Not Disturb, once per alarm. When it is over, an all-clear replaces it. An alarm panel that triggers counts too. None selected: no push notifications.")
+            + " " + t("Tampering with a doorbell, sensor or keypad comes as an ordinary message.") });
         ctlRow(this, g, t("Send alarms to"), t("The phones that get the alarm and the all-clear."),
           [chips(this, known.map((id) => [id, notifyLabel(id)]), O.gefahr_push || [], toggleIn(cs, "gefahr_push"))]);
       } else if (page === "vent") {
@@ -1282,7 +1284,7 @@
         rr.row.appendChild(wrap);
         const st = tk.status || {};
         if (st.at) {
-          const when = new Date(st.at).toLocaleTimeString((this._hass && this._hass.language) || undefined, { hour: "2-digit", minute: "2-digit" });
+          const when = new Date(st.at).toLocaleTimeString((this._hass && this._hass.language) || undefined, { hour: "2-digit", minute: "2-digit", timeZone: window.casoraTimeZone(this._hass) });
           host.appendChild(el("p", "cs-lede", st.ok ? t("Last request {t}: {n} gas stations.").replace("{t}", when).replace("{n}", st.count)
             : t("Last request {t} failed: {x}").replace("{t}", when).replace("{x}", st.error || "")));
         }

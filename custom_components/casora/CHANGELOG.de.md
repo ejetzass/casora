@@ -4,6 +4,81 @@ Casora ist aus [Hemma](https://github.com/willsanderson/Hemma) 2.1.2 (MIT) entst
 dem 26.09.2026 eigenständig weiterentwickelt. Hemmas frühere Einträge stehen in der Git-Historie.
 Die englische Fassung steht in [CHANGELOG.md](CHANGELOG.md).
 
+## 26.12.40 – 23.12.2026
+
+**Frohe Feiertage!** Danke für ein großartiges Jahr, für jedes Issue, jede Idee und jeden Pull Request. Im neuen Jahr geht es richtig los, mit vielen neuen Ideen. Wir wünschen dir schöne Feiertage und einen guten Rutsch ins neue Jahr!
+
+![Frohe Feiertage von Casora](https://raw.githubusercontent.com/SH1FT-W/casora/main/docs/images/news-26.12.36-holidays.webp)
+
+### Behoben
+- **Handy-Leiste und Raumleiste im Dunkeln:** Das Symbol der Seite, auf der du bist (Zuhause, der offene Raum), ist wieder weiß wie alle anderen. Seit 26.12.38 war es schwarz. Das gilt für alle Casora-Designs; bei Salbei, Marine, Dämmerung und Farbe ist der Kreis dahinter etwas kräftiger, damit das Weiß gut zu sehen ist.
+
+## 26.12.39 – 23.12.2026
+
+**Frohe Feiertage!** Danke für ein großartiges Jahr, für jedes Issue, jede Idee und jeden Pull Request. Für dieses Update haben wir Casora so benutzt wie ihr: am Handy, am Wandtablet, nur mit der Tastatur und im Studio zum ersten Mal. Das meiste hier kommt daher. Im neuen Jahr geht es richtig los, mit vielen neuen Ideen. Wir wünschen dir schöne Feiertage und einen guten Rutsch ins neue Jahr!
+
+![Frohe Feiertage von Casora](https://raw.githubusercontent.com/SH1FT-W/casora/main/docs/images/news-26.12.36-holidays.webp)
+
+### Verbessert
+- **Bildschirmschoner, alle dreizehn durchgesehen** auf liegenden und stehenden Tablets, bei Tag und Nacht, in mehreren Sprachen:
+  - Eine neue Minute ändert nur noch die Ziffern, statt das ganze Bild neu aufzubauen, und ein Bildschirmschoner blendet weich in den nächsten über. Das nächste Raumfoto wird vorher geladen.
+  - **Kalender:** Ein stehendes Tablet zeigt unter dem Monat die nächsten vier Termine. Wie viele Termine ein Tag noch hat, steht neben der Zahl.
+  - **Woche:** Jeder Tag sagt, wie viele Termine er noch hat, mehrtägige Termine stehen an jedem ihrer Tage, und jeder Kalender hat seine Farbe.
+  - **Musik:** größeres Cover auf einem hohen Tablet. **Kameras:** breitere Bilder auf einem stehenden Tablet.
+  - Leise graue Texte sind aus der Entfernung besser lesbar.
+
+### Behoben
+- **Bildschirmschoner Himmel:** Sonne und Mond sind auf jedem Bildschirm rund, und die Zeiten darunter sind auch am Tag lesbar.
+- **Bildschirmschoner Kalender:** Titel werden nicht mehr an der Linie darunter abgeschnitten.
+- **Bildschirmschoner Tageslinie:** kein „Heute nichts mehr“ mehr über einem Termin, der noch kommt.
+- **Bildschirmschoner Wetter:** Die Uhr ist auch auf einem stehenden Tablet da.
+- **Bildschirmschoner Woche:** kein „0 Abholungen“ mehr, und lange Tagesnamen laufen nicht mehr in die Zahl (Französisch, Portugiesisch).
+- **Bildschirmschoner Haus in Ruhe:** Eine lange Liste reicht nicht mehr bis an den unteren Rand, und die Anzahl zählt alles mit.
+- **Bildschirmschoner Energie und Kameras:** Uhr und Überschrift stehen in einer Flucht mit dem Rest.
+
+## 26.12.38 – 22.12.2026
+
+**Frohe Feiertage!** Danke für ein großartiges Jahr, für jedes Issue, jede Idee und jeden Pull Request. Für dieses Update haben wir Casora so benutzt wie ihr: am Handy, am Wandtablet, nur mit der Tastatur und im Studio zum ersten Mal. Das meiste hier kommt daher. Im neuen Jahr geht es richtig los, mit vielen neuen Ideen. Wir wünschen dir schöne Feiertage und einen guten Rutsch ins neue Jahr!
+
+![Frohe Feiertage von Casora](https://raw.githubusercontent.com/SH1FT-W/casora/main/docs/images/news-26.12.36-holidays.webp)
+
+### Neu
+- **Wandtablet (#337):** Uhr und Datum gibt es auch groß, und die Raumleiste lässt sich ausschalten, wenn ein Tablet immer im selben Raum bleibt. Studio: Einstellungen, Aussehen. Danke an @KBringloe.
+- **Universalkachel (#337):** Der große Status lässt sich ausschalten, und darunter kann ein eigener Text stehen, zum Beispiel wie lange der Zustand schon anhält. Danke an @KBringloe.
+- **Manipulation (#369):** Meldet eine Klingel, ein Fenstersensor, ein Tastenfeld oder ein Schloss eine Manipulation, steht das in der Glocke. Handys, die unter „Alarm aufs Handy“ gewählt sind, bekommen eine gewöhnliche Mitteilung. Danke an @carsten862.
+- **Erschütterung am Fenster (#369):** Meldet ein Fenstersensor auch Erschütterungen, zählt das unter Sicherheit wie Bewegung, nur wenn niemand zuhause ist. Eingeschaltet wird es mit dem Schalter für Bewegungsmelder. Danke an @carsten862.
+- **Mediathek:** Musik im Popup des Players aussuchen, nicht mehr nur fortsetzen. „Mediathek“ öffnet Playlists, Alben und Radiosender des Lautsprechers, mit Covern, Suche und Warteschlange. Sie erscheint bei jedem Player, den Home Assistant durchsuchen kann, zum Beispiel Sonos, Music Assistant oder Plex.
+- **Kalender zeigen ihr eigenes Symbol (#423):** Ein Kalender mit Symbol in Home Assistant zeigt es in seiner Farbe anstelle des Punkts, im Kalender-Popup und im Bildschirmschoner „Tageslinie“. Danke an @ejetzass.
+- **Kaffeemaschine am Zwischenstecker (#421):** Die Kachel der Kaffeemaschine hat ein neues, freiwilliges Feld „Zwischenstecker“. Ist es gesetzt, schaltet die Kachel den Stecker statt der Maschine. Danke an @ejetzass.
+- **Bedienbar mit der Tastatur:** Badges, Glocke, Menü und die Bedienelemente in Popups sind mit Tab erreichbar und mit Enter oder Leertaste bedienbar, und Screenreader lesen ihre Namen.
+- **Termine sind sofort da (#420):** Kalender-Popup, Agenda-Kachel, Begrüßung und Bildschirmschoner folgen den Live-Meldungen von Home Assistant, statt alle fünf Minuten nachzufragen. Danke an @ejetzass.
+
+### Verbessert
+- **Alle Designs besser lesbar:** Knöpfe auf den Seiten von Home Assistant, der heutige Tag im Kalender, Schalter auf aktiven Kacheln und „Alle entfernen“ in der Glocke heben sich jetzt in jedem Design ab, hell und dunkel. In Casora Dämmerung und Casora Farbe sieht ein Alarm nicht mehr aus wie die Akzentfarbe, Casora Marine behält am Tag seinen warmen Sand, und Casora Glas wirkt über dunklen Fotos ruhiger.
+- **Schloss:** Die Ansicht nennt auch die eigenen Warnungen des Schlosses: Manipulation, Erschütterung und Probleme (#369).
+- **Glocke:** Ein beendeter Rauch-, Wasser- oder Gasalarm steht jetzt auch dann mit Beginn und Ende in der Glocke, wenn gerade kein Dashboard offen war.
+- **Nach einem Neustart:** Popups sagen, dass Home Assistant startet, statt um eine neue Zuordnung des Geräts zu bitten.
+
+### Behoben
+- **Zeitzonen (#356):** Heizpläne, Diagramme, Tageszähler, Fälligkeiten und Spieltage richten sich nach der Zeitzone von Home Assistant, auch wenn Browser oder Tablet eine andere eingestellt haben. Angezeigte Uhrzeiten und „Gestern“ folgen der Zeitzone aus deinem Benutzerprofil, auch im Studio. Frigate-Aufnahmen bleiben in der Zeitzone des Browsers. Danke an @ejetzass.
+- **Player auf Zuhause (#373):** Ein Player, den eine Szene startet, erscheint jetzt sofort, auch wenn schon etwas anderes läuft oder die Szenen-Reihe offen ist. Bisher kam er oft erst nach einem Wechsel in einen Raum und zurück. Eine zugeklappte Wiedergabeliste öffnet sich wieder, wenn dieselbe Musik neu gestartet wird.
+- **Studio, Handy-Ansicht überschrieben:** War das Handy-Dashboard woanders geändert worden, zum Beispiel im Editor von Home Assistant, ersetzte das Speichern im Studio diese Änderung ohne Nachfrage. Jetzt fragt das Studio vorher, wie schon beim Desktop-Dashboard.
+- **Studio, fehlgeschlagenes Speichern:** „Speichern fehlgeschlagen“ verschwand nach einer Sekunde, stattdessen stand dort „Übernommen“. Der Fehler bleibt jetzt stehen, bis du etwas tust, und ⌘S/Strg+S speichert auch, was du gerade erst getippt hast.
+- **Studio am Handy:** Die Vorschau zeigt den Raum, den du bearbeitest, ein Tipp auf Titel oder Wetter öffnet deren Einstellungen, und die kurze Tour schließt nicht mehr die Kachel, die du bearbeiten wolltest. Die Temperatur ist dieselbe wie auf dem Dashboard.
+- **Zweite und dritte Alarmanlage:** Ihre Badges öffneten „Türen & Fenster“, jetzt öffnen sie die Alarmanlage.
+- **Thermostat:** Lehnt Home Assistant die neue Temperatur ab, springt die Kachel auf die echte zurück.
+- **Timer und Rezepte:** Starten und Stoppen von Timern beachtet die Rechte des angemeldeten Nutzers.
+- **Kacheln bleiben stehen:** Nach einem Tipp behalten die Kacheln ein paar Sekunden ihre Reihenfolge, in der Reihe und in den Räumen am Handy. So trifft der nächste Tipp nicht mehr die Nachbarkachel.
+- **Name am Handy:** Ein langer Name auf Zuhause läuft nicht mehr ins Wetter.
+- **Kalender in deiner Sprache (#419):** Die Wochenansicht zeigt die Wochentage in der Sprache des Dashboards, und Uhrzeiten folgen dem 12-Stunden-Format, wenn dein Profil es nutzt. Danke an @ejetzass.
+- **Energie (#424, #356):** Tag, Woche und Monat beginnen um Mitternacht am Ort des Home-Assistant-Zuhauses, auch auf einem Gerät in einer anderen Zeitzone. Danke an @ejetzass.
+- **Bildschirmschoner Fotos (#422):** Das Raumfoto springt nicht mehr jede Minute zurück. Danke an @ejetzass.
+- **Kleinigkeiten:** Neue Kaffeemaschinen-Kacheln heißen wie die Maschine, Ergebnisse vergangener Fußballspiele folgen deiner Sprache, Hinweise im Studio sind besser lesbar, und Animationen beachten „Bewegung reduzieren“.
+
+### Leistung
+- **Studio:** Auf langsameren Geräten fror das Studio nach dem Öffnen mehrere Sekunden ein; diese Suche ist weg.
+- **Dashboard:** Die Prüfung auf Wetterwarnungen und der Kalender brauchen viel weniger Rechenzeit, das hilft vor allem Wandtablets und Handys.
+
 ## 26.12.37 – 20.12.2026
 
 **Frohe Feiertage!** Noch ein Geschenk vor Jahresende: Dieses Update bringt fünf Neuerungen, und alles aus 26.12.36 steht unten auch noch einmal, falls du es übersprungen hast. Danke für ein großartiges Jahr!

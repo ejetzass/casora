@@ -954,7 +954,7 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
   // Returns null while the query runs.
   var dayCache = {};
   function dayStart(eid) {
-    var d0 = new Date(); d0.setHours(0, 0, 0, 0);
+    var d0 = new Date(window.casoraHomeDayStart(Date.now()));   // Home Assistant's midnight: the day its meters and statistics count
     var key = eid + '|' + d0.getTime();
     if (key in dayCache) return dayCache[key];
     dayCache[key] = null;
@@ -1851,6 +1851,12 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
   // casora-calendars:start
   // The UTC midnight (ms) of a 'YYYY-MM-DD' date (its first ten characters): the one base of the waste day math.
   function ymdMs(s) { return Date.parse(String(s).slice(0, 10) + 'T00:00:00Z'); }
+  // A calendar state's start_time or end_time ("2026-12-12 13:00:00", Home Assistant's own clock): that clock time as an
+  // instant in the Display zone, so the tile shows the time the state names.
+  window.casoraCalendarStateTime = function (text, hass) {
+    var m = String(text).match(/^(\d{4}-\d\d-\d\d)[ T](\d\d):(\d\d)/);
+    return new Date(m ? window.casoraDayTime(m[1], +m[2] * 60 + +m[3], hass) : String(text).replace(' ', 'T'));
+  };
   // The calendars that count (V26): one rule for the calendar tile, the line under the greeting and the screensaver.
   // A list of the tile's own (vars.calendars), else the calendars picked under Settings › Home & devices › Calendars,
   // else every calendar except holidays and working days (Workday, Holiday integrations), waste calendars (Casora's
@@ -1940,8 +1946,9 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
   // casora-calendars:end
   // casora-day-word:start
   /* The day wording, written once: "Heute" / "Morgen" / weekday / date. day: a Date, or the day count (0 = today).
-     o.now: the clock (Date); o.tr: translator for the two words; o.weekday(d): text for the days 2..6 ahead
-     and, with o.back, up to o.back-1 days behind today; o.date(d): the rest (default "d.m.");
+     Days are the Display zone's (o.hass, else the root hass): the word stands next to a time shown in it. A day of the
+     Home zone (a due date) comes in as its count. o.now: the clock (Date); o.tr: translator for the two words;
+     o.weekday(d): text for the days 2..6 ahead and, with o.back, up to o.back-1 days behind today; o.date(d): the rest (default "d.m.");
      o.past 'today': a day before today says "Heute". A day count gives the two words, else ''.
      Anything else (undefined, a string, an invalid Date) gives ''. */
   window.casoraDayWord = function (day, o) {
@@ -1951,7 +1958,7 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
       if (Object.prototype.toString.call(day) !== '[object Date]' || isNaN(day.getTime())) return '';
       var t = o.now ? new Date(o.now) : new Date();
       d = new Date(day);
-      n = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 86400000);
+      n = Math.round((window.casoraDayStart(d, o.hass) - window.casoraDayStart(t, o.hass)) / 86400000);
     }
     var tr = o.tr || function (x) { return x; };
     if (n === 0 || (n < 0 && o.past === 'today')) return tr('Heute');
@@ -1959,7 +1966,9 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
     if (!d) return '';
     var back = o.back || 0;
     if (o.weekday && ((n > 1 && n < 7) || (n < 0 && n > -back))) return o.weekday(d);
-    return o.date ? o.date(d) : d.getDate() + '.' + (d.getMonth() + 1) + '.';
+    if (o.date) return o.date(d);
+    var w = window.casoraWall(d, o.hass);
+    return w.day + '.' + w.month + '.';
   };
   // The countdown in words, one rule for the Day line and the Agenda tile: "noch 55 Min." (running, target = its end) or
   // "in 1 Std. 20 Min." (ahead, target = its start) under 2 hours; '' from 2 hours on, and for an event ahead that
@@ -1978,8 +1987,8 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
     var S = hass.states || {}, tr = function (x) { return window.casoraTr ? window.casoraTr(x) : x; };
     var t = now || new Date();
     var word = function (d) {
-      return window.casoraDayWord(d, { now: t, tr: tr, past: 'today', weekday: function (x) {
-        return x.toLocaleDateString((hass.locale && hass.locale.language) || hass.language || 'de', { weekday: 'long' });
+      return window.casoraDayWord(d, { now: t, hass: hass, tr: tr, past: 'today', weekday: function (x) {
+        return x.toLocaleDateString((hass.locale && hass.locale.language) || hass.language || 'de', { weekday: 'long', timeZone: window.casoraTimeZone(hass) });
       } });
     };
     var W = null;
@@ -2012,21 +2021,21 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
       var a = S[id].attributes || {};
       if (!a.message || !a.start_time) return;
       if (window.casoraCalendarAllows && !window.casoraCalendarAllows(a.message)) return;
-      var d = new Date(String(a.start_time).replace(' ', 'T'));
+      var d = window.casoraCalendarStateTime(a.start_time, hass);
       if (isNaN(d) || (bins.length && sameBin(a.message, d))) return;
       if (!best || d < best.d) best = { d: d, title: a.message, allDay: !!a.all_day, on: S[id].state === 'on' };
     });
     var parts = [];
     if (best) {
-      var hm = best.allDay ? '' : ' ' + String(best.d.getHours()).padStart(2, '0') + ':' + String(best.d.getMinutes()).padStart(2, '0');
+      var bw0 = window.casoraWall(best.d, hass), hm = best.allDay ? '' : ' ' + String(bw0.hour).padStart(2, '0') + ':' + String(bw0.minute).padStart(2, '0');
       parts.push((best.on && !best.allDay ? tr('Jetzt') : word(best.d) + hm) + ' ' + best.title);
     }
     // The line is no-i18n (the calendar title is the user's own): the bin name is translated here, as on the waste tile.
     if (bins.length) {
-      // The pickup day and W.today as UTC midnights, so casoraDayWord's day math gives W.days whatever the device's zone;
-      // the labels are read off the UTC date too.
+      // The pickup day and W.today as UTC midnights, and counted in UTC (hass), so casoraDayWord's day math gives W.days whatever
+      // the zones; the labels are read off the UTC date too.
       var base = ymdMs(W.today);
-      var bw = window.casoraDayWord(new Date(base + bins[0].days * 86400000), { now: new Date(base), tr: tr, past: 'today',
+      var bw = window.casoraDayWord(new Date(base + bins[0].days * 86400000), { now: new Date(base), hass: { locale: { time_zone: 'server' }, config: { time_zone: 'UTC' } }, tr: tr, past: 'today',
         weekday: function (x) { return x.toLocaleDateString((hass.locale && hass.locale.language) || hass.language || 'de', { weekday: 'long', timeZone: 'UTC' }); },
         date: function (x) { return x.getUTCDate() + '.' + (x.getUTCMonth() + 1) + '.'; } });
       parts.push(bw + ' ' + tr(bins[0].label));
@@ -2167,7 +2176,7 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
   // detectors of its Home Assistant area (by the room's name) plus its own security entries.
   //   casoraSecDetCfg()                                → { detectors, smoke, water, motion, exclude }
   //   casoraSecDetHouse(hass)                          → the house's detectors { ids, kind, area } (Studio picker)
-  //   casoraSecDetKind(id, states)                     → 'smoke'|'gas'|'co'|'water'|'motion'|null
+  //   casoraSecDetKind(id, states)                     → 'smoke'|'gas'|'co'|'water'|'motion'|'vibration'|null
   //   casoraSecDetectors(hass, v, where, user, own)    → { safety: [ids], motion: [ids], kind: {id}, area: {id} }
   //   casoraSecCount(states, hass, v, user, el)        → the security group badge's count (casora_badge_security_group)
   // device_class safety stays out: integrations use it for many things that are no danger to the house.
@@ -2186,7 +2195,7 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
   function detKind(S, id) {
     if (typeof id !== 'string' || id.indexOf('binary_sensor.') !== 0) return null;
     var dc = String((((S || {})[id] || {}).attributes || {}).device_class || '').toLowerCase();
-    return DET_SAFE[dc] || (DET_MOVE[dc] ? 'motion' : null);
+    return DET_SAFE[dc] || (DET_MOVE[dc] ? 'motion' : dc === 'vibration' ? 'vibration' : null);
   }
   window.casoraSecDetKind = function (id, states) { return detKind(states, id); };
   var foldName = function (s) {
@@ -2257,12 +2266,26 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
       }
       return meas[dev] || null;
     };
+    // #369: a vibration sensor guards a window or door only when its device also has the contact (glass break). Others
+    // sit on washing machines or beds; the badge's own entries may still name one.
+    var atOpening = null;
+    var opensToo = function (dev) {
+      if (!atOpening) {
+        atOpening = {};
+        Object.keys(R).forEach(function (k) {
+          if (k.indexOf('binary_sensor.') !== 0 || !R[k] || !R[k].device_id) return;
+          if (/^(window|door|opening)$/.test(String(((S[k] || {}).attributes || {}).device_class || ''))) atOpening[R[k].device_id] = true;
+        });
+      }
+      return !!(dev && atOpening[dev]);
+    };
     Object.keys(S).forEach(function (id) {
       var k = detKind(S, id);
       if (!k) return;
       var e = R[id] || {}, a = (S[id] && S[id].attributes) || {};
+      if (k === 'vibration' && !opensToo(e.device_id)) return;
       if (e.hidden || e.hidden_by || e.disabled_by) return;
-      if (e.entity_category && (e.entity_category !== 'diagnostic' || k === 'motion')) return;
+      if (e.entity_category && (e.entity_category !== 'diagnostic' || k === 'motion' || k === 'vibration')) return;
       if (Array.isArray(a.entity_id) || (a.latitude != null && a.longitude != null) || isVehicle(hass, id)) return;
       if (k === 'motion' && e.device_id && oddDev(e.device_id)) return;
       if (k === 'water' && detWeather(hass, id, devInfo)) return;
@@ -2313,7 +2336,7 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
     list.forEach(function (id) {
       if (!sees(id)) return;
       var k = house.kind[id] || detKind(S, id);
-      if (k === 'motion') { if (!cfg.motion) return; out.motion.push(id); }
+      if (k === 'motion' || k === 'vibration') { if (!cfg.motion) return; out.motion.push(id); }
       else if (k) { if (!(k === 'water' ? cfg.water : cfg.smoke)) return; out.safety.push(id); }
       else return;
       out.kind[id] = k;
@@ -2323,9 +2346,9 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
   };
   // Words for what reports (German, phrases/en.json): with the room on Home when all of one kind are in one room
   // („Rauch · Küche“), else „Rauch erkannt“. hits: [{ id, kind, area }].
-  var DET_WORD = { smoke: 'Rauch', gas: 'Gas', co: 'Kohlenmonoxid', water: 'Wasser', motion: 'Bewegung' };
-  var DET_ICON = { smoke: 'attention2', gas: 'attention2', co: 'co', water: 'humidity', motion: 'motion' };
-  var DET_ORDER = ['smoke', 'gas', 'co', 'water', 'motion'];
+  var DET_WORD = { smoke: 'Rauch', gas: 'Gas', co: 'Kohlenmonoxid', water: 'Wasser', motion: 'Bewegung', vibration: 'Erschütterung' };
+  var DET_ICON = { smoke: 'attention2', gas: 'attention2', co: 'co', water: 'humidity', motion: 'motion', vibration: 'motion' };
+  var DET_ORDER = ['smoke', 'gas', 'co', 'water', 'vibration', 'motion'];
   window.casoraSecDetWords = function (hits, home) {
     var out = [];
     DET_ORDER.forEach(function (k) {
@@ -2404,7 +2427,7 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
     });
     // Motion reads its sensors only while away: at home it never counts, and the badge need not redraw on it.
     if (det.motion.length && securityAway(hass)) det.motion.forEach(function (id) {
-      if (st(id) === 'on') moves.push({ id: id, kind: 'motion', area: det.area[id] });
+      if (st(id) === 'on') moves.push({ id: id, kind: det.kind[id], area: det.area[id] });
     });
     r.danger = hits.length;
     r.dangerWords = window.casoraSecDetWords(hits, home);
@@ -4085,7 +4108,7 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
   function ideas(hass, o) {
     o = o || {};
     var S = (hass && hass.states) || {}, R = (hass && hass.entities) || {}, D = (hass && hass.devices) || {}, A = (hass && hass.areas) || {};
-    var hour = o.hour != null ? o.hour : new Date().getHours();
+    var hour = o.hour != null ? o.hour : window.casoraHomeWall(Date.now(), hass).hour;   // the evening of the house, not of the device
     var max = o.max || 4;
     var dead = function (s) { return !s || s.state === 'unavailable' || s.state === 'unknown'; };
     // Visible entities of a domain (without hidden, diagnostic and config entities)
@@ -4564,7 +4587,7 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
   var bad = function (s) { return s == null || s === '' || s === 'unknown' || s === 'unavailable'; };
   var str = function (states, id) { var s = id && states[id] && states[id].state; return bad(s) ? null : String(s); };
   var num = function (states, id) { var s = str(states, id), n = s == null ? NaN : parseFloat(s); return isFinite(n) ? n : null; };
-  var clock = function (d) { return d.toLocaleTimeString(window.casoraLocale ? window.casoraLocale() : 'de-DE', { hour: '2-digit', minute: '2-digit' }); };
+  var clock = function (d) { return d.toLocaleTimeString(window.casoraLocale ? window.casoraLocale() : 'de-DE', { hour: '2-digit', minute: '2-digit', timeZone: window.casoraTimeZone() }); };
   // Operation state → [word, running]. Home Connect Alt writes the key (BSH.Common.EnumType.OperationState.Run).
   var STATES = { inactive: ['Aus', false], ready: ['Bereit', false], delayedstart: ['Startet später', true], run: ['Läuft', true],
     pause: ['Pausiert', true], actionrequired: ['Eingriff nötig', true], finished: ['Fertig', false], error: ['Fehler', false],

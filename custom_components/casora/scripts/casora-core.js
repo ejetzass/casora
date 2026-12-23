@@ -132,6 +132,8 @@
     }
     if (!window.casoraDayStart) window.casoraDayStart = (t, hass, n) => { const d = new Date(typeof t === 'string' ? t + 'T00:00:00' : t); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + (n || 0)).getTime(); };   // display-zone: fallback, degraded block when casora-time.js failed to load: device zone by design
     if (!window.casoraWall) window.casoraWall = (t) => { const d = new Date(t); return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), hour: d.getHours(), minute: d.getMinutes(), second: d.getSeconds() }; };   // display-zone: fallback, degraded block when casora-time.js failed to load: device zone by design
+    if (!window.casoraDayTime) window.casoraDayTime = (t, minutes) => { const d = new Date(typeof t === 'string' ? t + 'T00:00:00' : t); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, minutes).getTime(); };   // display-zone: fallback, degraded block when casora-time.js failed to load: device zone by design
+    if (!window.casoraHomeDayTime) window.casoraHomeDayTime = window.casoraDayTime;
     if (!window.casoraHomeWall) window.casoraHomeWall = window.casoraWall;
     if (!window.casoraHomeDayStart) window.casoraHomeDayStart = window.casoraDayStart;
     if (!window.casoraShortDate) window.casoraShortDate = (t) => new Intl.DateTimeFormat(window.casoraLocale ? window.casoraLocale() : 'de-DE', { day: 'numeric', month: 'short' }).format(new Date(t));   // display-zone: fallback, degraded block when casora-time.js failed to load: device zone by design
@@ -1636,7 +1638,7 @@ window.casoraTap = window.casoraTap || function (root, match, fn, opts) {
     var h = Math.floor(mins / 60), m = mins % 60;
     var on = run.action === 'turn_on';
     var loc = window.casoraLocale ? window.casoraLocale() : 'de-DE';
-    var clock = new Date(at).toLocaleTimeString(loc, { hour: 'numeric', minute: '2-digit' });
+    var clock = new Date(at).toLocaleTimeString(loc, { hour: 'numeric', minute: '2-digit', timeZone: window.casoraTimeZone() });
     var word = on ? 'An um' : 'Aus um';
     return {
       action: on ? 'turn_on' : 'turn_off', at: at, left: left, minutes: mins,
@@ -1737,7 +1739,8 @@ window.casoraTap = window.casoraTap || function (root, match, fn, opts) {
     var v = vars || {};
     var mode = v.casora_greeting;
     if (mode !== 'time' && mode !== 'names' && mode !== 'user') return null;
-    var h = (now || new Date()).getHours();
+    // The clock in the header stands next to it, so the greeting reads the same one (Display zone).
+    var h = window.casoraWall(now || new Date(), hass).hour;
     var g = tr(h >= 5 && h < 11 ? 'Guten Morgen' : h >= 11 && h < 18 ? 'Guten Tag' : 'Guten Abend');
     var names = [];
     if (mode === 'user') names = [first(hass && hass.user && hass.user.name)].filter(Boolean);
@@ -3953,9 +3956,14 @@ window.casoraMenuGlass = {
     };
 
     // Both parts already escaped.
+    /* #337: sizes of the dashboard clock and its date (Studio › Clock). "inherit" = the theme's size, as without a choice. */
+    window._casoraClockSize = function (what, time, date) {
+      if (what === 'time') return time === 'large' ? 'clamp(30px, 3.6vw, 52px)' : 'inherit';
+      return date === 'large' ? '20px' : time === 'large' ? '15px' : 'inherit';
+    };
     window.casoraClockLinesHtml = function (timeHtml, dateHtml) {
-      return '<span class="casora-clock-date" style="display:inline-grid;justify-items:start;row-gap:3px;line-height:1;">'
-        + '<span>' + timeHtml + '</span><span style="font-size:0.6em;font-weight:600;letter-spacing:0.2px;text-transform:none;opacity:0.6;">'
+      return '<span class="casora-clock-date" style="display:inline-grid;justify-items:start;row-gap:2px;line-height:1;">'
+        + '<span>' + timeHtml + '</span><span style="font-size:var(--casora-clock-date-size, 0.6em);line-height:1.25;font-weight:600;letter-spacing:0.2px;text-transform:none;opacity:0.6;">'
         + dateHtml + '</span></span>';
     };
     window.casoraClockHtml = function (use12, suffix, withDate) {
@@ -6485,6 +6493,12 @@ window.casoraMenuGlass = {
       if (cfg === this._namesCfg) return;
       this._namesCfg = cfg;
       this._setHomeIcon(navNamesOf(cfg) !== 'all');
+      // #337, Studio "Show room bar": a tablet that stands for one room. The page behind it takes the place.
+      const off = !navShownOf(cfg);
+      if (off !== (this.style.getPropertyValue('display') === 'none')) {
+        if (off) this.style.setProperty('display', 'none', 'important'); else this.style.removeProperty('display');
+        window.dispatchEvent(new Event('resize'));
+      }
     }
 
     _setHomeIcon(on) {
@@ -7357,7 +7371,7 @@ window.casoraMenuGlass = {
             --mdc-icon-size: 18px;
           }
           .hic ha-icon { width: 18px; height: 18px; display: inline-flex; color: inherit; }
-          .route.home.active .hic { background: var(--primary-color, #B67A50); color: #fff; }
+          .route.home.active .hic { background: var(--casora-primary-disc, var(--primary-color, #B67A50)); color: var(--casora-on-primary, #fff); }
           /* Pfeile als Endkappen neben den Namen; ohne Weiteres in der Richtung blass und still. */
           .scroller .more {
             display: none;
@@ -7475,6 +7489,14 @@ window.casoraMenuGlass = {
       if (x !== undefined && x !== null && x !== '') return x === 'all' ? 'all' : 'rooms';
     }
     return 'rooms';
+  }
+
+  // show_room_bar of the same hero cards: only an explicit false hides the bar.
+  function navShownOf(cfg) {
+    return !((cfg && cfg.views) || []).some((v) => {
+      const hero = ((v || {}).cards || [])[0];
+      return !!(hero && hero.variables && hero.variables.show_room_bar === false);
+    });
   }
 
   function walkFind(root, selector, out, depth) {
@@ -9995,7 +10017,9 @@ window.casoraMenuGlass = {
         // Gerät fehlt: sofort und in jedem Design (nicht nur Weich), der Inhalt bleibt verborgen.
         clearTimeout(this._emptyT1); clearTimeout(this._emptyT2);
         // Studio-Hinweis nur für Admins – andere können dort nichts zuordnen.
-        row('Gerät fehlt', window.casoraIsAdmin() ? 'Im Casora Studio neu zuordnen' : 'Gerade nicht verfügbar');
+        // While Home Assistant starts, devices come one after another: nothing to assign anew yet.
+        if (this._hass && this._hass.config && this._hass.config.state && this._hass.config.state !== 'RUNNING') row('Home Assistant startet', 'Gerade nicht verfügbar');
+        else row('Gerät fehlt', window.casoraIsAdmin() ? 'Im Casora Studio neu zuordnen' : 'Gerade nicht verfügbar');
         box.title = this._missingId;
         box.hidden = false;
         this.setAttribute('missing', '');
@@ -13218,7 +13242,9 @@ window.casoraMenuGlass = {
             if (ha2 && ha2.hass && spec && spec.domain && spec.service) {
               // „Vor dem Schalten fragen“ der Kachel gilt auch für die Knöpfe im Popup.
               var go2 = function () {
-                ha2.hass.callService(spec.domain, spec.service, spec.data || {}, spec.target || undefined);
+                var call2 = ha2.hass.callService(spec.domain, spec.service, spec.data || {}, spec.target || undefined);
+                // HA already shows the error; the target shown must not stay on a value the device never got.
+                if (call2 && call2.catch) call2.catch(function () { if (isFinite(stepBy)) stepFailed(t, spec, stepBy); });
                 if (t.classList && t.classList.contains('hui-row')) flipSwitch(t, spec);
                 // ⏮/⏭ in the media popup: bar restarts from 0 until HA reports (casora-np-progress).
                 var skEnt = spec.domain === 'media_player' && /^media_(previous|next)_track$/.test(spec.service)
@@ -13290,6 +13316,33 @@ window.casoraMenuGlass = {
     // its limits and take the display (.hp-st-v .n) and the dial along at once. Any one numeric field (temperature,
     // humidity, a number's value): quick taps on a humidifier or a fridge lost steps too (review 2, DH-07).
     var STEP_ATTR = { temperature: 'temperature', humidity: 'humidity', value: null };
+    // Shows a target on the dial and the number of the popup.
+    var paintStep = function (el, fld, st, v) {
+      try {
+        // Popup v3 dial: the ring follows − / + too.
+        var dlEl = el.closest && el.closest('.hui-dl');
+        var dsp = dlEl && dlEl.dataset.casoraSlider ? (JSON.parse(dlEl.dataset.casoraSlider) || {}) : {};
+        var dsc = dsp.scale || null;
+        if (dsc && window._casoraUI && window._casoraUI.dialPaint) {
+          window._casoraUI.dialPaint(dlEl, window._casoraUI.dialPct(v, Number(dsc[0]), Number(dsc[1])));
+          dlEl.setAttribute('aria-valuenow', String(v));
+        }
+        var dg = dsp.digits != null ? dsp.digits : (st < 1 ? 1 : fld === 'temperature' ? 1 : 0);
+        var n = el.getRootNode().querySelector('.hp-st-v .n');
+        if (n && n.firstChild) n.firstChild.nodeValue = v.toLocaleString(window.casoraLocale ? window.casoraLocale() : 'de-DE',
+          { minimumFractionDigits: dg, maximumFractionDigits: dg });
+      } catch (e) { /* the display follows the state */ }
+    };
+    // The call failed (Home Assistant shows why): back to the target the device really has.
+    var stepFailed = function (el, spec, by) {
+      var eid = spec.target && spec.target.entity_id, fld = Object.keys(STEP_ATTR).filter(function (k) { return spec.data[k] != null; })[0];
+      var p = eid && (window._casoraStepPending || {})[eid];
+      if (!fld || !p || p.v !== spec.data[fld]) return;   // a later tap counts
+      delete window._casoraStepPending[eid];
+      var ha = document.querySelector('home-assistant'), stE = (ha && ha.hass && ha.hass.states[eid]) || {};
+      var cur = parseFloat(STEP_ATTR[fld] ? (stE.attributes || {})[STEP_ATTR[fld]] : stE.state);
+      if (isFinite(cur)) paintStep(el, fld, Math.abs(by), cur);
+    };
     var stepSpec = function (el, spec, by, hass) {
       var eid = spec.target && spec.target.entity_id;
       var fld = Object.keys(STEP_ATTR).filter(function (k) { return spec.data[k] != null; })[0];
@@ -13307,20 +13360,7 @@ window.casoraMenuGlass = {
       v = Math.round(v * 100) / 100;
       P[eid] = { v: v, t: Date.now() };
       spec.data[fld] = v;
-      try {
-        // Popup v3 dial: the ring follows − / + too.
-        var dlEl = el.closest && el.closest('.hui-dl');
-        var dsp = dlEl && dlEl.dataset.casoraSlider ? (JSON.parse(dlEl.dataset.casoraSlider) || {}) : {};
-        var dsc = dsp.scale || null;
-        if (dsc && window._casoraUI && window._casoraUI.dialPaint) {
-          window._casoraUI.dialPaint(dlEl, window._casoraUI.dialPct(v, Number(dsc[0]), Number(dsc[1])));
-          dlEl.setAttribute('aria-valuenow', String(v));
-        }
-        var dg = dsp.digits != null ? dsp.digits : (st < 1 ? 1 : fld === 'temperature' ? 1 : 0);
-        var n = el.getRootNode().querySelector('.hp-st-v .n');
-        if (n && n.firstChild) n.firstChild.nodeValue = v.toLocaleString(window.casoraLocale ? window.casoraLocale() : 'de-DE',
-          { minimumFractionDigits: dg, maximumFractionDigits: dg });
-      } catch (e) { /* the display follows the state */ }
+      paintStep(el, fld, st, v);
     };
     var TAP_SLOP = 10;
     var tp = null;
@@ -14701,9 +14741,7 @@ window.casoraMenuGlass = {
     }
     var bits = [];
     if (watered) {
-      var d0 = new Date(); d0.setHours(0, 0, 0, 0);
-      var dw = new Date(ms(watered)); dw.setHours(0, 0, 0, 0);
-      var days = Math.round((d0 - dw) / 86400000);
+      var days = Math.round((window.casoraDayStart(Date.now()) - window.casoraDayStart(ms(watered))) / 86400000);
       bits.push(days <= 0 ? 'Heute gegossen'
         : days === 1 ? 'Gestern gegossen' : 'Vor ' + days + ' Tagen gegossen');
     }
@@ -17143,7 +17181,7 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
     var n = _pn && _pn[k];
     if (!n || !window.casoraPopup) return;
     var when = Date.parse(n.created_at || '');
-    var stamp = when ? new Date(when).toLocaleString(document.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '';
+    var stamp = when ? new Date(when).toLocaleString(document.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: window.casoraTimeZone() }) : '';
     // Inline handlers do not survive the card's rendering: one listener on the page, found by the attribute.
     // touchend as well as click: the popup's button-card cancels touchend, so on a phone no click follows a finger
     // tap and „Löschen“ did nothing (owner, iPhone, 16.11.2026). Same pattern as the other popup rows.
@@ -17360,9 +17398,8 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
     return d >= 60000 ? Math.round(d / 60000) : 0;
   };
   window.casoraDaysAgo = function (m) {
-    var now = new Date(Date.now()), then = new Date(Date.now() - Math.max(0, Number(m) || 0) * 60000);
-    return Math.max(1, Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate())
-      - new Date(then.getFullYear(), then.getMonth(), then.getDate())) / 86400000));
+    var now = Date.now(), then = now - Math.max(0, Number(m) || 0) * 60000;
+    return Math.max(1, Math.round((window.casoraDayStart(now) - window.casoraDayStart(then)) / 86400000));
   };
   /* Installed, but Home Assistant still has to restart - one rule for the Updates tile, popup and bell.
      State off with installed == latest, and either HACS' text "Restart of Home Assistant required" in
@@ -17537,7 +17574,7 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
     if (m < 60) return 'vor ' + m + ' Min.';
     var h = Math.round(m / 60);
     // Kalendertage statt 24-h-Blöcke: vor 36 Stunden ist noch „Gestern“ (#11).
-    var d = Math.round((new Date(new Date().setHours(0, 0, 0, 0)) - new Date(new Date(ms).setHours(0, 0, 0, 0))) / 86400000);
+    var d = Math.round((window.casoraDayStart(Date.now()) - window.casoraDayStart(ms)) / 86400000);
     if (h < 24 || d < 1) return 'vor ' + h + ' Std.';
     return d === 1 ? 'gestern' : 'vor ' + d + ' Tagen';
   }
@@ -18026,6 +18063,23 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
   var ENDED_KEEP_MS = 30 * 864e5;
   var ALARM_ROW = /^casora:(safety|alarm):/;
 
+  // Alarms that were over while this browser was closed (hazard_push.py keeps them for everyone).
+  var PAST_WORD = { smoke: 'Rauch erkannt', gas: 'Gas erkannt', co: 'Kohlenmonoxid erkannt', water: 'Wasser erkannt', tamper: 'Manipulation erkannt', alarm: 'Alarm ausgelöst' };
+  var _past = [], _pastConn = null;
+  function loadPast(hass) {
+    var c = hass && hass.connection;
+    if (!c || c === _pastConn || typeof c.subscribeMessage !== 'function') return;
+    _pastConn = c;
+    Promise.resolve(c.subscribeMessage(function (v) {
+      _past = (v && Array.isArray(v.alarms) ? v.alarms : []).map(function (x) {
+        return { entity: x.entity, kind: x.kind === 'alarm' ? 'alarm' : 'safety', start: Date.parse(x.start), end: Date.parse(x.end),
+          base: PAST_WORD[x.kind], icon: x.kind === 'alarm' ? 'shield_alarm' : x.kind === 'gas' ? 'gas' : 'exclamation' };
+      }).filter(function (x) { return x.entity && x.base && isFinite(x.start) && isFinite(x.end); });
+      rebuild();
+      announce();
+    }, { type: 'casora/past_alarms/subscribe' })).catch(function () { /* integration not loaded: this browser's own list */ });
+  }
+
   function endedRow(x) {
     return {
       id: 'casora:ended:' + x.entity + '@' + x.start,
@@ -18073,6 +18127,12 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
     if (after !== before) {
       try { localStorage.setItem(ENDED_KEY, after); } catch (e) { /* privat/voll */ }
     }
+    // The same alarm once: this browser's own record (its removal is tied to it) before the server's.
+    var known = done.concat(Object.keys(act).map(function (k) { return { entity: act[k].entity, start: act[k].start, end: now }; }));
+    _past.forEach(function (p) {
+      if (known.some(function (d) { return d.entity === p.entity && p.start <= d.end + 60000 && p.end >= d.start - 60000; })) return;
+      done.push(Object.assign({}, p, { sub: S[p.entity] ? nameOf(S[p.entity]) : null }));
+    });
     done.forEach(function (d) {
       if (on(d.kind === 'alarm' ? 'alarm' : 'safety')) rows.push(endedRow(d));
     });
@@ -18239,6 +18299,8 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
       gas: { word: 'Gas erkannt', icon: 'gas' },
       carbon_monoxide: { word: 'Kohlenmonoxid erkannt', icon: 'exclamation' },
       safety: { word: 'Sicherheitswarnung', icon: 'exclamation' },
+      // #369: a doorbell, sensor or keypad someone opens or takes down. Orange, not among the dangers at the top.
+      tamper: { word: 'Manipulation erkannt', icon: 'exclamation', tone: 'warn' },
     };
     // Rows whose alarm is over (#377, settleSeen): the entity reports its calm state, not unavailable or unknown.
     var ended = [];
@@ -18256,9 +18318,9 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
           label: kind.word,
           sub: nameOf(st),
           icon: kind.icon,
-          tone: 'bad',
+          tone: kind.tone || 'bad',
           entity: id,
-          rank: 1,
+          rank: kind.tone ? undefined : 1,
           seen: [id + '|' + dc(st)],
         });
       });
@@ -18476,8 +18538,7 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
     }
 
     if (on('plants')) {
-      var midnight = new Date();
-      midnight.setHours(0, 0, 0, 0);
+      var midnight = window.casoraHomeDayStart(Date.now(), hass);   // a new day at the house: the note counts as new again
       ids.forEach(function (id) {
         if (!isPlant(hass, id)) return;
         var st = S[id];
@@ -18492,7 +18553,7 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
         var soil = parseFloat(first.current);
         rows.push({
           id: 'casora:plant:' + id,
-          when: Math.max(Date.parse(st.last_changed || '') || 0, midnight.getTime()),
+          when: Math.max(Date.parse(st.last_changed || '') || 0, midnight),
           label: nameOf(st) + ' ' + word,
           sub: (first.sensor_type === 'moisture' && isFinite(soil))
             ? 'Boden bei ' + Math.round(soil) + '%' : null,
@@ -18501,7 +18562,7 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
           entity: id,
           opens: ['casora_plant', 'casora_popup_plant'],
           // Tag im Schlüssel: jeden Morgen wieder neu, wie bisher.
-          seen: [id + '|' + first.sensor_type + ':' + first.status + '|' + midnight.getTime()],
+          seen: [id + '|' + first.sensor_type + ':' + first.status + '|' + midnight],
         });
       });
     }
@@ -18612,7 +18673,7 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
     var h = hassOf();
     return typeof window.casoraClockText === 'function' ? window.casoraClockText(h, window.casoraUse12(h), new Date(ms)) : '';   // no second copy of the clock rule
   }
-  function dayStartOf(ms) { var d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); }
+  function dayStartOf(ms) { return window.casoraDayStart(ms, hassOf()); }   // the days of hmOf's clock
   // The text of one entry: the part after what all labels of the stack share (the device's name), first letter up.
   function tlTexts(head) {
     var ms = (head && head.members) || [];
@@ -18652,7 +18713,7 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
       var dayLine = d !== today && dayStartOf(prev.when) !== d;
       var dd = Math.round((today - d) / 86400000);
       out.push({ m: m, text: tr(texts[i]), time: hmOf(m.when),
-        day: dayLine ? (dd === 1 ? tr('Gestern') : new Date(m.when).toLocaleDateString(window.casoraLocale ? window.casoraLocale() : 'de-DE', { weekday: 'long' })) : '',
+        day: dayLine ? (dd === 1 ? tr('Gestern') : new Date(m.when).toLocaleDateString(window.casoraLocale ? window.casoraLocale() : 'de-DE', { weekday: 'long', timeZone: window.casoraTimeZone(hassOf()) })) : '',
         rel: i <= TL_REL && now - m.when < 864e5 ? tr(ago(m.when)) : '' });
     });
     return out;
@@ -18721,6 +18782,7 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
     if (!hass) return Promise.resolve(_rows);
     if (_busy) return _busy;
     loadHidden(hass);
+    loadPast(hass);
     watchPn(hass);
     window.casoraWatchRestarts(hass, restartsChanged);
     // HA's repairs (#379), one entry each in the bell and a group in the Updates popup: start the list with the bell,

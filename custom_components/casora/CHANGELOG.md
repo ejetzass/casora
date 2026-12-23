@@ -4,6 +4,81 @@ Casora grew out of [Hemma](https://github.com/willsanderson/Hemma) 2.1.2 (MIT) a
 developed independently since 26.09.2026. Hemma's earlier entries are in the Git history.
 The German version is in [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## 26.12.40 – 23.12.2026
+
+**Happy holidays!** Thank you for an amazing year, for every issue, idea and pull request. In the new year we really get going again, with lots of new ideas. We wish you happy holidays and a great start to the new year!
+
+![Happy holidays from Casora](https://raw.githubusercontent.com/SH1FT-W/casora/main/docs/images/news-26.12.36-holidays.webp)
+
+### Fixed
+- **Phone bar and room bar in dark mode:** the symbol of the page you are on (Home, the open room) is white again like all the others. Since 26.12.38 it was black. This applies to every Casora design; in Sage, Navy, Dusk and Colour the circle behind it is a little deeper, so the white stays easy to see.
+
+## 26.12.39 – 23.12.2026
+
+**Happy holidays!** Thank you for an amazing year, for every issue, idea and pull request. For this update we used Casora the way you do: on the phone, at the wall tablet, only with the keyboard and in the Studio for the first time. Most of what follows comes from that. In the new year we really get going again, with lots of new ideas. We wish you happy holidays and a great start to the new year!
+
+![Happy holidays from Casora](https://raw.githubusercontent.com/SH1FT-W/casora/main/docs/images/news-26.12.36-holidays.webp)
+
+### Improved
+- **Screensavers, all thirteen looked over** on tablets lying and standing, by day and night, in several languages:
+  - A new minute changes only the digits instead of building the whole picture again, and one screensaver now fades softly into the next. The next room photo is fetched in advance.
+  - **Calendar:** a standing tablet lists the next four appointments below the month. How many more a day has stands beside its number.
+  - **Week:** every day says how many more appointments it has, appointments over several days stand on each of them, and each calendar has its colour.
+  - **Music:** larger cover on a tall tablet. **Cameras:** wider pictures on a standing tablet.
+  - Quiet grey text is easier to read from a distance.
+
+### Fixed
+- **Screensaver Sky:** sun and moon are round on every screen, and the times below are readable by day.
+- **Screensaver Calendar:** titles are no longer cut off at the line below.
+- **Screensaver Day line:** no more "Nothing more today" above an appointment that is still to come.
+- **Screensaver Weather:** the clock is there on a standing tablet too.
+- **Screensaver Week:** no more "0 pickups", and long day names no longer run into the number (French, Portuguese).
+- **Screensaver House at rest:** a long list no longer reaches the lower edge, and the number of things counts all of them.
+- **Screensaver Energy and Cameras:** clock and heading line up with the rest.
+
+## 26.12.38 – 22.12.2026
+
+**Happy holidays!** Thank you for an amazing year, for every issue, idea and pull request. For this update we used Casora the way you do: on the phone, at the wall tablet, only with the keyboard and in the Studio for the first time. Most of what follows comes from that. In the new year we really get going again, with lots of new ideas. We wish you happy holidays and a great start to the new year!
+
+![Happy holidays from Casora](https://raw.githubusercontent.com/SH1FT-W/casora/main/docs/images/news-26.12.36-holidays.webp)
+
+### New
+- **Wall tablet (#337):** clock and date can be large, and the room bar can be switched off for a tablet that stays in one room. Studio: Settings, Look. Thanks to @KBringloe.
+- **Universal tile (#337):** the large status can be switched off, and a text of your own can stand below it, for example how long the state has lasted. Thanks to @KBringloe.
+- **Tampering (#369):** if a doorbell, window sensor, keypad or lock reports tampering, the bell shows it. Phones chosen under "Alarm on the phone" get an ordinary message. Thanks to @carsten862.
+- **Vibration at windows (#369):** if a window sensor also reports vibration, it counts under Security like motion, only while nobody is home. The switch for motion sensors turns it on. Thanks to @carsten862.
+- **Media library:** choose music in the player's popup, no longer only continue it. “Media library” opens the playlists, albums and radio stations of the speaker, with covers, search and queue. It appears on every player that Home Assistant can browse, for example Sonos, Music Assistant or Plex.
+- **Calendars show their own icon (#423):** a calendar with an icon in Home Assistant shows it in its color instead of the dot, in the calendar popup and in the Day line screensaver. Thanks to @ejetzass.
+- **Coffee machine on a smart plug (#421):** the coffee machine tile has a new optional field "Smart plug". When it is set, the tile switches the plug instead of the machine. Thanks to @ejetzass.
+- **Works with the keyboard:** badges, the bell, the menu and the controls in popups can be reached with Tab and used with Enter or Space, and screen readers get their names.
+- **Appointments arrive at once (#420):** calendar popup, Agenda tile, greeting and screensavers follow Home Assistant's live calendar updates instead of asking every five minutes. Thanks to @ejetzass.
+
+### Improved
+- **All designs easier to read:** buttons in Home Assistant's own pages, today in its calendar, switches on active tiles and "Remove all" in the bell now stand out in every design, light and dark. In Casora Dämmerung and Casora Farbe an alarm no longer looks like the accent color, Casora Marine keeps its warm sand by day, and Casora Glas is calmer over dark photos.
+- **Lock:** its view lists the lock's own warnings: tampering, vibration and problems (#369).
+- **Bell:** a smoke, water or gas alarm that is over now also shows when no dashboard was open at the time, with start and end.
+- **After a restart:** popups say that Home Assistant is starting instead of asking you to assign the device again.
+
+### Fixed
+- **Time zones (#356):** heating plans, charts, daily counts, due dates and matchdays follow Home Assistant's time zone, even if the browser or tablet is set to another one. Displayed times and "yesterday" follow the time zone in your user profile, also in the Studio. Frigate recordings keep the browser's time zone. Thanks to @ejetzass.
+- **Player on Home (#373):** a player started by a scene now shows up right away, also when something else is already playing or the scenes row is open. Before, it often appeared only after switching to a room and back. A playback list you closed opens again when the same music is started anew.
+- **Studio, phone layout overwritten:** if the phone dashboard was changed somewhere else, for example in Home Assistant's own editor, saving in the Studio replaced that change without asking. Now the Studio asks first, as it already did for the desktop dashboard.
+- **Studio, failed save:** "Save failed" disappeared after a second and "Change applied" took its place. The error now stays until you act, and Cmd/Ctrl+S also saves what you typed just before.
+- **Studio on the phone:** the preview shows the room you are editing, a tap on the title or the weather opens its settings, and the short tour no longer closes the tile you came to edit. The temperature is the same as on the dashboard.
+- **Second and third alarm system:** their badges opened "Doors & windows"; they now open the alarm.
+- **Thermostat:** if Home Assistant refuses the new temperature, the tile goes back to the real one.
+- **Timers and recipes:** starting and stopping timers respects the permissions of the signed-in user.
+- **Tiles stay put:** after a tap the tiles keep their order for a few seconds, in the row and in rooms on the phone, so the next tap no longer hits a neighbour.
+- **Name on the phone:** a long name on Home no longer runs into the weather.
+- **Calendar in your language (#419):** the week view shows weekdays in the dashboard's language, and times follow the 12-hour clock if your profile uses it. Thanks to @ejetzass.
+- **Energy (#424, #356):** day, week and month begin at midnight in Home Assistant's home, also on a device in another time zone. Thanks to @ejetzass.
+- **Photos screensaver (#422):** the room photo no longer jumps back every minute. Thanks to @ejetzass.
+- **Smaller things:** new coffee machine tiles are named after the machine, results of past football matches follow your language, hints in the Studio are easier to read, and animations respect "Reduce motion".
+
+### Performance
+- **Studio:** on slower devices the Studio froze for several seconds after opening; that search is gone.
+- **Dashboard:** the check for weather warnings and the calendar take far less computing time, which helps wall tablets and phones most.
+
 ## 26.12.37 – 20.12.2026
 
 **Happy holidays!** One more present before the end of the year: this update brings five new things, and everything from 26.12.36 is listed below too, in case you skipped it. Thank you for an amazing year!

@@ -50,6 +50,8 @@ if (!window._casoraLastInput) {
   const markInput = () => { window._casoraLastInput = Date.now(); };
   ['pointerdown', 'pointerup', 'keydown', 'wheel', 'touchstart', 'touchmove', 'touchend', 'scroll'].forEach((t) =>
     window.addEventListener(t, markInput, { capture: true, passive: true }));
+  // A tap (a swipe ends in pointercancel), for the hold below.
+  window.addEventListener('pointerup', () => { window._casoraLastTap = Date.now(); }, { capture: true, passive: true });
 }
 // "Sort tiles" (Studio › Controls › Tiles, variable tile_sort; read by casora-core.js). After the load phase:
 //   calm (default) – re-sort only after CALM_MS without any use, no popup open, pointer not over the row;
@@ -58,6 +60,9 @@ if (!window._casoraLastInput) {
 // window.CASORA_SORT_MODE overrides the setting; window.CASORA_LIVE_SORT = true means 'now'.
 const CALM_MS = 30000;
 const HOVER_HOLD_MS = 5000;
+// After a tap the order holds this long, also with "Right away" and while loading: the tile just switched moved away 2 s
+// later, and the second tap on the same spot hit its neighbour.
+const TAP_HOLD_MS = 8000;
 function sortMode() {
   if (window.CASORA_LIVE_SORT === true) return 'now';
   let m = window.CASORA_SORT_MODE;
@@ -68,7 +73,7 @@ function sortMode() {
   return m === 'open' || m === 'calm' ? m : 'now';
 }
 // Pure decision for a pending re-sort (unit test: dev/unit/kachelreihe_sortiermodus.mjs).
-// s = { mode, settled, idle (ms since the last input), popup, hover, noAnim } →
+// s = { mode, settled, idle (ms since the last input), tap (ms since the last tap), popup, hover, noAnim } →
 // { act: 'skip' } | { act: 'wait', ms } | { act: 'sort', keep } (keep = hold the visible tile in place).
 function sortDecision(s) {
   const live = !!s.settled;
@@ -78,6 +83,7 @@ function sortDecision(s) {
   const quiet = calm ? CALM_MS : QUIET_MS;
   // A resting pointer holds "right away" back only briefly: on a desktop it would otherwise hold it for good.
   if (s.popup || (s.hover && (calm || s.idle < HOVER_HOLD_MS))) return { act: 'wait', ms: calm ? 2000 : 600 };
+  if (s.tap != null && s.tap < TAP_HOLD_MS) return { act: 'wait', ms: Math.max(250, Math.min(5000, TAP_HOLD_MS - s.tap)) };
   // Look again at least every 5 s: a mode switched meanwhile (Studio, CASORA_LIVE_SORT) takes effect soon.
   if (s.idle < quiet) return { act: 'wait', ms: Math.max(250, Math.min(5000, quiet - s.idle)) };
   return { act: 'sort', keep: calm };
@@ -1877,7 +1883,7 @@ class CasoraSmartRow extends HTMLElement {
     try { hover = isDesktop() && this.matches(':hover'); } catch (e) { /* alter Browser */ }
     const d = sortDecision({
       mode: sortMode(), settled: this._sortSettled(), noAnim: !!window._casoraNoFilterAnim, hover,
-      idle: Date.now() - (window._casoraLastInput || 0),
+      idle: Date.now() - (window._casoraLastInput || 0), tap: Date.now() - (window._casoraLastTap || 0),
       popup: !!(window.casoraPopup && window.casoraPopup.surface),
     });
     if (d.act === 'skip') return;
@@ -2267,15 +2273,19 @@ class CasoraSmartRow extends HTMLElement {
         align-items: center;
         gap: 10px;
         box-sizing: border-box;
-        height: 62px;
-        padding: 0 24px 0 18px;
+        /* The text wraps on a phone: it ran out of its pill. */
+        min-height: 62px;
+        width: max-content;
+        flex: 0 0 auto;
+        max-width: calc(100vw - 2 * var(--casora-rail-left, 16px));
+        padding: 8px 24px 8px 18px;
         border-radius: 24px;
         background: var(--casora-empty-row-fill, transparent);
         box-shadow: var(--casora-empty-row-shadow, none);
         color: var(--casora-text-2, var(--secondary-text-color));
         font-size: 14.5px;
         font-weight: 500;
-        white-space: nowrap;
+        line-height: 1.3;
         cursor: pointer;
         pointer-events: auto;
         -webkit-tap-highlight-color: transparent;
