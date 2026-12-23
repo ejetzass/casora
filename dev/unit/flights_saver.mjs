@@ -33,8 +33,7 @@ const page = (tr, locale = 'de-DE') => {
   const builtin = box._casoraSaver.KINDS.map((k) => k.id);
   vm.runInContext(read(LOCAL + '53-flights.js'), box);
   // The shared live map element is faked to the one answer the saver asks of it: can a map be tried (down after a failure until a reset).
-  // Its keep (the core's paint asks it first) finds no kept node on this page.
-  box._casoraLiveMap = { keep: () => false, usable: (who) => who === 'saver' && box.mapOk !== false && !box.mapDown, reset: (who) => { if (who === 'saver') box.mapDown = false; } };
+  box._casoraLiveMap = { usable: (who) => who === 'saver' && box.mapOk !== false && !box.mapDown, reset: (who) => { if (who === 'saver') box.mapDown = false; } };
   vm.runInContext(read(LOCAL + '53a-flights-map.js'), box);
   vm.runInContext(read(LOCAL + '53b-flights-saver.js'), box);
   return { box, S: box._casoraSaver, F: box._casoraFlights, builtin };
@@ -231,7 +230,7 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   assert.ok(el, 'the map area holds the map element: ' + html.slice(html.indexOf('fl-map')));
   const key = F.airborne(hass, now)[0].key;
   assert.ok(el[1].includes('data-key="' + key + '"'), 'it is the map of the flight of this turn');
-  assert.ok(el[1].includes('data-keep="' + key + '"') && el[1].includes('data-user="saver"'), 'it is a kept node of the saver\'s own live map');
+  assert.ok(el[1].includes('data-scene="' + key + '"') && el[1].includes('data-user="saver"'), 'it is the saver\'s own live map, one picture per flight');
   assert.ok(el[1].includes('data-names="city"'), 'the route line carries the cities');
   assert.ok(el[1].includes('aria-label="Karte mit der Route von Amsterdam nach Lisbon"'), 'a screen reader gets the popup\'s map label');
   assert.ok(el[1].includes('data-theme="light"'), 'a light page gets a light map');
@@ -301,34 +300,34 @@ const text = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[
   }
 }
 
-// ── A redraw with the same flight leaves the map node to the screensaver core: the kept key and the path of tags stay ──
-// The saver writes its page whenever a text changes (the altitude moves with each position update); the core keeps the node
-// that carries data-keep (46-screensaver.js, S.paint), so the markup must hold it under the same tags and with the same key.
+// ── A redraw with the same flight updates in place: data-scene and the path of tags stay ──
+// The saver writes its page whenever a text changes (the altitude moves with each position update); the core changes the same
+// picture in place, element by element (46-screensaver.js, S.paint), so the map must stay under the same tags with the same data-scene.
 {
   const { S } = page(); const hass = house();
   const f = fl('p1');
   hass.set([f]);
-  const keyOf = (html) => /data-keep="([^"]+)"/.exec(html)[1];
+  const keyOf = (html) => /data-scene="([^"]+)"/.exec(html)[1];
   const pathOf = (html) => html.slice(0, html.indexOf('<casora-flight-map')).replace(/<style>[\s\S]*?<\/style>/g, '').match(/<\/?(div|span)\b/g).join('');
   const first = drawAt(S, hass, T0 + MIN);
   hass.set([{ ...f, latitude: f.latitude + 0.1, altitude: 31000 }]);
   const next = drawAt(S, hass, T0 + 2 * MIN);
   assert.notEqual(next, first, 'the text moved');
-  assert.equal(keyOf(next), keyOf(first), 'the kept key is the flight: the same node stays');
-  assert.equal(pathOf(next), pathOf(first), 'the node sits under the same tags');
+  assert.equal(keyOf(next), keyOf(first), 'data-scene is the flight: the same picture');
+  assert.equal(pathOf(next), pathOf(first), 'the map sits under the same tags');
   assert.ok(/9\.449\sm/.test(next), 'the column carries the new altitude (31000 ft)');
-  // A dark flip changes the kept map's mode through its markup (the core copies a kept node's new attribute values).
+  // A dark flip changes the map's mode through its markup (the core copies the new attribute values).
   hass.themes = { darkMode: true };
   const dark = drawAt(S, hass, T0 + 2 * MIN);
   assert.ok(dark.includes('data-theme="dark"'), 'the map goes dark');
-  assert.equal(keyOf(dark), keyOf(first), 'with the same key');
+  assert.equal(keyOf(dark), keyOf(first), 'in the same picture');
   hass.themes = undefined;
   // A night page is dark through the head and the column alike.
   const night = drawAt(S, hass, T0 + MIN, { sun: { rise: T0 + 5 * 3600000, set: T0 - 3600000 } });
   assert.ok(night.includes('fl-dark'), 'a night page is dark');
-  // Another flight is another key: the core writes a new node.
+  // Another flight is another data-scene: the core draws a new picture.
   hass.set([fl('p2')]);
-  assert.notEqual(keyOf(drawAt(S, hass, T0 + MIN)), keyOf(first), 'a new flight is a new key');
+  assert.notEqual(keyOf(drawAt(S, hass, T0 + MIN)), keyOf(first), 'a new flight is a new scene');
 }
 
 console.log('flights_saver: ok');

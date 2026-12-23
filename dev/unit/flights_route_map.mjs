@@ -291,7 +291,7 @@ for (const [name, engine] of [['MapLibre', () => ({ _map: fakeMaplibre() })], ['
   assert.equal(w.redrawn, before + 1, 'and is drawn again');
 }
 
-// The saver's refused map needs no redraw of the flights cards: the core listens for the element's event instead.
+// The saver's refused map needs no redraw of the flights cards: the element waits in the page for a place.
 {
   const { w, make } = house();
   [{}, {}, {}, {}].forEach((o) => w._casoraHaMap.take(o, () => {}));

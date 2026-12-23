@@ -7,15 +7,14 @@
 //               its library L). Called once with fit = true when the engine shows, then every few seconds with fit = false
 //   data-painter  for an element made by markup, instead of el.paint: a name in _casoraLiveMap.painters (runs with
 //               the element as this)
-//   el.onplain  optional function(user), called when the map cannot be there, and when a refused place opens (redraw)
-//   event       the same two moments are announced by a bubbling, composed event `casora-live-map` on the element: a host
-//               that draws the user (the screensaver core) listens for it and redraws at once
+//   el.onplain  optional function(user), called when the map cannot be there, and when a refused place opens (redraw);
+//               without it a failed element leaves the page, and a refused one still in the page starts itself when a place opens
 //   plain       without a free place, without a map service, on a failed load or without an engine in time the element
 //               sets data-state="plain", frees its place and calls onplain: the user draws without the map. Else data-state="ok"
+//               (a screensaver update drops the attribute: read it for the first load only)
 //   usable(user)  the map can be tried: loader and map service are there and this user has not failed
 //   reset(user)   a fresh try for this user; the other user's failure stays
-//   keep(host, html)  paints html into host around its data-keep node, which stays connected; false when it did not paint
-// The element needs no take-over between hosts: the screensaver keeps its node connected (#781).
+// The element needs no take-over between hosts: the screensaver updates the same picture in place, so its node stays.
 (() => {
   if (window._casoraLiveMap) return;
   const TAG = 'casora-live-map';
@@ -72,7 +71,7 @@
         const gen = this._gen = (this._gen || 0) + 1;
         const H = window._casoraHaMap, hass = hassNow();
         if (!H || !hass || !H.ok()) return this._fail();
-        // Refused: plain, but the place on the waiting list stays; onFree tells the user when one opens.
+        // Refused: plain, but the place on the waiting list stays; onFree (_opened) comes when one opens.
         if (!H.take(this._own, () => this._opened(gen))) return this._fail(null, true);
         H.defined().then((ok) => {
           if (this._stopped || gen !== this._gen) return;
@@ -94,25 +93,21 @@
         const H = window._casoraHaMap;
         if (H && this._own && !keepWait) H.free(this._own);
       }
-      // The user draws again: the callback for it, and the event for hosts that listen.
-      _redraw() {
-        if (typeof this.onplain === 'function') this.onplain(this._user);
-        if (typeof CustomEvent === 'function') this.dispatchEvent(new CustomEvent(TAG, { bubbles: true, composed: true }));
-      }
       _fail(err, keepWait) {
         const user = this._user;
         this._stop(keepWait); down[user] = true;
         if (err) console.warn('casora-live-map: plain, ' + (err && err.message || err));
         this.setAttribute('data-state', 'plain');
-        this._redraw();
+        // Nobody to tell: a failed element leaves the page, a refused one waits in it for its place.
+        if (typeof this.onplain === 'function') this.onplain(user); else if (!keepWait) this.remove();
       }
-      // A place opened for a refused element: its user may try again.
+      // A place opened for a refused element: its user draws again (onplain), else the element starts again itself.
       _opened(gen) {
         const H = window._casoraHaMap;
         if (gen !== this._gen || !this.isConnected) return;
         if (H) H.free(this._own);
         reset(this._user);
-        this._redraw();
+        if (typeof this.onplain === 'function') this.onplain(this._user); else this.connectedCallback();
       }
       _paint(fit) {
         const f = this.paint || painters[this.getAttribute('data-painter')];
@@ -141,33 +136,5 @@
   };
   define();
 
-  // A kept node (#781): a kind marks a live node (a map) with data-keep="<key>". An update with the same key leaves it
-  // in place: same object, never detached; it only takes the new values of its placeholder's attributes. Around it the
-  // ancestors take the new attributes and every sibling along the path is replaced; a picture still fading out goes at
-  // once. The new markup must hold the key under the same tags, else nothing is touched and it throws (a bug of the
-  // kind). False, nothing touched: no kept node on show or in the new markup, or another key.
-  const KEEP = '[data-keep]';
-  const pathOf = function (el, top) { var p = []; for (; el !== top; el = el.parentNode) p.unshift(el); return p; };
-  const keep = function (host, html) {
-    var cur = host.firstElementChild;
-    if (html.indexOf('data-keep=') < 0 || !cur) return false;
-    var t = document.createElement('template');
-    t.innerHTML = html;
-    var was = cur.querySelector(KEEP), now = t.content.querySelector(KEEP);
-    if (!was || !now || was.getAttribute('data-keep') !== now.getAttribute('data-keep')) return false;
-    var a = pathOf(was, host), b = pathOf(now, t.content);
-    if (a.length !== b.length || a.some(function (el, i) { return el.tagName !== b[i].tagName; })) throw new Error('kept node ' + now.getAttribute('data-keep') + ': markup has another structure around it');
-    var up = host, nu = t.content;
-    a.forEach(function (el, i) {
-      var mid = b[i], kids = [].slice.call(nu.childNodes), at = kids.indexOf(mid);
-      [].slice.call(up.childNodes).forEach(function (c) { if (c !== el) up.removeChild(c); });
-      kids.forEach(function (c, n) { if (n !== at) up.insertBefore(c, n < at ? el : null); });
-      // Ancestors take exactly the new attributes; the kept node only takes new values (its own, like data-state, stay).
-      if (i < a.length - 1) [].slice.call(el.attributes).forEach(function (x) { if (mid.getAttribute(x.name) == null) el.removeAttribute(x.name); });
-      [].slice.call(mid.attributes).forEach(function (x) { if (el.getAttribute(x.name) !== x.value) el.setAttribute(x.name, x.value); });
-      up = el; nu = mid;
-    });
-    return true;
-  };
-  window._casoraLiveMap = { TAG, usable, reset, painters, keep };
+  window._casoraLiveMap = { TAG, usable, reset, painters };
 })();
