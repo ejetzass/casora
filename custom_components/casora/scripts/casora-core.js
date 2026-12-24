@@ -4204,7 +4204,7 @@ window.casoraMenuGlass = {
     // opened in the background would otherwise keep the raw values until the next event.
     const schedule = (ms) => { if (!timer) timer = setTimeout(flush, ms); };
     window.casoraKickAll = (reason, filter) => {
-      window.casoraKickAll.asked = (window.casoraKickAll.asked || 0) + 1; // casora-local.js waits for requests to stop
+      window.casoraKickAll.requests = (window.casoraKickAll.requests || 0) + 1; // casora-local.js waits for requests to stop
       if (typeof filter === 'function') filters.push(filter); else all = true;
       schedule(window._casoraLocalLoaded ? WINDOW_MS : LOADING_MS);
     };

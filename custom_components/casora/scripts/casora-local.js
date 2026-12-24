@@ -119,19 +119,21 @@ if (!customElements.get('casora-void')) {
 (function () {
   if (window.casoraHuiStyle) return;
 
-  function findDeep(root, tag, depth) {
-    if (!root || depth > 10 || !root.querySelector) return null;
-    var hit = root.querySelector(tag);
-    if (hit) return hit;
+  // The first <tag> in root or in any shadow root below it; ok(el), if given, must agree.
+  function findDeep(root, tag, depth, ok) {
+    if (!root || depth > 10 || !root.querySelectorAll) return null;
+    var hits = root.querySelectorAll(tag);
+    for (var i = 0; i < hits.length; i++) if (!ok || ok(hits[i])) return hits[i];
     var kids = root.querySelectorAll('*');
-    for (var i = 0; i < kids.length; i++) {
-      if (kids[i].shadowRoot) {
-        var f = findDeep(kids[i].shadowRoot, tag, depth + 1);
+    for (var j = 0; j < kids.length; j++) {
+      if (kids[j].shadowRoot) {
+        var f = findDeep(kids[j].shadowRoot, tag, depth + 1, ok);
         if (f) return f;
       }
     }
     return null;
   }
+  window.casoraFindDeep = findDeep;
 
   var _root = null;
   window.casoraHuiRoot = function () {
@@ -140,20 +142,21 @@ if (!customElements.get('casora-void')) {
     return _root;
   };
 
-  // Puts <style id> with css into hui-root's shadow root (on), or takes it out (!on). False while there is no hui-root.
+  // Puts <style id> with css into hui-root's shadow root (on), or takes it out (!on). Returns the <style> that is
+  // in, or null (no hui-root, or taken out).
   window.casoraHuiStyle = function (id, css, on) {
     var root = window.casoraHuiRoot();
     var sr = root && root.shadowRoot;
-    if (!sr) return false;
+    if (!sr) return null;
     var el = sr.querySelector('#' + id);
-    on = !!on;
-    if (on === !!el) return true;
-    if (!on) { el.remove(); return true; }
-    el = document.createElement('style');
-    el.id = id;
-    el.textContent = css;
-    sr.appendChild(el);
-    return true;
+    if (!on) { if (el) el.remove(); return null; }
+    if (!el) {
+      el = document.createElement('style');
+      el.id = id;
+      el.textContent = css;
+      sr.appendChild(el);
+    }
+    return el;
   };
 })();
 
@@ -218,55 +221,70 @@ if (!customElements.get('casora-void')) {
 // invisible and keep their space, so no German text and no false value shows (10° then 23°, "Afval …" then "PMD
 // morgen"). The photo is a pseudo-element of the card: casora_shared and casora_mobile_bg set visibility: visible on
 // it, so it still shows. Parts with their own visibility inherit this one (badge rows, now playing, phone chrome).
-// After 8 s at the latest the cards show anyway. Other dashboards, edit mode, and a page whose cards were on screen
-// before this loader started are never hidden.
+// After 8 s at the latest the cards show anyway, counted from the start of this block. Leaving the Casora dashboard
+// or opening edit mode ends the wait. Known limit: if a card already shows text when this block starts (a phone
+// that loads slowly), the wait is skipped, because hiding it then would flash; the cards stay as they are.
 (function () {
   if (window._casoraCalmLoad) return;
   window._casoraCalmLoad = true;
 
   var ID = 'casora-calm-first-load';
-  // The tiles' entry animation (ha-card) waits for the style to go, so it plays when the cards show, not unseen.
-  var CSS = 'hui-view { visibility: hidden; --casora-anim-name: none; }';
+  var CSS = 'hui-view { visibility: hidden; }';
   var LIMIT = 8000;
   var QUIET = 10;   // ticks of 50 ms without a casoraKickAll request
-  var done = false;
+  var done = false, styleEl = null, lastAsked = -1, quiet = 0;
   var finish = function () {
     if (done) return;
     done = true;
-    window.casoraHuiStyle(ID, CSS, false);
+    // The copy we put in, wherever its hui-root is now: HA keeps other dashboards' panels cached.
+    if (styleEl) styleEl.remove();
+    styleEl = null;
   };
   // Set before anything else: a module that hangs or fails cannot keep the cards hidden.
   setTimeout(finish, LIMIT);
 
-  var root0 = window.casoraHuiRoot();
-  if (customElements.get('button-card') && root0 && root0.shadowRoot && root0.shadowRoot.querySelector('hui-view')) {
-    done = true;
-    return;
-  }
+  // A card that shows text: a text node in its shadow root that is rendered.
+  var drawn = function (card) {
+    var sr = card.shadowRoot;
+    if (!sr) return false;
+    var w = document.createTreeWalker(sr, NodeFilter.SHOW_TEXT);
+    for (var n = w.nextNode(); n; n = w.nextNode()) {
+      var p = n.parentElement;
+      if (/\S/.test(n.data) && p && !/^(STYLE|SCRIPT)$/.test(p.tagName) && p.getClientRects().length) return true;
+    }
+    return false;
+  };
+  var rootAtStart = window.casoraHuiRoot();
+  var viewAtStart = rootAtStart && rootAtStart.shadowRoot && rootAtStart.shadowRoot.querySelector('hui-view');
+  if (window.casoraFindDeep(viewAtStart, 'button-card', 0, drawn)) { finish(); return; }
 
-  var hiding = false, seen = -1, quiet = 0;
   var hideCheck = function () {
     var root = window.casoraHuiRoot();
     var ll = root && root.lovelace;
     if (!ll || !ll.config) return;
-    // Casora dashboards are the ones with casora_room (as in local/52-klingel-moment.js).
-    if (!(ll.config.button_card_templates && ll.config.button_card_templates.casora_room) || ll.editMode) return finish();
-    hiding = window.casoraHuiStyle(ID, CSS, true);
+    // A Casora dashboard has casora_room: the same test as casoraDash in local/52-klingel-moment.js.
+    var casora = ll.config.button_card_templates && ll.config.button_card_templates.casora_room;
+    if (!casora || ll.editMode) return finish();
+    // A copy in another hui-root (the previous dashboard, if HA kept it) goes; the one in this root stays.
+    if (styleEl && styleEl.getRootNode() !== root.shadowRoot) styleEl.remove();
+    styleEl = window.casoraHuiStyle(ID, CSS, true);
   };
-  // Once per animation frame until the style is in: a view that HA adds between two 50 ms ticks painted one frame.
+  // Until the style is in, once per animation frame: a view that HA adds in a task is hidden before the frame paints.
+  // The 50 ms tick below keeps checking after that (a background tab runs no animation frames).
   var frame = function () {
-    if (done || hiding) return;
+    if (done || styleEl) return;
     hideCheck();
-    if (!done && !hiding) requestAnimationFrame(frame);
+    if (!done && !styleEl) requestAnimationFrame(frame);
   };
   var tick = function () {
     if (done) return;
-    if (!hiding) hideCheck();
+    hideCheck();
     if (done) return;
-    var ready = hiding && !!window._casoraLocalLoaded && (typeof window.casoraTrReady !== 'function' || window.casoraTrReady());
-    var asked = (window.casoraKickAll && window.casoraKickAll.asked) || 0;
-    quiet = ready && asked === seen ? quiet + 1 : 0;
-    seen = asked;
+    // A missing casoraTrReady (casora-i18n.js still on its way) is not ready: German text would show.
+    var ready = !!styleEl && !!window._casoraLocalLoaded && typeof window.casoraTrReady === 'function' && window.casoraTrReady();
+    var asked = (window.casoraKickAll && window.casoraKickAll.requests) || 0;
+    quiet = ready && asked === lastAsked ? quiet + 1 : 0;
+    lastAsked = asked;
     if (quiet >= QUIET) return finish();
     setTimeout(tick, 50);
   };
