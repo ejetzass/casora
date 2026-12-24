@@ -4781,6 +4781,7 @@ const casoraTimeReady = () => {
       window.casoraTimeZone ||= () => undefined;
       window.casoraDayStart ||= day;
       window.casoraDayKey ||= (t) => String(day(t));
+      window.casoraAgoCount ||= (ms) => ({ n: Math.max(0, Math.round((Date.now() - ms) / 60000)), unit: "min" });
     });
   }
   return casoraTimeLoad;

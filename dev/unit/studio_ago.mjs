@@ -71,6 +71,11 @@ function checkPlace(name) {
   assert.deepEqual(wrong, []);
 }
 
+// The time script fails to load: both places still say how long ago, nothing throws. The next load tries again.
+window.casoraImportScript = async () => { throw new Error('offline'); };
+await window.__casoraPanelInternals.casoraTimeReady();
+for (const name of Object.keys(places)) assert.equal(places[name]('en', new Date(Date.now() - 5 * 60000).toISOString()), '5 minutes ago', name + ', no time script');
+
 window.casoraImportScript = async () => new Function('window', 'document', timeSource)(window, document);
 
 // A Studio with no dashboard has not loaded the time script: the updates page loads it with its data.
