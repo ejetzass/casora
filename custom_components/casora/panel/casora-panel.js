@@ -4768,8 +4768,8 @@ const casoraIconsReady = () => {
 };
 
 // The Display zone helper with the shared clock text and date (scripts/casora-time.js), loaded like the icon table:
-// _load waits for it before the first draw, the screensaver preview reuses it; a failed import is tried again on the
-// next load.
+// _load waits for it before the first draw, the screensaver preview and the updates page reuse it; a failed import is
+// tried again on the next load.
 let casoraTimeLoad = null;
 const casoraTimeReady = () => {
   if (window.casoraClockText && window.casoraAgoCount) return Promise.resolve();
@@ -4794,6 +4794,7 @@ window.casoraShortTime = (t, hass) => (window.casoraClockText && window.casoraUs
 
 // "How long ago" in the Studio: number and unit from the dashboard's rule (casoraAgoCount in casora-time.js), the words
 // from the browser in the given language.
+// A browser clock a little behind HA's must never read "in 2 minutes": casoraAgoCount counts a future time as now.
 const AGO_UNIT = { now: "second", min: "minute", h: "hour", d: "day" };
 function studioAgo(ms, language) {
   const c = window.casoraAgoCount(ms);
