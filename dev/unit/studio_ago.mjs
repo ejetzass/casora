@@ -71,6 +71,14 @@ function checkPlace(name) {
   assert.deepEqual(wrong, []);
 }
 
+// An older time script is in the page (clock text, no casoraAgoCount) and the new one fails to load: still no throw.
+window.casoraImportScript = async () => { throw new Error('offline'); };
+window.casoraClockText = () => '';
+await window.__casoraPanelInternals.casoraTimeReady();
+for (const name of Object.keys(places)) assert.equal(places[name]('en', new Date(Date.now() - 5 * 60000).toISOString()), '5 minutes ago', name + ', older time script');
+delete window.casoraClockText;
+delete window.casoraAgoCount;
+
 // The time script fails to load: both places still say how long ago, nothing throws. The next load tries again.
 window.casoraImportScript = async () => { throw new Error('offline'); };
 await window.__casoraPanelInternals.casoraTimeReady();
