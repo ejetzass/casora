@@ -1735,6 +1735,20 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
   }
   window.casoraNotAnOpening = notAnOpening;
 
+  // ── Throughput: every sensor in Mbit/s (#426) ────
+  // The network tile, badge and popup compare and draw sensors of any data-rate unit (FRITZ!Box: kB/s).
+  // Unknown or missing unit: the number as it is.
+  window.casoraMbitFactor = function (unit) {
+    var m = /^\s*([kKmMgGtT]?)(i?)(bit\/s|bits\/s|b\/s|bps|B\/s|Bps)\s*$/.exec(String(unit == null ? '' : unit));
+    if (!m) return 1;
+    var step = m[2] ? 1024 : 1000, pow = { '': 0, k: 1, m: 2, g: 3, t: 4 }[m[1].toLowerCase()];
+    return Math.pow(step, pow) * (m[3].charAt(0) === 'B' ? 8 : 1) / 1e6;
+  };
+  window.casoraMbit = function (st) {
+    var n = parseFloat(st && st.state);
+    return isNaN(n) ? null : n * window.casoraMbitFactor((st.attributes || {}).unit_of_measurement);
+  };
+
   // ── Doorbell: one rule for the bell rows and the Studio exclusion list ────
   // Reolink: binary_sensor with translation_key visitor (no device_class, the ID may be renamed, on only briefly).
   function isReolinkVisitor(hass, id) {
@@ -1744,12 +1758,33 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
   }
   // The Reolink visitor sensor rule, shared with the Reolink doorbell module (24-klingel.js KL.is).
   window.casoraIsReolinkVisitor = isReolinkVisitor;
+  // Does this sensor or event stand for the press of a doorbell? The name counts only for what is left after the
+  // device's own name: on a camera called "Doorbell" every ID starts with "doorbell_", also motion and person (#399).
+  var RING_WORD = /(^|_)(ding|doorbell|chime|button)(_|$)/;
+  var SEEN_WORD = /(^|_)(motion|bewegung|person|people|human|face|gesicht|vehicle|fahrzeug|car|auto|animal|tier|pet|package|paket|occupancy|sound|audio|object|line|zone)(_|$)/;
+  var SEEN_CLASS = { motion: 1, moving: 1, sound: 1, vibration: 1, presence: 1, battery: 1, connectivity: 1, problem: 1, update: 1 };
+  function ringSlug(x) {
+    return String(x || '').toLowerCase().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss')
+      .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  }
+  window.casoraRings = function (hass, id) {
+    var st = hass && hass.states && hass.states[id], a = (st && st.attributes) || {}, e = reg(hass)[id] || {};
+    if (a.device_class === 'doorbell' || isReolinkVisitor(hass, id)) return true;
+    if (SEEN_CLASS[a.device_class]) return false;
+    var tk = '_' + String(e.translation_key || '') + '_';
+    if (e.translation_key && !RING_WORD.test(tk) && SEEN_WORD.test(tk)) return false;
+    var name = String(id).slice(String(id).indexOf('.') + 1).toLowerCase(), d = e.device_id && ((hass && hass.devices) || {})[e.device_id];
+    var own = d ? [d.name_by_user, d.name].map(ringSlug).filter(function (x) { return x && name.indexOf(x + '_') === 0; })
+      .sort(function (x, y) { return y.length - x.length; })[0] : null;
+    if (own) return RING_WORD.test(name.slice(own.length + 1));
+    return RING_WORD.test(name) && !SEEN_WORD.test(name);
+  };
   // Is this entity a doorbell? Used by the bell rows (casora-core.js) and the Studio list (notifySources).
   window.casoraIsDoorbell = function (hass, id) {
     var st = hass && hass.states && hass.states[id], a = (st && st.attributes) || {};
     if (id.indexOf('event.') === 0) return a.device_class === 'doorbell';
     if (id.indexOf('binary_sensor.') !== 0) return false;
-    return isReolinkVisitor(hass, id) || (a.device_class === 'occupancy' && /doorbell|ding|chime/i.test(id));
+    return isReolinkVisitor(hass, id) || (a.device_class === 'occupancy' && window.casoraRings(hass, id));
   };
 
   // ── Bell: which entities can create an entry at all (1.1.2) ────
@@ -1942,7 +1977,8 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
   /* The day wording, written once: "Heute" / "Morgen" / weekday / date. day: a Date, or the day count (0 = today).
      Days are the Display zone's (o.hass, else the root hass): the word stands next to a time shown in it. A day of the
      Home zone (a due date) comes in as its count. o.now: the clock (Date); o.tr: translator for the two words;
-     o.weekday(d): text for the days 2..6 ahead and, with o.back, up to o.back-1 days behind today; o.date(d): the rest (default "d.m.");
+     o.weekday(d): text for the days 2..6 ahead and, with o.back, up to o.back-1 days behind today; o.date(d): the rest (default
+     casoraDayMonth);
      o.past 'today': a day before today says "Heute". A day count gives the two words, else ''.
      Anything else (undefined, a string, an invalid Date) gives ''. */
   window.casoraDayWord = function (day, o) {
@@ -1960,9 +1996,16 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
     if (!d) return '';
     var back = o.back || 0;
     if (o.weekday && ((n > 1 && n < 7) || (n < 0 && n > -back))) return o.weekday(d);
-    if (o.date) return o.date(d);
-    var w = window.casoraWall(d, o.hass);
-    return w.day + '.' + w.month + '.';
+    return o.date ? o.date(d) : window.casoraDayMonth(d, o.hass);
+  };
+  // A date that is no word: German keeps day.month. in digits, every other language gets casoraShortDate. The one place
+  // for that rule. o.pad: two digits each; o.year: with the year.
+  window.casoraDayMonth = function (t, hass, o) {
+    o = o || {};
+    var w = window.casoraWall(t, hass);
+    if (!/^de/i.test(window.casoraLocale ? window.casoraLocale() : 'de-DE')) return window.casoraShortDate(t, hass) + (o.year ? ' ' + w.year : '');
+    var two = function (n) { return o.pad ? String(n).padStart(2, '0') : n; };
+    return two(w.day) + '.' + two(w.month) + '.' + (o.year ? String(w.year).slice(-2) : '');
   };
   // The countdown in words, one rule for the Day line and the Agenda tile: "noch 55 Min." (running, target = its end) or
   // "in 1 Std. 20 Min." (ahead, target = its start) under 2 hours; '' from 2 hours on, and for an event ahead that
@@ -2030,8 +2073,7 @@ window.casoraIsPlant = window.casoraIsPlant || function (hass, id) {
       // the zones; the labels are read off the UTC date too.
       var base = ymdMs(W.today);
       var bw = window.casoraDayWord(new Date(base + bins[0].days * 86400000), { now: new Date(base), hass: { locale: { time_zone: 'server' }, config: { time_zone: 'UTC' } }, tr: tr, past: 'today',
-        weekday: function (x) { return x.toLocaleDateString((hass.locale && hass.locale.language) || hass.language || 'de', { weekday: 'long', timeZone: 'UTC' }); },
-        date: function (x) { return x.getUTCDate() + '.' + (x.getUTCMonth() + 1) + '.'; } });
+        weekday: function (x) { return x.toLocaleDateString((hass.locale && hass.locale.language) || hass.language || 'de', { weekday: 'long', timeZone: 'UTC' }); } });
       parts.push(bw + ' ' + tr(bins[0].label));
     }
     return parts.join(' · ');

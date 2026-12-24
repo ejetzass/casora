@@ -710,7 +710,7 @@
   var u = function (n) { return (n / 8.2).toFixed(3) + 'cqmin'; };
   var M = 72;
   // The day line's window and its plates (#233): hours before and after now, the gap between two plates, and per
-  // layout a plate's width (both in % of the line) and how many rows a plate holds.
+  // layout a plate's least width (both in % of the line) and how many rows a plate holds.
   // Under Bands a plate holds fewer rows: `room` is what the body (units) may take up for a plate with the line, `row` what each
   // row of it takes (measured, a wide box and a 5:8 narrow one), `top` where the body starts; `head` is the room the heading's second line needs above the Bands.
   var LINE = { back: 3, ahead: 15, gap: 1.2, wide: { w: 24, rows: 5, room: 385, row: 73.5, top: 250 }, tall: { w: 34, rows: 8, room: 612, row: 64, top: 420 }, alert: 46, laneGap: 1, maxLanes: 11 };
@@ -825,7 +825,7 @@
     + '.cs-sv .cs-hours{position:absolute;left:0;right:0;bottom:-' + u(48) + ';display:flex;justify-content:space-between;font-size:' + u(23) + ';font-weight:600;color:rgba(255,255,255,.8);font-variant-numeric:tabular-nums;}'
     // Day line (#233): the line with its hours near the foot of the box, the appointments as plates standing on it.
     // --cs-ly: the line's height over the body's foot (the fewer rows the tallest plate has, the higher, so the
-    // whole stands in the middle), --cs-pw: a plate's width (S.LINE).
+    // whole stands in the middle), --cs-pw: a plate's least width (S.LINE; it grows with its text).
     + '.cs-sv.cs-linie{background:linear-gradient(160deg, #173335 0%, #0F2224 100%);--acc:#7FD0C4;--cs-pl:#21403F;--cs-pe:rgba(255,255,255,.17);--cs-gr:#132A2C;--cs-ln:#2C4547;--cs-sh:none;}'
     + '.cs-sv.cs-linie.cs-light{background:linear-gradient(160deg, #E4EEEA 0%, #D2E3DD 100%);--acc:#2F7F76;--cs-pl:#F7FBF9;--cs-pe:rgba(42,37,32,.24);--cs-gr:#DBE8E3;--cs-ln:#FFFFFF;--cs-sh:0 ' + u(3) + ' ' + u(14) + ' rgba(28,44,40,.1);}'
     + '.cs-sv.cs-linie .cs-in{--cs-bt:' + u(LINE.wide.top) + ';}.cs-sv.cs-linie .cs-body{top:' + u(LINE.wide.top) + ';bottom:' + u(50) + ';--cs-pw:' + LINE.wide.w + '%;--cs-ly:calc(' + u(84) + ' + (' + LINE.wide.rows + ' - var(--cs-nw, 1)) * ' + u(35.5) + ' - var(--cs-pu, 0cqmin));}'
@@ -844,7 +844,7 @@
     + '.cs-sv .cs-now{position:absolute;bottom:calc(var(--cs-ly) - ' + u(16) + ');width:' + u(32) + ';height:' + u(32) + ';margin-left:-' + u(16) + ';border-radius:50%;background:var(--ink);border:' + u(7) + ' solid var(--acc);box-shadow:0 0 0 ' + u(12) + ' color-mix(in srgb, var(--acc) 26%, transparent);}'
     // A plate stands on a thin post at its first appointment's start, like a flag; the corner at the post is tight.
     + '.cs-sv .cs-stem{position:absolute;bottom:calc(var(--cs-ly) + ' + u(11) + ' + var(--cs-pu, 0cqmin));width:' + u(2) + ';height:' + u(37) + ';border-radius:99px;background:var(--ink3);}'
-    + '.cs-sv .cs-ev{position:absolute;bottom:calc(var(--cs-ly) + ' + u(40) + ' + var(--cs-pu, 0cqmin));width:var(--cs-pw);display:flex;flex-direction:column;padding:' + u(6) + ';'
+    + '.cs-sv .cs-ev{position:absolute;bottom:calc(var(--cs-ly) + ' + u(40) + ' + var(--cs-pu, 0cqmin));width:max-content;min-width:var(--cs-pw);display:flex;flex-direction:column;padding:' + u(6) + ';'
     +   'background:var(--cs-pl);border:' + u(1.5) + ' solid var(--cs-pe);border-radius:' + u(24) + ' ' + u(24) + ' ' + u(24) + ' ' + u(6) + ';box-shadow:var(--cs-sh);}'
     + '.cs-sv .cs-r{min-width:0;padding:' + u(7) + ' ' + u(14) + ' ' + u(8) + ';border-radius:' + u(18) + ';display:flex;flex-direction:column;gap:' + u(1) + ';}'
     + '.cs-sv .cs-r{position:relative;}.cs-sv .cs-r + .cs-r{margin-top:' + u(2) + ';}.cs-sv .cs-r + .cs-r::before{content:"";position:absolute;left:' + u(14) + ';right:' + u(14) + ';top:-' + u(1) + ';height:1px;background:var(--cs-pe);}'
@@ -1408,17 +1408,14 @@
   };
   DRAW.linie = function (ctx) {
     // By the whole minute: the line moves on with the clock's digits, not with every repaint in between.
-    var now = Math.floor(+ctx.now / 60000) * 60000, m = S.dayLine(ctx.events, now, { hass: ctx.hass, cals: ctx.cals, settings: ctx.settings }), cals = ctx.cals || [];
-    // The tone's index of an appointment's calendar (-1 when the calendar is not known).
-    var toneIx = function (e) { var i = cals.indexOf(e.cal); return i < 0 ? -1 : i % TONES.length; };
-    var tone = function (e) { return TONES[Math.max(0, toneIx(e))]; };
+    var now = Math.floor(+ctx.now / 60000) * 60000, m = S.dayLine(ctx.events, now, { hass: ctx.hass, cals: ctx.cals, settings: ctx.settings }), tone = toneOf(ctx);
     // The calendar's own HA symbol stands where its dot would (same color); none: the dot.
     var markHtml = function (e) {
       var ic = window.casoraCalendarIcon ? window.casoraCalendarIcon(ctx.hass, e.cal) : '';
       return ic ? '<ha-icon icon="' + esc(ic) + '" style="--cs-c:' + esc(tone(e)) + '"></ha-icon>' : '<i style="--cs-c:' + esc(tone(e)) + '"></i>';
     };
     // A Bar's calendar tones: the night one and its darker day shade (CSS picks); ink when the calendar is not known.
-    var barTone = function (e) { var i = toneIx(e); return i < 0 ? '' : ';--cs-n:' + TONES[i] + ';--cs-d:' + DAY_TONES[i]; };
+    var barTone = function (e) { var i = toneIx(ctx, e); return i < 0 ? '' : ';--cs-n:' + TONES[i] + ';--cs-d:' + DAY_TONES[i]; };
     // "until": the day's short name unless it is today, then the text (the clock, or a day of the month). The Band texts too.
     var untilOf = function (t, today, tx) { return T('bis {t}'.replace('{t}', (sameShownDay(t, today) ? '' : shownDayName(t, true) + ' ') + tx)); };
     // The headline: what is running leads (until when), else the next one (in how long; tomorrow or a later day
@@ -1464,10 +1461,10 @@
     var lay = function (name) {
       var cfg = LINE[name], html = '';
       used[name] = 1;
-      S.plates(m.items, cfg.w, m.bands.h ? Math.floor((cfg.room - (ctx.alert && ctx.alert.text ? LINE.alert : 0) - m.bands.h) / cfg.row) : cfg.rows).forEach(function (p) {
+      S.plates(m.items, cfg.w, m.bands.h ? Math.floor((cfg.room - (ctx.alert && ctx.alert.text ? LINE.alert : 0) - m.bands.h) / cfg.row) : cfg.rows).forEach(function (p, i, ps) {
         var one = p.rows.length === 1 && !p.more, cls = (p.rows.every(function (it) { return it.past; }) ? ' cs-past' : '') + (one && p.rows[0].lead ? ' cs-lead' : '');
         used[name] = Math.max(used[name], p.rows.length + (p.more ? 1 : 0));
-        html += '<i class="cs-stem" style="left:' + pct(p.x) + '%"></i><div class="cs-ev' + cls + '" style="left:' + pct(p.left) + '%">' + p.rows.map(function (it) {
+        html += '<i class="cs-stem" style="left:' + pct(p.x) + '%"></i><div class="cs-ev' + cls + '" style="left:' + pct(p.left) + '%;max-width:' + pct((ps[i + 1] ? ps[i + 1].left - LINE.gap : 100) - p.left) + '%">' + p.rows.map(function (it) {
           var e = it.e;
           return '<div class="cs-r' + (it.past ? ' cs-past' : '') + (it.lead ? ' cs-lead' : '') + '"><b data-no-i18n>' + esc(e.title) + '</b><span>' + markHtml(e)
             + esc(clockOf(e.start) + (e.end && e.end > e.start ? ' – ' + clockOf(e.end) : '')) + '</span></div>';
@@ -1500,14 +1497,15 @@
   // The same tones, darker, for a Bar on the day ground (each at least 3:1 there; dev/unit/screensaver_dayline_colors.mjs).
   var DAY_TONES = ['#2F7F76', '#3A6FA8', '#3F8A4F', '#B5601F', '#9A6F10'];
   S.barTones = { night: TONES, day: DAY_TONES };
+  // A calendar's color on every screensaver goes by its place among the calendars (-1: not known; tone() gives the first).
+  var toneIx = function (ctx, e) { var i = (ctx.cals || []).indexOf(e.cal); return i < 0 ? -1 : i % TONES.length; };
+  var toneOf = function (ctx) { return function (e) { return TONES[Math.max(0, toneIx(ctx, e))]; }; };
   var norm = function (s) { return String(s || '').trim().replace(/\s+/g, ' ').toLowerCase(); };
   DRAW.woche = function (ctx) {
     var ev = ctx.events || [], bins = ctx.bins || [], daily = ctx.daily || [];
     // A long word for today („aujourd'hui“) would run into the number; its column is marked anyway.
     var today = T('Heute');
-    var nBin = 0, cols = '', seen = [], calIds = ctx.cals || [];
-    // The calendar's colour, the same as on the day line and in the month.
-    var tone = function (e) { return TONES[Math.max(0, calIds.indexOf(e.cal)) % TONES.length]; };
+    var nBin = 0, cols = '', seen = [], tone = toneOf(ctx);
     // The first instants of today and the next seven days (24-hour steps showed the 25.10. twice).
     var starts = [];
     for (var j = 0; j <= 7; j++) starts.push(window.casoraDayStart(ctx.now, zoneHass, j));
@@ -1693,14 +1691,11 @@
     return text.charAt(0).toUpperCase() + text.slice(1);
   };
   DRAW.kalender = function (ctx) {
-    var g = S.calGrid(ctx.now, ctx.hass, ctx.vars), ev = ctx.events || [], cals = ctx.cals || [];
+    var g = S.calGrid(ctx.now, ctx.hass, ctx.vars), ev = ctx.events || [], tone = toneOf(ctx);
     // The grid's days as their first instants (one more for the end of the last), in the Display zone.
     var starts = [];
     for (var j = 0; j <= g.weeks * 7; j++) starts.push(window.casoraDayStart(g.start, zoneHass, j));
     var nowK = shownYmd(ctx.now, zoneHass);
-    // The tone's index of an appointment's calendar (-1 when the calendar is not known).
-    var toneIx = function (e) { var i = cals.indexOf(e.cal); return i < 0 ? -1 : i % TONES.length; };
-    var tone = function (e) { return TONES[Math.max(0, toneIx(e))]; };
     var month = fmt(loc(), { month: 'long', timeZone: window.casoraTimeZone(zoneHass) }).format(ctx.now);
     // The big thing: the month and its year, or the two weeks' first and last day (--cs-n: its length, the
     // stylesheet fits the size to it).
