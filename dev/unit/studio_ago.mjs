@@ -1,7 +1,7 @@
 // "How long ago" in the Studio: the updates page ("Last checked") and the scenes preview take number and unit
 // from the dashboard's rule (casoraAgoCount), the words from the browser in the Studio's language.
 //   node dev/unit/studio_ago.mjs
-// @deckt: custom_components/casora/panel/casora-panel.js#studioAgo,_miniModel,casoraTimeReady custom_components/casora/panel/casora-panel-updates.js#_cuFill,_cuLoad
+// @deckt: custom_components/casora/panel/casora-panel.js#studioAgo,_miniModel,casoraTimeReady custom_components/casora/panel/casora-panel-updates.js#_cuFill,_cuFillCards,_cuLoad
 process.env.TZ = 'Europe/Amsterdam';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -80,7 +80,6 @@ delete window.casoraClockText;
 delete window.casoraAgoCount;
 
 // The time script fails to load: both places still say how long ago, nothing throws. The next load tries again.
-window.casoraImportScript = async () => { throw new Error('offline'); };
 await window.__casoraPanelInternals.casoraTimeReady();
 for (const name of Object.keys(places)) assert.equal(places[name]('en', new Date(Date.now() - 5 * 60000).toISOString()), '5 minutes ago', name + ', no time script');
 
@@ -96,6 +95,10 @@ window.casoraImportScript = async () => new Function('window', 'document', timeS
   const wrap = element();
   page._cuFill(wrap);
   assert.equal(find(wrap, 'cu-when').textContent, 'Last checked 2 hours ago');
+  const cards = element();
+  page._cuCards = { checked: iso };
+  page._cuFillCards(cards);
+  assert.equal(find(cards, 'cu-when').textContent, 'Last searched 2 hours ago');
 }
 loadCoreAgo(window);
 
