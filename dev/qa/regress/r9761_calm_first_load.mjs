@@ -313,9 +313,9 @@ for (const x of results) {
     await check('h: the cards show within 3 s of edit mode being opened', h.styleGone !== null && h.styleGone - h.editAt <= 3000, { goneAt: h.styleGone, editAt: h.editAt });
     continue;
   }
-  // gp and i: the loader is held too. When a card is drawn at the loader's start the block skips on purpose (decision A):
-  // then no calm style and nothing that showed text vanishes. Otherwise the checks of the hold case below apply.
-  if (r.key === 'gp' || r.key === 'i') {
+  // g, gp and i: a card can be drawn before the loader starts. Then the block skips on purpose: no calm style, and nothing
+  // that showed text vanishes. Otherwise the checks of the hold case below apply.
+  if (['g', 'gp', 'i'].includes(r.key)) {
     console.log(`  -- ${r.key}: a card drawn at the loader's start: ${S.drawnAtStart}, so the ${S.drawnAtStart ? 'skip rule' : 'hide rule'} is checked`);
     await check(`${r.key}: the calm style is inserted exactly when no card is drawn at the loader's start`,
       (S.styleFirst !== null) === !S.drawnAtStart, { drawnAtStart: S.drawnAtStart, styleFirst: S.styleFirst, loader: S.loader });
