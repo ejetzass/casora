@@ -1681,6 +1681,5 @@ window.CASORA_EXTRA_ICONS = Object.fromEntries([
     if (!(p ? new RegExp("hemma|" + p, "i") : /hemma/i).test(txt)) return cfg;
     return JSON.parse(renameText(txt, p));
   };
-  window.casoraRenameText = renameText;
   window.casoraPrefixOf = prefixOf;
 })();
