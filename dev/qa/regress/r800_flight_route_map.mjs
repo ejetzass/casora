@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/53a-flights-map.js#routeOf,drawMaplibre,drawLeaflet,casora-flight-map custom_components/casora/scripts/local/53-flights.js#sec
+// @deckt: custom_components/casora/scripts/local/53a-flights-map.js#routeOf,drawMaplibre,drawLeaflet,paintRoute,defineElement custom_components/casora/scripts/local/53-flights.js#sec
 // The flight popup's map: HA's ha-map through the shared map loader, with the route (the flown part and the part still to
 // fly) and the aircraft turned to its heading. With WebGL2 they are MapLibre layers; without it (a tablet, hardware
 // acceleration off) HA falls back to Leaflet and the same route data is drawn with L.geoJSON on that map. The flight is
