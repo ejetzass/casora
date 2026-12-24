@@ -2,7 +2,9 @@
 // down, whatever the time of day. Each place is loaded as it stands in the source.   node dev/unit/since_callers.mjs
 process.env.TZ = 'Europe/Berlin';
 import assert from 'node:assert/strict';
-import { loadCoreAgo, coreCut } from './lib/core_clock.mjs';
+import { loadCoreAgo } from './lib/core_clock.mjs';
+import { freeTileEnv, stubUI, src } from './lib/free_tile_env.mjs';
+import { statement } from './lib/ago_callers.mjs';
 
 const RealDate = Date;
 const clock = { now: 0 };
@@ -12,13 +14,23 @@ globalThis.Date = class extends RealDate {
 };
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
+const { F, states, hass } = freeTileEnv();
+const UI = stubUI();
 loadCoreAgo(window);
-new Function(coreCut('// casora-offline:start', '// casora-offline:end'))();
+
+const fridge = new Function(statement(src('custom_components/casora/scripts/local/30-fridge.js'), 'var since = function (ts)') + '\nreturn since;')();
+const iso = (ms) => new RealDate(ms).toISOString();
+const freeTile = (ms) => {
+  states['switch.qa_pumpe'].last_changed = iso(ms);
+  return F.sec('hero', F.plan(states['switch.qa_pumpe'], states, hass, {}), states, hass).match(/^<line>An\|(.*)<\/line>$/)[1];
+};
 
 const H = 3600000;
 // Where a place shows the text, as the user reads it.
 const places = {
   'offline tile': (ms) => window.casoraOfflineHtml({ since: ms }).match(/<casora-ago [^>]*>Offline · ([^<]*)</)[1],
+  'free tile': freeTile,
+  fridge: (ms) => fridge(iso(ms)),
 };
 // [age, text]
 const AGES = [

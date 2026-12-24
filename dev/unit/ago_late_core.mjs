@@ -3,7 +3,9 @@
 //   node dev/unit/ago_late_core.mjs
 import assert from 'node:assert/strict';
 import { loadLocal } from './lib/local_env.mjs';
-import { loadCoreAgo } from './lib/core_clock.mjs';
+import { loadCoreAgo, loadSinceWord } from './lib/core_clock.mjs';
+import { statement } from './lib/ago_callers.mjs';
+import fs from 'node:fs';
 
 const window = loadLocal('00-finder.js');   // the first module casora-local.js runs
 for (const f of ['15-person.js', '23-frigate.js', '24-klingel.js', '42-co.js', '47-media-extra.js', '50-smart-meter.js']) loadLocal(f);
@@ -32,4 +34,12 @@ const texts = () => [
 assert.deepEqual(texts(), ['', '', '', '', '', 'Letzter Test ', '']);
 loadCoreAgo(window);
 assert.deepEqual(texts(), ['vor 5 Min.', 'vor\u00a05\u00a0Min.', '5\u00a0Min.', 'vor\u00a05\u00a0Min.', 'vor 5 Min.', 'Letzter Test vor 5 Min.', 'vor 5 Min.']);
+
+// „seit …“ the same way, in the free tile and the fridge.
+const sinces = ['28-free-tile.js', '30-fridge.js'].map((f) => new Function(statement(fs.readFileSync(new URL(
+  '../../custom_components/casora/scripts/local/' + f, import.meta.url), 'utf8'), 'var since = function (ts)') + '\nreturn since;')());
+const since = () => sinces.map((s) => s(new Date(past()).toISOString()));
+assert.deepEqual(since(), ['', '']);
+loadSinceWord(window);
+assert.deepEqual(since(), ['seit 5 Min.', 'seit 5 Min.']);
 console.log('ago_late_core: ok');
