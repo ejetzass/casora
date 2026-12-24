@@ -115,6 +115,51 @@ if (!customElements.get('casora-void')) {
   });
 }
 
+// Shared by the two blocks below: the dashboard's hui-root, and a <style> inside its shadow root.
+(function () {
+  if (window.casoraHuiStyle) return;
+
+  // The first <tag> in root or in any shadow root below it; ok(el), if given, must agree.
+  function findDeep(root, tag, depth, ok) {
+    if (!root || depth > 10 || !root.querySelectorAll) return null;
+    var hits = root.querySelectorAll(tag);
+    for (var i = 0; i < hits.length; i++) if (!ok || ok(hits[i])) return hits[i];
+    var kids = root.querySelectorAll('*');
+    for (var j = 0; j < kids.length; j++) {
+      if (kids[j].shadowRoot) {
+        var f = findDeep(kids[j].shadowRoot, tag, depth + 1, ok);
+        if (f) return f;
+      }
+    }
+    return null;
+  }
+  window.casoraFindDeep = findDeep;
+
+  var _root = null;
+  window.casoraHuiRoot = function () {
+    if (_root && _root.isConnected && _root.shadowRoot) return _root;
+    _root = findDeep(document, 'hui-root', 0);
+    return _root;
+  };
+
+  // Puts <style id> with css into hui-root's shadow root (on), or takes it out (!on). Returns the <style> that is
+  // in, or null (no hui-root, or taken out).
+  window.casoraHuiStyle = function (id, css, on) {
+    var root = window.casoraHuiRoot();
+    var sr = root && root.shadowRoot;
+    if (!sr) return null;
+    var el = sr.querySelector('#' + id);
+    if (!on) { if (el) el.remove(); return null; }
+    if (!el) {
+      el = document.createElement('style');
+      el.id = id;
+      el.textContent = css;
+      sr.appendChild(el);
+    }
+    return el;
+  };
+})();
+
 // HA's own toolbar (title, ⋮ menu) on dashboards whose kiosk_mode asks to hide it. It lived in casora-core,
 // which arrives seconds later on a phone: until then HA's menu bar stood at the top of the page, a menu
 // the dashboard does not have (31.10.2026). The loader is small and arrives first, so it hides it here.
@@ -127,27 +172,7 @@ if (!customElements.get('casora-void')) {
   var OFF = /[?&](casora_header=1|disable_km)/.test(location.search);
   // kiosk-mode's breakpoint, so one dashboard reads the same under either.
   var NARROW = window.matchMedia('(max-width: 812px)');
-
-  function findDeep(root, tag, depth) {
-    if (!root || depth > 10 || !root.querySelector) return null;
-    var hit = root.querySelector(tag);
-    if (hit) return hit;
-    var kids = root.querySelectorAll('*');
-    for (var i = 0; i < kids.length; i++) {
-      if (kids[i].shadowRoot) {
-        var f = findDeep(kids[i].shadowRoot, tag, depth + 1);
-        if (f) return f;
-      }
-    }
-    return null;
-  }
-
-  var _root = null;
-  function huiRoot() {
-    if (_root && _root.isConnected && _root.shadowRoot) return _root;
-    _root = findDeep(document, 'hui-root', 0);
-    return _root;
-  }
+  var huiRoot = window.casoraHuiRoot;
 
   function wanted(cfg) {
     var km = cfg && cfg.kiosk_mode;
@@ -176,15 +201,7 @@ if (!customElements.get('casora-void')) {
     }
 
     var ll = root.lovelace || {};
-    var on = !OFF && !ll.editMode && wanted(ll.config);
-    var el = sr.querySelector('#' + ID);
-    if (on === !!el) return true;
-    if (!on) { el.remove(); return true; }
-    var st = document.createElement('style');
-    st.id = ID;
-    st.textContent = CSS;
-    sr.appendChild(st);
-    return true;
+    return window.casoraHuiStyle(ID, CSS, !OFF && !ll.editMode && wanted(ll.config));
   }
 
   function kick() {
@@ -198,6 +215,81 @@ if (!customElements.get('casora-void')) {
   window.addEventListener('location-changed', kick, true);
   window.addEventListener('popstate', kick, true);
   NARROW.addEventListener('change', apply);
+})();
+
+// Calm first load: until the modules, the language and the first data are in, the cards of a Casora dashboard stay
+// invisible and keep their space, so no German text and no false value shows (10° then 23°, "Afval …" then "PMD
+// morgen"). The photo is a pseudo-element of the card: casora_shared and casora_mobile_bg set visibility: visible on
+// it, so it still shows. Parts with their own visibility inherit this one (badge rows, now playing, phone chrome).
+// After 8 s at the latest the cards show anyway, counted from the start of this block. Leaving the Casora dashboard
+// or opening edit mode ends the wait. Known limit: if a card already shows text when this block starts (a phone
+// that loads slowly), the wait is skipped, because hiding it then would flash; the cards stay as they are.
+(function () {
+  if (window._casoraCalmLoad) return;
+  window._casoraCalmLoad = true;
+
+  var ID = 'casora-calm-first-load';
+  var CSS = 'hui-view { visibility: hidden; }';
+  var LIMIT = 8000;
+  var QUIET = 10;   // ticks of 50 ms without a casoraKickAll request
+  var done = false, styleEl = null, lastAsked = -1, quiet = 0;
+  var finish = function () {
+    if (done) return;
+    done = true;
+    // The copy we put in, wherever its hui-root is now: HA keeps other dashboards' panels cached.
+    if (styleEl) styleEl.remove();
+    styleEl = null;
+  };
+  // Set before anything else: a module that hangs or fails cannot keep the cards hidden.
+  setTimeout(finish, LIMIT);
+
+  // A card that shows text: a text node in its shadow root that is rendered.
+  var drawn = function (card) {
+    var sr = card.shadowRoot;
+    if (!sr) return false;
+    var w = document.createTreeWalker(sr, NodeFilter.SHOW_TEXT);
+    for (var n = w.nextNode(); n; n = w.nextNode()) {
+      var p = n.parentElement;
+      if (/\S/.test(n.data) && p && !/^(STYLE|SCRIPT)$/.test(p.tagName) && p.getClientRects().length) return true;
+    }
+    return false;
+  };
+  var rootAtStart = window.casoraHuiRoot();
+  var viewAtStart = rootAtStart && rootAtStart.shadowRoot && rootAtStart.shadowRoot.querySelector('hui-view');
+  if (window.casoraFindDeep(viewAtStart, 'button-card', 0, drawn)) { finish(); return; }
+
+  var hideCheck = function () {
+    var root = window.casoraHuiRoot();
+    var ll = root && root.lovelace;
+    if (!ll || !ll.config) return;
+    // A Casora dashboard has casora_room: the same test as casoraDash in local/52-klingel-moment.js.
+    var casora = ll.config.button_card_templates && ll.config.button_card_templates.casora_room;
+    if (!casora || ll.editMode) return finish();
+    // A copy in another hui-root (the previous dashboard, if HA kept it) goes; the one in this root stays.
+    if (styleEl && styleEl.getRootNode() !== root.shadowRoot) styleEl.remove();
+    styleEl = window.casoraHuiStyle(ID, CSS, true);
+  };
+  // Until the style is in, once per animation frame: a view that HA adds in a task is hidden before the frame paints.
+  // The 50 ms tick below keeps checking after that (a background tab runs no animation frames).
+  var frame = function () {
+    if (done || styleEl) return;
+    hideCheck();
+    if (!done && !styleEl) requestAnimationFrame(frame);
+  };
+  var tick = function () {
+    if (done) return;
+    hideCheck();
+    if (done) return;
+    // A missing casoraTrReady (casora-i18n.js still on its way) is not ready: German text would show.
+    var ready = !!styleEl && !!window._casoraLocalLoaded && typeof window.casoraTrReady === 'function' && window.casoraTrReady();
+    var asked = (window.casoraKickAll && window.casoraKickAll.requests) || 0;
+    quiet = ready && asked === lastAsked ? quiet + 1 : 0;
+    lastAsked = asked;
+    if (quiet >= QUIET) return finish();
+    setTimeout(tick, 50);
+  };
+  frame();
+  tick();
 })();
 
 // 04-navigation right after the basics (it needs only casora-core, 00 and 01): the phone's bottom bar is

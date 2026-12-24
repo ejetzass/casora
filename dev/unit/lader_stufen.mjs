@@ -94,6 +94,9 @@ async function run({ cache, ws, files = {}, slim = false }) {
   const Ev = class { constructor(t) { this.type = t; } };
   // The header-hide block uses matchMedia and a few globals of a page.
   win.matchMedia = () => ({ matches: false, addEventListener() {} });
+  // The calm first load runs its frame check with requestAnimationFrame (bare name, so a global). No frames run here:
+  // the 50 ms tick does the work, as in a background tab.
+  globalThis.requestAnimationFrame = () => 0;
   globalThis.window = win;
   // The header-hide block polls a few times with timers: only short timers run here.
   const st = (f, ms) => (ms > 50 ? 0 : setTimeout(f, ms));
