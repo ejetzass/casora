@@ -72,7 +72,18 @@ function checkPlace(name) {
 }
 
 window.casoraImportScript = async () => new Function('window', 'document', timeSource)(window, document);
-await window.__casoraPanelInternals.casoraTimeReady();
+
+// A Studio with no dashboard has not loaded the time script: the updates page loads it with its data.
+{
+  const iso = new Date(Date.now() - 90 * 60000).toISOString();
+  const page = Object.assign(Object.create(Panel.prototype), { _hass: { ...hassIn('en'),
+    callWS: async () => ({ own_check: true, installed: '1.0.0', groups: [], last_check: iso }) } });
+  Object.defineProperty(page, 'shadowRoot', { value: { getElementById: () => true, querySelector: () => null } });
+  await page._cuLoad(false);
+  const wrap = element();
+  page._cuFill(wrap);
+  assert.equal(find(wrap, 'cu-when').textContent, 'Last checked 2 hours ago');
+}
 loadCoreAgo(window);
 
 checkPlace('updates page');

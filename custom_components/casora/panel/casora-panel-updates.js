@@ -257,6 +257,8 @@
 
     // ── Daten ────────────────────────────────────────────────────────────────
     P._cuLoad = async function (force) {
+      // A Studio without a dashboard has not loaded the time script yet; "Last checked" needs it.
+      await window.__casoraPanelInternals.casoraTimeReady();
       try {
         // Versionshinweise in der Sprache des Panels (Deutsch, sonst Englisch; updates.py).
         this._cuData = await this._hass.callWS({ type: "casora/updates/list", force: !!force, language: lang(this) });
