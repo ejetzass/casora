@@ -1986,6 +1986,12 @@ window.casoraTap = window.casoraTap || function (root, match, fn, opts) {
     var days = Math.max(1, Math.floor((Date.now() - at) / 86400000));
     return 'seit ' + days + (days === 1 ? ' Tag' : ' Tagen');
   };
+  // For what is running or silent now (network devices, Pulse), from a time string: under a minute „seit 1 Min.“, as
+  // „gerade eben“ reads wrong after „Online“ or „Still“. null without a time.
+  window.casoraSinceMinute = function (ts) {
+    var at = Date.parse(ts);
+    return isFinite(at) ? window.casoraSinceWord(Math.min(at, Date.now() - 60000)) : null;
+  };
   // The tile's state line: „Offline · seit 2 Std.“ (ticks every minute, casora-ago), where it does not fit only „Offline“.
   window.casoraOfflineHtml = function (info) {
     var at = info && info.since != null && isFinite(info.since) ? Math.round(info.since) : null;
