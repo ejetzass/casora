@@ -257,11 +257,15 @@
 
     // ── Daten ────────────────────────────────────────────────────────────────
     P._cuLoad = async function (force) {
-      // A Studio without a dashboard has not loaded the time script yet; "Last checked" needs it.
-      await window.__casoraPanelInternals.casoraTimeReady();
       try {
         // Versionshinweise in der Sprache des Panels (Deutsch, sonst Englisch; updates.py).
-        this._cuData = await this._hass.callWS({ type: "casora/updates/list", force: !!force, language: lang(this) });
+        // A Studio without a dashboard has not loaded the time script yet; "Last checked" needs it, so the data is
+        // only taken over once both are in.
+        const [data] = await Promise.all([
+          this._hass.callWS({ type: "casora/updates/list", force: !!force, language: lang(this) }),
+          window.__casoraPanelInternals.casoraTimeReady(),
+        ]);
+        this._cuData = data;
         this._cuLoadErr = null;
       } catch (e) {
         this._cuLoadErr = e && e.message ? e.message : String(e);
