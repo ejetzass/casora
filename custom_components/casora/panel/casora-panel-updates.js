@@ -228,15 +228,8 @@
       return isNaN(d) ? "" : d.toLocaleDateString(lang(self), { day: "numeric", month: short ? "short" : "long", year: "numeric", timeZone });
     };
     const ago = (self, iso) => {
-      const d = iso ? new Date(iso) : null;
-      if (!d || isNaN(d)) return "";
-      // Uhr des Browsers etwas vor HA: nie „in 2 Minuten“.
-      const s = Math.min(0, Math.round((d - Date.now()) / 1000));
-      const rtf = new Intl.RelativeTimeFormat(lang(self), { numeric: "auto" });
-      if (Math.abs(s) < 60) return rtf.format(0, "second");
-      if (Math.abs(s) < 3600) return rtf.format(Math.round(s / 60), "minute");
-      if (Math.abs(s) < 86400) return rtf.format(Math.round(s / 3600), "hour");
-      return rtf.format(Math.round(s / 86400), "day");
+      const ms = Date.parse(iso);
+      return isFinite(ms) ? window.__casoraPanelInternals.studioAgo(ms, lang(self)) : "";
     };
 
     const css = (self) => {
