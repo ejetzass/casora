@@ -6,6 +6,7 @@
 // @deckt: custom_components/casora/scripts/casora-core.js#casoraTileOffline,casoraSinceWord,casoraOfflineHtml,casora-ago
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
+import { loadSaverClock } from './lib/core_clock.mjs';
 
 globalThis.window = globalThis;
 const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
@@ -13,6 +14,7 @@ const block = (name) => { const a = core.indexOf('// ' + name + ':start'), b = c
 window.casoraAgoMin = (ms) => (ms >= 60000 ? Math.round(ms / 60000) : 0);
 window.casoraCamOffline = (id, states, vars) => !!(vars && vars.status_entity && ['unavailable', 'unknown', 'off'].includes(states[vars.status_entity]?.state));
 window.casoraCamStatusOf = (id, vars) => (vars && vars.status_entity) || null;
+loadSaverClock(window);   // casoraAgoCount: casoraSinceWord's minutes and hours
 new Function(block('casora-offline'))();
 
 const ago = (min) => new Date(Date.now() - min * 60000).toISOString();
