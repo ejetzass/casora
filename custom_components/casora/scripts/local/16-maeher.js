@@ -225,8 +225,7 @@
     return n;
   };
   M.hoursOf = hoursOf;
-  var two = function (n) { return (n < 10 ? '0' : '') + n; };
-  var hm = function (ms) { var w = window.casoraWall(ms); return two(w.hour) + ':' + two(w.minute); };
+  var hm = function (ms) { return window.casoraClockAt(ms); };
   var dayStart = function (ms) { return window.casoraDayStart(ms); };
   // Timestamp → "heute 14:00", "morgen 8:00", "Fr 14:00"; null for the past or nothing planned.
   M.whenText = function (iso, now) {

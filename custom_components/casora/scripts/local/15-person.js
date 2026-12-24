@@ -50,9 +50,8 @@
   };
 
   // ── Zeit ──────────────────────────────────────────────────────────────────
-  var two = function (n) { return (n < 10 ? '0' : '') + n; };
   // Clock time in the Display zone (casora-time.js).
-  var hm = function (ms) { var w = window.casoraWall(ms); return two(w.hour) + ':' + two(w.minute); };
+  var hm = function (ms) { return window.casoraClockAt(ms); };
   var dayStart = function (ms) { return window.casoraDayStart(ms); };
   // „19:18“ heute, „gestern 19:18“, sonst „Mo 19:18“, in the Display zone (casora-time.js), like the visit list.
   P.when = function (ms, now) {

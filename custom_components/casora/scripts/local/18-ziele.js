@@ -21,8 +21,7 @@
   var esc = window.casoraEsc || function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var T = function (x) { return window.casoraTr ? window.casoraTr(x) : x; };
   var hassNow = function () { var ha = document.querySelector('home-assistant'); return ha && ha.hass; };
-  var two = function (n) { return (n < 10 ? '0' : '') + n; };
-  var hm = function (ms) { var w = window.casoraWall(ms); return two(w.hour) + ':' + two(w.minute); };
+  var hm = function (ms) { return window.casoraClockAt(ms); };
   var dayStart = function (ms) { return window.casoraDayStart(ms); };
   var loc = function () { return window.casoraLocale ? window.casoraLocale() : undefined; };
   var bad = function (s) { return s == null || s === 'unknown' || s === 'unavailable'; };
