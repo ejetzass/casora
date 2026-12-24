@@ -10,11 +10,17 @@ const read = (p) => fs.readFileSync(new URL(p, ROOT), 'utf8');
 
 // „vor “ or „seit “ that a value is put into (the string ends after it, or ${ follows), with „Std.“ close by: after
 // it, or before it where the unit sits in a variable. For „seit“ only a „Std.“ that ends a string counts: „seit“ also
-// stands before clock times, next to comments that name hours.
+// stands before clock times, next to comments that name hours. Two forms with text in between are matched whole:
+// T('seit') + … „Std.“ in one statement, and `seit ${h} Std. …` with more text after the unit. A `since` helper that
+// returns the hours bare, for its caller to put „seit“ in front, counts too.
+// Not caught: a helper with another name than `since` that returns bare hours.
 const own = (word) => new RegExp(`(?<![a-zäöü])${word}(?:\\s|\\\\u00a0|\\\\xa0|&nbsp;)(?:\\\\?['"\`]|\\$\\{)`, 'gi');
-// The third rule: a `since` helper that returns the hours bare, for a caller to put „seit“ in front of.
-const HOURS = /Std\.\\?['"`]/, BARE = /['"`}] Std\.\\?['"`]/;   // BARE: a string of its own, not a comment's example
-const RULES = [[own('vor'), /Std\./], [own('seit'), HOURS], [/(?:var|const|let) since = (?:function ?)?\(/g, BARE]];
+const TRANSLATED = /\bT\(\s*\\?['"`]seit\\?['"`]\s*\)\s*\+[^;\n]*Std\./gi;
+const LITERAL = /(?<![a-zäöü])seit(?:\s|\\u00a0|&nbsp;)\$\{[^}]*\}(?:\s|\\u00a0|&nbsp;)Std\./gi;
+const HELPER = /(?:(?:var|const|let) since = (?:function ?)?|function since ?)\(/g;
+const BARE = /['"`}] Std\.\\?['"`]/;   // a string of its own, not a comment's example
+// [what to find, the unit that must stand close by; none where the match holds it]
+const RULES = [[own('vor'), /Std\./], [own('seit'), /Std\.\\?['"`]/], [HELPER, BARE], [TRANSLATED], [LITERAL]];
 // The places that may build their own words, each cut out before the scan.
 const ALLOWED = {
   'casora-core.js': [
@@ -23,16 +29,12 @@ const ALLOWED = {
     // The bell counts an open window in hours up to 48 („seit 47 Std.“), on purpose.
     ['the bell\'s open window', /sub: 'seit ' \+ \(mins < 60 [\s\S]*?' Tagen'\),/],
   ],
-  // Pulse counts whole days the same way, and its test calls it with a clock of its own and without core.
-  // The network devices count whole days the same way, and their test runs the helper with a clock of its own.
-  'local/05-weich-mehr.js': [['the network devices\' „for how long“', /\n  var since = function \(ts\) \{[\s\S]*?\n  \};\n/]],
-  'local/14-pulse.js': [['Pulse\'s „for how long“', /\n  P\.since = function \(ts, now\) \{[\s\S]*?\n  \};\n/]],
 };
 const found = [];
 const scan = (name, text) => {
   for (const [re, unit] of RULES) {
     for (const m of text.matchAll(re)) {
-      if (unit.test(text.slice(Math.max(0, m.index - 200), m.index + 400))) found.push(name + ':' + text.slice(0, m.index).split('\n').length);
+      if (!unit || unit.test(text.slice(Math.max(0, m.index - 200), m.index + 400))) found.push(name + ':' + text.slice(0, m.index).split('\n').length);
     }
   }
 };
