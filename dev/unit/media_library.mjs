@@ -1,7 +1,7 @@
 // The media library's own decisions (59-media-library.js): who gets it, how a folder is shown, the search of the open list,
 // the service call, and the text under the search field while the whole-service search runs (the element class on a small
 // DOM stand-in, the timer faked). The page in a browser: dev/qa/regress/r9750_media_library.mjs.
-// @deckt: custom_components/casora/scripts/local/59-media-library.js#can,kind,match,play,icon,_go,_type,_hits,_keep,up
+// @deckt: custom_components/casora/scripts/local/59-media-library.js#can,kind,match,play,playOn,canPlayOn,isMA,sameSong,icon,_go,_type,_hits,_play,_mark,_keep,up
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -241,14 +241,14 @@ assert.deepEqual(L.playOn('media_player.ma', { media_content_id: 'album/1', medi
 const song = (i) => ({ title: 'S' + i, can_expand: false, can_play: true, media_class: 'track', media_content_id: 'track/' + i, media_content_type: 'music' });
 const album = { title: 'Album', media_class: 'album', media_content_id: 'album/1', media_content_type: 'album', can_play: true, can_expand: true, children: [1, 2, 3, 4].map(song) };
 tree['album/1'] = album;
-async function onAlbum(hass, playing = 'track/1') {
+async function onAlbum(hass, attrs = { media_content_id: 'track/1' }, level = album) {
   const calls = [], page = new Page();
   page.setConfig({ entity: 'media_player.ma' });
-  const states = { 'media_player.ma': { state: 'playing', attributes: { supported_features: 512 | 131072 | 2097152, media_content_id: playing } } };
+  const states = { 'media_player.ma': { state: 'playing', attributes: { supported_features: 512 | 131072 | 2097152, ...attrs } } };
   page.hass = { ...hass, states, callWS: (msg) => Promise.resolve(tree[msg.media_content_id || '']),
     callService: (...a) => { calls.push(a); return Promise.resolve(); } };
   await settle();
-  await page._go(album); await settle();
+  await page._go(level); await settle();
   const rowsOf = () => page.shadowRoot.querySelectorAll('.row');
   return { page, calls, states, tap: (i) => rowsOf()[i].kids[0]._do(), rows: rowsOf, settle };
 }
@@ -276,14 +276,63 @@ a.tap(2); await settle();
 assert.deepEqual(a.calls[0], ['media_player', 'play_media', { media_content_id: 'track/3', media_content_type: 'music' }, { entity_id: 'media_player.ma' }],
   'a player without the field sends the song alone, as today');
 
-// The playing song is marked after the next one starts; the last tapped song only marks while the player reports no listed song.
+// The mark: a play-on marks the playing song only; a single song sent with L.play keeps its mark when the player names it differently.
+const on = () => a.rows().filter((r) => r.className.split(' ').includes('on')).map((r) => r.kids[0].kids[1].textContent);
 a = await onAlbum(ma);
 a.tap(2); await settle();
 a.states['media_player.ma'].attributes.media_content_id = 'track/4';
 a.page._mark();
-const on = () => a.rows().filter((r) => r.className.split(' ').includes('on')).map((r) => r.kids[0].kids[1].textContent);
 assert.deepEqual(on(), ['S4'], 'only the song that plays is marked, not the tapped one');
 a.states['media_player.ma'].attributes.media_content_id = 'radio/elsewhere';
 a.page._mark();
-assert.deepEqual(on(), ['S3'], 'a player whose own id is not listed keeps the last tapped song marked');
+assert.deepEqual(on(), [], 'after a play-on a player that names another item leaves no mark');
+
+a = await onAlbum(ma);
+a.page._found = [song(3)]; a.page._paint();
+a.rows()[0].kids[0]._do(); await settle();
+a.states['media_player.ma'].attributes.media_content_id = 'radio/elsewhere';
+a.page._mark();
+assert.deepEqual(on(), ['S3'], 'a single song sent with L.play keeps its mark while the player names another item');
+
+// A play-on, then another list that holds the tapped song but not the playing one: nothing is marked.
+a = await onAlbum(ma);
+a.tap(2); await settle();
+a.states['media_player.ma'].attributes.media_content_id = 'track/4';
+tree['album/2'] = { title: 'Zweites', media_class: 'album', media_content_id: 'album/2', media_content_type: 'album', can_play: true, can_expand: true, children: [song(3), song(5)] };
+await a.page._go(tree['album/2']); await settle();
+assert.deepEqual(on(), [], 'the tapped song of the other list is not marked');
+
+// Music Assistant reports other ids than a playlist lists: the row is found by its title (the first artist and the name).
+const row = (id, title) => ({ title, can_expand: false, can_play: true, media_class: 'track', media_content_id: id, media_content_type: 'music' });
+const plist = (id, children) => ({ title: 'Liste', media_class: 'playlist', media_content_id: id, media_content_type: 'playlist', can_play: true, can_expand: true, children });
+tree['playlist/7'] = plist('playlist/7', [row('library/1', 'Anna - Eins'), row('library/2', 'Ben - Hallo'), row('library/3', 'Cem - Drei'), row('library/4', 'Dora - Vier')]);
+tree['playlist/8'] = plist('playlist/8', [row('library/5', 'Anna - Hallo'), row('library/6', 'Ben - Hallo')]);
+const playing = (media_content_id, media_title, media_artist) => ({ media_content_id, media_title, media_artist });
+a = await onAlbum(ma, { media_content_id: 'track/0' }, tree['playlist/7']);
+a.tap(2); await settle();
+assert.equal(a.calls[0][2].start_item, 'library/3', 'song 3 of the playlist plays on');
+a.states['media_player.ma'].attributes = { ...a.states['media_player.ma'].attributes, ...playing('track/4', 'Vier', 'Dora') };
+a.page._mark();
+assert.deepEqual(on(), ['Dora - Vier'], 'song 4 plays with other ids: only its row is marked');
+a.states['media_player.ma'].attributes = { ...a.states['media_player.ma'].attributes, ...playing('library/2', 'Vier', 'Dora') };
+a.page._mark();
+assert.deepEqual(on(), ['Ben - Hallo'], 'an id that is listed wins over a title');
+
+a = await onAlbum(ma, playing('track/9', 'Hallo', 'Ben'), tree['playlist/8']);
+assert.deepEqual(on(), ['Ben - Hallo'], 'two songs of one name: only the one of the playing artist');
+a = await onAlbum(ma, playing('track/9', 'Hallo (Live)', 'Ben'), tree['playlist/8']);
+assert.deepEqual(on(), ['Ben - Hallo'], 'a version in the playing title is not in the row title');
+a = await onAlbum({ ...ma, entities: { 'media_player.ma': { platform: 'sonos' } } }, playing('track/9', 'Hallo', 'Ben'), tree['playlist/8']);
+assert.deepEqual(on(), [], 'a player of another integration gets no title match');
+
+// The comparison of the row title with the playing song: exact, the artists joined by "/", the version left out.
+assert.equal(L.sameSong('Ben - Hallo', 'Ben', 'Hallo'), true);
+assert.equal(L.sameSong('Ben - Hallo', 'Ben/Cem', 'Hallo'), true, 'the first of the artists leads the row title');
+assert.equal(L.sameSong('Cem - Hallo', 'Ben/Cem', 'Hallo'), false, 'a later artist does not lead it');
+assert.equal(L.sameSong('Ben - Hallo (Live)', 'Ben', 'Hallo (Live) (Remastered)'), true, 'the version is left out, a bracket of the name stays');
+assert.equal(L.sameSong('AC/DC - Thunder', 'AC/DC', 'Thunder'), true, 'a slash inside one artist name');
+assert.equal(L.sameSong('Hallo', '', 'Hallo'), true, 'no artist: the name alone');
+assert.equal(L.sameSong('Ben - Hallo', '', 'Hallo'), false);
+assert.equal(L.sameSong('Ben - Hallo Welt', 'Ben', 'Hallo'), false, 'no loose match');
+assert.equal(L.sameSong('Ben - Hallo', 'Ben', ''), false);
 console.log('media_library: ok');
