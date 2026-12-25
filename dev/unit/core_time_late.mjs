@@ -42,7 +42,7 @@ assert.equal(window.casoraClockText(hass, false, at), '22:05', 'and uses the Dis
 assert.equal(window.casoraClockText(undefined, false, at), '22:05', 'no hass argument: the root hass decides');
 assert.equal(window.casoraClockText(null, false, at), '08:05', 'null: the device zone');
 
-// A failed load does not stop core: it logs once, defines the three device-zone helpers, and everything that calls
+// A failed load does not stop core: it logs once, defines its own device-zone helpers, and everything that calls
 // them still runs (the clock, the tile's "Seit", the screensaver, the popup timeline's hhmm).
 const w2 = { casoraLocale: () => 'de-DE', matchMedia: () => ({ matches: false }) };
 let logged = 0;

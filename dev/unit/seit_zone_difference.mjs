@@ -18,7 +18,7 @@ assert.ok([tz, 'Asia/Calcutta'].includes(Intl.DateTimeFormat().resolvedOptions()
 const { loadSeitBuilders } = await import('./lib/seit_builders.mjs');
 const { seit, lists, clock } = loadSeitBuilders();
 
-// ---- the old functions, verbatim from before the Display zone (device clock) ----
+// ---- the old functions from before the Display zone (device clock); only their clock text follows the 12/24-hour rule ----
 let loc = 'de-DE';
 const two = (n) => (n < 10 ? '0' : '') + n;
 // The clock text is the profile's rule (here: the language's 12 or 24 hours) since every builder asks casoraClockText.
