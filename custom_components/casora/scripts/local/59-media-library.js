@@ -38,6 +38,16 @@
     if (how) data.enqueue = how;
     return { domain: 'media_player', service: 'play_media', data: data, target: { entity_id: id } };
   };
+  // Music Assistant's own play action starts an album or playlist at one song (start_item, Home Assistant 2026.11 on).
+  // Only for a player of that integration whose action offers the field; the rest keeps L.play.
+  L.canPlayOn = function (hass, id) {
+    var e = ((hass || {}).entities || {})[id], f = ((((hass || {}).services || {}).music_assistant || {}).play_media || {}).fields || {};
+    return !!e && e.platform === 'music_assistant' && !!f.start_item;
+  };
+  L.playOn = function (id, list, song) {
+    var data = { media_id: list.media_content_id, media_type: list.media_content_type, enqueue: 'replace', start_item: song.media_content_id };
+    return { domain: 'music_assistant', service: 'play_media', data: data, target: { entity_id: id } };
+  };
   // Symbol of an item without a picture.
   var ICONS = { album: 'mdi:album', artist: 'mdi:account-music', playlist: 'mdi:playlist-music', track: 'mdi:music-note', music: 'mdi:music', genre: 'mdi:guitar-acoustic',
     podcast: 'mdi:podcast', episode: 'mdi:podcast', channel: 'mdi:radio', url: 'mdi:radio', app: 'mdi:apps', movie: 'mdi:movie-open', tv_show: 'mdi:television-classic',
@@ -254,7 +264,13 @@
       if (src) { var im = el('img'); im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.onerror = function () { im.remove(); }; im.src = src; p.appendChild(im); }
       return p;
     }
-    _tap(n, b) { return () => (n.can_expand ? this._go(n) : n.can_play ? this._play(n, '', b) : undefined); }
+    _tap(n, b) { return () => (n.can_expand ? this._go(n) : n.can_play ? this._play(n, '', b, this._level()) : undefined); }
+    // The opened album or playlist, when a song tapped in it plays on from there; null for search results and other levels.
+    _level() {
+      var top = this._path[this._path.length - 1];
+      var list = !this._found && top && /^(album|playlist)$/.test(String(top.media_class || '')) && top.media_content_id;
+      return list && L.canPlayOn(this._hass, this._id) ? top : null;
+    }
     _cover(n) {
       var b = el('button', 'cv'); b.type = 'button'; b._node = n;
       b.appendChild(this._pic(n)); b.appendChild(el('span', 'nm', n.title || ''));
@@ -274,8 +290,8 @@
       if (n.can_play && has(this._st, ENQUEUE)) act('mdi:playlist-plus', 'Zur Warteschlange', () => this._play(n, 'add', r));
       return r;
     }
-    _play(n, how, node) {
-      var s = L.play(this._id, n, how);
+    _play(n, how, node, list) {
+      var s = list ? L.playOn(this._id, list, n) : L.play(this._id, n, how);
       if (window.casoraHaptic) window.casoraHaptic('light');
       node.classList.add('busy');
       this._hass.callService(s.domain, s.service, s.data, s.target).then(() => {
@@ -291,8 +307,11 @@
     _mark() {
       var st = this._st, id = st && /^(playing|buffering|paused)$/.test(st.state) ? st.attributes.media_content_id : null;
       if (!this.shadowRoot) return;
+      // The last tapped song is marked only when the player's own id is not one of the listed songs (a player that names its item differently).
+      var top = this._path[this._path.length - 1], all = this._found || (top && top.children) || [];
+      var listed = !!id && all.some((c) => c.media_content_id === id);
       this.shadowRoot.querySelectorAll('.row, .cv').forEach((x) => {
-        var on = !!(x._node && x._node.media_content_id && (x._node.media_content_id === id || (id && x._node.media_content_id === this._last)));
+        var on = !!(x._node && x._node.media_content_id && (x._node.media_content_id === id || (id && !listed && x._node.media_content_id === this._last)));
         x.classList.toggle('on', on);
         if (on) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current');
       });

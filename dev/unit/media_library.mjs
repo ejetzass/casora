@@ -10,13 +10,18 @@ const win = { casoraTap: () => () => {} };
 // Just enough DOM: a tree with class names and texts, found by '.class'.
 class Node {
   kids = []; className = ''; text = ''; style = { setProperty() {} }; isConnected = true;
-  classList = { add() {}, toggle() {} };
+  classList = { add: (c) => this._cls(c, true), remove: (c) => this._cls(c, false), toggle: (c, on) => this._cls(c, !!on) };
+  _cls(c, on) { const p = this.className.split(' ').filter((x) => x && x !== c); if (on) p.push(c); this.className = p.join(' '); }
   set textContent(v) { this.text = v; this.kids = []; }
   get textContent() { return this.text; }
   appendChild(n) { this.kids.push(n); return n; }
   setAttribute() {}
   removeAttribute() {}
-  querySelectorAll(sel) { return this.kids.flatMap((k) => [...(k.className.split(' ').includes(sel.slice(1)) ? [k] : []), ...k.querySelectorAll(sel)]); }
+  querySelectorAll(sel) {
+    const cs = sel.split(',').map((s) => s.trim().slice(1));
+    const hit = (k) => cs.some((c) => k.className.split(' ').includes(c));
+    return this.kids.flatMap((k) => [...(hit(k) ? [k] : []), ...k.querySelectorAll(sel)]);
+  }
   querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
   attachShadow() { this.shadowRoot = new Node(); }
 }
@@ -221,4 +226,64 @@ await p.page._go(folder); await settle();
 assert.equal(p.page.up(), true); await settle();
 assert.equal(p.titles().length, 120, 'the rows drawn come back');
 assert.equal(content.scrollTop, 900);
+
+// ── A song tapped in an opened album or playlist plays on from there (Music Assistant with start_item) ──────────
+const ma = { entities: { 'media_player.ma': { platform: 'music_assistant' }, 'media_player.other': { platform: 'sonos' } },
+  services: { music_assistant: { play_media: { fields: { start_item: {} } } } } };
+assert.equal(L.canPlayOn(ma, 'media_player.ma'), true);
+assert.equal(L.canPlayOn({ ...ma, services: { music_assistant: { play_media: { fields: {} } } } }, 'media_player.ma'), false, 'an older Music Assistant has no start_item');
+assert.equal(L.canPlayOn(ma, 'media_player.other'), false, 'another integration keeps the plain play');
+assert.equal(L.canPlayOn({ entities: {}, services: {} }, 'media_player.ma'), false, 'no registry entry and no service: as today');
+assert.equal(L.canPlayOn({}, 'media_player.ma'), false, 'missing parts of hass are tolerated');
+assert.deepEqual(L.playOn('media_player.ma', { media_content_id: 'album/1', media_content_type: 'album' }, { media_content_id: 'track/3' }), {
+  domain: 'music_assistant', service: 'play_media', data: { media_id: 'album/1', media_type: 'album', enqueue: 'replace', start_item: 'track/3' }, target: { entity_id: 'media_player.ma' } });
+
+const song = (i) => ({ title: 'S' + i, can_expand: false, can_play: true, media_class: 'track', media_content_id: 'track/' + i, media_content_type: 'music' });
+const album = { title: 'Album', media_class: 'album', media_content_id: 'album/1', media_content_type: 'album', can_play: true, can_expand: true, children: [1, 2, 3, 4].map(song) };
+tree['album/1'] = album;
+async function onAlbum(hass, playing = 'track/1') {
+  const calls = [], page = new Page();
+  page.setConfig({ entity: 'media_player.ma' });
+  const states = { 'media_player.ma': { state: 'playing', attributes: { supported_features: 512 | 131072 | 2097152, media_content_id: playing } } };
+  page.hass = { ...hass, states, callWS: (msg) => Promise.resolve(tree[msg.media_content_id || '']),
+    callService: (...a) => { calls.push(a); return Promise.resolve(); } };
+  await settle();
+  await page._go(album); await settle();
+  const rowsOf = () => page.shadowRoot.querySelectorAll('.row');
+  return { page, calls, states, tap: (i) => rowsOf()[i].kids[0]._do(), rows: rowsOf, settle };
+}
+let a = await onAlbum(ma);
+a.tap(2); await settle();
+assert.deepEqual(a.calls, [['music_assistant', 'play_media', { media_id: 'album/1', media_type: 'album', enqueue: 'replace', start_item: 'track/3' }, { entity_id: 'media_player.ma' }]],
+  'song 3 starts the album and replaces the queue');
+
+a = await onAlbum(ma);
+a.page._q = 'S3'; a.page._paint();
+assert.equal(a.rows().length, 1, 'the filter of the album keeps one song');
+a.rows()[0].kids[0]._do(); await settle();
+assert.equal(a.calls[0][1], 'play_media');
+assert.equal(a.calls[0][0], 'music_assistant', 'a filtered album still plays on');
+assert.equal(a.calls[0][2].start_item, 'track/3');
+
+a = await onAlbum(ma);
+a.page._found = [song(3)]; a.page._paint();
+a.rows()[0].kids[0]._do(); await settle();
+assert.deepEqual(a.calls[0], ['media_player', 'play_media', { media_content_id: 'track/3', media_content_type: 'music' }, { entity_id: 'media_player.ma' }],
+  'a song in the search results plays alone, as today');
+
+a = await onAlbum({ entities: {}, services: {} });
+a.tap(2); await settle();
+assert.deepEqual(a.calls[0], ['media_player', 'play_media', { media_content_id: 'track/3', media_content_type: 'music' }, { entity_id: 'media_player.ma' }],
+  'a player without the field sends the song alone, as today');
+
+// The playing song is marked after the next one starts; the last tapped song only marks while the player reports no listed song.
+a = await onAlbum(ma);
+a.tap(2); await settle();
+a.states['media_player.ma'].attributes.media_content_id = 'track/4';
+a.page._mark();
+const on = () => a.rows().filter((r) => r.className.split(' ').includes('on')).map((r) => r.kids[0].kids[1].textContent);
+assert.deepEqual(on(), ['S4'], 'only the song that plays is marked, not the tapped one');
+a.states['media_player.ma'].attributes.media_content_id = 'radio/elsewhere';
+a.page._mark();
+assert.deepEqual(on(), ['S3'], 'a player whose own id is not listed keeps the last tapped song marked');
 console.log('media_library: ok');
