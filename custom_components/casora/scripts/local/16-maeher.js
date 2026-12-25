@@ -440,7 +440,7 @@
     if (!list) body = note('Wird geladen …');
     else if (!list.length) body = note('In den letzten 7 Tagen nicht gemäht');
     else {
-      var items = list.slice(0, 8), today = dayStart(now);
+      var items = list.slice(0, 8), today = dayStart(now), timeCol = (window.casoraUse12() ? 64 : 46) + 'px';   // 12-hour times are wider ("10:04 AM")
       body = items.map(function (s, i) {
         var d = dayStart(s.start), prev = items[i - 1], first = d !== today && (!prev || dayStart(prev.start) !== d);
         var dd = Math.round((today - d) / 86400000);
@@ -450,7 +450,7 @@
         var info = isErr
           ? (open ? '<span>' + esc(T('besteht noch')) + '</span>' : '<span>' + esc(T('bis ' + hm(s.end))) + '</span>')
           : '<span>' + esc(T(M.dur(s.mow))) + '</span>' + (open ? '' : ' · <span>' + esc(T('bis ' + hm(s.end))) + '</span>');
-        return '<div style="display:grid;grid-template-columns:minmax(46px,max-content) 22px minmax(0,1fr);align-items:start;column-gap:8px;position:relative;padding:9px 0;">'
+        return '<div style="display:grid;grid-template-columns:minmax(' + timeCol + ',max-content) 22px minmax(0,1fr);align-items:start;column-gap:8px;position:relative;padding:9px 0;">'
           + '<div style="font-size:13px;font-weight:600;color:' + sub + ';font-variant-numeric:tabular-nums;padding-top:2px;white-space:nowrap;">'
           + (day ? '<div style="font-size:11.5px;font-weight:700;margin:-1px 0 1px;">' + esc(day) + '</div>' : '') + esc(hm(s.start)) + '</div>'
           + '<div style="position:relative;height:100%;display:flex;justify-content:center;">'
