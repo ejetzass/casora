@@ -155,8 +155,8 @@
   window.casoraHourText = function (h, use12) { return (use12 === undefined ? window.casoraUse12() : use12) ? ((h % 12) || 12) + ' ' + (h >= 12 ? 'PM' : 'AM') : h + ' Uhr'; };
   // The hour options for an Intl format that draws more than the time (a date, seconds).
   window.casoraHourCycle = function (hass) { var u = window.casoraUse12(hass); return { hour: u ? 'numeric' : '2-digit', hourCycle: u ? 'h12' : 'h23' }; };
-  // Width of a history row's time column: each row is its own grid, and "10:04 AM" is wider than the 24-hour "10:04".
-  window.casoraTimeColumn = function () { return (window.casoraUse12() ? 64 : 46) + 'px'; };
+  // Width in px of a history row's time column: each row is its own grid, and "10:04 AM" is wider than the 24-hour "10:04".
+  window.casoraTimeColumn = function () { return window.casoraUse12() ? 64 : 46; };
 })();
 // casora-clock:end
 

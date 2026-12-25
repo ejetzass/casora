@@ -274,7 +274,7 @@
         var open = s.end == null, last = i === items.length - 1;
         // Teile einzeln, damit die Übersetzung sie erkennt („bis 16:42“, „8 Std. 21 Min.“).
         var info = '<span>' + esc(open ? T('jetzt hier') : T('bis ' + hm(s.end))) + '</span> · <span>' + esc(T(P.dur((s.end || now) - s.start))) + '</span>';
-        return '<div class="cpe-ev" style="display:grid;grid-template-columns:minmax(' + timeCol + ',max-content) 22px minmax(0,1fr);align-items:start;column-gap:8px;position:relative;padding:9px 0;">'
+        return '<div class="cpe-ev" style="display:grid;grid-template-columns:minmax(' + Number(timeCol) + 'px,max-content) 22px minmax(0,1fr);align-items:start;column-gap:8px;position:relative;padding:9px 0;">'
           + '<div style="font-size:13px;font-weight:600;color:' + sub + ';font-variant-numeric:tabular-nums;padding-top:2px;white-space:nowrap;">'
           + (day ? '<div style="font-size:11.5px;font-weight:700;margin:-1px 0 1px;">' + esc(day) + '</div>' : '') + esc(hm(s.start)) + '</div>'
           + '<div style="position:relative;height:100%;display:flex;justify-content:center;">'
