@@ -71,6 +71,14 @@ export const loadSaverClock = (window, { intl = Intl, document = { querySelector
   return window;
 };
 
+// The document casoraUse12() reads the profile from (hass.locale.time_format, asked with no argument). Its hass is
+// doc.hass: a test sets doc.hass.locale.time_format to '12' or '24' (default '24') and passes doc to the loader.
+export function clockDocument() {
+  const doc = { hass: { locale: { time_format: '24' } } };
+  doc.querySelector = (q) => (q === 'home-assistant' ? { hass: doc.hass } : null);
+  return doc;
+}
+
 // casoraBattery (the Studio's low-battery limit), cut out of core, for a module that asks it.
 export const loadBattery = (window) => {
   new Function('window', coreCut('// casora-battery:start', '// casora-battery:end'))(window);

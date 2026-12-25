@@ -440,7 +440,7 @@
     if (!list) body = note('Wird geladen …');
     else if (!list.length) body = note('In den letzten 7 Tagen nicht gemäht');
     else {
-      var items = list.slice(0, 8), today = dayStart(now), timeCol = (window.casoraUse12() ? 64 : 46) + 'px';   // 12-hour times are wider ("10:04 AM")
+      var items = list.slice(0, 8), today = dayStart(now), timeCol = window.casoraTimeColumn();
       body = items.map(function (s, i) {
         var d = dayStart(s.start), prev = items[i - 1], first = d !== today && (!prev || dayStart(prev.start) !== d);
         var dd = Math.round((today - d) / 86400000);

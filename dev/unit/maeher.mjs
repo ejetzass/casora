@@ -4,11 +4,11 @@
 //   node dev/unit/maeher.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import { loadBattery, loadSaverClock } from './lib/core_clock.mjs';
+import { loadBattery, loadSaverClock, clockDocument } from './lib/core_clock.mjs';
 
 globalThis.window = globalThis;
 // casoraUse12() reads the profile from this document (hass.locale.time_format); the test switches it.
-const clockDoc = { querySelector: () => null };
+const clockDoc = clockDocument();
 loadSaverClock(window, { document: clockDoc });
 globalThis.document = { querySelector: () => null };
 const src = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/local/' + p, import.meta.url), 'utf8');
@@ -139,10 +139,8 @@ const hh = M.sec('hist', c, states, Object.assign({}, hass, { callApi: () => new
 // „Ganzer Verlauf ↗“ is a row (blueprint rule 6) that goes to HA's history.
 assert.ok(/Wird geladen/.test(hh) && /<row Ganzer Verlauf go=\/history\?entity_id=lawn_mower\.gartenzwerg_lawn_mower&start_date=/.test(hh), hh);
 // Verlauf-Zeilen: die Zeitspalte ist 64 px breit im 12-Stunden-Profil, sonst 46 px (wie bisher).
-const rootHass = { locale: { time_format: '24' } };
-clockDoc.querySelector = (q) => (q === 'home-assistant' ? { hass: rootHass } : null);
 async function verlauf(fmt, last) {
-  rootHass.locale.time_format = fmt;
+  clockDoc.hass.locale.time_format = fmt;
   const now = Date.now(), H = 3600000, iso = (ms) => new Date(ms).toISOString();
   const rows = [{ state: 'mowing', last_changed: iso(now - 5 * H) }, { state: 'docked', last_changed: iso(now - 4 * H) },
     { state: 'mowing', last_changed: iso(now - 3 * H) }, { state: 'docked', last_changed: iso(now - 2 * H) }];

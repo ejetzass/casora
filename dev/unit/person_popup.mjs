@@ -2,13 +2,13 @@
 // Orte und Farben, Zeiten, Entfernung, Handy der Companion-App finden (Tracker → Gerät → Sensoren, Notify-Dienst).
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import { loadCoreAgo, loadClockTexts } from './lib/core_clock.mjs';
+import { loadCoreAgo, loadClockTexts, clockDocument } from './lib/core_clock.mjs';
 
 const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/15-person.js', import.meta.url), 'utf8');
 const win = {};
 const doc = { addEventListener() {}, querySelector() { return null; } };
 // casoraUse12() reads the profile from this document (hass.locale.time_format); the test switches it.
-const clockDoc = { querySelector: () => null };
+const clockDoc = clockDocument();
 loadCoreAgo(win, globalThis.Date, clockDoc);
 loadClockTexts(win);
 new Function('window', 'document', src)(win, doc);
@@ -99,11 +99,9 @@ doc.querySelector = (q) => (q === 'home-assistant' ? { hass: { states: {} } } : 
 P.act('hist', 'person.anna', null);
 assert.ok(closed && nav === 1 && /^\/history\?entity_id=person\.anna&start_date=/.test(pushed || ''), 'Ganzer Verlauf: ' + pushed);
 // Verlauf: die Zeitspalte jeder Zeile ist 64 px breit im 12-Stunden-Profil, sonst 46 px (wie bisher).
-const rootHass = { locale: { time_format: '24' } };
-clockDoc.querySelector = (q) => (q === 'home-assistant' ? { hass: rootHass } : null);
 win._casoraUI = { label: (t) => '<div>' + t + '</div>' };
 async function verlauf(fmt, pid) {
-  rootHass.locale.time_format = fmt;
+  clockDoc.hass.locale.time_format = fmt;
   const now = Date.now(), H = 3600000, iso = (ms) => new Date(ms).toISOString();
   const rows = [{ state: 'home', last_changed: iso(now - 5 * H) }, { state: 'not_home', last_changed: iso(now - 3 * H) },
     { state: 'home', last_changed: iso(now - H) }];
