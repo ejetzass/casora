@@ -2,12 +2,13 @@
 // Orte und Farben, Zeiten, Entfernung, Handy der Companion-App finden (Tracker → Gerät → Sensoren, Notify-Dienst).
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import { loadCoreAgo } from './lib/core_clock.mjs';
+import { loadCoreAgo, loadClockTexts } from './lib/core_clock.mjs';
 
 const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/15-person.js', import.meta.url), 'utf8');
 const win = {};
 const doc = { addEventListener() {}, querySelector() { return null; } };
 loadCoreAgo(win);
+loadClockTexts(win);
 new Function('window', 'document', src)(win, doc);
 const P = win._casoraPerson;
 assert.ok(P && P.popup && P.sec && P.phone, 'Bausteine fehlen');
