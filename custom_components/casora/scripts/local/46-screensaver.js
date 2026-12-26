@@ -10,8 +10,9 @@
 // alternation („mix“, the kinds picked in casora_screensaver_mix) it is skipped instead. The same drawing serves the Studio's preview (mount into any box): all sizes are
 // container units, so it looks the same small and full screen. On the tablet the content wanders a few pixels three
 // times a minute, never together with the clock's digits, so nothing burns in (casora_screensaver_wander, false = off).
-//   window._casoraSaver.KINDS                  → [{ id, label, needs, draw?, has?, sample? }] (a kind outside the built-in set: draw(ctx) its own drawing, has(c) whether it has something to show, sample(ctx) its example for the Studio's preview)
+//   window._casoraSaver.KINDS                  → [{ id, label, needs, draw?, has?, sample?, onlyIf? }] (a kind outside the built-in set: draw(ctx) its own drawing, has(c) whether it has something to show, sample(ctx) its example for the Studio's preview, onlyIf(hass) whether the Studio offers it)
 //   window._casoraSaver.head(ctx, title, sub, accent) → the standard frame (title top left, clock top right) for a kind's own drawing
+//   window._casoraSaver.offered(hass)         → the KINDS this house offers (onlyIf(hass) met); the Studio's chips and select both list these
 //   window._casoraSaver.words(lang, h, m)      → the time as people say it: [{ t, acc }] lines (nine languages)
 //   window._casoraSaver.dayShare(now, rise, set) → 0…1 share of the daylight that has passed, null at night
 //   window._casoraSaver.sky(share)             → the sky's colours for that share (null = night)
@@ -19,6 +20,7 @@
 //   window._casoraSaver.landSvg(scene, w, h)   → one drawn landscape (window._casoraSaver.SCENES)
 //   window._casoraSaver.html(kind, ctx)        → the screensaver's markup
 //   window._casoraSaver.mount(host, kind, o)   → draws into host and keeps it current; returns { update, destroy, kind }
+//   window._casoraSaver.isNight(ctx)          → night by the sun (by the clock without sun.sun): the one rule, kinds use it instead of a copy
 //   window._casoraSaver.pool(vars, has)        → the kinds that take turns in „mix“ (picked, with something to show)
 //   window._casoraSaver.kindAt(kind, now, pool) → the kind on show
 //   window._casoraSaver.canStart() / start()   → start by hand (the dashboard's ⋯ menu), only where one may start
@@ -615,6 +617,8 @@
   // ── What alternates ──────────────────────────────────────────────────────
   var truthy = function (v) { return v === true || v === 'true' || v === 1 || v === '1'; };
   S.on = truthy;
+  // The kinds the Studio offers in this house: a kind may say onlyIf(hass), like a tile type (Flights: a FlightRadar24 source).
+  S.offered = function (hass) { return S.KINDS.filter(function (k) { return !k.onlyIf || k.onlyIf(hass); }); };
   // The kinds picked in the Studio for „mix“ (casora_screensaver_mix); none picked = all (as before).
   S.selected = function (vars) {
     var ids = S.KINDS.map(function (k) { return k.id; }), pick = vars && vars.casora_screensaver_mix;
@@ -1818,6 +1822,7 @@
   var LIGHT_KINDS = ['wort', 'uhr', 'linie', 'woche', 'energie', 'ruhe', 'kalender'], NIGHT_KINDS = LIGHT_KINDS.concat(['wetter']);
   // Night by the sun (by the clock without sun.sun).
   var isNight = function (ctx) { if (ctx.sun) return S.dayShare(ctx.now, ctx.sun.rise, ctx.sun.set) == null; var h = zoneHM(ctx.now, ctx.hass)[0]; return h < 7 || h >= 20; };
+  S.isNight = isNight;
   S.html = function (kind, ctx, pool) {
     var k = S.kindAt(kind, ctx.now, pool);
     h12 = use12(ctx.hass, ctx.vars);

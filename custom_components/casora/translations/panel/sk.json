@@ -3397,7 +3397,14 @@
     "Date size": "Veľkosť dátumu",
     "Show room bar": "Zobraziť lištu miestností",
     "Off for a tablet that belongs to one room. Swiping between rooms still works when it is switched on.": "Vypnuté pre tablet, ktorý patrí jednej miestnosti. Potiahnutie medzi miestnosťami funguje ďalej, ak je zapnuté.",
-    "Tampering with a doorbell, sensor or keypad comes as an ordinary message.": "Manipulácia so zvončekom, snímačom alebo klávesnicou príde ako bežná správa."
+    "Tampering with a doorbell, sensor or keypad comes as an ordinary message.": "Manipulácia so zvončekom, snímačom alebo klávesnicou príde ako bežná správa.",
+    "Flights": "Lety",
+    "Manage flights": "Spravovať lety",
+    "Flight units": "Jednotky letov",
+    "Aviation (ft, kt)": "Letecké (ft, kt)",
+    "Metric (m, km/h)": "Metrické (m, km/h)",
+    "Imperial (ft, mph)": "Imperiálne (ft, mph)",
+    "How flights show speed and altitude on this dashboard.": "Ako lety zobrazujú rýchlosť a výšku na tomto dashboarde."
   },
   "patterns": [
     [
