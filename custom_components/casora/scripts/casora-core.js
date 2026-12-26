@@ -437,6 +437,31 @@
   });
 })();
 
+// Android's font size (and a browser's text zoom) enlarges text, not the boxes around it. --casora-text-zoom on <html> is
+// that factor, only when it is there, for text that must fit a fixed shape (the centre of the dial, .hui-dl-c). Measured:
+// the same words in the page and on a canvas, which is never enlarged.
+(function () {
+  if (window._casoraTextZoom || typeof document === 'undefined' || !document.createRange) return;
+  window._casoraTextZoom = function () {
+    try {
+      var root = document.documentElement, t = 'Temperature 68', el = document.createElement('span');
+      el.textContent = t;
+      el.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;font:400 100px sans-serif;letter-spacing:0;';
+      (document.body || root).appendChild(el);
+      var seen = el.getBoundingClientRect().width;
+      el.remove();
+      var c = document.createElement('canvas').getContext('2d');
+      c.font = '400 100px sans-serif';
+      var z = seen / c.measureText(t).width;
+      if (z > 1.03 && z < 4) root.style.setProperty('--casora-text-zoom', z.toFixed(2));
+      else root.style.removeProperty('--casora-text-zoom');
+    } catch (e) { /* no measure: text as before */ }
+  };
+  window._casoraTextZoom();
+  // The setting can change while the app is in the background.
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) window._casoraTextZoom(); });
+})();
+
 // button-card template dictionary: button-card deep-copied the whole dashboard dictionary (~2.4 MB on a phone dashboard)
 // for every card. Now the template dictionary as a whole is no longer copied per card: the merge is a shallow
 // Object.assign, button-card still copies the templates a card uses, and the finished config is copied once, because
@@ -4004,6 +4029,34 @@ window.casoraMenuGlass = {
             this.innerHTML = window.casoraClockLinesHtml(esc(line), esc(window.casoraClockDate(rootHass())));
           } else this.textContent = line;
           this._t = setTimeout(() => this._tick(), 60050 - (Date.now() % 60000));
+        }
+      });
+    }
+    // One line that takes turns (tile_info "turn"): all lines are in the HTML, one above the other, so casora-i18n
+    // translates them; the element only shows one. The wall clock picks it: a re-rendered tile goes on where it was, and
+    // all tiles change together. A timer instead of an endless CSS animation: nothing is drawn between two changes.
+    window.casoraTurnHtml = function (itemsHtml) {   // each one already escaped
+      return '<casora-turn style="display:grid;max-width:calc(100cqi - var(--casora-tile-state-inset, 0px));text-align:left">'
+        + itemsHtml.map((itemHtml) => '<span class="casora-turn-i" style="grid-area:1/1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'
+          + 'opacity:0;font-variant-numeric:tabular-nums">' + itemHtml + '</span>').join('') + '</casora-turn>';
+    };
+    if (!customElements.get('casora-turn')) {
+      const EVERY = 4000;
+      customElements.define('casora-turn', class extends HTMLElement {
+        connectedCallback() { this._show(true); }
+        disconnectedCallback() { clearTimeout(this._t); }
+        _show(first) {
+          clearTimeout(this._t);
+          const now = Date.now(), n = (this.children || []).length;
+          if (!n) return;
+          const at = Math.floor(now / EVERY) % n;
+          const still = first || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+          [...this.children].forEach((el, i) => {
+            // The old line goes first, then the new one comes: two texts are never readable at once.
+            el.style.transition = still ? 'none' : i === at ? 'opacity .25s ease .2s' : 'opacity .2s ease';
+            el.style.opacity = i === at ? '1' : '0';
+          });
+          if (n > 1) this._t = setTimeout(() => this._show(false), EVERY - (now % EVERY) + 20);
         }
       });
     }
@@ -15244,6 +15297,8 @@ window.casoraMenuGlass = {
     // white-space: the button-card field (.ellipsis) keeps text on one line – the centre wraps between facts.
     // The centre is a safe inner circle: its square sits inside the ring's inner edge (radius 137 of 420), every line keeps
     // to it and long words break (hyphens) – text must never run into the ring (popup-geo.mjs „rad“).
+    // The centre's room is fixed, so its text leaves out the enlarged font of Android (window._casoraTextZoom): with it the
+    // full column cut the caption ("Target temperature") or the last line in half (#461).
     + '.hui-dl-c{position:absolute;left:20%;right:20%;top:20cqw;height:60cqw;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;white-space:normal;'
     +   'hyphens:auto;-webkit-hyphens:auto;hyphenate-limit-chars:10 4 4;overflow-wrap:break-word;}'
     + '.hui-dl-c > *{max-width:100%;text-wrap:balance;}'
@@ -15253,22 +15308,22 @@ window.casoraMenuGlass = {
     // A long value breaks between its words, not inside one („Ems-land“); an over-long word still breaks (overflow-wrap).
     + '.hui-dl-c .hui-dl-w2 b{-webkit-hyphens:manual;hyphens:manual;}'
     + '.hui-dl-c .hui-st-val{justify-content:center;}'
-    + '.hui-dl-c .hui-st-n{font-size:clamp(46px, 18cqw, 80px);letter-spacing:-0.04em;line-height:1;}'
-    + '.hui-dl-c .hui-st-u{font-size:clamp(20px, 6.7cqw, 28px);}'
+    + '.hui-dl-c .hui-st-n{font-size:calc(clamp(46px, 18cqw, 80px) / var(--casora-text-zoom, 1));letter-spacing:-0.04em;line-height:1;}'
+    + '.hui-dl-c .hui-st-u{font-size:calc(clamp(20px, 6.7cqw, 28px) / var(--casora-text-zoom, 1));}'
     + '.hui-dl-c .hui-st-val.us{flex-direction:column;align-items:center;gap:4px;}'
-    + '.hui-dl-c .hui-st-val.us .hui-st-u{font-size:clamp(15px, 5.2cqw, 22px);white-space:nowrap;line-height:1.1;}'
+    + '.hui-dl-c .hui-st-val.us .hui-st-u{font-size:calc(clamp(15px, 5.2cqw, 22px) / var(--casora-text-zoom, 1));white-space:nowrap;line-height:1.1;}'
     // A state word as the value („Bereit“, „Trocknet Mopp“): at most two lines; a sentence („Parkt bis zum nächsten Zeitplan“)
     // takes the size of the S7 sentence and three lines.
     + '.hui-dl-c .hui-st-val.wd{max-width:92%;}'
-    + '.hui-dl-c .hui-st-val.wd .hui-st-n{font-size:clamp(26px, 8.6cqw, 36px);letter-spacing:-0.02em;line-height:1.08;'
+    + '.hui-dl-c .hui-st-val.wd .hui-st-n{font-size:calc(clamp(26px, 8.6cqw, 36px) / var(--casora-text-zoom, 1));letter-spacing:-0.02em;line-height:1.08;'
     +   'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}'
-    + '.hui-dl-c .hui-st-val.wd.wl .hui-st-n{font-size:clamp(19px, 6.2cqw, 26px);line-height:1.15;-webkit-line-clamp:3;}'
+    + '.hui-dl-c .hui-st-val.wd.wl .hui-st-n{font-size:calc(clamp(19px, 6.2cqw, 26px) / var(--casora-text-zoom, 1));line-height:1.15;-webkit-line-clamp:3;}'
     + '.hui-dl-c .hui-st-w{margin-top:8px;text-align:center;max-width:80%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}'
     // The caption sits where the circle is narrow: shorter lines, two at most, never cut with „…“ (review 2, DH-08).
-    + '.hui-dl-c .hui-dl-cap{font-size:clamp(13px, 4.4cqw, 15px);font-weight:600;line-height:1.2;color:' + S.sub + ';margin-bottom:4px;max-width:62%;'
+    + '.hui-dl-c .hui-dl-cap{font-size:calc(clamp(13px, 4.4cqw, 15px) / var(--casora-text-zoom, 1));font-weight:600;line-height:1.2;color:' + S.sub + ';margin-bottom:4px;max-width:62%;'
     +   'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}'
     // Facts sit low in the circle where it narrows: shorter lines, at most three.
-    + '.hui-dl-c .hui-dl-w2{font-size:13px;font-weight:600;color:' + S.sub + ';margin-top:4px;font-variant-numeric:tabular-nums;max-width:76%;'
+    + '.hui-dl-c .hui-dl-w2{font-size:calc(13px / var(--casora-text-zoom, 1));font-weight:600;color:' + S.sub + ';margin-top:4px;font-variant-numeric:tabular-nums;max-width:76%;'
     +   'display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}'
     + '.hui-dl-c .hui-dl-w2 b{font-weight:700;color:' + T.ink + ';}'
     // Two facts may take two lines each („Kilometerstand / 1.192 km“, „Letzte Fahrt / vor 86 Tagen“): three lines cut the
@@ -20522,6 +20577,8 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
 // null for the default of the quick menu (22-halten.js).
 // And for "Laundry still inside" (variable laundry_inside): window._casoraLaundryInside = null (until unloaded), minutes
 // after which the reminder goes (120/240/480), or 0 (never); 02-devices.js L.state reads it.
+// And for "Details on running tiles" (issue 425, variable tile_info): window._casoraTileInfo = 'turn' (default: one line
+// that takes turns) | 'lines' (below each other) | 'one' (the state only); tiles ask window.casoraTileInfo(own).
 // And for "Swipe between rooms" (issue 114, variable swipe_rooms): window._casoraSwipeRooms = true | false for
 // scripts/local/40-swipe-rooms.js on tablets (the phone reads swipe_rooms from its bottom bar card).
 // And for "Animate room changes" (variable animate_rooms, default on): window._casoraRoomAtOnce = true when a room
@@ -20586,6 +20643,10 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
   };
   var laundryOf = function (cfg) { return pick(cfg, 'laundry_inside', normLaundry); };
 
+  // "Details on running tiles" (variable tile_info): 'turn' (default) | 'lines' | 'one'.
+  var normInfo = function (v) { return v === 'one' || v === 'lines' ? v : 'turn'; };
+  var infoOf = function (cfg) { return pick(cfg, 'tile_info', normInfo); };
+
   var deep = function (root, tag, depth) {
     if (!root || depth > 10 || !root.querySelector) return null;
     var hit = root.querySelector(tag);
@@ -20615,19 +20676,21 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
     var cfg = root && root.lovelace && root.lovelace.config;
     if (!cfg) return window._casoraHoldMode;
     var m = memo && memo.get(cfg);
-    if (!m) { m = { hold: fromConfig(cfg), sort: sortOf(cfg), tap: tapOf(cfg), swipe: swipeOf(cfg), timers: timersOf(cfg), laundry: laundryOf(cfg), atOnce: atOnceOf(cfg) }; if (memo) memo.set(cfg, m); }
+    if (!m) { m = { hold: fromConfig(cfg), sort: sortOf(cfg), tap: tapOf(cfg), swipe: swipeOf(cfg), timers: timersOf(cfg), laundry: laundryOf(cfg), info: infoOf(cfg), atOnce: atOnceOf(cfg) }; if (memo) memo.set(cfg, m); }
     window._casoraHoldMode = m.hold;
     window._casoraSortMode = m.sort;
     window._casoraBadgeTap = m.tap;
     window._casoraSwipeRooms = m.swipe;
     window._casoraHoldTimers = m.timers;
     window._casoraLaundryInside = m.laundry;
+    window._casoraTileInfo = m.info;
     window._casoraRoomAtOnce = m.atOnce;
     return m.hold;
   };
   window._casoraHoldModeOf = fromConfig;
   window._casoraHoldTimersOf = timersOf;
   window._casoraLaundryInsideOf = laundryOf;
+  window._casoraTileInfoOf = infoOf;
   window._casoraHoldModeRefresh = refresh;
   window._casoraSortModeOf = sortOf;
   window._casoraSortModeRefresh = function () { refresh(); return window._casoraSortMode; };
@@ -20639,6 +20702,12 @@ window.casoraSecurityIcon = window.casoraSecurityIcon || function (id, s, attrs)
   };
   // Asked while a card renders: a phone badge's tap_action is fixed when its row renders.
   window.casoraBadgeTapToggle = function () { lookAgain(); return window._casoraBadgeTap === 'toggle'; };
+  // How a tile shows its details; the tile's own choice wins over the dashboard's.
+  window.casoraTileInfo = function (own) {
+    if (own === 'one' || own === 'lines' || own === 'turn') return own;
+    lookAgain();
+    return window._casoraTileInfo || 'turn';
+  };
   // Asked on a room change, which can come before any tap or right after the load (layout-offsets.js, filter-overlay.js).
   window.casoraRoomAtOnce = function () { lookAgain(); return window._casoraRoomAtOnce === true; };
 

@@ -5432,7 +5432,7 @@
         "value": "[[[ return !!(window._casoraDish && window._casoraDish.level(entity, variables, states, hass) === 1); ]]]"
       }
     ],
-    "state_display": "[[[\n  const fit = (t) => window.casoraStateFit?.(t) ?? (window.casoraEsc || String)(t);\n  return fit(window._casoraDish ? window._casoraDish.tile(entity, variables, states, hass) : (entity?.state || ''))\n    + (window._casoraDish?.more?.(entity, variables, states, hass) || '');\n]]]\n",
+    "state_display": "[[[\n  const fit = (t) => window.casoraStateFit?.(t) ?? (window.casoraEsc || String)(t);\n  if (window._casoraDish?.tileHtml) return window._casoraDish.tileHtml(entity, variables, states, hass, fit);\n  return fit(window._casoraDish ? window._casoraDish.tile(entity, variables, states, hass) : (entity?.state || ''))\n    + (window._casoraDish?.more?.(entity, variables, states, hass) || '');\n]]]\n",
     "styles": {
       "card": [
         {
@@ -5504,7 +5504,8 @@
       "sw_half_load": null,
       "sw_silence": null,
       "sw_speed": null,
-      "casora_default_name": "Geschirrspüler"
+      "casora_default_name": "Geschirrspüler",
+      "tile_info": null
     }
   },
   "casora_humidifier": {
@@ -6050,7 +6051,8 @@
       "badge_tap": null,
       "flight_units": null,
       "photo_weather": null,
-      "photo_weather_room": null
+      "photo_weather_room": null,
+      "tile_info": null
     }
   },
   "casora_mobile_chrome": {
@@ -16804,7 +16806,8 @@
       "flight_units": null,
       "photo_weather": null,
       "photo_weather_room": null,
-      "notify_timer_sound": true
+      "notify_timer_sound": true,
+      "tile_info": null
     }
   },
   "casora_scene_core": {
@@ -18249,7 +18252,7 @@
         "value": "[[[ return !!(window._casoraLaundry && window._casoraLaundry.dueTile(entity, variables, states)); ]]]"
       }
     ],
-    "state_display": "[[[\n  const fit = (t) => window.casoraStateFit?.(t) ?? (window.casoraEsc || String)(t);\n  return fit(window._casoraLaundry ? window._casoraLaundry.tile(entity, variables, states) : (entity?.state || ''))\n    + (window._casoraLaundry?.more?.(entity, variables, states, hass) || '');\n]]]\n",
+    "state_display": "[[[\n  const fit = (t) => window.casoraStateFit?.(t) ?? (window.casoraEsc || String)(t);\n  if (window._casoraLaundry?.tileHtml) return window._casoraLaundry.tileHtml(entity, variables, states, hass, fit);\n  return fit(window._casoraLaundry ? window._casoraLaundry.tile(entity, variables, states) : (entity?.state || ''))\n    + (window._casoraLaundry?.more?.(entity, variables, states, hass) || '');\n]]]\n",
     "styles": {
       "card": [
         {
@@ -18318,7 +18321,8 @@
       "room_name": "Trockner",
       "show_progress": true,
       "soon_threshold": 5,
-      "casora_default_name": "Trockner"
+      "casora_default_name": "Trockner",
+      "tile_info": null
     }
   },
   "casora_updates": {
@@ -18793,7 +18797,7 @@
         "value": "[[[ return !!(window._casoraLaundry && window._casoraLaundry.dueTile(entity, variables, states)); ]]]"
       }
     ],
-    "state_display": "[[[\n  const fit = (t) => window.casoraStateFit?.(t) ?? (window.casoraEsc || String)(t);\n  return fit(window._casoraLaundry ? window._casoraLaundry.tile(entity, variables, states) : (entity?.state || ''))\n    + (window._casoraLaundry?.more?.(entity, variables, states, hass) || '');\n]]]\n",
+    "state_display": "[[[\n  const fit = (t) => window.casoraStateFit?.(t) ?? (window.casoraEsc || String)(t);\n  if (window._casoraLaundry?.tileHtml) return window._casoraLaundry.tileHtml(entity, variables, states, hass, fit);\n  return fit(window._casoraLaundry ? window._casoraLaundry.tile(entity, variables, states) : (entity?.state || ''))\n    + (window._casoraLaundry?.more?.(entity, variables, states, hass) || '');\n]]]\n",
     "styles": {
       "card": [
         {
@@ -18862,7 +18866,8 @@
       "room_name": "Waschmaschine",
       "show_progress": true,
       "soon_threshold": 5,
-      "casora_default_name": "Waschmaschine"
+      "casora_default_name": "Waschmaschine",
+      "tile_info": null
     }
   },
   "casora_weather": {
