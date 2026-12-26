@@ -151,7 +151,7 @@
     if (!zoneFormats.has(z)) {
       let f = null;
       try { f = new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric',
-        hour: 'numeric', minute: 'numeric', second: 'numeric' }); } catch (e) { f = null; }
+        hour: 'numeric', minute: 'numeric', second: 'numeric' }); } catch (e) { f = null; } // display-zone: value, formatter parts only compute a zone offset
       zoneFormats.set(z, f);
     }
     return zoneFormats.get(z);
