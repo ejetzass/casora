@@ -332,7 +332,7 @@
       this.shadowRoot.querySelectorAll('.row, .cv').forEach((x) => {
         var n = x._node || {};
         var on = !!(id && n.media_content_id === id) || (!!last && n.media_content_id === last)
-          || (byTitle && L.sameSong(n.title, live.media_artist, live.media_title));
+          || (byTitle && n.media_class === 'track' && L.sameSong(n.title, live.media_artist, live.media_title));
         x.classList.toggle('on', on);
         if (on) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current');
       });

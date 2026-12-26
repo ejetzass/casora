@@ -325,6 +325,14 @@ assert.deepEqual(on(), ['Ben - Hallo'], 'a version in the playing title is not i
 a = await onAlbum({ ...ma, entities: { 'media_player.ma': { platform: 'sonos' } } }, playing('track/9', 'Hallo', 'Ben'), tree['playlist/8']);
 assert.deepEqual(on(), [], 'a player of another integration gets no title match');
 
+// Only a song is matched by title: an album "Ben - Hallo" is not the song "Hallo" by Ben that plays.
+tree['playlist/10'] = plist('playlist/10', [{ title: 'Ben - Hallo', media_class: 'album', media_content_id: 'album/9', media_content_type: 'album', can_play: true, can_expand: true, children: [] }, row('library/9', 'Cem - Drei')]);
+a = await onAlbum(ma, playing('track/9', 'Hallo', 'Ben'), tree['playlist/10']);
+assert.deepEqual(on(), [], 'an album with the title "Artist - Name" is not marked for the song "Name" that plays');
+tree['playlist/11'] = plist('playlist/11', [{ title: 'Ben - Hallo', media_class: 'album', media_content_id: 'album/9', media_content_type: 'album', can_play: true, can_expand: true, children: [] }, row('library/9', 'Ben - Hallo')]);
+a = await onAlbum(ma, playing('track/9', 'Hallo', 'Ben'), tree['playlist/11']);
+assert.deepEqual(a.rows().filter((r) => r.className.split(' ').includes('on')).map((r) => r._node.media_class), ['track'], 'the song of that title is marked, not the album');
+
 // The comparison of the row title with the playing song: exact, the artists joined by "/", the version left out.
 assert.equal(L.sameSong('Ben - Hallo', 'Ben', 'Hallo'), true);
 assert.equal(L.sameSong('Ben - Hallo', 'Ben/Cem', 'Hallo'), true, 'the first of the artists leads the row title');
