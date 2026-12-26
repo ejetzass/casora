@@ -12,13 +12,14 @@ const run = new Function('window', 'hass', 'states', 'variables', 'Date', src);
 
 const ROW = 'input_select.casora_expanded_row', P = 'media_player.qa_scene', B = 'media_player.qa_b';
 const house = (vars = {}) => {
-  const w = {}, picks = [], states = { [ROW]: { state: 'none', attributes: {} } };
+  const w = { location: { pathname: '/house/home' } }, picks = [], states = { [ROW]: { state: 'none', attributes: {} } };
   let now = 1e12;
   class Clock extends Date { constructor(...a) { super(...(a.length ? a : [now])); } static now() { return now; } }
   const hass = { states, connection: { connected: true },
     callWS: (m) => { picks.push(m.service_data.option); states[ROW] = { state: m.service_data.option, attributes: {} }; return Promise.resolve(); } };
   const variables = { image: 'home', media_player_1: B, media_player_2: P, ...vars };
   return { picks, variables,
+    go(view, vars) { w.location.pathname = '/house/' + view; Object.assign(variables, { media_player_1: undefined, media_player_2: undefined }, vars); },
     draw(change = {}, seconds = 1) {
       now += seconds * 1000;
       for (const id in change) states[id] = { state: change[id], attributes: { media_title: 'Song' }, last_changed: new Date(now).toISOString() };
@@ -55,5 +56,18 @@ for (const [row, want] of [['scenes', ['media']], ['lights', []], ['security', [
   const h = house({ show_now_playing: true });
   h.draw({ [P]: 'off' });
   assert.deepEqual(h.draw({ [P]: 'playing' }), [], 'Now Playing on: no media row');
+}
+// Two views with the same photo, or both without one, are still two views: each entry picks the row.
+for (const image of ['home', undefined]) {
+  const h = house({ image }), players = { media_player_1: B, media_player_2: P };
+  assert.deepEqual(h.draw({ [B]: 'playing' }), ['media'], 'Home, a player plays');
+  h.go('attic');
+  assert.deepEqual(h.draw(), ['none'], 'a room without a player closes the row');
+  h.go('home', players);
+  assert.deepEqual(h.draw(), ['media'], 'back Home the row opens again');
+  assert.deepEqual(h.draw({ [ROW]: 'none' }), [], 'closed by hand stays closed on this view');
+  h.go('attic'); h.draw();
+  h.go('home', players);
+  assert.deepEqual(h.draw({ [B]: 'idle' }), ['none'], 'back Home with nothing playing');
 }
 console.log('PASS media_row_on_start');
