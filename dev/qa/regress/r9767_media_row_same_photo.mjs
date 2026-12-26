@@ -42,8 +42,9 @@ const row = () => {
 const until = (want) => stable(page, row, null, { quiet: 2500, until: (v) => v.picked === want && v.shows === (want === 'media') });
 const pick = (option) => page.evaluate((option) => document.querySelector('home-assistant').hass.callWS({ type: 'call_service', domain: 'input_select',
   service: 'select_option', service_data: { entity_id: 'input_select.casora_expanded_row', option } }), option);
+const visit = (path) => page.evaluate((path) => { history.pushState(null, '', path); window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }, path);
 const go = async (view, want) => {
-  await page.evaluate((path) => { history.pushState(null, '', path); window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }, `/${dash.url}/${view}`);
+  await visit(`/${dash.url}/${view}`);
   return until(want);
 };
 
@@ -63,4 +64,13 @@ await fakeStates(page, { [P]: { state: 'idle' } }, { sticky: true });
 await pick('media'); // opened by hand in the room, so that closing on Home is Home's own doing
 r = await go(home, 'none');
 await check('with nothing playing Home closes it', r.picked === 'none' && !r.shows, r);
+// Settings and back is no view change. Last, because Home Assistant builds the dashboard anew there (without the config above).
+await pick('lights');
+const roomCards = () => window.__pierce('button-card').filter((b) => [].concat((b._config || {}).template || []).includes('casora_room') && b.getBoundingClientRect().width > 0).length;
+await visit('/config/dashboard');
+await need('settings on screen', await stable(page, () => !!window.__pierce('ha-config-dashboard').length, null, { max: 30000, until: (v) => v }));
+await visit(`/${dash.url}/${home}`);
+await need('Home on screen again', await stable(page, roomCards, null, { max: 30000, until: (n) => n > 0 }));
+r = await stable(page, row, null, { quiet: 2500 });
+await check('a row opened by hand stays open after a visit to the settings', r.picked === 'lights', r);
 await finish();
