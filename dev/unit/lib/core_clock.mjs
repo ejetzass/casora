@@ -35,10 +35,11 @@ export function loadCoreClock(window, document, { withElement = false, env = {} 
   return window;
 }
 
-// Loads casora-time.js and the relative time of core (window.casoraAgo) into `window`. Date: a test's own clock;
+// Loads casora-time.js, the clock texts and the relative time of core (window.casoraAgo) into `window`. Date: a test's own clock;
 // document: where casora-time.js reads the root hass from.
 export function loadCoreAgo(window, Date = globalThis.Date, document = { querySelector: () => null }) {
   new Function('window', 'document', 'Date', timeSource)(window, document, Date);
+  loadClockTexts(window);
   new Function('window', 'Date', coreCut('  function ago(', '  var ALARM_WORD = '))(window, Date);
   return window;
 }
