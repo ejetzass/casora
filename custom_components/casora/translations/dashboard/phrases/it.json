@@ -3240,7 +3240,12 @@
     "Manipulation erkannt": "Manomissione rilevata",
     "Erschütterung": "Vibrazione",
     "Erschütterung erkannt": "Vibrazione rilevata",
-    "Manipulation": "Manomissione"
+    "Manipulation": "Manomissione",
+    "Song": "Brano",
+    "Album": "Album",
+    "Künstler": "Artista",
+    "Playlist": "Playlist",
+    "Podcast": "Podcast"
   },
   "patterns": [
     [

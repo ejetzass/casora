@@ -3222,7 +3222,12 @@
     "Manipulation erkannt": "Tampering detected",
     "Erschütterung": "Vibration",
     "Erschütterung erkannt": "Vibration detected",
-    "Manipulation": "Tampering"
+    "Manipulation": "Tampering",
+    "Song": "Song",
+    "Album": "Album",
+    "Künstler": "Artist",
+    "Playlist": "Playlist",
+    "Podcast": "Podcast"
   },
   "patterns": [
     [
