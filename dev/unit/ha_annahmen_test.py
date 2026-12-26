@@ -815,8 +815,7 @@ class MediaLibrary(unittest.TestCase):
 
     def test_music_assistant_play_on(self) -> None:
         """Casora: scripts/local/59-media-library.js L.playOn (music_assistant.play_media with media_id, media_type,
-        enqueue "replace", start_item), L.isMA (platform "music_assistant" in hass.entities), L.sameSong (the row title
-        built in media_browser.py and the media_title/media_artist the player reports). start_item from HA 2026.11 on."""
+        enqueue "replace", start_item), L.isMA (platform "music_assistant" in hass.entities). start_item from HA 2026.11 on."""
         import yaml
         from homeassistant.components.media_player import MediaClass
 
@@ -832,12 +831,8 @@ class MediaLibrary(unittest.TestCase):
         self.assertIn("replace", fields["enqueue"]["selector"]["select"]["options"])
         self.assertEqual((MediaClass.ALBUM, MediaClass.PLAYLIST), ("album", "playlist"))
         browser = read("media_browser.py")
-        self.assertIn('f"{artists[0].name} - {item.name}"', browser, "row title of a song: first artist, then the name, no version")
         self.assertIn("media_class=MediaType.ALBUM,", browser)
         self.assertIn("media_class=MediaClass.PLAYLIST,", browser)
-        player = read("media_player.py")
-        self.assertIn("current_media.title", player)
-        self.assertIn("current_media.artist", player)
         if tuple(int(x) for x in HA_VERSION.split(".")[:2]) < (2026, 11):
             self.skipTest("start_item comes with Home Assistant 2026.11 (docs/ha-annahmen.md)")
         self.assertIn("start_item", fields)

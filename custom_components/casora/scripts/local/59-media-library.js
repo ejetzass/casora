@@ -47,18 +47,6 @@
   };
   // An opened album or playlist: its songs are listed, and a song tapped in it plays on from there.
   var songList = function (n) { return !!n && /^(album|playlist)$/.test(String(n.media_class || '')); };
-  // Whether a list row (title "first artist - name", media_browser.py build_item) is the playing song (player's media_artist
-  // "a/b" = all artists joined by "/", media_title "name (version)" when it has a version). Exact, no contains: the row may
-  // lead with any artist of the song, and a bracket at the end of the title may be the version.
-  L.sameSong = function (row, artist, title) {
-    var r = String(row || ''), t = String(title || ''), a = String(artist || '');
-    if (!r || !t) return false;
-    var names = [t], at = t.lastIndexOf(' (');
-    if (at > 0 && t.slice(-1) === ')') names.push(t.slice(0, at));
-    var heads = [''];
-    if (a) { heads = []; for (var i = 0; i <= a.length; i++) if (i === a.length || a[i] === '/') heads.push(a.slice(0, i)); }
-    return heads.some(function (h) { return names.some(function (x) { return r === (h ? h + ' - ' + x : x); }); });
-  };
   L.playOn = function (id, list, song) {
     var data = { media_id: list.media_content_id, media_type: list.media_content_type, enqueue: 'replace', start_item: song.media_content_id };
     return { domain: 'music_assistant', service: 'play_media', data: data, target: { entity_id: id } };
@@ -318,21 +306,12 @@
     _say(word, title) {
       this.dispatchEvent(new CustomEvent('hass-notification', { bubbles: true, composed: true, detail: { message: T(word) + (title ? ': ' + title : '') } }));
     }
-    // The item that plays right now: by the player's own content id; when the player names its item differently (a Music
-    // Assistant player, no listed song has its id), by the title of the playing song. The last tapped song (a single song
-    // sent with L.play) only marks while the player's id is not listed.
+    // The item that plays right now, by the player's own content id.
     _mark() {
-      var st = this._st, live = st && /^(playing|buffering|paused)$/.test(st.state) ? st.attributes : null;
+      var st = this._st, id = st && /^(playing|buffering|paused)$/.test(st.state) ? st.attributes.media_content_id : null;
       if (!this.shadowRoot) return;
-      var id = live ? live.media_content_id : null;
-      var top = this._path[this._path.length - 1], all = this._found || (top && top.children) || [];
-      var listed = !!id && all.some((c) => c.media_content_id === id);
-      var byTitle = !!live && !listed && L.isMA(this._hass, this._id);
-      var last = !!id && !listed ? this._last : null;
       this.shadowRoot.querySelectorAll('.row, .cv').forEach((x) => {
-        var n = x._node || {};
-        var on = !!(id && n.media_content_id === id) || (!!last && n.media_content_id === last)
-          || (byTitle && n.media_class === 'track' && L.sameSong(n.title, live.media_artist, live.media_title));
+        var on = !!(x._node && x._node.media_content_id && (x._node.media_content_id === id || (id && x._node.media_content_id === this._last)));
         x.classList.toggle('on', on);
         if (on) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current');
       });
