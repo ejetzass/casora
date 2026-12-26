@@ -1,8 +1,7 @@
-// The flights tile and popups are drawn again every minute while a flight is in the air. A redraw must not build
-// new Intl formats in 53-flights.js (the zone check, the offset of the home zone, the 12/24-hour probe): native ICU
-// memory that V8 frees late. The same zone and language build their format once.
-//   node dev/unit/flights_intl_cache.mjs
-// @deckt: custom_components/casora/scripts/local/53-flights.js#use12,validZone,zoneSeconds,model
+// Flight time rendering uses casora-time.js for wall parts. The script must not build its own Intl formatters,
+// and its Home-zone offsets must still differ correctly across zones after repeated redraws.
+//   node dev/unit/flights_zone_formatter.mjs
+// @deckt: custom_components/casora/scripts/local/53-flights.js#validZone,zoneSeconds,model
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -21,6 +20,10 @@ ctx.window = ctx;
 vm.createContext(ctx);
 vm.runInContext(read('custom_components/casora/scripts/local/00-finder.js'), ctx);
 vm.runInContext(CORE_CLOCK, ctx);
+let wallCalls = 0;
+const sharedWall = ctx.casoraWall;
+assert.equal(typeof sharedWall, 'function', 'the real shared timezone helper is loaded');
+ctx.casoraWall = (...args) => { wallCalls++; return sharedWall(...args); };
 vm.runInContext(read('custom_components/casora/scripts/local/53-flights.js'), ctx, { filename: '53-flights.js' });
 
 const sec = (iso) => Math.round(Date.parse(iso) / 1000);
@@ -34,28 +37,22 @@ const NOW = sec('2026-12-01T09:00:00Z') * 1000;
 const draw = (h) => ctx._casoraFlights.model(h, flight, NOW);
 const h = hass('Europe/Amsterdam', 'de');
 draw(h);
-assert.ok(built > 0, 'the first drawing builds its formats (the test sees them)');
-const after1 = built;
+assert.ok(wallCalls > 0, 'Flight offset calculations use the shared casoraWall helper');
+assert.equal(built, 0, '53-flights.js builds no Intl format of its own');
 for (let i = 0; i < 20; i++) draw(h);
-assert.equal(built, after1, 'twenty more drawings of the same zone and language build no new Intl format');
+assert.equal(built, 0, 'twenty more drawings still build no Intl format in 53-flights.js');
 
-// Another zone and language build theirs once, then stay cached.
+// Different HA zones still produce different home-time output through the shared helper.
 const other = hass('America/New_York', 'en');
 draw(other);
-const after2 = built;
-assert.ok(after2 > after1, 'a new zone and language build their own formats');
+assert.equal(built, 0, 'a new zone still does not build an Intl format in 53-flights.js');
 for (let i = 0; i < 20; i++) draw(other);
-assert.equal(built, after2, 'and those are cached as well');
-// The zone cache is keyed by zone: the same language in a new zone builds exactly one more format and reads that zone's
-// offset (a constant key would reuse the first zone's format and show the same home time for every zone).
+assert.equal(built, 0, 'repeated drawings in that zone still build no local Intl format');
 const textOf = (zone) => JSON.stringify(ctx._casoraFlights.model(hass(zone, 'de'), flight, NOW));
-const beforeZones = built;
 const lisbon = textOf('Europe/Lisbon');
-assert.equal(built, beforeZones + 1, 'a new zone builds one format, the language is cached');
 const tokyo = textOf('Asia/Tokyo');
-assert.equal(built, beforeZones + 2, 'the next new zone builds one more');
 assert.notEqual(lisbon, tokyo, 'two zones give two different home times');
 assert.notEqual(lisbon, JSON.stringify(ctx._casoraFlights.model(h, flight, NOW)), 'Lisbon differs from Amsterdam');
 for (let i = 0; i < 5; i++) { textOf('Europe/Lisbon'); textOf('Asia/Tokyo'); }
-assert.equal(built, beforeZones + 2, 'both zones are cached now');
-console.log('ok flights_intl_cache');
+assert.equal(built, 0, 'all zones continue to use the shared formatter');
+console.log('ok flights_zone_formatter');
