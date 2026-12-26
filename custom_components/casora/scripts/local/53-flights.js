@@ -146,22 +146,16 @@
   const coreClock = (zone, ms, twelve) => (typeof window.casoraClockText === 'function'
     ? window.casoraClockText({ locale: { time_zone: 'server' }, config: { time_zone: zone } }, twelve, new Date(ms))
     : null);
-  const zoneFormats = new Map(); // zone -> its formatter, or null when the zone is not valid
-  const zoneFormat = (z) => {
-    if (!zoneFormats.has(z)) {
-      let f = null;
-      try { f = new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric',
-        hour: 'numeric', minute: 'numeric', second: 'numeric' }); } catch (e) { f = null; } // display-zone: value, formatter parts only compute a zone offset
-      zoneFormats.set(z, f);
-    }
-    return zoneFormats.get(z);
+  // Use the shared Display-zone wall parts for an explicit Home Assistant zone, regardless of the user's profile.
+  const zoneHass = (zone) => ({ locale: { time_zone: 'server' }, config: { time_zone: zone } });
+  const validZone = (z) => {
+    const zone = z && String(z);
+    return zone && typeof window.casoraTimeZone === 'function' && typeof window.casoraWall === 'function'
+      && window.casoraTimeZone(zoneHass(zone)) === zone ? zone : null;
   };
-  const validZone = (z) => (z && zoneFormat(String(z)) ? String(z) : null);
   // The UTC offset of an HA zone at one instant, in seconds.
   const zoneSeconds = (zone, ms) => {
-    const p = {};
-    zoneFormat(zone).formatToParts(new Date(ms))
-      .forEach((x) => { p[x.type] = +x.value; });
+    const p = window.casoraWall(ms, zoneHass(zone));
     return (Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ms / 1000) * 1000) / 1000;
   };
   const homeCity = (zone) => (zone.indexOf('/') < 0 || zone.indexOf('Etc/') === 0 ? zone : zone.split('/').pop().replace(/_/g, ' '));
