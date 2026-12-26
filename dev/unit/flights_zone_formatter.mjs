@@ -1,8 +1,7 @@
-// The flights tile and popups are drawn again every minute while a flight is in the air. A redraw must not build
-// new Intl formats in 53-flights.js (the zone check, the offset of the home zone, the 12/24-hour probe): native ICU
-// memory that V8 frees late. The same zone and language build their format once.
-//   node dev/unit/flights_intl_cache.mjs
-// @deckt: custom_components/casora/scripts/local/53-flights.js#use12,validZone,zoneSeconds,model
+// Flight time rendering uses casora-time.js for wall parts. The script must not build its own Intl formatters,
+// and its Home-zone offsets must still differ correctly across zones after repeated redraws.
+//   node dev/unit/flights_zone_formatter.mjs
+// @deckt: custom_components/casora/scripts/local/53-flights.js#validZone,zoneSeconds,model
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -56,4 +55,4 @@ assert.notEqual(lisbon, tokyo, 'two zones give two different home times');
 assert.notEqual(lisbon, JSON.stringify(ctx._casoraFlights.model(h, flight, NOW)), 'Lisbon differs from Amsterdam');
 for (let i = 0; i < 5; i++) { textOf('Europe/Lisbon'); textOf('Asia/Tokyo'); }
 assert.equal(built, 0, 'all zones continue to use the shared formatter');
-console.log('ok flights_intl_cache');
+console.log('ok flights_zone_formatter');
