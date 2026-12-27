@@ -4788,7 +4788,7 @@ const casoraIconsReady = () => {
 // tried again on the next load.
 let casoraTimeLoad = null;
 const casoraTimeReady = () => {
-  if (window.casoraClockDate && window.casoraAgoCount) return Promise.resolve();   // casora-core.js has a stand-in for casoraClockText
+  if (window.casoraClockDate && window.casoraAgoCount) return Promise.resolve();   // not casoraClockText: casora-core.js has a stand-in for that one
   if (!casoraTimeLoad) {
     casoraTimeLoad = (window.casoraImportScript || ((p) => import("/casora_scripts/" + p)))("casora-time.js").catch(() => {
       casoraTimeLoad = null;
