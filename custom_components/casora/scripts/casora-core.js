@@ -1331,7 +1331,7 @@ window.casoraTap = window.casoraTap || function (root, match, fn, opts) {
   // switch does nothing (says why once). Rows that only open (a device, a sub page, a link, a chart) and the
   // head's ‹, ✕ and gear still work. The core registers first: shield later window-capture local handlers from touchstart.
   var VIEW_OK = ['data-casora-mi', 'data-casora-page', 'data-casora-go', 'data-casora-open', 'data-casora-esc', 'data-casora-media',
-    'data-hp-metric', 'href'];
+    'data-hp-metric', 'data-kl-tone-disclosure', 'href'];
   // Controls. A control inside an opening row is blocked: the nearest marker wins,
   // so a service, confirm, arm, slider or act child is never taken as the row's opening tap.
   var VIEW_CTL = ['data-casora-svc', 'data-casora-cf', 'data-casora-arm', 'data-casora-slider', 'data-casora-act', 'data-casora-alarm'];
@@ -1350,7 +1350,11 @@ window.casoraTap = window.casoraTap || function (root, match, fn, opts) {
     return path.indexOf(pop) < 0 ? null : path;
   };
   var viewAction = function (e) {
-    if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return false;
+    if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') {
+      var first = e.composedPath && e.composedPath()[0];
+      if (!first || !first.hasAttribute || !first.hasAttribute('data-casora-slider')
+        || !/^(Arrow(Up|Down|Left|Right)|Page(Up|Down)|Home|End)$/.test(e.key)) return false;
+    }
     var path = viewPath(e);
     if (!path) return false;
     var at = path.indexOf(window.casoraPopup.element);
@@ -1370,6 +1374,20 @@ window.casoraTap = window.casoraTap || function (root, match, fn, opts) {
       if (n.classList && (n.classList.contains('content') || n.classList.contains('header-switch'))) inside = true;
     }
     return inside && !(ok && !ctl);
+  };
+  // The popup's own service dispatch asks again on touchend: button-card forwards a synthetic copy of a touch, which the
+  // window guard has forgotten by then. A copy is blocked without repeating the notice.
+  var viewDispatchTap = null;
+  window.casoraBlockViewTouch = function (path, isTrusted) {
+    if (!viewAction({ type: 'touchend', composedPath: function () { return path; } })) return false;
+    if (isTrusted !== false) {
+      var control = path.filter(function (n) {
+        return n && n.hasAttribute && VIEW_CTL.some(function (name) { return n.hasAttribute(name); });
+      })[0];
+      viewDispatchTap = { target: control || path[0], at: Date.now() };
+      viewHint();
+    }
+    return true;
   };
   var VIEW_TOUCH_SLOP = 10, VIEW_TOUCH_COPY_MS = 400, VIEW_TOUCH_COPY_PX = 2;
   var viewTouch = null, viewTouchEchoTarget = null, viewTouchEchoPending = false;
@@ -1432,7 +1450,7 @@ window.casoraTap = window.casoraTap || function (root, match, fn, opts) {
   };
   var viewTouchMove = function (e) {
     if (!viewTouch) return;
-    var changed = e.changedTouches || [];
+    var changed = e.changedTouches || e.touches || [];
     var blocked = false;
     for (var i = 0; i < changed.length; i++) {
       var finger = viewTouch.fingers.get(changed[i].identifier);
@@ -1441,6 +1459,8 @@ window.casoraTap = window.casoraTap || function (root, match, fn, opts) {
       if (Math.abs(changed[i].clientX - finger.x) > VIEW_TOUCH_SLOP
         || Math.abs(changed[i].clientY - finger.y) > VIEW_TOUCH_SLOP) {
         viewTouch.moved = true;
+        // The popup's own scroll watch never sees a blocked finger: tell its dispatch that this was a scroll.
+        window._casoraLastScrollTs = Date.now();
       }
     }
     if (blocked) {
@@ -1495,6 +1515,13 @@ window.casoraTap = window.casoraTap || function (root, match, fn, opts) {
     if (e.type === 'click') viewTouchEchoPending = false;
     if (!viewAction(e)) return false;
     stopViewEvent(e);
+    if (e.type === 'click') {
+      var tap = viewDispatchTap;
+      viewDispatchTap = null;
+      // The click that follows a tap the popup's dispatch already answered with the notice.
+      if (tap && e.detail > 0 && (!e.sourceCapabilities || e.sourceCapabilities.firesTouchEvents)
+        && Date.now() - tap.at < 400 && e.composedPath().indexOf(tap.target) >= 0) return true;
+    }
     if (e.type === 'click' || e.type === 'keydown') viewHint();
     return true;
   };
@@ -12732,7 +12759,7 @@ window.casoraMenuGlass = {
         lead = icon(r.icon, r.iconTone);
       }
 
-      out += '<div class="hui-row hui-srow' + (tappable ? ' hui-tap' : '') + (r.selected ? ' hui-sel' : '') + (r.active ? ' hui-act' : '') + '"' + tap
+      out += '<div class="hui-row hui-srow' + (tappable ? ' hui-tap' : '') + (r.selected ? ' hui-sel' : '') + (r.active ? ' hui-act' : '') + '"' + tap + rowAttrsHtml(r)
         // The name the row shows (after the list's cut): the sub page it opens can carry it (r487, casoraSubTitle).
         + (r.entity && typeof r.label === 'string' && r.label.trim() ? ' data-casora-rn="' + esc(r.label.trim()) + '"' : '')
         + (r.bp ? ' data-casora-bp="' + esc(r.bp) + '"' : '')
@@ -13054,7 +13081,7 @@ window.casoraMenuGlass = {
         lead = icon(r.icon, r.iconTone);
       }
 
-      out += '<div class="hui-row' + (tappable ? ' hui-tap' : '') + '"' + tap
+      out += '<div class="hui-row' + (tappable ? ' hui-tap' : '') + '"' + tap + rowAttrsHtml(r)
         // The name the row shows (after the list's cut): the sub page it opens can carry it (r487, casoraSubTitle).
         + (r.entity && typeof r.label === 'string' && r.label.trim() ? ' data-casora-rn="' + esc(r.label.trim()) + '"' : '')
         + ' style="' + (tappable ? 'cursor:pointer;' : '')
@@ -13339,6 +13366,8 @@ window.casoraMenuGlass = {
     var fire = function (ev) {
       if (Date.now() - (window._casoraLastScrollTs || 0) < 400) return;
       var path = (ev.composedPath && ev.composedPath()) || [ev.target];
+      // Skip popup actions on a blocked tap but leave touchend available to other handlers.
+      if (ev.type === 'touchend' && window.casoraBlockViewTouch && window.casoraBlockViewTouch(path, ev.isTrusted)) return;
       for (var i = 0; i < path.length; i++) {
         var t = path[i];
         // Mehr-Baustein: nur die Klasse umschalten, kein Neuzeichnen (Caches/Live-Felder bleiben).
@@ -13691,6 +13720,11 @@ window.casoraMenuGlass = {
     }, true);
 
     var drag = null;
+    var numberWrites = new WeakMap();
+    var snapSlider = function (spec, pct) {
+      pct = Math.max(0, Math.min(100, pct));
+      return spec.nativeUnits ? numberSliderPercent(spec.scale, scaledSliderValue(spec, pct)) : Math.round(pct);
+    };
     // Weich: waagerechter Balken (data-casora-axis="x") misst von links.
     var pctFrom = function (el, clientY, clientX) {
       var b = el.getBoundingClientRect();
@@ -13703,7 +13737,7 @@ window.casoraMenuGlass = {
         if (!b.height) return 0;
         p = (b.bottom - clientY) / b.height * 100;
       }
-      return Math.max(0, Math.min(100, Math.round(p)));
+      return snapSlider(dialSpec(el), p);
     };
     // Dial (UI.stage, popup-richtlinien-v3.md §4.8): the angle around the centre of the square wheel (viewBox 420,
     // 270° from 135°); the gap at the bottom snaps to the nearer end. A scaled dial snaps to the device's steps.
@@ -13757,7 +13791,15 @@ window.casoraMenuGlass = {
       if (el.dataset.casoraAxis === 'x') {
         fill.style.width = pct + '%';
         var lb = el.dataset.casoraLabel ? el.dataset.casoraLabel + ' · ' : '';
-        el.querySelectorAll('.hui-sl-val').forEach(function (n) { n.textContent = lb + Math.round(Number(pct) || 0) + '\u202F%'; });
+        var spec = dialSpec(el);
+        if (spec.nativeUnits) {
+          var value = scaledSliderValue(spec, pct);
+          el.setAttribute('aria-valuenow', String(value));
+          el.querySelectorAll('.hui-sl-number').forEach(function (n) { n.textContent = value; });
+        } else {
+          if (el.getAttribute('role') === 'slider') el.setAttribute('aria-valuenow', String(Math.round(pct)));
+          el.querySelectorAll('.hui-sl-val').forEach(function (n) { n.textContent = lb + Math.round(Number(pct) || 0) + '\u202F%'; });
+        }
         var ink = el.querySelector('.hui-sl-ink');
         if (ink) ink.style.clipPath = 'inset(0 ' + (100 - pct) + '% 0 0)';
         return;
@@ -13872,11 +13914,15 @@ window.casoraMenuGlass = {
       paint(drag.el, drag.pct);
       ev.preventDefault();
     }, true);
-    var endDrag = function () {
+    var endDrag = function (e) {
       if (!drag) return;
       var d = drag; drag = null;
       sliderRelink(d);
       d.el.classList.remove('drag');
+      if (e.type === 'pointercancel' && dialSpec(d.el).nativeUnits) {
+        if (d.from != null) paint(d.el, d.from);
+        return;
+      }
       window.casoraHaptic('selection');
       commit(d);
     };
@@ -13905,13 +13951,7 @@ window.casoraMenuGlass = {
           var data = Object.assign({}, spec.data || {});
           var val = d.pct;
           // scale [min, max, step]: Regler 0–100 % auf den Bereich einer number-Entität (Farbkanal).
-          if (spec.scale) {
-            var mn = Number(spec.scale[0]) || 0, mx = Number(spec.scale[1]), st = Number(spec.scale[2]) || 0;
-            if (!isFinite(mx)) mx = 100;
-            val = mn + (mx - mn) * d.pct / 100;
-            if (st > 0) val = mn + Math.round((val - mn) / st) * st;
-            val = Math.round(val * 1000) / 1000;
-          }
+          if (spec.scale) val = scaledSliderValue(spec, d.pct);
           // channel: ein Kanal einer Farbe (rgbw_color …); die übrigen Kanäle vom aktuellen Zustand.
           if (spec.channel != null) {
             var tid = spec.target && [].concat(spec.target.entity_id || [])[0];
@@ -13924,7 +13964,18 @@ window.casoraMenuGlass = {
           }
           if (spec.flip) val = 100 - val; // issue 145: shown as closed, sent as HA's position
           data[spec.field || 'position'] = val;
-          var go = function () { ha.hass.callService(spec.domain, spec.service, data, spec.target || undefined); };
+          var go = function () {
+            var call = ha.hass.callService(spec.domain, spec.service, data, spec.target || undefined);
+            if (!spec.nativeUnits || !call || !call.catch) return;
+            numberWrites.set(d.el, call);
+            // HA shows the error. Restore its reported value unless the resident has since moved the slider again.
+            call.catch(function () {
+              if (!d.el.isConnected || numberWrites.get(d.el) !== call || (drag && drag.el === d.el) || shown(d.el) !== d.pct) return;
+              var st = (ha.hass.states || {})[spec.target.entity_id], reported = st ? parseFloat(st.state) : NaN;
+              var from = isFinite(reported) ? numberSliderPercent(spec.scale, reported) : d.from;
+              if (from != null) paint(d.el, from);
+            });
+          };
           // Mit Rückfrage: erst nach „Öffnen“/„Schließen“ fahren, sonst zurück auf den alten Stand.
           if (window.casoraConfirmSpec) {
             window.casoraConfirmSpec({ domain: spec.domain, service: spec.service, target: spec.target, data: data })
@@ -14128,24 +14179,32 @@ window.casoraMenuGlass = {
     document.addEventListener('touchcancel', tdialEnd, true);
     // Keys on a stage slider (role="slider"): arrows ±1, page up/down ±10, home/end; the service follows
     // 400 ms after the last key (one call for a held key).
-    var keyT = null;
+    var pendingSliderKeys = new WeakMap();
+    var adjustSlider = function (el, pct, cur) {
+      var pending = pendingSliderKeys.get(el);
+      var from = pending ? pending.from : cur;
+      paint(el, pct);
+      if (pending) clearTimeout(pending.timer);
+      pendingSliderKeys.set(el, { from: from, timer: setTimeout(function () {
+        pendingSliderKeys.delete(el);
+        commit({ el: el, pct: pct, from: from });
+      }, 400) });
+    };
     document.addEventListener('keydown', function (ev) {
       var el = ev.composedPath ? ev.composedPath()[0] : ev.target;
       if (!el || !el.dataset || el.dataset.casoraSlider === undefined || el.getAttribute('role') !== 'slider') return;
       var by = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[ev.key];
       var dl = el.dataset.casoraAxis === 'dial';
       // A dial steps by the device's step (0,5° …); page up/down by ten of them.
-      if (dl && by != null) by = by * dialStep(el);
+      var spec = dialSpec(el);
+      if ((dl || spec.nativeUnits || (el.dataset.casoraAxis === 'x' && spec.scale)) && by != null) by = by * dialStep(el);
       var cur = shown(el);
       if (cur == null) cur = Number(el.getAttribute('aria-valuenow')) || 0;
       var pct = ev.key === 'Home' ? 0 : ev.key === 'End' ? 100 : by != null ? cur + by : null;
       if (pct == null) return;
       ev.preventDefault(); ev.stopPropagation();
-      pct = dl ? dialSnap(el, pct) : Math.max(0, Math.min(100, Math.round(pct)));
-      var from = keyT ? keyT.from : cur;
-      paint(el, pct);
-      if (keyT) clearTimeout(keyT.t);
-      keyT = { from: from, t: setTimeout(function () { keyT = null; commit({ el: el, pct: pct, from: from }); }, 400) };
+      pct = dl ? dialSnap(el, pct) : snapSlider(spec, pct);
+      adjustSlider(el, pct, cur);
     }, true);
     // Mouse wheel over a dial: one step per notch, the service 400 ms after the last one (like the keys).
     document.addEventListener('wheel', function (ev) {
@@ -14158,10 +14217,7 @@ window.casoraMenuGlass = {
       var cur = shown(el);
       if (cur == null) cur = 0;
       var pct = dialSnap(el, cur + (ev.deltaY < 0 ? 1 : -1) * dialStep(el));
-      var from = keyT ? keyT.from : cur;
-      paint(el, pct);
-      if (keyT) clearTimeout(keyT.t);
-      keyT = { from: from, t: setTimeout(function () { keyT = null; commit({ el: el, pct: pct, from: from }); }, 400) };
+      adjustSlider(el, pct, cur);
     }, { capture: true, passive: false });
     window._casoraDialSet = function (el, pct) { if (!el.classList.contains('drag')) paint(el, pct); };
   }
@@ -14548,6 +14604,16 @@ window.casoraMenuGlass = {
   // A row of preset pills. items: [{ label, svc, active }]
   // opts.live = { entities: [...], attr: 'current_position' } (nur Weich): das aktive Feld
   // folgt dem Mittelwert live – Felder mit value, z. B. Jalousie auf 30 % → keins aktiv.
+  function rowAttrsHtml(r) {
+    return keyAttrsHtml(r) + stAttrs(r.attrs);
+  }
+  function keyAttrsHtml(r) {
+    return (r.keyboard ? ' data-casora-key="" role="button" tabindex="0"' : '')
+      + (r.pressed == null ? '' : ' aria-pressed="' + !!r.pressed + '"')
+      + (r.expanded == null ? '' : ' aria-expanded="' + !!r.expanded + '"')
+      + (r.current ? ' aria-current="true"' : '')
+      + (r.ariaLabel ? ' aria-label="' + esc(r.ariaLabel) + '"' : '');
+  }
   function segments(items, label, opts) {
     items = items || [];
     var out = '';
@@ -14595,7 +14661,7 @@ window.casoraMenuGlass = {
           + (lv && it.value != null ? ' data-v="' + esc(it.value) + '"' : '')
           + (it.svc ? ' data-casora-svc="' + esc(JSON.stringify(it.svc)) + '"' : '')
           // it.attrs: the popup's own data-* (the light's „Farbe“ field opens the colour wheel, data-casora-wheel).
-          + stAttrs(it.attrs)
+          + stAttrs(it.attrs) + keyAttrsHtml(it)
           + '>' + esc(it.label) + '</div>';
       });
       return '<div style="font-family:' + T.font + ';text-align:left;">' + out + '</div></div>';
@@ -14625,10 +14691,29 @@ window.casoraMenuGlass = {
     items.forEach(function (it) {
       out += '<div class="hui-sg' + (it.active ? ' on' : '') + '"'
         + (it.svc ? ' data-casora-svc="' + esc(JSON.stringify(it.svc)) + '"' : '')
+        + keyAttrsHtml(it)
         + '>' + esc(it.label) + '</div>';
     });
     out += '</div>';
     return '<div style="font-family:' + T.font + ';text-align:left;">' + out + '</div>';
+  }
+
+  function scaledSliderValue(spec, pct) {
+    var scale = spec.scale;
+    var min = Number(scale[0]) || 0, max = Number(scale[1]), step = Number(scale[2]) || 0;
+    if (!isFinite(max)) max = 100;
+    var value = min + (max - min) * pct / 100;
+    if (step > 0) {
+      var steps = Math.round((value - min) / step);
+      if (spec.nativeUnits) steps = Math.min(steps, Math.floor((max - min) / step + 1e-8));
+      value = min + steps * step;
+    }
+    var precision = spec.nativeUnits ? 1e9 : 1e3;
+    return Math.round(value * precision) / precision;
+  }
+
+  function numberSliderPercent(scale, value) {
+    return Math.max(0, Math.min(100, (value - scale[0]) / (scale[1] - scale[0]) * 100));
   }
 
   function slider(o) {
@@ -14660,6 +14745,11 @@ window.casoraMenuGlass = {
     // label: Name vor dem Wert („Rot · 45 %“), small: kleinere Schrift für schmale Regler.
     var lab = o.label ? esc(o.label) + ' · ' : '';
     if (soft() || o.bar) {
+      var numberScale = o.svc && o.svc.nativeUnits && o.svc.scale;
+      var number = numberScale ? scaledSliderValue(o.svc, v) : null;
+      var singleLabel = numberScale || o.singleLabel;
+      var valueHtml = numberScale ? '<span>' + esc(o.label || '') + '</span> · <span class="hui-sl-number">' + esc(number) + '</span> / ' + esc(numberScale[1]) : lab + v + ' %';
+      var ariaLabel = o.ariaLabel || (numberScale && (window.casoraTr ? window.casoraTr(o.label) : o.label));
       // Breiter, runder Balken mit Verlaufsfüllung; der Wert steht in der Füllung.
       // Gleiche Daten-Attribute wie senkrecht, data-casora-axis="x" schaltet Ziehen und
       // Live-Füllung auf die Breite um. Die Füllung zeigt immer den Wert (bei Jalousien die
@@ -14689,18 +14779,26 @@ window.casoraMenuGlass = {
         + '.hui-sl-ink .hui-sl-val{color:var(--casora-soft-slider-ink, ' + T.ink + ');}'
         + '.hui-sl-ink .hui-sl-ic{background-color:var(--casora-soft-slider-ink, ' + T.ink + ');}'
         + '.hui-sl.drag .hui-sl-ink{transition:none;}'
+        // Einzeiliger Regler (singleLabel, Lautstärke der Innenklingel): der Wert als Pille, das Symbol nur bei 0.
+        + '.hui-sl-single .hui-sl-val{padding:3px 8px;margin-left:-8px;border-radius:999px;'
+        +   'color:var(--casora-popup-tiles-text-primary,var(--primary-text-color));background:var(--casora-soft-surface,var(--card-background-color));}'
+        + '.hui-sl-single .hui-sl-ic{display:none;background-color:var(--casora-popup-tiles-text-primary,var(--primary-text-color));}'
+        + '.hui-sl-single[aria-valuenow="0"] .hui-sl-ic{display:block;}'
         + '@media (prefers-reduced-motion:reduce){.hui-sl-fill,.hui-sl-ink{transition:none;}}'
         + (o.small ? '.hui-sl.sm .hui-sl-val{left:18px;font-size:15px;white-space:nowrap;}' : '')
         + '</style>'
         // Höhe auch am Element: mehrere Regler einer Karte teilen sich die .hui-sl-Regel (letzte gewinnt).
-        + '<div class="hui-sl' + (o.small ? ' sm' : '') + '" style="height:' + esc(hx) + 'px" data-casora-axis="x" data-casora-slider="' + payload + '"'
+        + '<div class="hui-sl' + (o.small ? ' sm' : '') + (singleLabel ? ' hui-sl-single' : '') + '" style="height:' + esc(hx) + 'px" data-casora-axis="x" data-casora-slider="' + payload + '"'
+        +   (ariaLabel ? ' role="slider" tabindex="0" aria-label="' + esc(ariaLabel)
+            + '" aria-valuemin="' + (numberScale ? esc(numberScale[0]) : '0') + '" aria-valuemax="' + (numberScale ? esc(numberScale[1]) : '100')
+            + '" aria-valuenow="' + esc(numberScale ? number : v) + '"' : '')
         +   (o.label ? ' data-casora-label="' + esc(o.label) + '"' : '') + '>'
         +   '<div class="hui-sl-fill"' + live.replace(' data-casora-invert="1"', '')
         +     (live ? ' data-casora-axis="x"' : '') + ' style="width:' + v + '%"></div>'
-        +   '<div class="hui-sl-val">' + lab + v + ' %</div>'
+        +   '<div class="hui-sl-val">' + valueHtml + '</div>'
         +   glyph
-        +   '<div class="hui-sl-ink" aria-hidden="true" style="clip-path:inset(0 ' + (100 - v) + '% 0 0)">'
-        +     '<div class="hui-sl-val">' + lab + v + ' %</div>' + glyph + '</div>'
+        +   (singleLabel ? '' : '<div class="hui-sl-ink" aria-hidden="true" style="clip-path:inset(0 ' + (100 - v) + '% 0 0)">'
+        +     '<div class="hui-sl-val">' + valueHtml + '</div>' + glyph + '</div>')
         + '</div>';
       return '<div style="font-family:' + T.font + ';">' + sOut + '</div>';
     }
